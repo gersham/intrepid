@@ -8,6 +8,7 @@ import {chart} from './chart.mjs'
 import {drawings} from './drawings.mjs'
 import {stations} from './stations.mjs'
 import {viewRoute} from '../viewer/routes.js'
+import {flightRatings} from '../web/flight.mjs'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const flags = new Set(process.argv.slice(2))
@@ -124,18 +125,20 @@ const sections = stations.map(({title,text,camera:route,photo,drawing},i)=>{
 }).join('\n')
 const ship = load('ship.json')
 const plan = load('model/plan.json')
-const {torch, jump} = ship.systems
+const {torch} = ship.systems
+const {jumpRating,tidalLimit} = flightRatings(ship.systems)
 const {crew,engine,apc,magazine,bridge} = ship
 assert.equal(ship.tailProfile[2][0]+ship.bow.projection,88.2)
-assert.deepEqual([crew.complement,crew.guestBerths,jump.ratingC,torch.sustainedG],[3,2,1000,20])
+assert.deepEqual([crew.complement,crew.guestBerths],[3,2])
 assert.deepEqual([magazine.doors,magazine.perDoor],[4,9])
 assert(read('docs/diagrams/airframe.svg','utf8').includes('45.61 m over fittings'))
 const data = {
   'Flight systems': [
-    ['Jump drive','1,000 c outside gravity wells'],
-    ['Main propulsion','2 plasma torches · '+torch.sustainedG+' g sustained'],
+    ['Jump drive',jumpRating+' c · Fuel-free · Velocity retained'],
+    ['Tidal limit','Below '+tidalLimit+' for each body along the entire route'],
+    ['Twin plasma torches','Variable exhaust velocity · '+torch.sustainedG+' g combined in emergencies · '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode],
     ['Atmospheric collection',ship.fuel.gases.join(' · ').toLowerCase()],
-    ['Gravity control','Deck plates and inertial compensation']
+    ['Gravity control','Deck gravity, inertial compensation and null-g hover']
   ],
   'Crew and payload': [
     ['Bridge display',bridge.screen[0]+' × '+bridge.screen[1].toFixed(2)+' m'],
@@ -152,6 +155,7 @@ const data = {
 }
 const metrics = Object.entries(data).map(([title,rows])=>`<section><h3>${e(title)}</h3><dl>${rows.map(([key,val])=>`<div><dt>${e(key)}</dt><dd>${e(val)}</dd></div>`).join('')}</dl></section>`).join('')
 const slots = {
+  JUMP_RATING:jumpRating, TORCH_G:torch.sustainedG,
   CSS:stamp('docs/flight.css'), JS:stamp('docs/flight.js'), CHART:chart(),
   SHEETS:register, SHEET_COUNT:count, PRINTS:prints, PHOTOS:grid, FILTERS:filters, PHOTO_COUNT:photos.length, POINTS:points, TABS:tabs, STATIONS:sections, READOUT:metrics,
   MB:Math.ceil(statSync(docs+mesh).size/1e6)

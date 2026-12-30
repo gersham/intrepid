@@ -1,13 +1,16 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
+import {flightRatings} from './web/flight.mjs'
 const ship=JSON.parse(fs.readFileSync('ship.json'))
 assert.equal(ship.systems.gravity.inertialCompensation.source,"gravPlates")
 const files={PLAN_CONTROLS:'web/plan-controls',CREW_DETAIL:'crew',TORCH_MODEL:'torches',TORCH_DETAIL:'torch-detail',
  GEAR_MODEL:'gear',GEAR_VIEW:'gear-view',ARMAMENT:'armament',LONGITUDINAL:'longitudinal',
  PLATES:'plates',BOARDING:'boarding',VEHICLE:'vehicle',SYSTEMS:'systems',
  QUARTERS_DETAIL:'quarters',LOADING:'loading',AIRFRAME_PATHS:'airframe-data',AIRFRAME_CHART:'airframe'}
-let html=fs.readFileSync('template.html','utf8').replace('SHIP_DATA',()=>JSON.stringify(ship).replaceAll('<','\\u003c'))
+let html=fs.readFileSync('template.html','utf8')
+ .replace('FLIGHT_RATINGS',()=>JSON.stringify(flightRatings(ship.systems)))
+ .replace('SHIP_DATA',()=>JSON.stringify(ship).replaceAll('<','\\u003c'))
 for(const [marker,name] of Object.entries(files)){
  assert(html.includes('// '+marker),'Missing template insertion point for '+name)
  html=html.replace('// '+marker,()=>fs.readFileSync(name+'.js','utf8'))

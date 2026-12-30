@@ -14,6 +14,14 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 - The [interactive plans](https://gersham.github.io/intrepid/plans.html#main) carry room selection, hatches and deployed fittings into the corresponding 3D view. Use the index above each drawing to choose a part by name. On the drawing, move with the arrow keys and press **Enter** or **Space** to select a part or operate a door. The [vector sheets](docs/diagrams) are also available individually.
 - The [packed glTF model](docs/viewer/payload/Intrepid.glb) contains the hull, interior, materials and articulated parts. A reader must support meshopt compression and GPU instancing. The live viewer adds collision, environmental lighting, camera feeds and controls.
 
+## Flight specification
+
+Intrepid’s twin plasma torches trade thrust for endurance by varying exhaust velocity. Together they can sustain 20 g for a short emergency burn. Cruise endurance is measured in days. The fuel-free 1,000 c jump drive must clear every body’s tidal exclusion zone along the entire route and preserves the ship’s velocity.
+
+See [Flight and navigation](FLIGHT.md) for the jump calculation, operating modes and example Earth–Moon and Earth–Mars missions. Keep fixed ratings in [ship.json](ship.json) under `systems`. Keep illustrative power, mass, reserves and travel times in the flight reference. The [viewer guide](viewer/CONTRACT.md#seating-and-flight) describes the controls available today.
+
+When changing a flight rule, update the [shared ratings](web/flight.mjs), [plan descriptions and import handling](template.html) and [technical readout](site/build.mjs) together. Run the full web build and site check below. The build exercises saved plans and regenerates the briefing, plans and viewer in `docs/`.
+
 ## Build the web edition
 
 The static site is in [docs](docs). Its links are relative to the project directory. Serve that directory over HTTP or HTTPS. A WebGL 2 context is needed for the 3D viewer. The briefing, photographs and plans work independently of it.

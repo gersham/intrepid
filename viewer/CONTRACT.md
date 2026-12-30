@@ -16,6 +16,8 @@ The glTF export supplies 37 seat anchors in deck coordinates. `control/seats.js`
 
 In flight, `control/flight.js` integrates pitch, heading and bank into the attitude quaternion. The stage applies the inverse rotation to the surroundings and feeds while cabin geometry and collision surfaces remain in deck coordinates. The chase camera holds the horizon level. Touch and keyboard inputs share the same axes. Landing clears attitude and disables steering. These controls do not integrate translation.
 
+For future translation or navigation work, follow [Flight and navigation](../FLIGHT.md) and the `systems` section of [ship.json](../ship.json). Preserve the inertial velocity vector across a jump and test the entire trajectory against each body’s tidal limit. Camera changes, environment selections and the bridge jump seats have no effect on propulsion.
+
 ## Maintenance access
 
 At a corridor ladder, `E` goes up and `Q` goes down. Both the on-screen controls and the ladder itself can initiate the climb. `control/tubes.js` derives the two U-shaped routes and four shaft centres from the ship data. The active tube level owns the crawl height and collision bounds until the traveller returns to the crew passage. Keep the overhead and bilge connected at the transverse crossing above and below avionics.

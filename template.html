@@ -361,14 +361,15 @@ const notes={
  mess:'Six seats · galley · curved settee · 3.20 × 1.20 m exterior display',eng:'Two folding seats · three windows overlook the bay · side access',
  port:'1.5 m clear route to the junction and port stairs',stbd:'1.5 m clear route to the junction and starboard stairs'
 }
+const {jumpRating,tidalLimit}=FLIGHT_RATINGS
 function describeSystems(){
- const {jump,torch,gravity}=s.systems
+ const {torch,gravity}=s.systems
  const lift='≈ '+String(gravity.nullG.approxAccelerationG).replace('-','−')+' g'
- $('spec').textContent='Flight systems  ·  '+jump.ratingC.toLocaleString('en-US')+' c jump  /  '+torch.sustainedG+' g sustained  /  '+lift+' null-g'
+ $('spec').textContent=jumpRating+' c jump  /  '+torch.sustainedG+' g '+torch.burnProfile.ratedMode+'  /  '+lift+' null-g'
  const descriptions=[
-  ['Jump drive','Consumes no fuel. Jump is inhibited near gravity wells.'],
-  ['Twin plasma torches','The power plants ionize scooped gas and accelerate the plasma aft.'],
-  ['Propellant','Intakes open only in atmospheric flight. Wing plants compress, separate and liquefy '+s.fuel.gases.join(', ').toLowerCase()+'. Full tanks last '+torch.fullTankEndurance.toLowerCase()+'.'],
+  ['Jump drive','The ship keeps its velocity and uses no fuel in jump. Every body’s tidal gradient must stay below '+tidalLimit+' from entry through exit.'],
+  ['Twin plasma torches','Both torches together sustain '+torch.sustainedG+' g for short emergency burns. At fixed power, faster exhaust trades thrust for endurance. Full tanks last '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode+'.'],
+  ['Propellant','Intakes open only in atmospheric flight. Wing plants compress, separate and liquefy '+s.fuel.gases.join(', ').toLowerCase()+'. The torches ionize this gas and accelerate it aft.'],
   ['Gravity','Grav plates provide deck gravity and inertial compensation. Null-g lets the ship hover on a planet.']
  ]
  $('ratings').replaceChildren(...descriptions.map(([title,body])=>{
@@ -382,12 +383,12 @@ function systemNote(id){
  if(id.startsWith('baylock'))return '1.75 m pressure lock · the two thresholds are interlocked'
  if(/^store[PS]4$/.test(id))return 'Direct access to the plasma torch casing · diagnostics and feed couplings'
  if(id==='join')return 'Overhead rescue hatch · directly below the dorsal exit'
- const {jump,torch}=s.systems
+ const {torch}=s.systems
  if(id==='magazine')return 'Upper mechanical space · '+selectedMagazine().perDoor*4+' × 2 m · 4 doors above engineering'
  if(id.startsWith('tip'))return 'Recessed wingtip beam emitter · flush optical slot'
- if(id==='jump')return jump.ratingC+' c · Fuel-free · Gravity-well exclusion'
+ if(id==='jump')return jumpRating+' c · Fuel-free · Tidal limit '+tidalLimit+' · Velocity retained'
  if(torch.powerSource.includes(id))return 'Supplies energy to the plasma torches'
- if(id.startsWith('engine'))return '19 m torch · 5.6 m louvred exit'+' · '+torch.sustainedG+' g sustained ship acceleration'
+ if(id.startsWith('engine'))return '19 m torch · 5.6 m louvred exit · Variable exhaust · '+torch.sustainedG+' g '+torch.burnProfile.ratedMode+' with both torches'
  if(torch.collection.includes(id))return 'Typical gases · Nitrogen, helium and hydrogen'
  if(id.startsWith('tank'))return 'Cryogenic storage · separate N₂, He and H₂ circuits'
 }
@@ -749,6 +750,13 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
  file.engine.nozzle??=defaults.engine.nozzle
  if(!file.engine.exitWidth)file.engine=defaults.engine
  file.systems??=structuredClone(defaults.systems)
+ // The first plans reserved these two fields with null values.
+ const {jump,torch}=file.systems
+ if(jump?.cutoff===null){
+  jump.cutoff=structuredClone(defaults.systems.jump.cutoff)
+  jump.preservesInertialVelocity??=defaults.systems.jump.preservesInertialVelocity
+ }
+ if(torch?.burnProfile===null)torch.burnProfile=structuredClone(defaults.systems.torch.burnProfile)
  if(file.systems.gravity?.gravPlates===true)file.systems.gravity.inertialCompensation??=structuredClone(defaults.systems.gravity.inertialCompensation)
  if(!file.bridge){file.bridge=structuredClone(defaults.bridge);file.stations=structuredClone(defaults.stations)}
  if(!file.lift){

@@ -216,5 +216,31 @@ assert.equal(checkLink('cover'),'#refuel?open=fuelS')
 assert.equal(byID('gateChoice').value,'fuelS')
 assert.equal(byID('toggleGate').textContent,'Close cover')
 
+assert.match(byID('spec').textContent,/1,000 c jump.*20 g emergency/)
+assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
+assert.match(byID('ratings').textContent,/days at cruise/)
+assert.match(evaluate("systemNote('jump')"),/Velocity retained/)
+assert.match(evaluate("systemNote('engineP')"),/20 g emergency with both torches/)
+
+// Exercise the file picker with a saved plan from before the flight rules.
+const loadPlan=plan=>byID('file').onchange({target:{files:[{text:async()=>JSON.stringify(plan)}]}})
+const currentPlan=()=>JSON.parse(evaluate('JSON.stringify(s)'))
+const saved=currentPlan()
+saved.name='Wayfarer'
+saved.rooms.mess='Crew lounge'
+saved.passage=1.7
+saved.bayWidth=9.2
+const legacy=structuredClone(saved)
+legacy.systems.jump.cutoff=null
+delete legacy.systems.jump.preservesInertialVelocity
+legacy.systems.torch.burnProfile=null
+await loadPlan(legacy)
+assert.deepEqual(currentPlan(),saved)
+const invalid=structuredClone(saved)
+invalid.name='Rejected'
+invalid.systems.jump.cutoff.thresholdPerSecondSquared=1e-8
+await loadPlan(invalid)
+assert.deepEqual(currentPlan(),saved)
+
 console.log('Verified',views.length,'drawings,',sheets.length,'poses,',rooms.length,'compartments and the live fitting buttons.')
 window.close()

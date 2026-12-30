@@ -2,8 +2,15 @@
  "name":"Intrepid",
  "shipClass":"Scout",
  "systems":{
-  "jump":{"ratingC":1000,"usesFuel":false,"gravityWellExclusion":true,"cutoff":null},
-  "torch":{"type":"Plasma torch","sustainedG":20,"powerSource":["p1","p2"],"propellant":"Atmospheric gases","collection":["scoopP","scoopS"],"fullTankEndurance":"Days","burnProfile":null},
+  "jump":{
+   "ratingC":1000,"usesFuel":false,"gravityWellExclusion":true,
+   "cutoff":{"metric":"maxExternalRadialTidalGradient","thresholdPerSecondSquared":1e-11,"inhibitAtOrAbove":true,"checks":["entry","path","exit"]},
+   "preservesInertialVelocity":true
+  },
+  "torch":{
+   "type":"Plasma torch","sustainedG":20,"powerSource":["p1","p2"],"propellant":"Atmospheric gases","collection":["scoopP","scoopS"],"fullTankEndurance":"Days",
+   "burnProfile":{"variableThrust":true,"variableExhaustVelocity":true,"ratingAppliesTo":"bothTorches","ratedMode":"emergency","enduranceMode":"cruise"}
+  },
   "gravity":{"gravPlates":true,"inertialCompensation":{"source":"gravPlates","limitG":null},"nullG":{"planetaryHover":true,"approxAccelerationG":-0.5}}
  },
  "stations":[0,4,10,16,22.35,29,30.55,38.4,42,48.8,54.8,59.6,75],

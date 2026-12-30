@@ -39,6 +39,10 @@ for(const item of all('[id]')){
   entries.add(item.id)
 }
 assert.equal(all('h1').length,1)
+assert.match($('.facts').textContent,/Emergency burn\s*20 g/)
+assert.match($('.instruments').textContent,/1,000 c · Fuel-free · Velocity retained/)
+assert.match($('.instruments').textContent,/Below 10⁻¹¹ s⁻² for each body/)
+assert.match($('.instruments').textContent,/20 g combined in emergencies · days at cruise/)
 assert(!source.includes('{{'))
 assert(!source.includes('Intrepid.glb'),'Briefing must not preload the model')
 assert.equal(all('.plate').length,sheets.length)
