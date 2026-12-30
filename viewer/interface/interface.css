@@ -1,0 +1,1157 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #030710;
+  color-scheme: dark;
+}
+#scene, #ui {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#scene {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+}
+#scene:active { cursor: grabbing }
+#scene:focus-visible { outline: 1px solid #efba4773; outline-offset: -1px }
+body:has(.iv[hidden]) #scene:focus-visible { outline: none }
+#ui { pointer-events: none }
+.iv {
+  --ink: #f2f6f8;
+  --silver: #c3d0dc;
+  --muted: #98adbe;
+  --gold: #f0bd53;
+  --line: rgb(188 213 237 / 16%);
+  --glass: linear-gradient(155deg, rgb(21 33 46 / 94%), rgb(8 15 25 / 93%));
+  --light: rgb(211 231 250 / 9%);
+  --tint: rgb(240 181 60 / 13%);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --edge-x: clamp(16px, 2.45vw, 42px);
+  --edge-y: clamp(18px, 3.4vh, 36px);
+  --top: 48px;
+  --bottom: 60px;
+  --gap: 12px;
+  --map: 154px;
+  position: absolute;
+  inset: 0;
+  font: 500 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+.iv, .iv * { box-sizing: border-box }
+.iv[hidden], .iv [hidden] { display: none !important }
+.iv button, .iv a, .iv input, .iv select {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color .14s, background-color .14s;
+}
+.iv button, .iv a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.iv :is(button, a, input, select, .iv-scroll):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.iv button:active, .iv a:active { background-color: var(--light) }
+.iv .iv-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.65;
+  pointer-events: none;
+}
+.iv .iv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.iv-surface {
+  position: absolute;
+  inset: calc(var(--edge-y) + env(safe-area-inset-top, 0px))
+    calc(var(--edge-x) + env(safe-area-inset-right, 0px))
+    calc(var(--edge-y) + env(safe-area-inset-bottom, 0px))
+    calc(var(--edge-x) + env(safe-area-inset-left, 0px));
+}
+.iv-top, .iv-bottom { position: absolute; left: 0; right: 0; align-items: center }
+.iv-top {
+  top: 0;
+  height: var(--top);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.iv-bottom {
+  bottom: 0;
+  height: var(--bottom);
+  display: flex;
+  gap: var(--gap);
+  justify-content: space-between;
+}
+.iv-bar, .iv-panel {
+  pointer-events: auto;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 15px #0003, inset 0 1px #ffffff05;
+  border-radius: 11px;
+}
+.iv-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px;
+  height: 100%;
+  color: var(--silver);
+  font-weight: 550;
+}
+.iv-bar button { padding: 0 13px; min-width: 38px }
+.iv-bar button[aria-pressed="true"], .iv-bar button[aria-expanded="true"],
+.iv-quality button[aria-pressed="true"] {
+  color: var(--gold);
+  background-color: var(--tint);
+}
+.iv .iv-brand, .iv-signature {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 12px;
+  fill: var(--ink);
+  filter: drop-shadow(0 2px 6px #010306d9);
+}
+.iv .iv-brand { height: var(--top); pointer-events: auto }
+.iv .iv-brand:focus-visible { outline-offset: 5px }
+.iv-crest { height: 42px; width: auto; fill: var(--gold) }
+.iv-name { display: grid; width: 165px; gap: 7px }
+.iv-wordmark { width: 100% }
+.iv-registration {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c0cdd9;
+  font: 550 9.5px/1.15 var(--mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.iv-registration b { color: var(--gold); font-weight: 600 }
+.iv-registration b::after { content: " /"; color: #92a5b7 }
+.iv-modes { grid-column: 2 }
+.iv-modes button { position: relative; padding-inline: 17px }
+.iv-modes button::after {
+  content: "";
+  position: absolute;
+  inset: auto 30% -1px;
+  height: 2px;
+  background: var(--gold);
+  border-radius: 1px;
+  transform: scaleX(0);
+  transition: transform .2s ease-out;
+}
+.iv-modes button[aria-pressed="true"]::after { transform: scaleX(1) }
+.iv-modes .iv-icon { width: 20px; height: 20px }
+.iv-utilities, .iv-locked { grid-column: 3; justify-self: end }
+.iv-utilities button { padding-inline: 11px }
+.iv-location span { text-align: left }
+.iv .iv-location .iv-icon:first-child { width: 22px; height: 22px; stroke-width: 1.5; color: var(--gold) }
+.iv .iv-location .iv-icon:last-child { width: 14px; transform: rotate(180deg) }
+.iv .iv-location[aria-expanded="true"] .iv-icon:last-child { transform: none }
+.iv-location b { display: none }
+@media (min-width: 1200px) {
+  .iv-location span {
+    width: 148px;
+    font: 600 9px/1.25 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--muted);
+  }
+  .iv-location b {
+    display: block;
+    font: 580 12px/1.4 system-ui, sans-serif;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.iv .iv-full { position: relative; padding: 0; width: 40px }
+.iv .iv-full .iv-icon { width: 20px; height: 20px }
+.iv .iv-locked { display: none; padding-inline: 12px; gap: 8px; align-items: center; pointer-events: none }
+.iv-captured :is(.iv-bottom, .iv-modes, .iv-utilities, .iv-stick) { display: none }
+.iv-captured .iv-brand { pointer-events: none }
+.iv-captured .iv-locked { display: flex }
+
+.iv-views { min-width: 0 }
+.iv-views .iv-choose {
+  touch-action: pan-y;
+  justify-content: flex-start;
+  gap: 13px;
+  width: clamp(240px, 19vw, 272px);
+  min-width: 0;
+  padding-inline: 12px;
+  text-align: left;
+}
+.iv-choose > .iv-icon:first-child { color: var(--muted) }
+.iv-choose > .iv-icon:last-child { width: 16px; transition: transform .18s }
+.iv-choose[aria-expanded="true"] > .iv-icon:last-child { transform: rotate(180deg) }
+.iv-choose[data-swipe] > .iv-icon:last-child { color: var(--gold) }
+.iv-choose[data-swipe="prev"] > .iv-icon:last-child { transform: rotate(-90deg) }
+.iv-choose[data-swipe="next"] > .iv-icon:last-child { transform: rotate(90deg) }
+.iv-caption { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; flex: 1 }
+.iv-category {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font: 500 10px/1.25 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .075em;
+}
+.iv-category b { font-weight: 600; color: var(--gold); letter-spacing: .115em }
+.iv-category span { flex: none }
+.iv-category b, .iv-title { overflow: hidden; text-overflow: ellipsis }
+.iv-title { color: var(--ink); font-size: 15px; font-weight: 580; line-height: 1.25 }
+.iv-views :is(.iv-prev, .iv-next) { position: relative; padding: 0; width: 41px }
+.iv-prev::before, .iv-tools [data-tool="reset"]::before {
+  position: absolute;
+  content: "";
+  left: -4px;
+  height: 22px;
+  width: 1px;
+  background: var(--line);
+}
+.iv-views .iv-prev, .iv-tools [data-tool="reset"] { margin-left: 6px }
+.iv-tools { flex: none; align-items: center }
+.iv-tools > div:not(.iv-section) { display: flex; gap: 2px; height: 100% }
+.iv-tools button { position: relative; height: 100% }
+.iv-tools [aria-busy="true"]::after, .iv-near[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 12% 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  transform-origin: left;
+  transform: scaleX(var(--opening));
+}
+.iv-short, .iv-tools [data-tool="reset"] .iv-long { display: none }
+.iv-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  width: clamp(170px, 16vw, 236px);
+  padding: 0 14px;
+  font-size: 12px;
+}
+.iv-section > div { display: flex; align-items: center; justify-content: space-between; gap: 5px }
+.iv-section output { font: 550 12px/1.4 var(--mono); color: var(--gold); white-space: nowrap }
+.iv-level { display: flex; position: relative; align-items: center; min-width: 0 }
+.iv-level select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 17px;
+  height: 24px;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.iv-level option { background: #111c2a; color: var(--ink) }
+.iv-level .iv-icon { position: absolute; right: 0; width: 14px; height: 14px; transform: rotate(180deg) }
+.iv-level:hover { color: var(--ink) }
+.iv-section input {
+  --rail: linear-gradient(to right, var(--gold) var(--cut), #415060 var(--cut));
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.iv-section input::-webkit-slider-runnable-track { height: 3px; background: var(--rail); border-radius: 2px }
+.iv-section input::-moz-range-track { height: 3px; background: var(--rail); border-radius: 2px }
+.iv-section input::-webkit-slider-thumb {
+  margin-top: -5px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 5px #0009;
+}
+.iv-section input::-moz-range-thumb {
+  border: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.iv-panel {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(344px, 100%);
+  background: linear-gradient(150deg, #152130fa, #09121efc);
+  box-shadow: 0 14px 44px #0006;
+  animation: iv-open .15s ease-out;
+}
+#iv-guide, #iv-doors, #iv-locations {
+  top: calc(var(--top) + var(--gap));
+  right: 0;
+  max-height: calc(100% - var(--top) - var(--gap));
+}
+#iv-picker {
+  bottom: calc(var(--bottom) + var(--gap));
+  left: 0;
+  height: min(636px, 100% - var(--bottom) - var(--gap));
+  width: min(340px, 100%);
+  overflow: hidden;
+}
+.iv-panel-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 7px 6px 18px;
+}
+.iv-panel-head h2 { font-size: 15px; font-weight: 600; margin: 0 }
+.iv-panel-head button { width: 38px; height: 38px; color: var(--silver) }
+.iv-scroll {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #506070 transparent;
+  padding: 2px 18px;
+}
+#iv-picker .iv-scroll { padding: 0 8px 8px; flex: 1 }
+.iv-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  margin-right: 10px;
+  color: var(--muted);
+}
+.iv-search:focus-within { color: var(--gold) }
+.iv-search input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  font-size: 14px;
+  cursor: text;
+  color: var(--ink);
+}
+.iv-search input::placeholder { color: var(--silver); opacity: 1 }
+.iv-search input:focus-visible { outline-offset: 2px }
+.iv-search input:is(:focus, :not(:placeholder-shown)) + kbd { display: none }
+.iv-preview {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr) 49%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 18px;
+  background: linear-gradient(115deg, #1a2d40, #0b1726);
+  border-bottom: 1px solid var(--line);
+}
+.iv-preview span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 10px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--gold);
+}
+.iv-preview .iv-icon { width: 15px; height: 15px }
+.iv-preview strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 580;
+  line-height: 1.24;
+  max-height: 3.72em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.iv-preview > svg { display: block; width: 100%; height: 88px; color: var(--gold) }
+.iv-preview .iv-chart { stroke-width: .34 }
+.iv-preview .iv-hull { stroke: #88a6bb; fill: #1c3349 }
+.iv-preview .iv-floor { fill: #304e67 }
+.iv-empty {
+  margin: auto;
+  color: var(--silver);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.iv-empty button { color: var(--gold); padding: 10px 14px }
+#iv-picker h3, #iv-gate-list h3 {
+  font: 600 11px/1.3 var(--mono);
+  letter-spacing: .13em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin: 17px 10px 6px;
+  overflow-wrap: anywhere;
+}
+.iv-option {
+  width: 100%;
+  min-height: 39px;
+  text-align: left;
+  scroll-margin: 6px;
+}
+.iv .iv-option { justify-content: flex-start; padding: 8px 10px; white-space: normal }
+.iv-option span { flex: 1; overflow-wrap: anywhere }
+.iv .iv-option .iv-icon { visibility: hidden; width: 16px; height: 16px; stroke-width: 2 }
+.iv .iv-option[aria-current] { background-color: var(--tint); color: var(--gold) }
+.iv .iv-option[aria-current] .iv-icon { visibility: visible }
+.iv .iv-option.iv-candidate:not([aria-current]) { background-color: var(--light) }
+
+#iv-locations { width: min(336px, 100%) }
+#iv-locations .iv-location-stills {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  flex: none;
+  height: 43px;
+  font-size: 12px;
+  white-space: normal;
+  padding: 0 12px;
+  color: var(--silver);
+}
+#iv-locations .iv-location-stills:hover { color: var(--gold) }
+#iv-locations .iv-location-stills svg { flex: none; width: 15px; height: 15px }
+#iv-locations .iv-scroll { padding: 6px }
+#iv-locations button[data-environment] {
+  width: 100%;
+  min-height: 45px;
+  padding: 7px 11px;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+}
+[data-environment] span { flex: 1 }
+.iv [data-environment] .iv-icon:first-child { width: 23px; height: 23px; stroke-width: 1.4; color: #a5c3db }
+.iv :is([data-environment="earth"], [data-environment="atmosphere"]) .iv-icon:first-child { color: #82d0db }
+.iv :is([data-environment="berth"], [data-environment="jovian"], [data-environment="rings"]) .iv-icon:first-child { color: #e4be82 }
+.iv [data-environment][aria-pressed="true"] { background-color: var(--tint); color: var(--gold) }
+.iv [data-environment][aria-pressed="false"] .iv-icon:last-child { visibility: hidden }
+
+/* One embedded atlas shared by the normal and single-file editions.
+   Short landscape displays keep the compact line icons. */
+@media(min-height: 505px) and (min-width: 332px) {
+  #iv-locations button[data-environment] { padding: 6px 9px }
+  #iv-locations [data-environment] .iv-icon:first-child { display: none }
+  #iv-locations button[data-environment]::before {
+    content: '';
+    flex: none;
+    width: 80px;
+    aspect-ratio: 16/9;
+    border-radius: 4px;
+    background: #06111f url('../payload/locations.webp') center var(--view-position) / 100% auto no-repeat;
+    box-shadow: inset 0 0 0 1px #b0d6ff26;
+  }
+  #iv-locations [data-environment][aria-pressed="true"]::before { outline: 1px solid var(--gold) }
+}
+#iv-doors {
+  width: min(374px, 100%);
+  height: min(626px, 100% - var(--top) - var(--gap));
+  overflow: hidden;
+}
+.iv-open-count {
+  margin: 0 10px 0 auto;
+  color: var(--muted);
+  font: 550 11px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.iv-commands, .iv-filters { display: flex; gap: 8px; padding: 10px 12px; flex: none }
+.iv-commands button, .iv-filters label { border: 1px solid var(--line); border-radius: 7px }
+.iv-commands button {
+  flex: 1;
+  min-height: 38px;
+  background-color: #d7e5f509;
+  font-size: 12px;
+  font-weight: 580;
+}
+.iv-commands .iv-icon { color: var(--gold) }
+.iv-commands button:disabled { cursor: default; opacity: .5 }
+.iv-filters { padding-top: 0; border-bottom: 1px solid var(--line) }
+.iv-filters label { background: #030b155e; color: var(--silver) }
+.iv-filters .iv-search { margin: 0; padding-inline: 8px; gap: 6px }
+.iv-group { position: relative; display: flex; align-items: center; width: 42% }
+.iv-group select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 25px 0 9px;
+  width: 100%;
+  height: 100%;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.iv-group option { color: var(--ink); background: #111c2a }
+.iv .iv-group .iv-icon { position: absolute; right: 7px; width: 14px; transform: rotate(180deg) }
+#iv-gate-list { flex: 1; padding: 0 7px 7px; scroll-padding-block: 32px 4px }
+#iv-gate-list h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0;
+  padding: 10px 10px 6px;
+  background: #101c2b;
+}
+.iv .iv-gate, .iv .iv-near { justify-content: flex-start; text-align: left; white-space: normal }
+.iv .iv-gate { width: 100%; padding: 8px 10px; min-height: 43px; gap: 10px }
+.iv-door-tag { min-width: 28px; color: #a0bccb; font: 11px ui-monospace, monospace; letter-spacing: .04em }
+.iv-gate-label { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.iv-gate-label strong { font-weight: 550 }
+.iv-reason { display: block; margin-top: 3px; font-size: 12px; font-weight: 450; color: #edc98c }
+.iv-state { font: 500 11px/1.4 var(--mono); color: var(--muted) }
+.iv-switch {
+  flex: none;
+  width: 30px;
+  height: 17px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #39495b;
+  color: var(--silver);
+}
+.iv-switch::before {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(calc(13px * var(--opening)));
+}
+.iv-gate[aria-pressed="true"] .iv-switch { background: #584831; color: var(--gold) }
+.iv-gate[aria-pressed="true"] .iv-state, .iv-gate[aria-busy="true"] .iv-state { color: var(--gold) }
+.iv button[aria-disabled="true"] { cursor: not-allowed; color: var(--silver) }
+.iv-gate[aria-disabled="true"] .iv-switch { opacity: .55 }
+.iv .iv-near {
+  position: absolute;
+  bottom: calc(var(--bottom) + 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(340px, 100% - 2 * (var(--map) + var(--gap)));
+  min-height: 48px;
+  padding: 8px 13px;
+  gap: 11px;
+  background: var(--glass);
+  border: 1px solid #efbd5485;
+  box-shadow: 0 3px 15px #0004;
+  border-radius: 10px;
+  pointer-events: auto;
+}
+.iv-near .iv-icon { color: var(--gold) }
+.iv .iv-near[aria-disabled="true"] { border-color: var(--line) }
+.iv .iv-near[aria-disabled="true"] kbd { display: none }
+.iv-surface:has(.iv-panel:not([hidden])) .iv-near { visibility: hidden }
+.iv .iv-captured .iv-near { bottom: 0; pointer-events: none }
+
+.iv-intro, .iv-tips, .iv-quality, .iv-links { padding: 14px 0 }
+.iv-intro h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--gold) }
+.iv-panel p { color: var(--silver); margin: 5px 0 0; font-weight: 400; line-height: 1.55; overflow-wrap: anywhere }
+.iv-tips, .iv-quality, .iv-links { border-top: 1px solid var(--line) }
+.iv-tips { display: grid; gap: 6px; font-weight: 450 }
+.iv-tips div, .iv-quality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.iv-tips span { color: var(--silver); display: inline-flex; align-items: center; gap: 4px; text-align: right }
+.iv-tips p { margin: 0; color: var(--muted); font-size: 12px }
+@media (hover: hover) {
+  .iv .iv-touch { display: none }
+}
+@media (hover: none) {
+  .iv .iv-desktop { display: none }
+}
+.iv kbd {
+  display: inline-block;
+  font: 500 11.5px/1.4 var(--mono);
+  min-width: 21px;
+  text-align: center;
+  color: var(--silver);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #d7e5f50a;
+  padding: 1px 4px;
+}
+.iv-fps { display: block; color: var(--muted); font: 11px/1.4 var(--mono) }
+.iv-quality [role="group"] {
+  display: flex;
+  padding: 2px;
+  background: #040a125c;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.iv-quality button { min-height: 34px; padding-inline: 12px; font-size: 12px }
+.iv-links { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding-block: 8px }
+.iv-links a, .iv-failure a { justify-content: flex-start; min-height: 38px; color: var(--silver) }
+.iv-links .iv-icon, .iv-failure .iv-icon { width: 14px; height: 14px; color: var(--muted) }
+
+.iv-locator, .iv-stick {
+  position: absolute;
+  bottom: calc(var(--bottom) + 18px);
+  margin: 0;
+}
+.iv-locator { right: 0; width: var(--map); text-align: center }
+.iv-scope {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid #c4dbeb55;
+  border-radius: 50%;
+  background: rgb(5 14 23 / 87%);
+  box-shadow: 0 3px 18px #0004, inset 0 0 0 3px #94b2c714;
+}
+.iv-scope svg { display: block; width: 100%; height: 100%; color: var(--gold) }
+.iv-scope span, .iv-locator figcaption {
+  font: 600 11px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .075em;
+  text-shadow: 0 1px 4px #000;
+}
+.iv-scope span {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  background: #09141ef2;
+}
+.iv-locator figcaption { display: inline-block; margin-top: 5px; padding: 3px 6px; border-radius: 4px; background: #08121be6 }
+.iv-chart { stroke-width: .19; stroke-linejoin: round; fill: none; stroke: #91adbf }
+.iv-hull, .iv-cells { fill: #162534; stroke: #455b6d }
+.iv-floor { fill: #2b4458; stroke: none }
+.iv-void { fill: #162534; stroke: none }
+.iv-plant { fill: #162530 }
+.iv-wells { fill: #172e40; stroke: #53849a; stroke-width: .1 }
+.iv-dais { fill: #534738; stroke: #bc9765; stroke-width: .11 }
+.iv-screen { stroke: #82d0db; stroke-width: .21; stroke-linecap: round }
+.iv-ensuite { stroke: #7d9eb6; stroke-width: .15 }
+.iv-stairs { stroke: #8bafc5; stroke-width: .105 }
+.iv-landing { fill: #35576a; stroke: none }
+.iv-seats, .iv-berths { stroke: #80a3ba; stroke-width: .15 }
+.iv-berths { fill: #365569 }
+.iv-jump-seats, .iv-shop-seats, .iv-bunks { fill: #b3996c; stroke: #d2b37e; stroke-width: .095 }
+.iv-door-line { stroke-width: .29; stroke-linecap: butt }
+.iv-hatch { stroke-width: .26; stroke-linecap: round }
+.iv-landed .iv-hatch { stroke: var(--gold) }
+.iv-ramp-path { display: none; fill: #34566c; stroke: #82d0db }
+.iv-ramp-ready .iv-ramp-sill { display: none }
+.iv-ramp-ready .iv-ramp-path { display: inline }
+.iv-seats, .iv-vehicle, .iv-lift { fill: #13212f }
+.iv-vehicle, .iv-lift { stroke: #7294ad; stroke-width: .15 }
+.iv-captured .iv-locator { bottom: 0 }
+.iv-stick {
+  display: none;
+  left: 0;
+  width: clamp(96px, 16vmin, 130px);
+  aspect-ratio: 1;
+  border: 1px solid #cadbea66;
+  border-radius: 50%;
+  background: #0b172581;
+  box-shadow: inset 0 0 0 7px #9ebbd816;
+  pointer-events: auto;
+  touch-action: none;
+}
+.iv-stick span {
+  position: absolute;
+  inset: 32.5%;
+  border: 1px solid #ccdae7b3;
+  border-radius: 50%;
+  background: #a3b9cb77;
+  box-shadow: 0 2px 8px #05080955;
+}
+.iv-engaged span { background: #efbd54c9; border-color: var(--gold) }
+
+.iv-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 35px;
+  overflow-y: auto;
+  padding: 24px;
+  background: radial-gradient(ellipse 68% 75% at 50% 45%, #152334 0%, #070f1a 55%, #030811 100%);
+  pointer-events: auto;
+}
+.iv-signature { gap: 16px; flex-shrink: 0 }
+.iv-signature .iv-name { width: min(204px, 58vw); gap: 10px }
+.iv-signature .iv-crest { height: min(55px, 16vw) }
+.iv-signature .iv-registration { letter-spacing: .16em; font-size: clamp(9px, 2.6vw, 10.5px) }
+.iv-loading { width: min(268px, 100%) }
+.iv-loading > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font: 11px/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .085em;
+  color: var(--silver);
+}
+.iv-percent { color: var(--gold) }
+.iv-track { height: 2px; margin-top: 10px; background: #283a4b }
+.iv-track span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+  transition: transform .16s linear;
+}
+.iv-failure { width: min(430px, 100%); text-align: center }
+.iv-failure h2 { margin: 0; font-size: 19px; font-weight: 590 }
+.iv-failure p {
+  user-select: text;
+  -webkit-user-select: text;
+  margin-block: 10px 20px;
+  color: var(--silver);
+  font-weight: 450;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.iv-failure > div { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 22px }
+.iv .iv-retry { padding: 11px 15px; color: #0a1420; background: var(--gold); font-weight: 650 }
+
+@keyframes iv-open { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
+@media (hover: hover) {
+  .iv [data-hint]::after {
+    content: attr(data-hint);
+    position: absolute;
+    pointer-events: none;
+    bottom: calc(100% + 13px);
+    left: 50%;
+    width: max-content;
+    max-width: min(245px, 42vw);
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #0c1521f5;
+    color: var(--ink);
+    font: 500 12px/1.4 system-ui, sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: 0 5px 13px #03081252;
+    opacity: 0;
+    transform: translate(-50%, 3px);
+    transition: opacity .12s, transform .12s;
+  }
+  .iv .iv-full::after { left: auto; right: 0; bottom: auto; top: calc(100% + 12px); transform: none }
+  .iv [data-hint]:is(:hover, :focus-visible)::after { opacity: 1; transition-delay: .35s }
+  .iv-views [data-hint]:is(:hover, :focus-visible)::after { transform: translate(-50%, 0) }
+  .iv :is(.iv-bar, .iv-panel) button:where(:not([aria-disabled="true"], :disabled)):hover { background-color: var(--light); color: var(--ink) }
+  .iv :is(.iv-bar, .iv-panel) button:where(:not([aria-disabled="true"])):is([aria-pressed="true"], [aria-current], [aria-expanded="true"]):hover {
+    background-color: rgb(240 181 60 / 20%);
+    color: var(--gold);
+  }
+  .iv .iv-brand:hover { fill: var(--gold) }
+  .iv .iv-near[aria-disabled="false"]:hover { border-color: var(--gold); color: var(--gold) }
+  .iv a:hover, .iv a:hover .iv-icon { color: var(--gold) }
+  .iv .iv-retry:hover { background: #f8cd76 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv *, .iv *::after { animation: none !important; transition: none !important }
+}
+@media (any-pointer: coarse), (hover: none) {
+  .iv-stick { display: block }
+  .iv-search input { font-size: 16px }
+  .iv-search kbd { display: none }
+  .iv .iv-option { min-height: 44px }
+  .iv .iv-gate, .iv-commands button { min-height: 44px }
+  .iv-panel-head button, .iv-links a { min-height: 42px }
+  .iv-quality button { min-height: 40px }
+}
+@media (pointer: coarse) and (hover: none) {
+  .iv-tools [data-tool="lock"] { display: none }
+}
+@media (max-width: 1299px) {
+  .iv .iv-help { padding: 0; width: 40px }
+  .iv-help span { display: none }
+}
+@media (max-width: 1100px) {
+  .iv-top { display: flex; justify-content: space-between }
+}
+@media (max-width: 960px) {
+  .iv { --edge-x: 16px; --edge-y: 16px; --map: 136px }
+  .iv .iv-brand { gap: 8px }
+  .iv-brand .iv-crest { height: 35px }
+  .iv-brand .iv-name { width: 140px; gap: 5px }
+  .iv-brand .iv-registration { font-size: 8.5px; letter-spacing: .035em }
+  .iv-modes button { padding-inline: 11px; gap: 6px }
+  .iv-utilities :is(.iv-location, .iv-doors) {
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: 6px;
+    min-width: 48px;
+    font-size: 10.5px;
+    line-height: 1.1;
+  }
+  .iv .iv-location .iv-icon:first-child { width: 19px; height: 19px }
+  .iv-location .iv-icon:last-child { display: none }
+  .iv-tools button {
+    flex-direction: column;
+    justify-content: center;
+    padding-inline: 6px;
+    min-width: 47px;
+    gap: 3px;
+    font-size: 10.5px;
+    line-height: 1;
+  }
+  .iv-tools .iv-long { display: none }
+  .iv-tools .iv-short { display: inline }
+  .iv-views .iv-choose { gap: 9px }
+}
+@media (max-width: 720px) {
+  .iv { --edge-x: 12px; --edge-y: 12px; --gap: 8px; --map: 120px }
+  .iv-modes { position: absolute; top: calc(var(--top) + var(--gap)); left: 50%; transform: translateX(-50%) }
+  .iv-views { flex: 1; max-width: 310px }
+  .iv-views .iv-choose { width: auto; flex: 1; padding-inline: 8px }
+  .iv-views .iv-choose > .iv-icon:first-child { display: none }
+  .iv-category { font-size: 9.5px; letter-spacing: .035em; gap: 6px }
+  .iv-category b { letter-spacing: .07em }
+  .iv-title { font-size: 14px }
+  .iv-section { width: 152px; padding-inline: 9px }
+  .iv-locator figcaption { font-size: 10px }
+}
+@media (max-width: 560px) {
+  .iv { --map: 112px }
+  .iv .iv-near, .iv .iv-captured .iv-near {
+    top: calc(2 * (var(--top) + var(--gap)));
+    bottom: auto;
+    width: min(304px, 100%);
+    max-width: 100%;
+  }
+  .iv .iv-captured .iv-near { top: calc(var(--top) + var(--gap)) }
+  .iv-views :is(.iv-prev, .iv-next) { display: none }
+  .iv-tools .iv-section {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + var(--gap));
+    width: auto;
+    height: 60px;
+    padding: 4px 14px 0;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+  }
+  .iv-section input { height: 27px }
+  .iv-level select { font-size: 14px }
+  .iv-panel .iv-scroll { padding-inline: 13px }
+  .iv-panel-head { padding-left: 13px }
+  .iv-quality button { padding-inline: 10px }
+}
+@media (max-width: 440px) {
+  .iv-brand .iv-name { width: 108px }
+  .iv-brand .iv-registration { display: none }
+}
+@media (max-width: 385px) {
+  .iv-brand .iv-name { display: none }
+}
+@media (max-width: 374px) {
+  .iv { --edge-x: 8px; --gap: 6px }
+  .iv-tools button { min-width: 42px; padding-inline: 4px }
+  .iv-tools [data-tool="reset"] { margin-left: 2px }
+  .iv-tools [data-tool="reset"]::before { left: -2px }
+  .iv-modes button { padding-inline: 8px }
+  .iv-views .iv-choose { gap: 3px; padding-inline: 5px }
+  .iv-category span { display: none }
+}
+@media (max-height: 520px) {
+  .iv { --edge-y: 8px; --edge-x: 10px; --top: 44px; --bottom: 54px; --gap: 8px; --map: 102px }
+  .iv-brand .iv-crest { height: 32px }
+  .iv-locator, .iv-stick { bottom: calc(var(--bottom) + 9px) }
+  .iv-locator figcaption { margin-top: 2px; font-size: 9px }
+  .iv .iv-prev, .iv .iv-next { width: 38px }
+  .iv-panel-head { padding-block: 2px }
+  .iv-commands { padding-block: 5px }
+  .iv-filters { padding-bottom: 5px }
+  .iv-preview { display: none }
+  .iv-status { gap: 20px }
+}
+@media (max-width: 820px) and (max-height: 520px) {
+  .iv-brand .iv-name { width: 112px }
+  .iv-brand .iv-registration { display: none }
+  .iv-modes { position: static; transform: none }
+  .iv-modes button { padding-inline: 9px; font-size: 12px }
+  .iv .iv-help { padding: 0; width: 38px }
+}
+@media (max-width: 740px) and (max-height: 520px) {
+  .iv-brand .iv-name { display: none }
+}
+@media (max-width: 640px) and (max-height: 520px) {
+  .iv-modes .iv-icon { display: none }
+  .iv-modes button { padding-inline: 7px }
+}
+@media (min-width: 481px) and (max-width: 560px) and (max-height: 520px) {
+  .iv .iv-near { top: calc(var(--top) + var(--gap)) }
+}
+@media (min-width: 561px) and (max-height: 520px) {
+  .iv .iv-near { bottom: calc(var(--bottom) + 9px) }
+}
+@media (max-width: 480px) and (max-height: 520px) {
+  .iv-top {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: var(--top) var(--top);
+    gap: var(--gap);
+  }
+  .iv-utilities, .iv-locked { grid-column: 2 }
+  .iv-modes { grid-area: 2 / 1 / 3 / -1; justify-self: center }
+  .iv-modes .iv-icon { display: inline }
+  .iv-modes button { padding-inline: 9px }
+}
+@media (max-width: 480px) and (max-height: 460px) {
+  .iv .iv-near {
+    left: 0;
+    transform: none;
+    width: calc(100% - var(--map) - var(--gap));
+    padding: 5px 10px;
+    min-height: 44px;
+    font-size: 12px;
+  }
+  .iv-near .iv-icon { display: none }
+}
+@media (max-width: 480px) and (max-height: 350px) {
+  .iv { --map: 84px }
+  .iv-stick { width: 80px }
+}
+@media (max-height: 310px) {
+  .iv-locator { width: 84px }
+  .iv-stick { width: 82px }
+  #iv-doors { top: 0; height: 100%; max-height: 100% }
+}
+@media (any-pointer: coarse), (hover: none) {
+  .iv { --top: 50px }
+  .iv-top .iv-bar { padding: 2px }
+  .iv .iv-utilities button { min-width: 44px }
+}
+.iv .iv-credit { padding: 10px 0 14px; font-size: 11px; border-top: 1px solid var(--line); opacity: .82 }
+.iv .iv-credit a { display: inline; text-decoration: underline; text-underline-offset: 3px; color: inherit }
+
+/* Leave room for the extra ground controls without squeezing camera titles. */
+@media (min-width: 961px) and (max-width: 1149px) {
+  .iv-tools button { padding-inline: 9px; gap: 5px }
+  .iv-views .iv-choose { width: 212px }
+  .iv-tools:has([data-cargo]:not([hidden])) .iv-long { display: none }
+  .iv-tools:has([data-cargo]:not([hidden])) .iv-short { display: inline }
+}
+/* Give the view name its own row on narrow phones. */
+@media (max-width: 490px) and (min-height: 420px) {
+  .iv:has(.iv-section[hidden]) { --bottom: 108px; --gap: 6px }
+  .iv-bottom:has(.iv-section[hidden]) {
+    display: grid;
+    grid-template-rows: 47px 55px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  .iv-bottom:has(.iv-section[hidden]) .iv-views { max-width: none; padding: 1px 3px }
+  .iv-bottom:has(.iv-section[hidden]) :is(.iv-prev,.iv-next) { display: flex; width: 45px }
+  .iv-bottom:has(.iv-section[hidden]) .iv-category { font-size: 9px }
+  .iv-bottom:has(.iv-section[hidden]) .iv-category span { display: inline }
+  .iv-bottom:has(.iv-section[hidden]) .iv-caption { gap: 0 }
+  .iv-bottom:has(.iv-section[hidden]) .iv-tools > div:not([hidden]) { display: contents }
+  .iv-bottom:has(.iv-section[hidden]) .iv-tools button { min-width: 0; flex: 1 }
+}
+@media (max-width: 490px) and (max-height: 419px) {
+  .iv-tools button { padding-inline: 4px; min-width: 40px }
+  .iv-category span { display: none }
+  .iv-views .iv-choose { padding-inline: 4px; gap: 3px }
+  .iv-tools [data-tool="lock"] { display: none }
+}
+@media (max-width: 400px) and (max-height: 419px) {
+  .iv-tools:has([data-cargo]:not([hidden])) button { min-width: 33px; padding-inline: 3px }
+  .iv-tools:has([data-cargo]:not([hidden])) .iv-short { display: none }
+}
+
+/* Keep the reticle and the uninterrupted middle band of the panorama clear. */
+.iv .iv-seating {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + var(--gap));
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  width: max-content;
+}
+.iv-surface:has(.iv-panel:not([hidden])) .iv-seating { visibility: hidden }
+.iv-surface:has(.iv-seating:not([hidden])) .iv-near { display: none }
+.iv .iv-occupant { align-items: center; padding: 4px; white-space: nowrap }
+.iv .iv-sit { min-height: 41px; gap: 9px; color: var(--gold); padding-inline: 11px }
+.iv .iv-sit b { font-weight: 580 }
+.iv .iv-stations, .iv .iv-seat-name {
+  height: 37px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+}
+.iv .iv-stations { cursor: pointer; appearance: auto; color-scheme: dark }
+.iv .iv-stations option { background: #0b1925 }
+.iv .iv-choose-sky { min-height: 38px; font-size: 12px; color: var(--gold) }
+.iv-flight { align-items: center; gap: 6px; padding: 4px 7px }
+.iv-attitude {
+  width: 42px;
+  height: 42px;
+  margin: 0 5px;
+  border: 1px solid #94a6bd77;
+  border-radius: 100%;
+  overflow: hidden;
+  position: relative;
+  color: var(--gold);
+}
+.iv-attitude i {
+  position: absolute;
+  inset: -100%;
+  background: linear-gradient(#2875a8 49%, #b9eeff 49.5%, #bdddf4 50%, #765534 51%);
+}
+.iv-attitude::after {
+  content: '';
+  position: absolute;
+  inset: 47% 11% auto;
+  height: 2px;
+  background: linear-gradient(to right,currentColor 31%, transparent 31% 45%, currentColor 45% 55%, transparent 55% 69%, currentColor 69%);
+  filter: drop-shadow(0 1px 1px #081021);
+}
+.iv-axis { display: grid; gap: 2px; grid-template-columns: 1fr 1fr }
+.iv-axis > span {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  gap: 6px;
+  grid-column: 1/3;
+  color: var(--silver);
+  font: 10px/1.45 var(--mono);
+  text-transform: uppercase;
+}
+.iv-axis output { color: var(--gold); font-size: inherit }
+.iv .iv-axis button {
+  width: 41px;
+  height: 31px;
+  padding: 0;
+  gap: 5px;
+  border-radius: 5px;
+  background: var(--light);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.iv-axis b { font: 500 12px var(--mono) }
+.iv-axis button span { font: 16px/1 system-ui }
+.iv .iv-axis button:is(:hover,.iv-held) { background: var(--tint); color: var(--gold) }
+.iv .iv-axis .iv-held { box-shadow: inset 0 0 0 1px #efbd54b0 }
+.iv .iv-captured .iv-seating { bottom: 0; pointer-events: none }
+.iv-seated .iv-stick, .iv-seated .iv-locator { display: none }
+.iv-seated [data-tool="map"] { display: none }
+@media (pointer: coarse) {
+  .iv .iv-axis button { height: 41px; width: 46px }
+  .iv-axis button b { display: none }
+  .iv-axis button span { font-size: 21px }
+}
+@media(max-width: 1220px) {
+  .iv-top { display: flex; justify-content: space-between }
+  .iv-modes button { padding-inline: 10px }
+}
+@media(max-width: 1010px) {
+  .iv-modes button { padding-inline: 8px }
+  .iv-modes .iv-icon { display: none }
+}
+@media(max-width: 695px) {
+  .iv .iv-seating { flex-direction: column; gap: 4px }
+  .iv .iv-occupant { padding: 2px }
+  .iv .iv-occupant :is(.iv-sit,.iv-choose-sky,.iv-stations,.iv-seat-name) { height: 36px; min-height: 36px; padding-inline: 8px }
+  .iv .iv-occupant:has(.iv-choose-sky:not([hidden])) :is(.iv-stations,.iv-seat-name) { display: none }
+  .iv .iv-occupant .iv-sit kbd { display: none }
+  .iv-modes button { padding-inline: 9px; gap: 5px }
+  .iv-attitude { width: 34px; height: 34px; margin-inline: 1px }
+}
+@media(max-width: 370px), (max-height: 485px) {
+  .iv-attitude { display: none }
+  .iv-modes .iv-icon { display: none }
+  .iv-modes button { padding-inline: 7px }
+  .iv .iv-axis button { width: 39px }
+  .iv .iv-flight { gap: 5px }
+}
+@media(max-height: 485px) and (min-width: 511px) {
+  .iv .iv-seating { flex-direction: row; bottom: calc(var(--bottom) + 4px) }
+  .iv .iv-axis button { height: 32px }
+}
+
+
+.iv .iv-ladder {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 18px);
+  transform: translateX(-50%);
+  align-items: center;
+  padding: 4px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.iv .iv-ladder-name { padding-inline: 9px; color: var(--gold); font-weight: 560; font-size: 13px }
+.iv .iv-ladder button { min-height: 42px; padding: 0 11px; gap: 7px }
+.iv .iv-captured .iv-ladder { bottom: 0; pointer-events: none }
+.iv-surface:has(.iv-panel:not([hidden])) .iv-ladder { visibility: hidden }
+.iv-surface:has(.iv-ladder:not([hidden])) .iv-near { display: none }
+@media (max-width: 800px), (max-height: 510px) {
+  .iv .iv-ladder { bottom: auto; top: calc(var(--top) + var(--gap)); }
+  .iv .iv-captured .iv-ladder { bottom: auto; top: 8px }
+  .iv .iv-ladder button { min-height: 38px; padding-inline: 7px; font-size: 12px }
+  .iv .iv-ladder kbd { display: none }
+}
+@media (max-width: 510px) {
+  .iv .iv-ladder:has(button:not([hidden])) .iv-ladder-name { display: none }
+}
+
+.iv-chart .iv-tube-path { display: none }
+.iv-chart .iv-ladders { stroke: #e6ae5c; fill: #624833; stroke-width: .105 }
+.iv-in-tube > :not(.iv-tube-path, .iv-ladders) { opacity: .3 }
+.iv-in-tube .iv-tube-path { display: inline; stroke: #64dde0; stroke-width: 1.12; stroke-linejoin: miter; stroke-linecap: butt }
+.iv-in-tube .iv-ladders { fill: #ffd278; stroke: #a55820; stroke-width: .25 }

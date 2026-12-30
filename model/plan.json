@@ -1,0 +1,1887 @@
+{
+ "gates": [
+  {
+   "id": "upper",
+   "title": "Lift · deck gate",
+   "group": "Forward deck",
+   "kind": "lift",
+   "closed": false,
+   "x": 0,
+   "z": 4,
+   "y": 0,
+   "axis": "x",
+   "width": 1.396,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "LIFT LOCK",
+    "SCIENCE PASSAGE"
+   ]
+  },
+  {
+   "id": "med",
+   "title": "Medical bay",
+   "group": "Forward deck",
+   "kind": "interior",
+   "closed": false,
+   "x": -0.8,
+   "z": 7.5,
+   "y": 0,
+   "axis": "z",
+   "width": 1.06,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "SCIENCE PASSAGE",
+    "MED BAY"
+   ]
+  },
+  {
+   "id": "lab",
+   "title": "Survey lab",
+   "group": "Forward deck",
+   "kind": "interior",
+   "closed": false,
+   "x": 0.8,
+   "z": 7.5,
+   "y": 0,
+   "axis": "z",
+   "width": 1.06,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "LAB",
+    "SCIENCE PASSAGE"
+   ]
+  },
+  {
+   "id": "fore",
+   "title": "Mess · science passage",
+   "group": "Forward deck",
+   "kind": "pressure",
+   "closed": false,
+   "x": 0,
+   "z": 10,
+   "y": 0,
+   "axis": "x",
+   "width": 1.51,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "SCIENCE PASSAGE",
+    "MESS / LOUNGE"
+   ]
+  },
+  {
+   "id": "mess",
+   "title": "Mess · quarters",
+   "group": "Living quarters",
+   "kind": "pressure",
+   "closed": false,
+   "x": 0,
+   "z": 16,
+   "y": 0,
+   "axis": "x",
+   "width": 1.51,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "MESS / LOUNGE",
+    "CREW PASSAGE"
+   ]
+  },
+  {
+   "id": "capt",
+   "title": "Captain",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": -0.8,
+   "z": 19,
+   "y": 0,
+   "axis": "z",
+   "width": 1.06,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "CREW PASSAGE",
+    "CAPTAIN"
+   ]
+  },
+  {
+   "id": "capt-wc",
+   "title": "Captain · en suite",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": -1.77,
+   "z": 17.976,
+   "y": 0,
+   "axis": "x",
+   "width": 0.82,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "SHOWER / WC",
+    "CAPTAIN"
+   ]
+  },
+  {
+   "id": "guest",
+   "title": "Guest office",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": -0.8,
+   "z": 25.5,
+   "y": 0,
+   "axis": "z",
+   "width": 1.06,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "CREW PASSAGE",
+    "GUEST / OFFICE"
+   ]
+  },
+  {
+   "id": "guest-wc",
+   "title": "Guest office · en suite",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": -1.77,
+   "z": 24.326,
+   "y": 0,
+   "axis": "x",
+   "width": 0.82,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "SHOWER / WC",
+    "OFFICE / GUEST"
+   ]
+  },
+  {
+   "id": "crew",
+   "title": "Crew 01",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": 0.8,
+   "z": 18.65,
+   "y": 0,
+   "axis": "z",
+   "width": 1.06,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "CREW 01",
+    "CREW PASSAGE"
+   ]
+  },
+  {
+   "id": "crew-wc",
+   "title": "Crew 01 · en suite",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": 1.77,
+   "z": 17.976,
+   "y": 0,
+   "axis": "x",
+   "width": 0.82,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "SHOWER / WC",
+    "CREW 01"
+   ]
+  },
+  {
+   "id": "crew2",
+   "title": "Crew 02",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": 0.8,
+   "z": 24.1,
+   "y": 0,
+   "axis": "z",
+   "width": 1.06,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "CREW 02",
+    "CREW PASSAGE"
+   ]
+  },
+  {
+   "id": "crew2-wc",
+   "title": "Crew 02 · en suite",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": 1.77,
+   "z": 23.376,
+   "y": 0,
+   "axis": "x",
+   "width": 0.82,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "SHOWER / WC",
+    "CREW 02"
+   ]
+  },
+  {
+   "id": "wc",
+   "title": "Shared washroom",
+   "group": "Living quarters",
+   "kind": "interior",
+   "closed": false,
+   "x": 0.8,
+   "z": 27.925,
+   "y": 0,
+   "axis": "z",
+   "width": 0.94,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "SHARED HEAD",
+    "CREW PASSAGE"
+   ]
+  },
+  {
+   "id": "spine",
+   "title": "Quarters · junction",
+   "group": "Command",
+   "kind": "pressure",
+   "closed": false,
+   "x": 0,
+   "z": 29,
+   "y": 0,
+   "axis": "x",
+   "width": 1.55,
+   "angle": 0,
+   "travel": "split",
+   "faces": [
+    "CREW PASSAGE",
+    "JUNCTION"
+   ]
+  },
+  {
+   "id": "aisleP",
+   "title": "Junction · port",
+   "group": "Command",
+   "kind": "pressure",
+   "closed": false,
+   "x": -4.55,
+   "z": 30.55,
+   "y": 0,
+   "axis": "x",
+   "width": 1.34,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "JUNCTION",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "bridgeP",
+   "title": "Bridge · port",
+   "group": "Command",
+   "kind": "pressure",
+   "closed": false,
+   "x": -3.8,
+   "z": 34.08,
+   "y": 0,
+   "axis": "z",
+   "width": 1.42,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "BRIDGE",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "coreP",
+   "title": "Avionics · port",
+   "group": "Command",
+   "kind": "interior",
+   "closed": false,
+   "x": -3.8,
+   "z": 40.2,
+   "y": 0,
+   "axis": "z",
+   "width": 1.15,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "AVIONICS",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "storeP1",
+   "title": "Port store 01",
+   "group": "Stores",
+   "kind": "interior",
+   "closed": true,
+   "x": -5.3,
+   "z": 29.775,
+   "y": 0,
+   "axis": "z",
+   "width": 1.26,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "JUNCTION",
+    "STORE P1"
+   ]
+  },
+  {
+   "id": "evaP",
+   "title": "EVA · weapons",
+   "group": "Port airlock",
+   "kind": "pressure",
+   "closed": false,
+   "x": -5.3,
+   "z": 39,
+   "y": 0,
+   "axis": "z",
+   "width": 1.26,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "PORT PASSAGE",
+    "EVA / WEAPONS"
+   ]
+  },
+  {
+   "id": "innerP",
+   "title": "Airlock · suits",
+   "group": "Port airlock",
+   "kind": "pressure",
+   "closed": false,
+   "x": -6.32,
+   "z": 36,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "PORT AIRLOCK",
+    "EVA / WEAPONS"
+   ]
+  },
+  {
+   "id": "lockP",
+   "title": "Airlock · passage",
+   "group": "Port airlock",
+   "kind": "pressure",
+   "closed": false,
+   "x": -5.3,
+   "z": 34.08,
+   "y": 0,
+   "axis": "z",
+   "width": 1.12,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "PORT PASSAGE",
+    "PORT AIRLOCK"
+   ]
+  },
+  {
+   "id": "outerP",
+   "title": "Outer docking hatch",
+   "group": "Port airlock",
+   "kind": "external",
+   "closed": true,
+   "x": -7.899368421052632,
+   "z": 34.08,
+   "y": 0,
+   "axis": "z",
+   "width": 1.54,
+   "angle": 100.72885929801008,
+   "travel": "split",
+   "faces": [
+    "PORT AIRLOCK",
+    "EXTERIOR"
+   ]
+  },
+  {
+   "id": "fwdP",
+   "title": "Forward bulkhead · port",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": -4.55,
+   "z": 41.46,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "COMMAND PASSAGE",
+    "PLANT PASSAGE"
+   ]
+  },
+  {
+   "id": "aftP",
+   "title": "Aft bulkhead · port",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": -4.55,
+   "z": 55.34,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "PLANT PASSAGE",
+    "WORKSHOP PASSAGE"
+   ]
+  },
+  {
+   "id": "coilP",
+   "title": "Fore drive access · port",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": -3.8,
+   "z": 42.4,
+   "y": 0,
+   "axis": "z",
+   "width": 0.8,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "JUMP / FORE",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "driveP",
+   "title": "Aft drive access · port",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": -3.8,
+   "z": 48.4,
+   "y": 0,
+   "axis": "z",
+   "width": 0.8,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "JUMP / AFT",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "plantP",
+   "title": "Plant access · port",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": -3.8,
+   "z": 54.4,
+   "y": 0,
+   "axis": "z",
+   "width": 0.8,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "POWER PLANTS",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "shopP",
+   "title": "Workshop · port",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": -3.8,
+   "z": 56.72,
+   "y": 0,
+   "axis": "z",
+   "width": 1.14,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "WORKSHOP",
+    "PORT PASSAGE"
+   ]
+  },
+  {
+   "id": "storeP2",
+   "title": "Port store 02",
+   "group": "Stores",
+   "kind": "interior",
+   "closed": true,
+   "x": -5.3,
+   "z": 45,
+   "y": 0,
+   "axis": "z",
+   "width": 1.2,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "PORT PASSAGE",
+    "STORE P2"
+   ]
+  },
+  {
+   "id": "storeP3",
+   "title": "Port store 03",
+   "group": "Stores",
+   "kind": "interior",
+   "closed": true,
+   "x": -5.3,
+   "z": 51,
+   "y": 0,
+   "axis": "z",
+   "width": 1.2,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "PORT PASSAGE",
+    "STORE P3"
+   ]
+  },
+  {
+   "id": "storeP4",
+   "title": "Port torch access",
+   "group": "Machinery",
+   "kind": "interior",
+   "closed": true,
+   "x": -5.3,
+   "z": 56.55,
+   "y": 0,
+   "axis": "z",
+   "width": 1.2,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "PORT PASSAGE",
+    "TORCH SERVICE"
+   ]
+  },
+  {
+   "id": "shaftP1",
+   "title": "Port ladder 01",
+   "group": "Jeffries tubes",
+   "kind": "pressure",
+   "closed": true,
+   "x": -5.3,
+   "z": 43.34,
+   "y": 0,
+   "axis": "z",
+   "width": 0.88,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "PORT PASSAGE",
+    "LADDER P1"
+   ]
+  },
+  {
+   "id": "shaftP2",
+   "title": "Port ladder 02",
+   "group": "Jeffries tubes",
+   "kind": "pressure",
+   "closed": true,
+   "x": -5.3,
+   "z": 52.76,
+   "y": 0,
+   "axis": "z",
+   "width": 0.88,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "PORT PASSAGE",
+    "LADDER P2"
+   ]
+  },
+  {
+   "id": "baylockP",
+   "title": "Bay lock · inner · port",
+   "group": "Vehicle deck",
+   "kind": "pressure",
+   "closed": false,
+   "x": -4.55,
+   "z": 57.85,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "PORT PASSAGE",
+    "PORT BAY LOCK"
+   ],
+   "mate": "stairP"
+  },
+  {
+   "id": "stairP",
+   "title": "Bay lock · stairhead · port",
+   "group": "Vehicle deck",
+   "kind": "pressure",
+   "closed": true,
+   "x": -4.55,
+   "z": 59.6,
+   "y": 0,
+   "axis": "x",
+   "width": 1.25,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "PORT BAY LOCK",
+    "VEHICLE BAY"
+   ],
+   "mate": "baylockP"
+  },
+  {
+   "id": "holdP",
+   "title": "Freight passage · port",
+   "group": "Vehicle deck",
+   "kind": "pressure",
+   "closed": false,
+   "x": -4.55,
+   "z": 73.45,
+   "y": -2.5,
+   "axis": "z",
+   "width": 2,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "VEHICLE BAY",
+    "PORT CARGO"
+   ]
+  },
+  {
+   "id": "aisleS",
+   "title": "Junction · starboard",
+   "group": "Command",
+   "kind": "pressure",
+   "closed": false,
+   "x": 4.55,
+   "z": 30.55,
+   "y": 0,
+   "axis": "x",
+   "width": 1.34,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "JUNCTION",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "bridgeS",
+   "title": "Bridge · starboard",
+   "group": "Command",
+   "kind": "pressure",
+   "closed": false,
+   "x": 3.8,
+   "z": 34.08,
+   "y": 0,
+   "axis": "z",
+   "width": 1.42,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "STBD PASSAGE",
+    "BRIDGE"
+   ]
+  },
+  {
+   "id": "coreS",
+   "title": "Avionics · starboard",
+   "group": "Command",
+   "kind": "interior",
+   "closed": false,
+   "x": 3.8,
+   "z": 40.2,
+   "y": 0,
+   "axis": "z",
+   "width": 1.15,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "STBD PASSAGE",
+    "AVIONICS"
+   ]
+  },
+  {
+   "id": "storeS1",
+   "title": "Starboard store 01",
+   "group": "Stores",
+   "kind": "interior",
+   "closed": true,
+   "x": 5.3,
+   "z": 29.775,
+   "y": 0,
+   "axis": "z",
+   "width": 1.26,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "STORE S1",
+    "JUNCTION"
+   ]
+  },
+  {
+   "id": "evaS",
+   "title": "EVA · weapons",
+   "group": "Starboard airlock",
+   "kind": "pressure",
+   "closed": false,
+   "x": 5.3,
+   "z": 39,
+   "y": 0,
+   "axis": "z",
+   "width": 1.26,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "EVA / WEAPONS",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "innerS",
+   "title": "Airlock · suits",
+   "group": "Starboard airlock",
+   "kind": "pressure",
+   "closed": false,
+   "x": 6.32,
+   "z": 36,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "STBD AIRLOCK",
+    "EVA / WEAPONS"
+   ]
+  },
+  {
+   "id": "lockS",
+   "title": "Airlock · passage",
+   "group": "Starboard airlock",
+   "kind": "pressure",
+   "closed": false,
+   "x": 5.3,
+   "z": 34.08,
+   "y": 0,
+   "axis": "z",
+   "width": 1.12,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "STBD AIRLOCK",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "outerS",
+   "title": "Outer docking hatch",
+   "group": "Starboard airlock",
+   "kind": "external",
+   "closed": true,
+   "x": 7.899368421052632,
+   "z": 34.08,
+   "y": 0,
+   "axis": "z",
+   "width": 1.54,
+   "angle": 79.27114070198992,
+   "travel": "split",
+   "faces": [
+    "EXTERIOR",
+    "STBD AIRLOCK"
+   ]
+  },
+  {
+   "id": "fwdS",
+   "title": "Forward bulkhead · starboard",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": 4.55,
+   "z": 41.46,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "COMMAND PASSAGE",
+    "PLANT PASSAGE"
+   ]
+  },
+  {
+   "id": "aftS",
+   "title": "Aft bulkhead · starboard",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": 4.55,
+   "z": 55.34,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "PLANT PASSAGE",
+    "WORKSHOP PASSAGE"
+   ]
+  },
+  {
+   "id": "coilS",
+   "title": "Fore drive access · starboard",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": 3.8,
+   "z": 42.4,
+   "y": 0,
+   "axis": "z",
+   "width": 0.8,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "STBD PASSAGE",
+    "JUMP / FORE"
+   ]
+  },
+  {
+   "id": "driveS",
+   "title": "Aft drive access · starboard",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": 3.8,
+   "z": 48.4,
+   "y": 0,
+   "axis": "z",
+   "width": 0.8,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "STBD PASSAGE",
+    "JUMP / AFT"
+   ]
+  },
+  {
+   "id": "plantS",
+   "title": "Plant access · starboard",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": 3.8,
+   "z": 54.4,
+   "y": 0,
+   "axis": "z",
+   "width": 0.8,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "STBD PASSAGE",
+    "POWER PLANTS"
+   ]
+  },
+  {
+   "id": "shopS",
+   "title": "Workshop · starboard",
+   "group": "Machinery",
+   "kind": "pressure",
+   "closed": false,
+   "x": 3.8,
+   "z": 56.72,
+   "y": 0,
+   "axis": "z",
+   "width": 1.14,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "STBD PASSAGE",
+    "WORKSHOP"
+   ]
+  },
+  {
+   "id": "storeS2",
+   "title": "Starboard store 02",
+   "group": "Stores",
+   "kind": "interior",
+   "closed": true,
+   "x": 5.3,
+   "z": 45,
+   "y": 0,
+   "axis": "z",
+   "width": 1.2,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "STORE S2",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "storeS3",
+   "title": "Starboard store 03",
+   "group": "Stores",
+   "kind": "interior",
+   "closed": true,
+   "x": 5.3,
+   "z": 51,
+   "y": 0,
+   "axis": "z",
+   "width": 1.2,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "STORE S3",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "storeS4",
+   "title": "Starboard torch access",
+   "group": "Machinery",
+   "kind": "interior",
+   "closed": true,
+   "x": 5.3,
+   "z": 56.55,
+   "y": 0,
+   "axis": "z",
+   "width": 1.2,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "TORCH SERVICE",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "shaftS1",
+   "title": "Starboard ladder 01",
+   "group": "Jeffries tubes",
+   "kind": "pressure",
+   "closed": true,
+   "x": 5.3,
+   "z": 43.34,
+   "y": 0,
+   "axis": "z",
+   "width": 0.88,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "LADDER S1",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "shaftS2",
+   "title": "Starboard ladder 02",
+   "group": "Jeffries tubes",
+   "kind": "pressure",
+   "closed": true,
+   "x": 5.3,
+   "z": 52.76,
+   "y": 0,
+   "axis": "z",
+   "width": 0.88,
+   "angle": 90,
+   "travel": "split",
+   "faces": [
+    "LADDER S2",
+    "STBD PASSAGE"
+   ]
+  },
+  {
+   "id": "baylockS",
+   "title": "Bay lock · inner · starboard",
+   "group": "Vehicle deck",
+   "kind": "pressure",
+   "closed": false,
+   "x": 4.55,
+   "z": 57.85,
+   "y": 0,
+   "axis": "x",
+   "width": 1.15,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "STBD PASSAGE",
+    "STBD BAY LOCK"
+   ],
+   "mate": "stairS"
+  },
+  {
+   "id": "stairS",
+   "title": "Bay lock · stairhead · starboard",
+   "group": "Vehicle deck",
+   "kind": "pressure",
+   "closed": true,
+   "x": 4.55,
+   "z": 59.6,
+   "y": 0,
+   "axis": "x",
+   "width": 1.25,
+   "angle": 0,
+   "travel": "up",
+   "faces": [
+    "STBD BAY LOCK",
+    "VEHICLE BAY"
+   ],
+   "mate": "baylockS"
+  },
+  {
+   "id": "holdS",
+   "title": "Freight passage · starboard",
+   "group": "Vehicle deck",
+   "kind": "pressure",
+   "closed": false,
+   "x": 4.55,
+   "z": 73.45,
+   "y": -2.5,
+   "axis": "z",
+   "width": 2,
+   "angle": 90,
+   "travel": "up",
+   "faces": [
+    "STBD CARGO",
+    "VEHICLE BAY"
+   ]
+  }
+ ],
+ "tubes": {
+  "x": 5.88,
+  "width": 1.12,
+  "ladders": [
+   43.34,
+   52.76
+  ],
+  "cross": 40.2,
+  "end": 54.04,
+  "height": 1.24,
+  "upper": 2.92,
+  "lower": -1.67,
+  "entry": 0.88
+ },
+ "magazine": {
+  "host": "eng",
+  "station": 58,
+  "width": 3.98,
+  "length": 4.44,
+  "base": 2.88,
+  "roof": 5.45,
+  "missileLength": 2,
+  "doors": 4,
+  "perDoor": 9,
+  "doorSpan": [
+   1.9,
+   2.1
+  ],
+  "pitch": [
+   0.605,
+   0.665
+  ]
+ },
+ "tip": {
+  "offset": 20.85,
+  "front": 60.5,
+  "base": 70.6,
+  "outline": [
+   [
+    -0.68,
+    0
+   ],
+   [
+    0.64,
+    0
+   ],
+   [
+    0.91,
+    0.48
+   ],
+   [
+    1.09,
+    3.21
+   ],
+   [
+    1.09,
+    9.21
+   ],
+   [
+    0.66,
+    10.1
+   ],
+   [
+    -1.08,
+    10.1
+   ],
+   [
+    -1.08,
+    1.69
+   ],
+   [
+    -0.96,
+    0.47
+   ]
+  ]
+ },
+ "wingCells": {
+  "1": [
+   [
+    9,
+    43
+   ],
+   [
+    9.67391304347826,
+    43
+   ],
+   [
+    10.821739130434782,
+    44.7
+   ],
+   [
+    9.25,
+    44.7
+   ],
+   [
+    9.25,
+    51.7
+   ],
+   [
+    9.2,
+    51.7
+   ],
+   [
+    9.2,
+    54.85
+   ],
+   [
+    7.859999999999999,
+    54.85
+   ],
+   [
+    7.859999999999999,
+    48.3
+   ],
+   [
+    9,
+    48.3
+   ]
+  ],
+  "2": [
+   [
+    13.400000000000002,
+    52
+   ],
+   [
+    14.839130434782607,
+    52
+   ],
+   [
+    19.2,
+    60
+   ],
+   [
+    19.2,
+    70.89999999999999
+   ],
+   [
+    21.036842105263155,
+    71
+   ],
+   [
+    15.297368421052623,
+    75.4
+   ],
+   [
+    14.4,
+    75.4
+   ],
+   [
+    14.4,
+    75.12
+   ],
+   [
+    13.400000000000002,
+    71
+   ]
+  ],
+  "scoop": [
+   [
+    11.121739130434783,
+    45
+   ],
+   [
+    14.85217391304348,
+    51.5
+   ],
+   [
+    9.55,
+    51.5
+   ],
+   [
+    9.55,
+    45
+   ]
+  ],
+  "1aft": [
+   [
+    7.859999999999999,
+    57.919999999999995
+   ],
+   [
+    9.2,
+    57.919999999999995
+   ],
+   [
+    9.2,
+    71
+   ],
+   [
+    8.200000000000001,
+    75.12
+   ],
+   [
+    8.200000000000001,
+    76.2
+   ],
+   [
+    7.859999999999999,
+    76.2
+   ]
+  ]
+ },
+ "stairs": {
+  "axis": "x",
+  "station": 60.3,
+  "risers": 12,
+  "going": 0.22,
+  "landing": 2.76,
+  "width": 1.18,
+  "offset": 4.55,
+  "entry": 4.55,
+  "top": 3.8,
+  "bottom": 1.38,
+  "fore": 59.6,
+  "aft": 61,
+  "start": 3.8,
+  "end": 1.38,
+  "run": 2.42,
+  "rise": 0.20833333333333334
+ },
+ "stations": [
+  [
+   -1.64,
+   33.1,
+   "HELM"
+  ],
+  [
+   1.64,
+   33.1,
+   "OPERATIONS"
+  ],
+  [
+   0,
+   37.05,
+   "COMMAND"
+  ]
+ ],
+ "torch": [
+  [
+   11.82,
+   52
+  ],
+  [
+   12.24,
+   52.38
+  ],
+  [
+   12.620000000000001,
+   53.6
+  ],
+  [
+   13,
+   54
+  ],
+  [
+   13,
+   54.5
+  ],
+  [
+   12.850000000000001,
+   58
+  ],
+  [
+   13.08,
+   58.35
+  ],
+  [
+   13.08,
+   59.1
+  ],
+  [
+   12.610000000000001,
+   59.5
+  ],
+  [
+   12.610000000000001,
+   66.8
+  ],
+  [
+   13.030000000000001,
+   67.1
+  ],
+  [
+   13.030000000000001,
+   68
+  ],
+  [
+   12.24,
+   69.6
+  ],
+  [
+   12.24,
+   71
+  ],
+  [
+   12.43,
+   71.45
+  ],
+  [
+   14.100000000000001,
+   75.12
+  ],
+  [
+   14.100000000000001,
+   76.5
+  ],
+  [
+   8.5,
+   76.5
+  ],
+  [
+   8.5,
+   75.12
+  ],
+  [
+   10.170000000000002,
+   71.45
+  ],
+  [
+   10.360000000000001,
+   71
+  ],
+  [
+   10.360000000000001,
+   69.6
+  ],
+  [
+   9.57,
+   68
+  ],
+  [
+   9.57,
+   67.1
+  ],
+  [
+   9.99,
+   66.8
+  ],
+  [
+   9.99,
+   59.5
+  ],
+  [
+   9.520000000000001,
+   59.1
+  ],
+  [
+   9.520000000000001,
+   58.35
+  ],
+  [
+   9.75,
+   58
+  ],
+  [
+   9.600000000000001,
+   54.5
+  ],
+  [
+   9.600000000000001,
+   54
+  ],
+  [
+   9.98,
+   53.6
+  ],
+  [
+   10.360000000000001,
+   52.38
+  ],
+  [
+   10.780000000000001,
+   52
+  ]
+ ],
+ "bridge": {
+  "exitStation": 34.08,
+  "clearOpening": 1.42,
+  "screen": [
+   6.72,
+   1.7
+  ],
+  "commanderStation": 37.05,
+  "crewStation": 33.1,
+  "crewOffset": 1.64,
+  "wellDepth": 0.18,
+  "jumpOffsets": [
+   1.62,
+   2.76
+  ],
+  "screenCentre": 30.86,
+  "screenEnds": 32.98,
+  "well": [
+   0.86,
+   31.72,
+   2.42,
+   33.5
+  ],
+  "dais": [
+   0.855,
+   35.47,
+   38.09,
+   0.2
+  ],
+  "jumpMount": 38.14
+ },
+ "lift": {
+  "station": 2,
+  "radius": 1.51,
+  "cabinHeight": 2.47,
+  "travel": 4.68,
+  "clearDoor": 1.23,
+  "baseClearance": 0.18,
+  "keelDepth": 1.453,
+  "collarSeat": 2.342,
+  "sleeveLength": 0.648,
+  "stepHeight": 0.2,
+  "stepProjection": 0.36
+ },
+ "areas": [
+  {
+   "id": "dome",
+   "x": 0,
+   "y": -1.1,
+   "elevation": 0,
+   "area": 6.842000000000001
+  },
+  {
+   "id": "lock",
+   "x": 0,
+   "y": 2,
+   "elevation": 0,
+   "area": 20.63157894736842
+  },
+  {
+   "id": "mess",
+   "x": 0,
+   "y": 13,
+   "elevation": 0,
+   "area": 55.95789473684211
+  },
+  {
+   "id": "capt",
+   "x": -3.224028340080972,
+   "y": 19.175,
+   "elevation": 0,
+   "area": 30.78515991902835
+  },
+  {
+   "id": "guest",
+   "x": -3.650344129554656,
+   "y": 25.675,
+   "elevation": 0,
+   "area": 37.90957692307691
+  },
+  {
+   "id": "crew",
+   "x": 3.192874493927125,
+   "y": 18.7,
+   "elevation": 0,
+   "area": 25.843044534412943
+  },
+  {
+   "id": "crew2",
+   "x": 3.5486842105263157,
+   "y": 24.125,
+   "elevation": 0,
+   "area": 29.960657894736855
+  },
+  {
+   "id": "wc",
+   "x": 2.0999999999999996,
+   "y": 27.925,
+   "elevation": 0,
+   "area": 5.589999999999995
+  },
+  {
+   "id": "med",
+   "x": -2.163157894736842,
+   "y": 7,
+   "elevation": 0,
+   "area": 16.357894736842105
+  },
+  {
+   "id": "cargoP",
+   "x": -6.055,
+   "y": 69.125,
+   "elevation": -2.5,
+   "area": 48.912499999999994
+  },
+  {
+   "id": "engineP",
+   "x": -11.3,
+   "y": 61.5,
+   "elevation": 0,
+   "area": 75.8051
+  },
+  {
+   "id": "p1",
+   "x": -2.0999999999999996,
+   "y": 51.4,
+   "area": 17.68
+  },
+  {
+   "id": "evaP",
+   "x": -6.6,
+   "y": 39,
+   "elevation": 0,
+   "area": 15.600000000000003
+  },
+  {
+   "id": "storeP2",
+   "x": -7,
+   "y": 45,
+   "elevation": 0,
+   "area": 19.123199999999997
+  },
+  {
+   "id": "shaftP1",
+   "x": -5.869999999999999,
+   "y": 43.34,
+   "elevation": 0,
+   "area": 1.2767999999999997
+  },
+  {
+   "id": "storeP3",
+   "x": -6.275,
+   "y": 51,
+   "elevation": 0,
+   "area": 10.423200000000001
+  },
+  {
+   "id": "shaftP2",
+   "x": -5.869999999999999,
+   "y": 52.76,
+   "elevation": 0,
+   "area": 1.2767999999999997
+  },
+  {
+   "id": "storeP4",
+   "x": -6.48,
+   "y": 56.8,
+   "elevation": 0,
+   "area": 16.924040714285717
+  },
+  {
+   "id": "tankP1",
+   "x": -8.4,
+   "y": 52.6,
+   "elevation": 0,
+   "area": 33.323504347826116
+  },
+  {
+   "id": "tankP2",
+   "x": -16,
+   "y": 66.5,
+   "elevation": 0,
+   "area": 111.48362700228813
+  },
+  {
+   "id": "scoopP",
+   "x": -11.311521739130434,
+   "y": 48.4,
+   "elevation": 0,
+   "area": 22.34021739130435
+  },
+  {
+   "id": "tipP",
+   "x": -20.85,
+   "y": 65.55,
+   "elevation": 0,
+   "area": 21.133349999999837
+  },
+  {
+   "id": "storeP1",
+   "x": -6.27,
+   "y": 30.6,
+   "elevation": 0,
+   "area": 6.208000000000006
+  },
+  {
+   "id": "lockP",
+   "x": -6.601578947368422,
+   "y": 34.1,
+   "elevation": 0,
+   "area": 9.891999999999998
+  },
+  {
+   "id": "weaponsP",
+   "x": -7.51,
+   "y": 37.25,
+   "elevation": 0,
+   "area": 0.9720000000000001
+  },
+  {
+   "id": "port",
+   "x": -4.55,
+   "y": 44.2,
+   "elevation": 0,
+   "area": 40.95
+  },
+  {
+   "id": "baylockP",
+   "x": -4.55,
+   "y": 58.725,
+   "elevation": 0,
+   "area": 2.625
+  },
+  {
+   "id": "lab",
+   "x": 2.163157894736842,
+   "y": 7,
+   "elevation": 0,
+   "area": 16.357894736842105
+  },
+  {
+   "id": "cargoS",
+   "x": 6.055,
+   "y": 69.125,
+   "elevation": -2.5,
+   "area": 48.912499999999994
+  },
+  {
+   "id": "engineS",
+   "x": 11.3,
+   "y": 61.5,
+   "elevation": 0,
+   "area": 75.8051
+  },
+  {
+   "id": "p2",
+   "x": 2.1,
+   "y": 51.4,
+   "area": 17.68
+  },
+  {
+   "id": "evaS",
+   "x": 6.6,
+   "y": 39,
+   "elevation": 0,
+   "area": 15.600000000000003
+  },
+  {
+   "id": "storeS2",
+   "x": 7,
+   "y": 45,
+   "elevation": 0,
+   "area": 19.123199999999997
+  },
+  {
+   "id": "shaftS1",
+   "x": 5.869999999999999,
+   "y": 43.34,
+   "elevation": 0,
+   "area": 1.2767999999999997
+  },
+  {
+   "id": "storeS3",
+   "x": 6.275,
+   "y": 51,
+   "elevation": 0,
+   "area": 10.423200000000001
+  },
+  {
+   "id": "shaftS2",
+   "x": 5.869999999999999,
+   "y": 52.76,
+   "elevation": 0,
+   "area": 1.2767999999999997
+  },
+  {
+   "id": "storeS4",
+   "x": 6.48,
+   "y": 56.8,
+   "elevation": 0,
+   "area": 16.924040714285717
+  },
+  {
+   "id": "tankS1",
+   "x": 8.4,
+   "y": 52.6,
+   "elevation": 0,
+   "area": 33.323504347826116
+  },
+  {
+   "id": "tankS2",
+   "x": 16,
+   "y": 66.5,
+   "elevation": 0,
+   "area": 111.48362700228813
+  },
+  {
+   "id": "scoopS",
+   "x": 11.311521739130434,
+   "y": 48.4,
+   "elevation": 0,
+   "area": 22.34021739130435
+  },
+  {
+   "id": "tipS",
+   "x": 20.85,
+   "y": 65.55,
+   "elevation": 0,
+   "area": 21.133349999999837
+  },
+  {
+   "id": "storeS1",
+   "x": 6.27,
+   "y": 30.6,
+   "elevation": 0,
+   "area": 6.208000000000006
+  },
+  {
+   "id": "lockS",
+   "x": 6.601578947368422,
+   "y": 34.1,
+   "elevation": 0,
+   "area": 9.891999999999998
+  },
+  {
+   "id": "weaponsS",
+   "x": 7.51,
+   "y": 37.25,
+   "elevation": 0,
+   "area": 0.9720000000000001
+  },
+  {
+   "id": "stbd",
+   "x": 4.55,
+   "y": 44.2,
+   "elevation": 0,
+   "area": 40.95
+  },
+  {
+   "id": "baylockS",
+   "x": 4.55,
+   "y": 58.725,
+   "elevation": 0,
+   "area": 2.625
+  },
+  {
+   "id": "forward",
+   "x": 0,
+   "y": 7,
+   "elevation": 0,
+   "area": 9.600000000000001
+  },
+  {
+   "id": "spine",
+   "x": 0,
+   "y": 22.5,
+   "elevation": 0,
+   "area": 20.8
+  },
+  {
+   "id": "join",
+   "x": 0,
+   "y": 29.775,
+   "elevation": 0,
+   "area": 16.430000000000007
+  },
+  {
+   "id": "bridge",
+   "x": 0,
+   "y": 34.475,
+   "elevation": 0,
+   "area": 59.65999999999998
+  },
+  {
+   "id": "core",
+   "x": 0,
+   "y": 40.2,
+   "elevation": 0,
+   "area": 27.36000000000001
+  },
+  {
+   "id": "jump",
+   "x": 0,
+   "y": 45.4,
+   "area": 39.51999999999998
+  },
+  {
+   "id": "service",
+   "x": 0,
+   "y": 48.4,
+   "elevation": 0,
+   "area": 22.400000000000002
+  },
+  {
+   "id": "eng",
+   "x": 0,
+   "y": 57.2,
+   "elevation": 0,
+   "area": 36.48000000000003
+  },
+  {
+   "id": "magazine",
+   "x": 0,
+   "y": 58,
+   "elevation": 2.88,
+   "area": 17.671200000000002
+  },
+  {
+   "id": "bay",
+   "x": 0,
+   "y": 68,
+   "elevation": -2.5,
+   "area": 127.39999999999999
+  },
+  {
+   "id": "ramp",
+   "x": 0,
+   "y": 77.5617376914899,
+   "elevation": -2.5,
+   "area": 32.79024245107072
+  }
+ ]
+}

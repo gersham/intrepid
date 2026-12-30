@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intrepid · Deck plans</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#091622;--fg:#e1edf4;--soft:#a3bbc9;--fine:#2c4555;--mint:#75e5cf;--gold:#ffbe73;--rail:#0f202d;--mono:ui-monospace,"Liberation Mono",monospace}
+body{margin:0;background:#08131e;color:var(--fg);font:14px/1.48 system-ui,sans-serif}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit;background:#142938;border:1px solid #304b5d;border-radius:6px;padding:7px 10px;min-width:0}
+button,select{cursor:pointer;white-space:nowrap}button:hover,button.on{color:var(--mint);background:#173638;border-color:#417b78}
+button:disabled{opacity:.43;cursor:default}button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button:active{transform:translateY(1px)}[hidden]{display:none!important}
+header,.row,.tools,.brand,.downloads,.adjust{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between;padding:15px 24px;border-bottom:1px solid var(--fine);background:#0e1d29}
+.brand{gap:13px}.logo{color:var(--mint)}#title{font-size:18px;font-weight:600}
+small,label,.eyebrow,.tag,output{font:11px/1.45 var(--mono);letter-spacing:1px;color:var(--soft)}
+.tag{border-left:1px solid #45606e;padding-left:14px}.links{gap:18px}.links a{font-size:13px}
+main{display:grid;grid-template-columns:204px minmax(0,1fr) 238px;align-items:start;max-width:1620px;margin:0 auto}
+nav,aside{padding:17px 14px;position:sticky;top:0}
+nav h2,aside h2{font:11px var(--mono);letter-spacing:1.5px;color:var(--soft);text-transform:uppercase;margin:0 0 11px 6px}
+nav h2:not(:first-child){margin-top:17px}
+@media(min-width:1200px) and (max-height:844px){nav#views{position:static}}
+@media(min-width:1200px) and (max-height:839px){nav#views button{padding:5px 6px}nav#views h2{margin-bottom:6px}}
+nav button{display:flex;align-items:center;width:100%;text-align:left;padding:7px 6px;border-color:transparent;background:none;font-size:13px;gap:10px}
+nav button.on{background:#133431;color:#94f2d9;border-color:#2b5657}nav button span{color:#7e9aae;font:11px var(--mono)}
+nav button.on span{color:var(--mint)}
+aside{background:var(--rail);border:1px solid var(--fine);border-width:0 0 1px 1px;padding:23px 16px;border-radius:0 0 0 8px}
+aside h2{margin-left:0}aside p{color:var(--soft);font-size:13px;margin:8px 0 17px}aside label{display:grid;gap:6px}
+input{font:14px system-ui;min-width:0;width:100%;background:#0b1c28}
+#area{font-size:18px;color:var(--gold);display:block;margin:15px 0 0}
+#info{min-height:53px}#hint{font-size:12px;margin-bottom:3px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}.downloads{gap:6px;margin-top:15px}.downloads button{font-size:12px;padding:6px 8px}
+#systems{border-top:1px solid var(--fine);margin:22px 0 0;padding-top:15px}
+summary{cursor:pointer;color:var(--mint);font-size:13px}
+.sheet-gate{cursor:pointer}.sheet-gate:hover{filter:brightness(1.66)}
+#ratings{margin-top:12px}#ratings p{font-size:12px;margin:3px 0 11px}#ratings strong{font-size:13px}
+#spec{margin:5px 0 11px;font:12px/1.6 var(--mono);color:var(--soft)}
+#drawing{min-width:0;border-inline:1px solid #223a4a;background:#091622}
+.tools{position:sticky;top:0;background:#0f202d;z-index:2;padding:9px 13px;border-bottom:1px solid var(--fine);gap:7px}
+.tools button{font-size:13px;padding:6px 10px}#plus,#minus{font-size:17px;line-height:1.15;min-width:33px}
+#viewSelect{display:none;max-width:100%;font-size:13px;flex:1}#zoomControls{display:flex;gap:4px;align-items:center;margin-left:auto}
+#zoomPct{font-size:11px;width:46px;text-align:center}#mode{flex:1;min-width:0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#mode:empty{display:none}
+.adjust{flex:1;min-width:146px;gap:7px}input[type=range]{min-width:48px;width:80px;accent-color:var(--gold);padding:0;flex:1}
+#plan{background:var(--ink);display:block;margin:0 auto;width:100%;max-width:968px;touch-action:none;cursor:grab;user-select:none}
+#plan:active{cursor:grabbing}#plan text{pointer-events:none}#plan .room text{pointer-events:painted}
+.room{cursor:pointer}.room:hover,.room:focus-visible{filter:brightness(1.29)}#plan .room:focus-visible{outline:2px solid #ffbe67;outline-offset:2px}
+#key{font:12px var(--mono);color:var(--soft);padding:11px 18px;border-top:1px solid var(--fine);text-align:center}
+#load{margin-left:auto}
+@media(max-width:1199px){main{grid-template-columns:minmax(0,1fr) 218px}nav{display:none}#viewSelect{display:block;flex:0 1 192px}.tools{flex-wrap:wrap}.tag{display:none}#mode{flex:1 1 auto}#drawing{border-left:0}}
+@media(max-width:959px){main{display:block}header{padding:10px 13px;gap:8px}.links{gap:12px}#drawing{border:0}aside{position:static;padding:15px;border:1px solid var(--fine)}#editor{display:grid;grid-template-columns:minmax(135px,1fr) minmax(120px,1fr);gap:8px 20px}#area,#info{margin:0;min-height:0;align-self:end}#hint{margin:12px 0}#systems{margin-top:12px}#ratings{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.downloads{margin:10px 0}#load{margin:0}}
+@media(max-width:650px){.tools{padding:7px 9px;gap:6px}#mode{order:3;flex:1 0 100%;justify-content:center}#mode:has(>[hidden]):not(:has(>:not([hidden]))){display:none}#mode .adjust{max-width:410px}.tools button{font-size:12px;padding:6px 8px}#viewSelect{flex:1;min-width:92px;max-width:65%}#zoomPct,#key,.logo{display:none}.links a{font-size:12px}#title{font-size:15px}#editor{grid-template-columns:1fr 1fr;gap:12px}.links{gap:9px}#plan{touch-action:pan-y}#plan.zoomed{touch-action:none}}
+@media print{header,nav,.tools,aside,#key{display:none}main{display:block}#plan{max-width:none}#drawing{border:none}}
+@media(max-width:550px){header{flex-wrap:wrap}.links{flex:1 0 100%;justify-content:space-between}.links a{min-height:34px;display:flex;align-items:center}}
+</style><link rel="icon" href="mark.svg"></head>
+<body>
+<header><div class="brand"><svg class="logo" width="29" height="32" viewBox="0 0 32 32"><path d="M3 25 16 3 29 25 16 19Z M16 9V19M10 26L16 23 22 26" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><b id="title">Intrepid · Scout</b><span class="tag">DECK PLANS</span></div>
+<div class="links row"><a id="openModel" href="viewer/index.html#deckplan" title="Open this area in the published 3D model">3D viewer</a><a href="./#gallery">Gallery</a><a href="./#plans">Briefing</a></div></header>
+<main>
+<nav id="views" aria-label="Drawing index"></nav>
+<section id="drawing" aria-label="Interactive deck drawing">
+<div class="tools">
+<select id="viewSelect" aria-label="Drawing"></select>
+<div id="mode">
+<button id="sealDoors" hidden>Isolate</button><button id="rampState">Raise ramp</button><button id="liftState">Raise lift</button>
+<button id="berthState" hidden>Lower bunks</button>
+<div id="berthControls" class="adjust" hidden><small>FOLDED</small><input type="range" aria-label="Bunk travel from upright" id="berthTravel" value="0" min="0" max="90"><small>DOWN</small></div>
+<button id="jumpState" hidden>Deploy jump seats</button>
+<button id="workshopState" hidden>Deploy crash seats</button><button id="hatchState" hidden>Close hatches</button>
+<div id="hatchControls" class="adjust" hidden><small>0°</small><input type="range" aria-label="Freight hatch angle in degrees" id="hatchTravel" value="100" min="0" max="100"><small>100°</small></div>
+<button id="capacity" hidden>Compare 16 cells</button><button id="doorState" hidden>Close doors</button>
+<div id="gearControls" class="adjust" hidden><small>STOWED</small><input aria-label="Landing gear travel" id="travel" type="range" value="100" min="0" max="100"><small>DEPLOYED</small></div>
+<div id="liftControls" class="adjust" hidden><small>DECK</small><input aria-label="Boarding lock travel" id="liftTravel" type="range" value="100" min="0" max="100"><small>GROUND</small></div>
+</div>
+<div id="zoomControls"><button id="minus" aria-label="Zoom out">−</button><output id="zoomPct">100%</output><button id="plus" aria-label="Zoom in">+</button><button id="fit" title="Reset zoom and pan">Fit</button></div>
+</div>
+<svg id="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1352" role="img" aria-label="Deck plan with bow up"></svg>
+<div id="key">Click a doorway to toggle it · Mint gaps are open · Amber bars are shut · Drag to pan · Ctrl + scroll to zoom</div>
+</section>
+<aside><h2>Selection</h2><div id="editor">
+<label>ROOM / SYSTEM<input id="name" maxlength="26" autocomplete="off"></label><output id="area"></output>
+<p id="info"></p><div class="fields"><label>SPINE · m<input type="number" id="width" step=".1" min="1.4" max="1.8"></label><label>BAY · m<input type="number" id="bay" step=".1" min="8.9" max="9.3"></label></div>
+</div>
+<div class="downloads"><button id="undo">Undo</button><button id="save">Save JSON</button><button id="load">Open</button><input type="file" id="file" accept=".json" hidden></div>
+<div class="downloads"><button id="svg">SVG ↓</button><button id="png">PNG ↓</button></div>
+<p id="hint" role="status"></p>
+<details id="systems"><summary>Flight systems</summary><div id="spec"></div><div id="ratings"></div></details>
+</aside></main>
+<script>
+let s=SHIP_DATA
+const defaults=structuredClone(s)
+let compact=false
+function selectedMagazine(){return compact?s.compactMagazine:s.magazine}
+function valid(){
+ return Object.keys(defaults).every(k=>['rooms','passage','bayWidth','name'].includes(k)||JSON.stringify(s[k])===JSON.stringify(defaults[k]))&&typeof s.name==='string'&&Object.keys(defaults.rooms).every(k=>typeof s.rooms[k]==='string')&&Number.isFinite(s.passage)&&s.passage>=1.4&&s.passage<=1.8&&Number.isFinite(s.bayWidth)&&s.bayWidth>=8.9&&s.bayWidth<=9.3
+}
+function beam(y){
+ const points=s.hullHalfWidths
+ for(let j=1;j<points.length;j++){
+  const [a,x]=points[j-1],[b,z]=points[j]
+  if(y<=b)return x+(z-x)*(y-a)/(b-a)
+ }
+ return points.at(-1)[1]
+}
+// The last deck station is the ramp hinge, not the end of the hull.
+const rampDrop=()=>s.bayElevation-s.groundElevation
+const rampRun=()=>Math.sqrt(s.ramp[1]**2-rampDrop()**2)
+const rampEnd=()=>s.stations.at(-1)+rampRun()
+const stern=()=>s.hullHalfWidths.at(-1)[0]
+function hull(){
+ const right=s.hullHalfWidths.map(([y,x])=>[x,y])
+ return 'M'+right.concat(right.toReversed().map(([x,y])=>[-x,y])).map(p=>p.join(' ')).join('L')+'Z'
+}
+const box=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h-${w}Z`
+function wingCells(){
+ const {clearance:c,scoopStart:a,scoopEnd:b,plantInner:wall}=s.fuel
+ const fore=s.engine.throat-s.engine.length
+ const inside=s.engine.offset-s.engine.diameter/2-c
+ const outside=s.engine.offset+s.engine.diameter/2+c
+ const flare=s.engine.exitWidth/2+c,throat=s.engine.throat
+ const tip=Math.min(19.2,s.tip.offset+Math.min(...s.tip.outline.map(p=>p[0]))-c)
+ const inner=Math.max(s.storeEdges.at(-1),s.cargoEdge)+c
+ const exit=throat+s.engine.nozzle,aft=exit-c,flareEnd=exit-1.38,drain=exit-1.1
+ const root=a-2,step=s.storeStations[2]+c
+ const f=s.torchAccess.fore-c,r=s.torchAccess.aft+c
+ // Follow the stores, leading-edge duct, nacelle and exhaust channel.
+ return {
+  scoop:[[beam(a),a],[beam(b),b],[wall,b],[wall,a]],
+  1:[[9,root],[beam(root)-c,root],[beam(a)-c,a-c],[wall-c,a-c],
+     [wall-c,fore-c],[inside,fore-c],[inside,f],[inner,f],[inner,step],[9,step]],
+  '1aft':[[inner,r],[inside,r],[inside,throat],[s.engine.offset-flare,flareEnd],[s.engine.offset-flare,aft],[inner,aft]],
+  2:[[outside,fore],[beam(fore)-c,fore],[tip,s.tip.front-.5],[tip,s.tip.base+c],
+     [beam(throat)-.7,throat],[beam(drain)-.65,drain],[s.engine.offset+flare,drain],[s.engine.offset+flare,flareEnd],[outside,throat]]
+ }
+}
+function stairFlight(){
+ const {risers,going,top,bottom}=s.bayStairs
+ // In each half of the ship, travel is inboard in |x| at a constant y.
+ return {...s.bayStairs,start:top,end:bottom,run:(risers-1)*going,rise:-s.bayElevation/risers}
+}
+function layout(){
+ const out=[],p=s.passage/2,b=s.bayWidth/2
+ const add=(id,path,area,x,y)=>out.push({id,path,area,x,y,elevation:['bay','ramp','cargoP','cargoS'].includes(id)?s.bayElevation:0})
+ const rect=(id,x,y,w,h)=>add(id,box(x,y,w,h),w*h,x+w/2,y+h/2)
+ const band=(id,y,z,side=0)=>{
+ const a=beam(y),c=beam(z),l=side===1?p:-a,r=side===-1?-p:a,m=side===1?p:-c,n=side===-1?-p:c
+ add(id,`M${l} ${y}H${r}L${n} ${z}H${m}Z`,(r-l+n-m)*(z-y)/2,(l+r+m+n)/4,(y+z)/2)
+ }
+ const w=s.serviceWidth
+ const [bow,lock,med,mess,,wash,joint,bridge,core,jump,power,eng,end]=s.stations
+ const {projection,faceWidth,shoulder}=s.bow
+ add('dome',`M-${shoulder} 0L-${faceWidth/2} -${projection}h${faceWidth}L${shoulder} 0Z`,(shoulder+faceWidth/2)*projection,0,-projection/2)
+ band('lock',bow,lock);band('mess',med,mess)
+ for(const [id,{side,fore,aft,edge}] of Object.entries(s.accommodation)){
+  if(edge)rect(id,p,fore,edge-p,aft-fore)
+  else band(id,fore,aft,side)
+ }
+ for(const i of [-1,1]){
+ band(i<0?'med':'lab',lock,med,i)
+ const edge=s.cargoEdge
+ rect(i<0?'cargoP':'cargoS',i<0?-edge:b,s.bayStairs.aft,edge-b,s.cargoEnd-s.bayStairs.aft)
+ const torch=torchPlan(i)
+ add(i<0?'engineP':'engineS',torch.path,torch.area,torch.x,torch.start+s.engine.length/2)
+ rect(i<0?'p1':'p2',i<0?-3.8:w/2,jump,3.8-w/2,power-jump-w)
+ const side=i<0?'P':'S'
+ s.storeEdges.forEach((edge,k)=>{
+  const start=s.storeStations[k],stop=s.storeStations[k+1]
+  const name=k===0?'eva'+side:'store'+side+(k+1)
+  if(k===1||k===2){
+   // The ladder riser takes one bite out of the store. Neither floor is double counted.
+   const {ladders,width,x}=s.tubes,at=ladders[k-1],inner=x+width/2
+   add(name,`M${i*5.3} ${start}H${i*edge}V${stop}H${i*5.3}V${at+width/2}H${i*inner}v-${width}H${i*5.3}Z`,
+    (edge-5.3)*(stop-start)-(inner-5.3)*width,i*(edge+5.3)/2,(start+stop)/2)
+   rect('shaft'+side+k,i<0?-inner:5.3,at-width/2,inner-5.3,width)
+  }else if(k===3){
+   const {fore,aft}=s.torchAccess,a=torchContact(fore),b=torchContact(aft)
+   const path=`M${i*5.3} ${start}H${i*edge}V${fore}H${i*a}L${i*b} ${aft}H${i*edge}V${stop}H${i*5.3}Z`
+   add(name,path,(edge-5.3)*(stop-start)+((a+b)/2-edge)*(aft-fore),i*6.48,(start+stop)/2)
+  }else rect(name,i<0?-edge:5.3,start,edge-5.3,stop-start)
+ })
+ for(const [key,points] of Object.entries(wingCells())){
+  const vertices=points.map(([x,y])=>[i*x,y])
+  let area=0
+  vertices.forEach(([x,y],j)=>{
+   const [u,v]=vertices[(j+1)%vertices.length]
+   area+=x*v-u*y
+  })
+  const path='M'+vertices.map(v=>v.join(' ')).join('L')+'Z'
+  if(key==='1aft'){
+   const tank=out.find(r=>r.id==='tank'+side+'1')
+   tank.path+=path;tank.area+=Math.abs(area)/2;tank.aftVertices=vertices
+   continue
+  }
+  const id=key==='scoop'?'scoop'+side:'tank'+side+key
+  const [cx,cy]=key==='scoop'?[(s.fuel.plantInner+beam(48.4))/2,48.4]:key==='1'?[8.4,52.6]:[16,66.5]
+  add(id,path,Math.abs(area)/2,i*cx,cy)
+  out.at(-1).vertices=vertices
+ }
+ const {offset:tip,front,base,outline}=s.tip
+ const edges=outline.map(([x,y])=>[i*(tip+x),front+y])
+ const area=Math.abs(edges.reduce((acc,[x,y],j)=>acc+x*edges[(j+1)%edges.length][1]-y*edges[(j+1)%edges.length][0],0))*.5
+ add('tip'+side,'M'+edges.map(p=>p.join(' ')).join('L')+'Z',area,i*tip,(front+base)/2)
+ for(const [id,start,stop] of [['store'+side+'1',wash,s.crossroads.split],['lock'+side,s.crossroads.split,s.crossroads.lockAft]]){
+  const a=beam(start),b=beam(stop)
+  add(id,`M${i*5.3} ${start}H${i*a}L${i*b} ${stop}H${i*5.3}Z`,((a+b)/2-5.3)*(stop-start),i*(5.3+(a+b)/2)/2,(start+stop)/2)
+ }
+ const outer=s.storeEdges[0]-.12
+ rect('weapons'+side,i<0?-outer:outer-.54,36.35,.54,1.8)
+ out.at(-1).kind='fixture'
+ out.at(-1).host='eva'+side
+ rect(i<0?'port':'stbd',i<0?-5.3:3.8,joint,1.5,s.crossroads.bayLock-joint)
+ rect('baylock'+side,i<0?-5.3:3.8,s.crossroads.bayLock,1.5,eng-s.crossroads.bayLock)
+ }
+ rect('forward',-p,lock,2*p,med-lock);rect('spine',-p,mess,2*p,wash-mess)
+ rect('join',-5.3,wash,10.6,joint-wash)
+ rect('bridge',-3.8,joint,7.6,bridge-joint);rect('core',-3.8,bridge,7.6,core-bridge)
+ rect('jump',-3.8,core+w,7.6,jump-core-2*w)
+ const run=power-jump-w
+ add('service',box(-3.8,core,7.6,w)+`M-3.8 ${jump-w}H3.8v${w}H${w/2}v${run}H3.8v${w}H-3.8v-${w}H${-w/2}v-${run}H-3.8Z`,w*(22.8+run),0,jump-w/2)
+ for(const r of out)if(s.equipment.includes(r.id)){
+  r.kind='equipment'
+  delete r.elevation
+  r.width=r.id==='jump'?7.6:3.8-w/2
+  r.span=s.machinerySpan
+  r.access='removable panels'
+ }
+ rect('eng',-3.8,power,7.6,eng-power)
+ const m=selectedMagazine()
+ rect('magazine',-m.width/2,m.station-m.length/2,m.width,m.length)
+ Object.assign(out.at(-1),{kind:'overhead',host:m.host,elevation:m.base,roof:m.roof})
+ rect('bay',-b,s.bayStairs.aft,2*b,end-s.bayStairs.aft);rect('ramp',-s.ramp[0]/2,end,s.ramp[0],rampRun())
+ return out
+}
+// TORCH_MODEL
+// GEAR_MODEL
+// Art and sheet export are DOM-independent.
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let lidsOpen=true,closed=false,detail='main',sel=null,historyStack=[],zoom=1,px=0,py=0
+let liftProgress=1,gearProgress=1,hatchProgress=1
+let bunkProgress=0,jumpDown=false,workshopDown=false
+const line=(d,c='#819fad',w=.055)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`
+// Keeping the font size in drawing points avoids sub-pixel text hinting on
+// renderers where a metre-scale font would be smaller than a single pixel.
+const text=(x,y,v,size=.64,c='#daeff3',anchor='middle')=>groupAt(x,y,size/16,font(0,0,v,16,c,anchor))
+const circle=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0`
+// PLATES
+// QUARTERS_DETAIL
+// CREW_DETAIL
+// TORCH_DETAIL
+// GEAR_VIEW
+// ARMAMENT
+// LOADING
+// VEHICLE
+// BOARDING
+// AIRFRAME_PATHS
+// AIRFRAME_CHART
+// LONGITUDINAL
+// SYSTEMS
+function sections(rooms){
+ const {top,bottom}=s.machinerySpan
+ const byId=id=>rooms.find(r=>r.id===id)
+ const mint='#74dfcf',steel='#92aebb',gold='#ffca79'
+ const label=(x,y,v,c=steel,size=12)=>text(x,y,v,size,c)
+ const plate=(d,fill,stroke=steel)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.15"/>`
+ function cut(origin,ids,letter){
+  const station=byId(ids[0]).y,k=18,w=k*beam(station),edge=s.storeEdges[ids.length===1?1:2]*k
+  const roof=-top*k,keel=-bottom*k,b=3.8*k
+  let out=label(360,origin-119,letter+'    /    '+(ids.length===1?'JUMP DRIVE':'POWER PLANTS')+'     ·     '+station.toFixed(1)+' m aft of bow datum',mint,13)
+  out+=`<g transform="translate(360 ${origin})">`
+  // The chines follow model/hull.py at the two cuts between stations 42 and 54.
+  const shoulder=k*(station<=50?8.55+.1*(station-42)/8:8.65-.89*(station-50)/11)
+  const wing=(station-42)/13,d=mechanicalDepth(station)
+  const xs=[0,Math.min(w*.3,k*2.05),shoulder*.78,shoulder,shoulder+(w-shoulder)*.46,shoulder+(w-shoulder)*.81,w]
+  const ds=[d,d*.98,d*.8,d*.48,d*.32*(1-wing)+.58*wing,d*.2*(1-wing)-.2*wing,.03-.67*wing]
+  const section=sign=>xs.map((x,j)=>[x,-k*(1.25+sign*(1.25+ds[j]))])
+  const half=[...section(1),...section(-1).reverse()]
+  out+=plate(trace([...half,...half.toReversed().map(([x,y])=>[-x,y])],true),'#172737')
+  for(const side of [-1,1]){
+   out+=`<g transform="scale(${side} 1)">`
+   out+=plate(box(3.8*k,-45,1.5*k,45),'#16464b')
+   out+=plate(box(5.3*k,-45,edge-5.3*k,45),'#243e43')
+   out+=line(`M${b} 0H${edge}M${edge-15} -43v40m0 -12h15m-15 -13h15`,steel,2)
+   out+=line('M82 -24v13l-5 10m5 -10l5 10M76 -16l6 -6 6 6'+circle(82,-28,3.2),'#bbf5ef',1.65)
+   out+='</g>'
+   out+=label(side*(w+32),4,'0 m')
+   out+=line(`M${side*edge} 0H${side*(w+14)}`,steel,1)
+  }
+  for(const id of ids){
+   const r=byId(id),x=r.x*k,h=r.width*k/2
+   out+=`<g data-id="${id}" class="room" transform="translate(${x} 0)">`
+   out+=plate(box(-h,roof,2*h,keel-roof),id===sel?'#423628':'#29394e',id===sel?gold:steel)
+   const col=id==='jump'?'#85c4ff':gold
+   out+=line(box(-h*.37,roof+5,h*.74,keel-roof-10),col,1.6)
+   for(const y of [-88,-78,-68,-58,-48,-38,-28,-18,18,28,38,48]){
+    out+=plate(box(-h*.82,y-2,h*1.64,4),'#142130',col)
+   }
+   out+=plate(box(-h+2,-12,2*h-4,24),'#101c29','#405664')
+   out+=label(0,4,s.rooms[id],col,fitLabel(s.rooms[id],2*h-9,12))+'</g>'
+  }
+  if(ids.length===2)out+=plate(box(-s.serviceWidth*k/2,-45,s.serviceWidth*k,45),'#16464b')
+  out+=label(0,72,ids.length===1?'Deck 0 m   ·   8.5 m vertical span   ·   +5.5 m to −3 m':'0.8 m service passage between plants',steel)
+  return out+'</g>'
+ }
+ let out=cut(139,['jump'],'A–A')+cut(347,['p1','p2'],'B–B')
+ out+=line('M30 429H690','#314655',1)+label(360,450,'LANDING GEAR    /    THREE CONTACT POINTS',mint,13)
+ const pos=([x,y])=>[136+y*5.3,577+x*5.3]
+ const contacts=s.landingGear.map(pos)
+ out+=`<g transform="translate(136 577) matrix(0 5.3 5.3 0 0 0)"><path d="${hull()}" fill="#162b38" stroke="#7697aa" stroke-width=".23"/><path d="${byId('dome').path}" fill="#165062" stroke="#7697aa" stroke-width=".2"/></g>`
+ out+=line('M136 577H611','#3b596e',1)
+ for(const [id,letter] of [['jump','A'],['p1','B']]){
+  const r=byId(id),[x,y]=pos([beam(r.y),r.y])
+  out+=line(`M${x} ${1154-y-5}V${y+5}`,mint,1)
+  out+=label(x,1154-y-11,letter,mint)+label(x,y+18,letter,mint)
+ }
+ out+=`<path d="M${contacts.map(p=>p.join(' ')).join('L')}Z" stroke="${gold}" stroke-dasharray="5 4" fill="#ffca79" fill-opacity=".06"/>`
+ contacts.forEach(([x,y],i)=>{
+  const [w,l]=gearFootprint(!i).map(v=>v*5.3/2)
+  out+=plate(trace([[-l+1.7,-w],[l-1.7,-w],[l,1.7-w],[l,w-1.7],[l-1.7,w],[1.7-l,w],[-l,w-1.7],[-l,1.7-w]].map(([a,b])=>[x+a,y+b]),true),'#382c21',gold)
+  if(i)for(const side of [-1,1])out+=line(`M${x-l+1} ${y+side*s.mainGear.hingeOffset*5.3}h${2*l-2}`,gold,.8)
+  out+=line(circle(x,y,2.4),gold,1.35)
+  out+=label(x,y+(i===1?-w-6:w+14),['Nose','Port','Starboard'][i],gold)
+ })
+ return out+label(132,509,'← Fore')+label(191,690,'Deployed shoes   ·   plan to scale')
+}
+// UI
+const $=id=>document.getElementById(id),plan=$('plan')
+const notes={
+ dome:'Vertical sensor face · 1.82 m wide · 2.2 m projection',lockP:'Port outer hatch · passage and EVA access',lockS:'Starboard outer hatch · passage and EVA access',
+ evaP:'Port suit lockers · direct airlock access',evaS:'Starboard suit lockers · direct airlock access',service:'0.8 m service runs · open to both side passages',
+ bay:'14 m long · floor −2.5 m · 5 m deck height · 2 m walkway around the APC',lock:'4.68 m travel · 18 cm ground clearance · 20 cm step',
+ cargoP:'Port freight hold · 6 pallets · 2 loading positions · 2.4 m aft hatch',cargoS:'Starboard freight hold · 6 pallets · 2 loading positions · 2.4 m aft hatch',
+ bridge:'Three stations · exits at 34.08 m · 6.72 × 1.70 m wraparound display',
+ capt:'Double berth · desk · private shower and toilet',guest:'Office · two folding guest bunks · private shower and toilet',
+ crew:'Single berth · private shower and toilet',crew2:'Single berth · private shower and toilet',wc:'Shared shower, toilet and basin off the spine',
+ med:'Treatment couch · diagnostic monitor · medical stores',lab:'Sample bench · instruments · wash station',
+ mess:'Six seats · galley · curved settee · 3.20 × 1.20 m exterior display',eng:'Two folding seats · three windows overlook the bay · side access',
+ port:'1.5 m clear route to the junction and port stairs',stbd:'1.5 m clear route to the junction and starboard stairs'
+}
+function describeSystems(){
+ const {jump,torch,gravity}=s.systems
+ const lift='≈ '+String(gravity.nullG.approxAccelerationG).replace('-','−')+' g'
+ $('spec').textContent='Flight systems  ·  '+jump.ratingC.toLocaleString('en-US')+' c jump  /  '+torch.sustainedG+' g sustained  /  '+lift+' null-g'
+ const descriptions=[
+  ['Jump drive','Consumes no fuel. Jump is inhibited near gravity wells.'],
+  ['Twin plasma torches','The power plants ionize scooped gas and accelerate the plasma aft.'],
+  ['Propellant','Intakes open only in atmospheric flight. Wing plants compress, separate and liquefy '+s.fuel.gases.join(', ').toLowerCase()+'. Full tanks last '+torch.fullTankEndurance.toLowerCase()+'.'],
+  ['Gravity','Grav plates provide deck gravity and inertial compensation. Null-g lets the ship hover on a planet.']
+ ]
+ $('ratings').replaceChildren(...descriptions.map(([title,body])=>{
+  const el=document.createElement('div'),head=document.createElement('strong'),p=document.createElement('p')
+  head.textContent=title;p.textContent=body;el.append(head,p);return el
+ }))
+}
+describeSystems()
+function systemNote(id){
+ if(id.startsWith('shaft'))return 'Ladder to both Jeffries tubes · grating at +2.92 m and −1.67 m'
+ if(id.startsWith('baylock'))return '1.75 m pressure lock · the two thresholds are interlocked'
+ if(/^store[PS]4$/.test(id))return 'Direct access to the plasma torch casing · diagnostics and feed couplings'
+ if(id==='join')return 'Overhead rescue hatch · directly below the dorsal exit'
+ const {jump,torch}=s.systems
+ if(id==='magazine')return 'Upper mechanical space · '+selectedMagazine().perDoor*4+' × 2 m · 4 doors above engineering'
+ if(id.startsWith('tip'))return 'Recessed wingtip beam emitter · flush optical slot'
+ if(id==='jump')return jump.ratingC+' c · Fuel-free · Gravity-well exclusion'
+ if(torch.powerSource.includes(id))return 'Supplies energy to the plasma torches'
+ if(id.startsWith('engine'))return '19 m torch · 5.6 m louvred exit'+' · '+torch.sustainedG+' g sustained ship acceleration'
+ if(torch.collection.includes(id))return 'Typical gases · Nitrogen, helium and hydrogen'
+ if(id.startsWith('tank'))return 'Cryogenic storage · separate N₂, He and H₂ circuits'
+}
+
+const tabIds={main:'d0',bay:'d1',flight:'command',mess:'mess',lift:'lift',side:'side',quarters:'quarters',guest:'guest',clinic:'clinic',bridge:'eva',workshop:'workshop',loading:'loading',machinery:'detail',tubes:'tubes',torches:'torches',scoops:'scoops',refuel:'refuel',airframe:'airframe',arms:'arms',cuts:'cuts',gear:'gear'}
+const shortTitles={main:'Main deck',bay:'Vehicle bay',flight:'Bridge',mess:'Mess & lounge',lift:'Ground airlock',side:'Side section',quarters:'Quarters',guest:'Guest office',clinic:'Medical & lab',bridge:'EVA & access',workshop:'Workshop',loading:'Aft hatches',machinery:'Machinery',tubes:'Jeffries tubes',torches:'Engines',scoops:'Fuel scoops',refuel:'Ground refuelling',airframe:'Outer hull',arms:'Armament',cuts:'Cross sections',gear:'Landing gear'}
+for(const [i,view] of Object.keys(sheetViews).entries()){
+ const title={0:'Plans & sections',6:'Crew spaces',10:'Operations',12:'Ship systems'}[i]
+ if(title){
+  const h=document.createElement('h2')
+  h.textContent=title;$('views').append(h)
+ }
+ const el=document.createElement('button'),n=document.createElement('span')
+ el.id=tabIds[view];el.dataset.view=view;n.textContent=String(i+1).padStart(2,'0')
+ el.append(n,shortTitles[view]);el.onclick=()=>openSheet(view)
+ $('views').append(el)
+ const opt=document.createElement('option')
+ opt.value=view;opt.textContent=shortTitles[view];$('viewSelect').append(opt)
+}
+const advice={
+ airframe:'Select a projected view, then choose 3D viewer to inspect that part of the hull.',
+ refuel:'Select either cover to open it. The section below shows how the two leaves retract behind the skin.',
+ tubes:'Each ladder serves the crew passage and both service decks. The transverse tubes connect port and starboard above and below avionics.',
+ main:'The main deck and vehicle bay share one station scale. The ramp, hatches and airlock move independently.',
+ quarters:'Four private shower rooms serve the four cabins. A fifth shower and toilet open onto the spine.',
+ guest:'Move both bunks through their 90° swing. The section shows the two pivots in the port wall.',
+ workshop:'Both side passages lead to the stairs. The flights meet at a single landing on the vehicle deck.',
+ loading:'Slide the hatches through their 100° swing to see both the plan and stern elevation change.',
+ lift:'Move the slider to follow the doors, guide rails and step through the boarding cycle.',
+ side:'The lift and ramp have independent controls. The gear is projected in its landed position.',
+ arms:'Choose 36 cells or compare the compact 16-cell fit. The model uses the standard magazine.',
+ flight:'The two forward stations sit 18 cm down. Four seats fold against the aft bulkhead behind the captain.',
+ gear:'The nose shoe swings aft and stays level. The main saddles turn tread to tread. Their outer and inner panels fold below and above the struts.'
+}
+// A drawing opens the corresponding model camera. End positions are driven
+// by the same controls used at the camera, so a link never stops a door or
+// berth halfway through its sweep.
+function modelView(view,room){
+ const roomView={storeP1:'store',storeS1:'stores',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'junction',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'loadingplan',cargoS:'loadingplan',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake'}
+ const sheetView={main:'deckplan',bay:'loadingplan',flight:'commandplan',mess:'lounge',lift:'boarding',side:'section',quarters:'quarters',guest:'guest',clinic:'med',bridge:'junction',workshop:'shopplan',loading:'loadingplan',machinery:'plant',tubes:'overhead',torches:'torchplan',scoops:'intake',refuel:'refuel',airframe:outerFeatures[room]?.[1]||'foredeck',arms:'magazine',cuts:'section',gear:gearProgress>.5?'gear':'ventral'}
+ const selected=view==='main' || view==='tubes' || view==='torches' || view==='bridge' || view==='machinery' || (view==='workshop' && room!=='eng') || (view==='quarters' && ['capt','crew','crew2','wc'].includes(room))
+ const id=selected && Object.hasOwn(roomView,room)?roomView[room]:sheetView[view]
+ const options=new URLSearchParams()
+ if(id==='loadingplan'||id==='apron'){
+  if((hatchProgress>.5)!==(id==='loadingplan'))options.set('cargo',Number(hatchProgress>.5))
+  if(closed)options.set('ramp','0')
+ }else if(id==='boarding'){
+  if(liftProgress<=.5)options.set('lift','0')
+ }else if(id==='magazine'){
+  if(!lidsOpen)options.set('doors','0')
+ }else{
+  if(bunkProgress>=.5&&['guest','quarters','deckplan','section'].includes(id))options.set('bunks','1')
+  if(jumpDown&&['command','commandplan','deckplan','junction'].includes(id))options.set('bridgeSeats','1')
+  if(workshopDown&&['auxseat','shopplan','deckplan'].includes(id))options.set('shopSeats','1')
+ }
+ for(const open of [true,false]){
+  const keys=[...changedDoors].filter(([,v])=>v===open).map(([k])=>k)
+  if(keys.length)options.set(open?'open':'shut',keys.join(','))
+ }
+ return 'viewer/index.html#'+id+(options.size?'?'+options.toString().replaceAll('%2C',','):'')
+}
+function draw(message){
+ if($('openModel'))$('openModel').href=modelView(detail,sel)
+ const data=sheetData(),id=sel||sheetViews[detail][2],r=data.rooms.find(q=>q.id===id)
+ plan.setAttribute('viewBox','0 0 '+data.width+' '+data.height)
+ plan.setAttribute('aria-label',s.name+' · '+data.title)
+ plan.classList.toggle('zoomed',zoom>1)
+ plan.innerHTML=data.svg
+ $('viewSelect').value=detail
+ for(const el of $('views').querySelectorAll('button')){
+  const on=detail===el.dataset.view
+  el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))
+ }
+ $('sealDoors').hidden=detail==='refuel'||!data.svg.includes('data-gate=')
+ $('sealDoors').textContent=doorSchedule().some(g=>g.kind==='pressure'&&gateOpen(g))?'Isolate':'Open passage'
+ $('sealDoors').title='Seal or release all pressure bulkheads. The outer hatches stay closed.'
+ $('doorState').hidden=detail!=='arms'&&detail!=='refuel'
+ $('capacity').hidden=!['arms','side'].includes(detail)
+ $('capacity').textContent=compact?'Show 36 cells':'Compare 16 cells'
+ $('doorState').textContent=detail==='refuel'?(changedDoors.get('fuelP')||changedDoors.get('fuelS')?'Seal fuel covers':'Open fuel covers'):lidsOpen?'Close doors':'Open doors'
+ $('gearControls').hidden=detail!=='gear'
+ $('liftControls').hidden=detail!=='lift'
+ $('berthState').hidden=!['quarters','guest','side'].includes(detail)
+ $('berthState').textContent=bunkProgress>.5?'Fold bunks':'Lower bunks'
+ $('berthControls').hidden=detail!=='guest'
+ $('berthTravel').value=Math.round(bunkProgress*90)
+ $('berthTravel').setAttribute('aria-valuetext',Math.round((1-bunkProgress)*90)+'° above horizontal')
+ $('jumpState').hidden=!['flight','bridge'].includes(detail)
+ $('jumpState').textContent=jumpDown?'Fold jump seats':'Deploy jump seats'
+ $('workshopState').hidden=!['workshop','bay'].includes(detail)
+ $('workshopState').textContent=workshopDown?'Fold crash seats':'Deploy crash seats'
+ $('hatchState').hidden=!['main','bay','loading','torches'].includes(detail)
+ $('hatchState').textContent=hatchProgress>.5?'Close hatches':'Open hatches'
+ $('hatchControls').hidden=detail!=='loading'
+ $('hatchTravel').value=Math.round(hatchProgress*100)
+ $('hatchTravel').setAttribute('aria-valuetext',Math.round(hatchProgress*s.cargoHatches.swing)+'°')
+ $('rampState').hidden=!['main','bay','side','torches','loading'].includes(detail)
+ $('rampState').textContent=closed?'Lower ramp':'Raise ramp'
+ $('liftState').hidden=!['main','side','lift'].includes(detail)
+ $('liftState').textContent=liftProgress>.5?'Raise lift':'Lower lift'
+ $('liftTravel').value=Math.round(liftProgress*100);$('travel').value=Math.round(gearProgress*100)
+ $('zoomPct').textContent=Math.round(zoom*100)+'%'
+ $('minus').disabled=zoom<=.6;$('plus').disabled=zoom>=8
+ $('title').textContent=s.name+' · '+s.shipClass
+ $('undo').disabled=!historyStack.length
+ $('name').value=s.rooms[r.id];$('width').value=s.passage;$('bay').value=s.bayWidth
+ const area=id==='ramp'?rampProjection(closed)*s.ramp[0]:r.area
+ $('area').textContent=area.toFixed(1)+' m²'
+ $('info').textContent=(r.span?'8.50 m vertical span · ':'')+(systemNote(r.id)||notes[r.id]||(r.kind==='fixture'?'Three lockers · inside EVA room':r.id==='ramp'?(closed?'Raised to the fixed roof':'Lowered to the apron')+' · projected area':r.id.startsWith('store')?'Side store · door to the passage':'Gross area in plan'))
+ $('name').readOnly=detail==='refuel'||detail==='airframe'
+ if(detail==='airframe'){
+  const [label,,measure,description]=outerFeatures[id]||outerFeatures.dome
+  $('name').value=label
+  $('area').textContent=measure
+  $('info').textContent=description
+ }
+ if(detail==='refuel'){
+  $('name').value='Ventral fuel ports'
+  $('area').textContent='2 × '+(s.fuelPorts.width*s.fuelPorts.length).toFixed(2)+' m²'
+  $('info').textContent='Service openings in the belly plating, '+s.fuelPorts.offset.toFixed(2)+' m either side of the keel.'
+ }
+ if($('key').hasAttribute('data-summary')){
+  $('key').textContent=sel?$('name').value+' · '+$('area').textContent+' · '+$('info').textContent:'Choose a drawing or select a compartment. Use + to zoom, then drag to pan.'
+ }
+ const f=stairFlight()
+ $('hint').textContent=message||(detail==='bay'?`Each stair has ${f.risers} risers of ${(f.rise*1000).toFixed(1)} mm and ${f.risers-1} treads of ${Math.round(f.going*1000)} mm. The run is ${f.run.toFixed(2)} m.`:advice[detail]||'Save JSON to keep changes to names and widths.')
+}
+// Keep each static illustration addressable, and preserve mixed positions
+// in shared links, such as partly open hatches with the ramp still raised.
+const initialPose={shut:false,hatches:1,down:1,gear:1,open:true,small:false,bunks:0,jump:false,workshop:false}
+const movingParts={
+ main:['shut','hatches','down','bunks','jump','workshop'],flight:['jump'],bridge:['jump'],
+ bay:['shut','hatches','workshop'],loading:['shut','hatches'],torches:['shut','hatches','workshop'],
+ quarters:['bunks'],guest:['bunks'],workshop:['workshop'],lift:['down'],clinic:['down'],
+ side:['shut','down','small','bunks'],gear:['gear'],arms:['small','open']
+}
+function drawingKey(){
+ const pose={shut:closed,hatches:hatchProgress,down:liftProgress,gear:gearProgress,open:lidsOpen,small:compact,bunks:bunkProgress,jump:jumpDown,workshop:workshopDown}
+ const parts=movingParts[detail]||[],base=sheetViews[detail][0]
+ const changed=parts.filter(k=>pose[k]!==initialPose[k])
+ if(!changed.length)return base
+ for(const [name,[view,options={}]] of Object.entries(sheetPresets)){
+  if(view===detail&&parts.every(k=>pose[k]===(options[k]??initialPose[k])))return name==='compact-open'?'armament-16':name
+ }
+ return base+'?'+changed.map(k=>k+'='+Number(pose[k])).join('&')
+}
+function writeView(){
+ let key='#'+drawingKey()
+ if(detail==='airframe' && sel && sel!=='dome')key+='?view='+outerFeatures[sel][1]
+ for(const open of [true,false]){
+  const names=[...changedDoors].filter(([,v])=>v===open).map(([id])=>id)
+  if(names.length)key+=(key.includes('?')?'&':'?')+(open?'released':'sealed')+'='+names.join(',')
+ }
+ if(key!==location.hash)try{history.replaceState(null,'',key)}catch{}
+}
+function openSheet(view,writeHash=true,feature=null){
+ if(!Object.hasOwn(sheetViews,view))return
+ detail=view;sel=view==='airframe'?feature:null;zoom=1;px=py=0
+ if(writeHash)writeView()
+ draw()
+ if(writeHash&&$('drawing').getBoundingClientRect().top<0)$('drawing').scrollIntoView({block:'start'})
+}
+function readHash(hash=location.hash.slice(1)){
+ const [name,query]=hash.split('?'),key=name==='armament-16'?'compact-open':name
+ const [view,state={}]=Object.hasOwn(sheetPresets,key)?sheetPresets[key]:[Object.keys(sheetViews).find(k=>sheetViews[k][0]===key)||'main']
+ const pose={...initialPose,...state}
+ for(const [k,value] of new URLSearchParams(query)){
+  const n=Number(value)
+  if(!movingParts[view]?.includes(k)||!Number.isFinite(n)||n<0||n>1)continue
+  if(typeof initialPose[k]==='boolean'){if(n===0||n===1)pose[k]=!!n}
+  else pose[k]=k==='bunks'?Math.round(n*90)/90:Math.round(n*100)/100
+ }
+ closed=pose.shut;hatchProgress=pose.hatches;liftProgress=pose.down;gearProgress=pose.gear
+ compact=pose.small;lidsOpen=pose.open;bunkProgress=pose.bunks;jumpDown=pose.jump;workshopDown=pose.workshop
+ changedDoors.clear()
+ const queryDoors=new URLSearchParams(query)
+ for(const [option,open] of [['sealed',false],['released',true]]){
+  const names=(queryDoors.get(option)||'').split(',')
+  if(open)for(const key of ['fuelP','fuelS'])if(names.includes(key))changedDoors.set(key,true)
+  for(const g of doorSchedule())if(names.includes(g.key)&&g.kind!=='lift'&&gateOpen(g)!==open)planGate(g.key)
+ }
+ const feature=Object.keys(outerFeatures).find(id=>outerFeatures[id][1]===queryDoors.get('view'))
+ openSheet(view,false,feature)
+}
+$('viewSelect').onchange=e=>openSheet(e.target.value)
+function refreshState(id){
+ if(id)sel=id
+ writeView();draw()
+}
+$('travel').oninput=e=>{gearProgress=Number(e.target.value)/100;draw()}
+$('liftTravel').oninput=e=>{liftProgress=Number(e.target.value)/100;draw()}
+$('hatchTravel').oninput=e=>{hatchProgress=Number(e.target.value)/100;draw()}
+$('berthTravel').oninput=e=>{bunkProgress=Number(e.target.value)/90;draw()}
+for(const k of ['travel','liftTravel','hatchTravel','berthTravel'])$(k).onchange=writeView
+$('sealDoors').onclick=()=>{
+ const gates=doorSchedule(),seal=gates.some(g=>g.kind==='pressure'&&gateOpen(g))
+ for(const g of gates){
+  if(g.kind==='external')writeGate(g,false)
+  if(g.kind==='pressure')writeGate(g,!seal&&!g.closed)
+ }
+ writeView();draw(seal?'Pressure bulkheads closed. Outer docking hatches secured.':'Passage restored. Outer docking hatches secured.')
+}
+$('hatchState').onclick=()=>{hatchProgress=hatchProgress>.5?0:1;refreshState('cargoP')}
+$('berthState').onclick=()=>{bunkProgress=bunkProgress>.5?0:1;refreshState('guest')}
+$('jumpState').onclick=()=>{jumpDown=!jumpDown;refreshState('bridge')}
+$('workshopState').onclick=()=>{workshopDown=!workshopDown;refreshState('eng')}
+$('liftState').onclick=()=>{liftProgress=liftProgress>.5?0:1;refreshState('lock')}
+$('rampState').onclick=()=>{closed=!closed;refreshState('ramp')}
+$('capacity').onclick=()=>{compact=!compact;refreshState('magazine')}
+$('doorState').onclick=()=>{
+ if(detail==='refuel'){
+  const open=!(changedDoors.get('fuelP')||changedDoors.get('fuelS'))
+  for(const key of ['fuelP','fuelS'])writeGate({key,closed:true},open)
+ }else lidsOpen=!lidsOpen
+ refreshState()
+}
+function edit(fn){
+ const old=structuredClone(s)
+ try{fn();if(!valid())throw Error()}catch{s=old;draw('Invalid layout. Spine 1.4–1.8 m · Bay 8.9–9.3 m.');return}
+ historyStack.push(old);draw()
+}
+$('name').onchange=e=>edit(()=>s.rooms[sel||sheetViews[detail][2]]=e.target.value.trim()||'Unnamed')
+$('width').onchange=e=>edit(()=>s.passage=Number(e.target.value))
+$('bay').onchange=e=>edit(()=>s.bayWidth=Number(e.target.value))
+$('undo').onclick=()=>{if(historyStack.length){s=historyStack.pop();draw()}}
+function scale(f,x=360,y=(sheetViews[detail][3]+26)/2){
+ const z=Math.max(.6,Math.min(8,zoom*f)),mid=(sheetViews[detail][3]+26)/2
+ px=x-360-(x-360-px)*z/zoom;py=y-mid-(y-mid-py)*z/zoom;zoom=z;draw()
+}
+$('fit').onclick=()=>{px=py=0;zoom=1;draw()}
+$('minus').onclick=()=>scale(.8)
+$('plus').onclick=()=>scale(1.25)
+const pos=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(plan.getScreenCTM().inverse())
+plan.onwheel=e=>{if(!e.ctrlKey)return;e.preventDefault();const p=pos(e);scale(e.deltaY<0?1.12:1/1.12,p.x,p.y)}
+let drag,frame
+function moveDrawing(){
+ frame=undefined
+ const g=plan.querySelector('g[clip-path="url(#viewport)"] > g')
+ const mid=(sheetViews[detail][3]+26)/2
+ if(g)g.setAttribute('transform',`translate(${360+px} ${mid+py}) scale(${zoom}) translate(-360 ${-mid})`)
+}
+plan.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ drag={p:pos(e),px,py,gate:e.target.closest('[data-gate]')?.dataset.gate,id:e.target.closest('[data-id]')?.dataset.id,pointer:e.pointerId}
+ plan.setPointerCapture(e.pointerId)
+}
+plan.onpointermove=e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
+ if(e.pointerType==='touch'&&zoom<=1)return
+ const p=pos(e);px=drag.px+p.x-drag.p.x;py=drag.py+p.y-drag.p.y
+ if(!frame)frame=requestAnimationFrame(moveDrawing)
+}
+plan.onpointerup=e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
+ let message
+ if(Math.hypot(px-drag.px,py-drag.py)<5){
+  px=drag.px;py=drag.py
+  if(drag.gate){message=planGate(drag.gate);writeView()}
+  else{
+   sel=drag.id||null
+   if(detail==='airframe')writeView()
+  }
+ }
+ drag=null;draw(message)
+}
+plan.onkeydown=e=>{
+ if(detail!=='airframe'||!['Enter',' '].includes(e.key))return
+ const id=e.target.closest('[data-id]')?.dataset.id
+ if(!Object.hasOwn(outerFeatures,id))return
+ e.preventDefault()
+ refreshState(id)
+ plan.querySelector('[data-id="'+id+'"]').focus({preventScroll:true})
+}
+plan.onpointercancel=()=>{if(drag){px=drag.px;py=drag.py;drag=null;draw()}}
+function saveBlob(name,blob){
+ if(!blob)return
+ const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=name
+ el.click();setTimeout(()=>URL.revokeObjectURL(el.href),5000)
+}
+$('save').onclick=()=>saveBlob(s.name+'.json',new Blob([JSON.stringify(s,null,2)],{type:'application/json'}))
+function exportDrawing(png){
+ const data=sheetData(),filename=s.name+'-'+drawingKey().replace(/[?&=]/g,'-'),blob=new Blob([sheetSVG(data)],{type:'image/svg+xml;charset=utf-8'})
+ if(!png){saveBlob(filename+'.svg',blob);return}
+ const image=new Image(),url=URL.createObjectURL(blob)
+ image.onload=()=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=data.width*4;canvas.height=data.height*4
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+  URL.revokeObjectURL(url)
+  canvas.toBlob(result=>saveBlob(filename+'.png',result),'image/png')
+ }
+ image.onerror=()=>{URL.revokeObjectURL(url);draw('PNG export failed. The vector sheet is available as SVG.')}
+ image.src=url
+}
+$('svg').onclick=()=>exportDrawing(false)
+$('png').onclick=()=>exportDrawing(true)
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.files[0].text();edit(()=>{
+ const file=JSON.parse(raw)
+ // The earlier scout already exposed editable names and passage widths.
+ // Keep those customisations when applying the longer accommodation module.
+ if(!file.extension&&file.stations?.[5]===25&&file.stations.at(-1)===71&&file.rooms){
+  const next=structuredClone(defaults)
+  for(const key of ['name','passage','bayWidth'])next[key]=file[key]??next[key]
+  for(const id of Object.keys(next.rooms)){
+   if(id==='dome'&&file.rooms[id]==='Sensor dome')continue
+   if(id==='crew'&&['Crew bunks','Crew','Crew cabin'].includes(file.rooms[id]))continue
+   if(id==='wc'&&['Toilet','WC'].includes(file.rooms[id]))continue
+   next.rooms[id]=file.rooms[id]??next.rooms[id]
+  }
+  s=next;return
+ }
+ if(file.sternBeam===21&&file.engine===undefined){
+  file.sternBeam=defaults.sternBeam;file.engine=defaults.engine;file.cargoEdge=defaults.cargoEdge
+  file.rooms={...defaults.rooms,...file.rooms}
+ }
+ if(file.serviceWidth===undefined){
+  file.serviceWidth=defaults.serviceWidth;file.equipment=defaults.equipment
+  file.rooms.service=defaults.rooms.service
+ }
+ for(const id of ['lockP','lockS','evaP','evaS','weaponsP','weaponsS'])file.rooms[id]??=defaults.rooms[id]
+ if(!file.fuel && (file.sternBeam===30||file.sternBeam===38)){
+  file.sternBeam=defaults.sternBeam;file.fuel=defaults.fuel;file.tip=defaults.tip
+  file.rooms={...defaults.rooms,...file.rooms}
+ }
+ if(!file.hullHalfWidths){
+  file.hullHalfWidths=defaults.hullHalfWidths;file.bayElevation=defaults.bayElevation
+  file.tip=defaults.tip;file.bayWidth=defaults.bayWidth
+  delete file.upperHeight;delete file.noseBeam;delete file.sternBeam
+ }
+ if(file.storeStations===undefined){
+  for(const key of ['storeStations','storeEdges'])file[key]=defaults[key]
+  file.rooms={...defaults.rooms,...file.rooms}
+ }
+ if(file.fuel?.starts){
+  file.engine=defaults.engine;file.fuel=defaults.fuel
+ }
+ if(file.fuel?.plantInner===undefined)file.fuel=defaults.fuel
+ for(const id of ['scoopP','scoopS'])file.rooms[id]??=defaults.rooms[id]
+ if(!file.tailProfile||file.hullHalfWidths?.at(-1)?.[0]===89.5){
+  file.tailProfile=defaults.tailProfile;file.hullHalfWidths=defaults.hullHalfWidths
+ }
+ if(!file.mainGear?.hingeOffset||!file.noseGear?.halfLength){
+  for(const key of ['mainGear','noseGear','landingGear'])file[key]=structuredClone(defaults[key])
+ }
+ for(const key of ['bow','stabilizers','rampSkinWidth','outboardWing'])file[key]??=structuredClone(defaults[key])
+ delete file.domeRadius
+ if(file.rooms.dome==='Sensor dome')file.rooms.dome=defaults.rooms.dome
+ file.shipClass??=defaults.shipClass
+ if(file.name==='Wedge 01')file.name=defaults.name
+ if(file.bayHeight===undefined){
+  file.bayElevation=defaults.bayElevation;file.bayHeight=defaults.bayHeight
+  file.engineering=defaults.engineering
+ }
+ if(file.crewHeight===undefined){
+  file.crewHeight=defaults.crewHeight;file.mechanicalDepths=defaults.mechanicalDepths
+  file.machinerySpan=defaults.machinerySpan
+ }
+ if(file.rampPinOffset===undefined){
+  file.rampPinOffset=defaults.rampPinOffset
+  if(file.ramp?.[0]===4.4)file.ramp[0]=defaults.ramp[0]
+ }
+ if(file.groundElevation===undefined){file.ramp=defaults.ramp;file.groundElevation=defaults.groundElevation;file.landingGear=defaults.landingGear}
+ file.engine.nozzle??=defaults.engine.nozzle
+ if(!file.engine.exitWidth)file.engine=defaults.engine
+ file.systems??=structuredClone(defaults.systems)
+ if(file.systems.gravity?.gravPlates===true)file.systems.gravity.inertialCompensation??=structuredClone(defaults.systems.gravity.inertialCompensation)
+ if(!file.bridge){file.bridge=structuredClone(defaults.bridge);file.stations=structuredClone(defaults.stations)}
+ if(!file.lift){
+  for(const key of ['bayStairs','bayWidth','stations','hullHalfWidths','cargoEdge','cargoEnd','cargoAccess','apcStation','walkClearance','tailProfile','engine','lift'])file[key]=structuredClone(defaults[key])
+ }
+ if(file.lift?.travel===4.94&&file.lift?.station===2)file.lift=structuredClone(defaults.lift)
+ for(const key of ['keelDepth','sleeveLength','collarSeat'])file.lift[key]??=defaults.lift[key]
+ file.bayStairs??=defaults.bayStairs
+ if(!file.compactMagazine){file.magazine=defaults.magazine;file.compactMagazine=defaults.compactMagazine}
+ file.rooms.magazine??=defaults.rooms.magazine
+ if(!file.tip?.outline)file.tip=defaults.tip
+ file.fuelPorts??=structuredClone(defaults.fuelPorts)
+ file.torchAccess??=structuredClone(defaults.torchAccess)
+ if(!file.tubes){
+  for(const key of ['tubes','crossroads','engineering','bridge','isolation','stations','cargoAccess'])file[key]=structuredClone(defaults[key])
+  for(const [id,title] of Object.entries(defaults.rooms))if(!file.rooms[id]||/^store[PS]4$/.test(id))file.rooms[id]=title
+ }
+ delete file.gangway;delete file.rooms.walk;delete file.rooms.void
+ s=file
+});e.target.value=''}}
+window.addEventListener('hashchange',()=>readHash())
+readHash()
+</script></body></html>

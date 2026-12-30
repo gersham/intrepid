@@ -1,0 +1,254 @@
+// Bundle with esbuild --bundle --platform=node --format=esm and run in viewer/.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Group, Mesh, MeshBasicMaterial, Texture, Vector3} from 'three'
+import {bindShip,meta} from './model.js'
+import {onboardFeeds} from './feeds.js'
+import spec from '../ship.json' with {type:'json'}
+
+function shipFixture(){
+ const ship=new Group()
+ for(const name of Object.keys(meta.groups)) {
+   const o=new Group()
+   o.name=name
+   const config=[...meta.lock,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
+   o.position.fromArray(config?.pivot||[0,0,0])
+   ship.add(o)
+ }
+ return ship
+}
+
+test('external landing matches the deck height, doors interlock and the lift reverses cleanly',()=>{
+ const ship=shipFixture()
+ const state={doors:false,landed:false,lift:false}
+ const model=bindShip(ship,state)
+ assert.equal(model.arms.length,12)
+ assert.equal(model.lock.length,13)
+ const car=model.lock.find(e=>meta.groups[e.name].endsWith('Pressure car'))
+ const tread=model.lock.find(e=>e.action==='step')
+ const named=suffix=>model.lock.find(e=>meta.groups[e.name].endsWith(suffix))
+ const base=named('Hull shoe'),inner=named('Lower sleeve'),outer=named('Upper sleeve')
+ const button=model.lock.find(e=>e.button)
+ assert.ok(car&&tread&&base&&inner&&outer&&button)
+ model.update(.01,state)
+ assert.equal(state.lockHeight,0)
+ state.landed=state.lift=true
+ for(let j=0;j<170;j++){
+  model.update(.05,state)
+  for(const e of model.lock) {
+   if(state.lockProgress>.15 && e.action==='close' && e.angle)assert.ok(Math.abs(e.node.rotation.y-e.angle)<1e-5)
+   if(state.lockProgress<.851 && e.action==='open')assert.equal(Math.abs(e.node.rotation.y),0)
+   assert.ok(e.node.position.y>=-spec.lift.travel-.00001)
+  }
+  const {keelDepth,collarSeat,travel,baseClearance,sleeveLength}=spec.lift
+  const soleZ=Math.min(-keelDepth,spec.groundElevation+travel+baseClearance-state.lockHeight)
+  assert.ok(Math.abs(base.node.position.y-keelDepth-soleZ)<1e-5)
+  assert.equal(base.node.position.y,tread.node.position.y)
+  assert.equal(car.node.position.y,button.node.position.y)
+  assert.equal(inner.node.position.y,outer.node.position.y*2)
+  assert.ok(Math.abs(inner.node.position.y+Math.max(0,state.lockHeight-keelDepth-collarSeat))<1e-5)
+  assert.ok(sleeveLength+outer.node.position.y>.2)
+  if(state.lockProgress<.819)assert.equal(tread.node.position.z,0)
+ }
+ assert.ok(Math.abs(car.node.position.y+spec.lift.travel)<1e-6)
+ assert.ok(Math.abs(tread.node.position.z+.513)<1e-5)
+ for(const e of model.arms) {
+  if(e.angle)assert.ok(Math.abs(e.node.rotation[e.axis]-e.angle)<1e-5)
+  if(e.delta)assert.ok(e.node.position.distanceTo(new Vector3(...e.pivot).add(new Vector3(...e.delta)))<1e-5)
+ }
+ for(const [x,z] of spec.landingGear.slice(1)){
+  for(const sign of [-1,1]){
+   const name=(x<0?'Port':'Starboard')+(sign<0?' inboard':' outboard')
+   const wing=model.arms.find(e=>meta.groups[e.name]==='Airframe / Landing gear / '+name)
+   const hinge=new Vector3(x+Math.sign(x)*sign*spec.mainGear.hingeOffset,
+     spec.groundElevation+spec.mainGear.hingeHeight,z)
+   assert.ok(wing?.node.position.distanceTo(hinge)<1e-5,name)
+  }
+ }
+ const leaf=model.arms.find(e=>e.leaf)
+ const rod=model.arms.find(e=>e.stroke===1)
+ const head=new Vector3(...leaf.head)
+ const shoe=new Vector3(0,leaf.shoe[1],leaf.shoe[0])
+ const stowed=shoe.clone().applyAxisAngle(new Vector3(1,0,0),-leaf.stow).add(leaf.node.position).sub(head)
+ assert.ok(stowed.length()>2.9)
+ state.ramp=false
+ for(let j=0;j<220;j++) {
+   if(j===61)state.ramp=true
+   if(j===81)state.ramp=false
+   model.update(.05,state)
+   const pin=shoe.clone().applyAxisAngle(new Vector3(1,0,0),leaf.node.rotation.x-leaf.stow).add(leaf.node.position)
+   const nose=stowed.clone().applyQuaternion(rod.node.quaternion).add(rod.node.position)
+   assert.ok(nose.distanceTo(pin)<.00005,'Rod pin must agree with deck clevis')
+ }
+ assert.equal(state.rampProgress,0)
+ state.lift=false
+ for(let j=0;j<61;j++)model.update(.05,state)
+ const y=car.node.position.y
+ state.lift=true
+ model.update(.05,state)
+ assert.ok(car.node.position.y<y&&car.node.position.y>y-.106)
+ state.landed=false
+ model.update(.05,state)
+ for(const e of [...model.lock,...model.arms]){
+  assert.ok(e.node.position.distanceTo(new Vector3(...e.pivot))<1e-6)
+  assert.ok(Math.abs(e.node.quaternion.w-1)<.00001)
+ }
+})
+
+test('motion feeds reuse UV transforms, pause away from the room and restore their stills',()=>{
+ const ship=new Group(),vid=[]
+ const doc=Object.assign(new EventTarget(),{hidden:false,createElement(){
+  const v={setAttribute(){},removeAttribute(){},canPlayType(){return 'probably'},
+  play(){this.playing=true;this.onplaying?.();return Promise.resolve()},pause(){this.playing=false},load(){}}
+  vid.push(v);return v
+ }})
+ const materials=['horizon','panorama'].map(name=>{
+  const map=new Texture()
+  map.flipY=false
+  map.repeat.set(.81,.74);map.offset.set(.08,.012)
+  const m=new MeshBasicMaterial({name:'lcd.'+name,map})
+  ship.add(new Mesh(undefined,m))
+  return m
+ })
+ const stills=materials.map(m=>m.map)
+ const feeds=onboardFeeds(ship,doc)
+ const walk=z=>feeds.update({mode:'walk',position:[0,1.56,z]})
+ walk(64)
+ assert.equal(vid.length,0)
+ walk(13)
+ assert.ok(vid[0].playing&&vid[0].loop&&vid[0].muted)
+ assert.ok(materials[0].map.isVideoTexture)
+ assert.equal(materials[0].map.flipY,false)
+ assert.ok(materials[0].map.matrix.equals(stills[0].matrix))
+ walk(30)
+ assert.ok(!vid[0].playing&&vid[1].playing)
+ assert.ok(vid[1].src.endsWith('Intrepid-panorama-loop.mp4'))
+ doc.hidden=true
+ doc.dispatchEvent(new Event('visibilitychange'))
+ assert.ok(!vid[1].playing)
+ doc.hidden=false
+ walk(30)
+ assert.ok(vid[1].playing)
+ vid[1].onerror()
+ assert.equal(materials[1].map,stills[1])
+ feeds.dispose()
+ assert.ok(vid.every(v=>!v.playing))
+ materials.forEach((m,i)=>assert.equal(m.map,stills[i]))
+})
+
+test('all ten refit hinges use their physical pivots, reverse in place and stow independently',()=>{
+ const state={landed:true,lift:false,ramp:false,doors:false,cargo:false,bridgeSeats:false,shopSeats:false,bunks:false}
+ const model=bindShip(shipFixture(),state)
+ const banks={
+   cargo:model.cargo,
+   bunks:model.cabin.filter(e=>e.kind==='bunks'),
+   bridgeSeats:model.cabin.filter(e=>e.kind==='bridgeSeats'),
+   shopSeats:model.cabin.filter(e=>e.kind==='shopSeats')
+ }
+ assert.deepEqual(Object.values(banks).map(b=>b.length),[2,spec.crew.guestBerths,spec.crew.jumpSeats,spec.crew.workshopSeats])
+ const members=Object.values(banks).flat()
+ assert.equal(new Set(members.map(e=>e.node)).size,10)
+ for(const hatch of banks.cargo){
+   assert.equal(hatch.axis,'y')
+   const side=Math.sign(hatch.pivot[0])
+   assert.deepEqual([side*hatch.pivot[0],hatch.pivot[2]],spec.cargoHatches.pivot)
+   assert.ok(Math.abs(hatch.angle*180/Math.PI-side*spec.cargoHatches.swing)<1e-7)
+ }
+ for(const e of banks.bunks)assert.ok(e.axis==='z'&&Math.abs(e.angle+Math.PI/2)<1e-7)
+ const advance=(frames,only)=>{
+   for(let i=0;i<frames;i++){
+     model.update(1/60,state)
+     for(const [key,items] of Object.entries(banks)){
+       const fraction=state.pose[key]
+       assert.ok(fraction>=0&&fraction<=1)
+       if(only&&key!==only)assert.equal(fraction,0)
+       for(const e of items){
+         assert.ok(e.node.position.distanceTo(new Vector3(...e.pivot))<1e-6)
+         assert.ok(Math.abs(e.node.rotation[e.axis]-fraction*e.angle)<1e-6)
+       }
+     }
+   }
+ }
+ advance(1)
+ for(const key of Object.keys(banks)){
+   state[key]=true
+   advance(33,key)
+   const mid=state.pose[key]
+   assert.ok(mid>0&&mid<1)
+   state[key]=false
+   advance(1,key)
+   assert.ok(state.pose[key]<mid&&state.pose[key]>mid-.025)
+   state[key]=true
+   advance(1,key)
+   assert.ok(Math.abs(state.pose[key]-mid)<1e-8)
+   advance(245,key)
+   assert.equal(state.pose[key],1)
+   state[key]=false
+   advance(245,key)
+   assert.equal(state.pose[key],0)
+ }
+ Object.keys(banks).forEach(k=>state[k]=true)
+ advance(240)
+ state.landed=false
+ advance(2)
+ assert.deepEqual(state.pose,{scoops:0,cargo:0,bunks:1,bridgeSeats:1,shopSeats:1})
+})
+
+test('scoop shutters react to air, reverse continuously and stay sealed on the ground',()=>{
+ const state={environment:'moon',landed:false}
+ const model=bindShip(shipFixture(),state)
+ const tick=dt=>model.update(dt,state)
+ tick(0)
+ assert.equal(model.scoops.length,12)
+ assert.equal(state.pose.scoops,0)
+ state.environment='atmosphere'
+ tick(.56)
+ const partial=state.pose.scoops
+ assert(partial>0&&partial<1)
+ for(const {node,setback} of model.scoops){
+   assert(setback>0 && node.position.z>0 && node.position.z<=setback)
+   assert(Math.abs(node.position.y)<1e-8)
+ }
+ state.environment='deep'
+ tick(.01)
+ assert(state.pose.scoops<partial&&state.pose.scoops>partial-.02)
+ state.environment='jovian'
+ tick(.01)
+ assert(Math.abs(state.pose.scoops-partial)<1e-8)
+ tick(2)
+ for(const e of model.scoops){
+  assert(Math.abs(e.node.position.y-e.delta)<1e-8)
+  assert(Math.abs(e.node.position.z-e.setback)<1e-8)
+  assert(Math.abs(e.node.position.x-e.inboard)<1e-8)
+ }
+ state.landed=true
+ tick(1.7)
+ assert.equal(state.pose.scoops,0)
+ for(const e of model.scoops)assert(e.node.position.length()<1e-8)
+ const entry={environment:'jovian'}
+ bindShip(shipFixture(),entry).update(0,entry)
+ assert.equal(entry.pose.scoops,1)
+})
+
+test('fuel covers retract into their sleeves then reverse along the same path',()=>{
+ const state={landed:true,doors:false,lift:false}
+ const model=bindShip(shipFixture(),state),f=spec.fuelPorts
+ model.update(.01,state)
+ assert.equal(model.fuel.length,4)
+ const g=state.gateIndex.fuelS
+ g.open=true
+ for(const p of [.1,f.release,.5,.77,1,.77,.5,f.release,.1,0]){
+   g.open=p>g.time
+   model.update(Math.abs(p-g.time)*f.duration,state)
+   for(const m of model.fuel){
+     const q=m.node.position
+     if(m.gate==='fuelP'){assert.equal(q.length(),0);continue}
+     const inward=q.dot(new Vector3(...m.drop).normalize())
+     const along=q.dot(new Vector3(...m.slide).normalize())
+     if(p<=f.release)assert(Math.abs(along)<1e-6)
+     if(p>=f.release)assert(Math.abs(inward-f.setback)<1e-6)
+     if(p===1)assert(Math.abs(along-f.slide)<1e-6)
+     if(p===0)assert(q.length()<1e-6)
+   }
+ }
+})

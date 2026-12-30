@@ -1,0 +1,188 @@
+// Check the exact static files at a project subpath. No web server required.
+import {readFileSync,existsSync,statSync,readdirSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {createHash} from 'node:crypto'
+import {createRequire} from 'node:module'
+import {fileURLToPath} from 'node:url'
+import {runInNewContext} from 'node:vm'
+import assert from 'node:assert/strict'
+import {viewRoute} from '../viewer/routes.js'
+import {presets} from '../viewer/presets.js'
+import {drawings} from './drawings.mjs'
+import {environments} from '../viewer/environments.js'
+
+const require=createRequire(new URL('../viewer/package.json',import.meta.url))
+const {Window}=require('happy-dom')
+const base='https://example.invalid/intrepid/'
+const root=fileURLToPath(new URL('../docs/',import.meta.url))
+const local=name=>resolve(root,name)
+const text=name=>readFileSync(local(name),'utf8')
+const fingerprint=body=>createHash('sha256').update(body).digest('hex')
+const file=path=>assert(existsSync(local(path)) && statSync(local(path)).isFile(),path)
+const links=new Set()
+const entries=new Set()
+const sheets=Object.values(drawings).flat().map(a=>a[0])
+const source=text('index.html')
+const settings={disableJavaScriptFileLoading:true,disableJavaScriptEvaluation:true,disableCSSFileLoading:true,disableIframePageLoading:true}
+function fixture(hash=''){
+  const window=new Window({url:base+hash,settings})
+  const {document,history,location}=window
+  document.write(source)
+  const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
+  const evaluate=()=>runInNewContext(text('flight.js'),{window,document,history,location,performance,
+    requestAnimationFrame:f=>f(),console})
+  return {window,document,history,location,$,all,evaluate}
+}
+const {window,document,$,all,evaluate}=fixture()
+for(const item of all('[id]')){
+  assert(!entries.has(item.id),'Duplicate id '+item.id)
+  entries.add(item.id)
+}
+assert.equal(all('h1').length,1)
+assert(!source.includes('{{'))
+assert(!source.includes('Intrepid.glb'),'Briefing must not preload the model')
+assert.equal(all('.plate').length,sheets.length)
+assert.equal(all('img:not([alt])').length,0)
+for(const item of all('[aria-labelledby],[aria-controls],[aria-describedby]'))
+  for(const attr of ['aria-labelledby','aria-controls','aria-describedby'])
+    for(const id of (item.getAttribute(attr)||'').split(' ').filter(Boolean))
+      assert(entries.has(id),'No accessible target '+id)
+function verify(href,from=base){
+  assert(href,'Empty link')
+  const url=new URL(href,from)
+  if(url.origin!==new URL(base).origin){
+    assert.equal(url.protocol,'https:')
+    assert(['github.com','www.solarsystemscope.com','creativecommons.org','gersham.github.io'].includes(url.hostname),url.hostname)
+    return
+  }
+  assert(url.href.startsWith(base),url.href)
+  const rel=url.pathname.slice(new URL(base).pathname.length)
+  const path=rel.endsWith('/')||!rel?rel+'index.html':rel
+  file(path)
+  links.add(path)
+  if(!url.hash)return
+  const fragment=url.hash.slice(1)
+  if(path==='viewer/index.html'){
+    const route=viewRoute(fragment)
+    assert(route,href)
+    const q=new URLSearchParams(fragment.split('?')[1])
+    if(q.has('env'))assert.equal(route.environment,q.get('env'),href)
+    for(const key of ['bunks','bridgeSeats','shopSeats','doors','lift','cargo','ramp'])
+      if(q.has(key))assert.equal(route.pose[key],q.get(key)==='1',href)
+  }else if(path==='plans.html')assert(sheets.includes(fragment),href)
+  else if(path==='index.html')assert(entries.has(fragment),href)
+}
+for(const node of all('[href],[src],[data-visit],[srcset]')){
+  for(const name of ['href','src','data-visit'])if(node.hasAttribute(name))verify(node.getAttribute(name))
+  if(node.srcset)for(const entry of node.srcset.split(','))verify(entry.trim().split(' ')[0])
+}
+for(const [,url] of text('flight.css').matchAll(/url\(([^)]+)\)/g))verify(url)
+for(const item of all('[data-open]')){
+  const source=$('.photo[data-open="'+item.dataset.open+'"],.plate[data-open="'+item.dataset.open+'"]')
+  assert(source && item.href===source.href,item.dataset.open)
+}
+for(const {id} of environments)assert($('.photo[data-open="photo/world-orbit-'+id+'"]'),id)
+for(const sheet of sheets){
+  const svg=text('diagrams/'+sheet+'.svg')
+  assert.match(svg,/<svg [^>]*role="img"><title>Intrepid · [^<]+<\/title><desc>[^<]+<\/desc>/)
+  assert(!/<script|<foreignObject|data:image|javascript:|aria-pressed=|tabindex=|\bon\w+=|(?:href|src)="(?!#)/i.test(svg),sheet)
+}
+for(const path of ['viewer/index.html','plans.html']){
+  const page=text(path)
+  for(const [,url] of page.slice(0,page.indexOf('<script>')).matchAll(/(?:src|href)="([^"]+)"/g))
+    verify(url,base+path)
+  assert(!/\.\.\/(?:films|renders)\/index\.html/.test(page))
+}
+const viewer=text('viewer/index.html')
+for(const name of ['payload/Intrepid.glb','../plans.html','../#briefing','../#gallery','../#photo/world-orbit-','../films/','THREE','WebGL']){
+  assert(viewer.includes(name),'Missing viewer destination '+name)
+}
+for(const p of presets)assert.equal(viewRoute('#'+p.id).preset,p)
+const glb=readFileSync(local('viewer/payload/Intrepid.glb'))
+assert(viewer.includes(fingerprint(glb).slice(0,16)), 'Viewer cache key must match the release')
+assert.equal(glb.readUInt32LE(8),glb.length)
+assert.equal(glb.toString('utf8',0,4),'glTF')
+const model=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
+assert(model.buffers.every(b=>!b.uri)&&model.images.every(i=>!i.uri))
+for(const file of ['films/Intrepid-panorama-loop.mp4','films/Intrepid-horizon-loop.mp4','viewer/LICENSES.txt'])verify(file)
+const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb','photos/orbit-sm.webp'])
+for(const name of readdirSync(root,{recursive:true})){
+  const info=statSync(local(name))
+  if(!info.isFile())continue
+  assert(info.size < 100*1024*1024,'Oversize file '+name)
+  assert(links.has(name)||expectedExtra.has(name)||/^photos\/(?:orbit|deck|section|winghead|trailing|parked|world-orbit-rocky)-md\.webp$/.test(name),'Unused file '+name)
+}
+console.log('Resolved',links.size,'static files,',sheets.length,'vectors and',presets.length,'camera links.')
+
+// Exercise the production script via DOM events, including a pasted link and history.
+evaluate()
+const click=s=>{const el=$(s);assert(el,'Missing '+s);el.click()}
+const key=(name,shiftKey=false)=>$('#lightbox').dispatchEvent(new window.KeyboardEvent('keydown',{key:name,shiftKey,bubbles:true,cancelable:true}))
+const visible=()=>all('.photo:not([hidden])')
+assert.equal(visible().length,12)
+click('#more')
+assert.equal(visible().length,24)
+for(const btn of all('.filters button')){
+  btn.click()
+  const group=btn.dataset.filter
+  assert(visible().length)
+  if(group!=='All')assert(visible().every(el=>el.dataset.group===group))
+  assert.equal(all('.filters [aria-pressed=true]').length,1)
+}
+for(const btn of all('.station-tabs button')){
+  btn.click()
+  assert.equal(all('.point[aria-pressed=true]').length,1)
+  assert.equal(all('.station-info article:not([hidden])').length,1)
+  assert.equal($('.station-info article:not([hidden])').id,btn.getAttribute('aria-controls'))
+}
+for(let i=0;i<4;i++){
+  click('[data-portrait="1"]')
+  assert.equal($('#enlarge').getAttribute('href').split('/').pop().split('.')[0],$('#enlarge').dataset.open.split('/')[1])
+}
+click('[data-filter="Interior"]')
+const first=visible()[0], second=visible()[1]
+first.click()
+assert($('#lightbox').open)
+assert.equal(window.location.hash,'#'+first.dataset.open)
+key('ArrowRight')
+assert.equal($('#light-img').src,second.href)
+key('Home')
+assert.equal($('#light-img').src,first.href)
+key('End')
+assert.equal($('#light-img').src,all('.photo[data-group="Interior"]').at(-1).href)
+key('ArrowRight')
+assert.equal($('#light-img').src,first.href)
+Object.defineProperties($('#viewport'),{clientWidth:{value:375},clientHeight:{value:375}})
+key('+')
+key('ArrowDown',true)
+assert.equal($('#light-img').src,first.href)
+assert.match($('#light-img').style.transform,/translate\(0px,\s*-75px\)/)
+assert($('#viewport').classList.contains('zoomed'))
+key('0')
+assert(!$('#viewport').classList.contains('zoomed'))
+key('Escape')
+await new Promise(r=>setTimeout(r,20))
+assert(!$('#lightbox').open)
+assert.equal(document.activeElement,first)
+click('.plate')
+assert.equal($('#visit').href,base+'plans.html#main')
+const slide=$('#viewport')
+for(const [type,x] of [['pointerdown',210],['pointermove',102],['pointerup',60]])
+  slide.dispatchEvent(new window.PointerEvent(type,{clientX:x,clientY:70,pointerId:4,pointerType:'touch',bubbles:true}))
+assert.equal($('#visit').href,base+'plans.html#main-stowed')
+click('#prev')
+assert.equal($('#visit').href,base+'plans.html#main')
+await window.happyDOM.close()
+for(const [route,target] of [['#photo/world-orbit-rocky','viewer/#orbit?env=rocky'],['#plate/bridge','plans.html#bridge'],['#photo/absent',null]]){
+  const f=fixture(route)
+  f.evaluate()
+  assert.equal(f.$('#lightbox').open,Boolean(target))
+  if(target){
+    assert.equal(f.$('#visit').href,base+target)
+    f.$('#close').click()
+    assert(!f.$('#lightbox').open)
+    assert.equal(f.location.hash,route.startsWith('#plate')?'#plans':'#gallery')
+  }
+  await f.window.happyDOM.close()
+}
+console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, history and deep links.')

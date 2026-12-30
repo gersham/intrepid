@@ -1,0 +1,103 @@
+"""Build conservative potentially visible sets from the flight mesh and walkable floor.
+Store one bit per named part group per half-metre square. Nearby squares are unioned
+to cover the gaps between ray samples, in addition to a runtime near-field check.
+"""
+from occlusion import *
+import shapely as sh
+from collections import defaultdict
+
+def trace():
+ root,blob=read_glb(WORK/'Intrepid-raw.glb')
+ nav=json.loads((HERE/'control'/'deck.json').read_text())
+ manifest=json.loads((HERE/'payload'/'manifest.json').read_text())
+ verts=[];faces=[];ids=[];off=0;names=[]
+ def get(i):
+  a=root['accessors'][i];b=root['bufferViews'][a['bufferView']]
+  d={5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]
+  return np.frombuffer(blob,d,3*a['count'] if a['type']=='VEC3' else a['count'],b['byteOffset']).reshape((-1,3))
+ for k,node,mesh,spots in placements(root):
+  if node['name'] not in names:
+   assert k==len(names);names.append(node['name'])
+  # Build the visibility set with doors open, including the outer shutters.
+  if any(t in node['extras']['section'] for t in (' / Doors / ','Atmosphere processors / ','Foredeck turret')):continue
+  for prim,(turn,shift) in ((p,s) for p in mesh['primitives'] for s in spots):
+   m=root['materials'][prim['material']]
+   if m.get('alphaMode')=='BLEND':continue
+   v=get(prim['attributes']['POSITION'])
+   if turn is not None:v=(v@turn.T).astype('f')
+   v=v+shift
+   idx=get(prim['indices']).astype('<i4')+off
+   verts.append(v);off+=len(v);faces.append(idx)
+   ids.extend([k]*len(idx))
+ ids=np.asarray(ids,dtype='<i2')
+ scene=rtcore_scene.EmbreeScene()
+ meshes=TriangleMesh(scene,np.vstack(verts),np.vstack(faces))
+ floor=sh.Polygon()
+ for r in nav['rings']:floor=floor.symmetric_difference(sh.Polygon(np.reshape(r,(-1,2))*.001).buffer(0))
+ sh.prepare(floor)
+ cells=defaultdict(list);grid=.5
+ x,z=np.mgrid[-9.9375:10:.25,.0625:78.5:.25]
+ mask=sh.contains_xy(floor,x,z)
+ x=x[mask];z=z[mask]
+ ns=nav['stairs']
+ deck=-2.5
+ stair=deck*np.clip((ns['top']-abs(x))/(ns['top']-ns['bottom']),0,1)
+ y=np.where(z<ns['fore'],0.,np.where(z>=ns['aft'],deck,stair))
+ wells=nav['wells']
+ y-=np.where((abs(abs(x)-wells['offset'])<wells['halfWidth']) & (abs(z-wells['station'])<wells['halfLength']),wells['depth'],0)
+ dais=nav['dais']
+ lift=nav.get('lift') or {'station':2,'radius':1.31,'height':.083}
+ y+=np.where((np.abs(x)<dais['halfWidth'])&(np.abs(z-dais['station'])<dais['halfLength']),dais['height'],0)
+ y+=np.where(np.hypot(x,z-lift['station'])<lift['radius'],lift['height'],0)
+ for i in range(len(x)):
+  cells[math.floor(x[i]/grid),math.floor(z[i]/grid)].append((x[i],y[i]+1.51+.12*np.sin(i*1.63),z[i]))
+ print('Floor grid',len(x),'probe locations in',len(cells),'bins',flush=True)
+ # Include low-angle rays along both long axes in addition to a uniform sphere.
+ N=4200
+ j=np.arange(N)+.5;t=j*2.3999632297
+ q=1-2*j/N;r=np.sqrt(1-q*q)
+ normals=[np.column_stack([np.cos(t)*r,q,np.sin(t)*r])]
+ a,b=np.mgrid[-.084:.085:.006,-.045:.045:.006]
+ for side in [-1,1]:
+  forward=np.full_like(a,side)
+  normals.extend([np.column_stack([a.ravel(),b.ravel(),forward.ravel()]),np.column_stack([forward.ravel(),b.ravel(),a.ravel()])])
+ directions=np.concatenate(normals).astype('f')
+ directions/=np.linalg.norm(directions,axis=1)[:,None]
+ hits={}
+ n=len(directions)
+ for key,lst in cells.items():
+  pos=np.repeat(np.asarray(lst,dtype='f'),n,axis=0)
+  face=scene.run(pos,np.tile(directions,(len(lst),1)))
+  seen=np.unique(ids[face[face>=0]])
+  hits[key]=sum(1<<int(a) for a in seen)
+ # Keep the immediate neighbours of the sight lines through the long, open
+ # passages. A threshold can occupy less than one ray at the opposite end.
+ bits={manifest['groups'][name]:1<<i for i,name in enumerate(names)}
+ adjacency={
+  'Command':['Transit / Command threshold'],
+  'Transit / Spine':['Accommodation / Quarters','Transit / Command threshold'],
+  'Transit / Lock junction':['Accommodation / Quarters','Transit / Command threshold'],
+  'Transit / Starboard':['Starboard stores','Transit / Lock junction'],
+  'Transit / Port':['Port stores','Transit / Lock junction'],
+ }
+ portal=[(bits['Crew deck / '+a],sum(bits['Crew deck / '+b] for b in neighbors))
+         for a,neighbors in adjacency.items()]
+ # The two stairheads face one another across the open hold. Keep both
+ # approaches visible even through the very narrow slit above a cargo case.
+ portal.insert(0,(bits['Vehicle deck / Hold'],
+                  bits['Crew deck / Transit / Port']|bits['Crew deck / Transit / Starboard']))
+ # One-metre guard band. Unknown/edited locations always fall back to normal visibility.
+ field={}
+ counts=[]
+ for k in cells:
+  mask=0
+  for dx in range(-2,3):
+   for dz in range(-2,3):mask|=hits.get((k[0]+dx,k[1]+dz),0)
+  for trigger,additional in portal:
+   if mask&trigger:mask|=additional
+  field[str(k[0]+32+k[1]*64)]=[(mask>>i)&0xffffffff for i in range(0,len(names),32)]
+  counts.append(sum(manifest['meshStats'][key]['triangles'] for i,key in enumerate(names) if mask & (1<<i)))
+ (HERE/'payload'/'visibility.json').write_text(json.dumps(dict(names=names,cells=field),separators=(',',':')))
+ print('Median geometry budget',np.median(counts),'triangles, 95th percentile',np.percentile(counts,95))
+if __name__=='__main__':trace()
+

@@ -1,0 +1,84 @@
+// Public links carry the commanded end positions, never an arbitrary camera
+// transform or a moving platform's transient pose. A walk starts on a safe floor.
+import { byId } from './presets.js'
+import { seatById } from './control/seats.js'
+import { compartment } from './interface/deck.js'
+import { environments } from './environments.js'
+
+function defaults(preset) {
+  const {id,group,mode} = preset
+  if (group === 'Landed') {
+    if (mode === 'walk') return {}
+    return {
+      cargo: id === 'hatches' || id === 'loadingplan',
+      ramp: true,
+      lift: id === 'boarding' || id === 'sleeves'
+    }
+  }
+  if (mode === 'orbit') return id === 'magazine' ? { doors: true } : {}
+  return { bunks:false, bridgeSeats:false, shopSeats:false }
+}
+
+export function viewRoute(fragment) {
+  const [path, query] = fragment.replace(/^#/, '').split('?')
+  const preset = byId.get(path.split('/')[0])
+  if (!preset) return
+  const options = new URLSearchParams(query)
+  const pose = {}
+  for (const name of Object.keys(defaults(preset))) {
+    const value = options.get(name)
+    if (value === '0' || value === '1') pose[name] = value === '1'
+  }
+  const turret=options.get('turret')
+  if(turret==='0'||turret==='1')pose.turret=turret==='1'
+  const environment=environments.find(e=>e.id===options.get('env'))?.id
+  // IDs are resolved only against the authored hardware list by restoreGates.
+  const changes=new Map()
+  for(const action of ['open','shut'])for(const id of (options.get(action)||'').split(','))
+    if(/^[a-zA-Z][a-zA-Z0-9-]{0,20}$/.test(id))changes.set(id,action==='open')
+  const seat = preset.mode === 'walk' ? seatById.get(options.get('seat')) : undefined
+  const chase = seat && options.get('chase') === '1' && environment !== 'berth'
+  return { preset, pose, environment, changes, ...(seat && { seat }), ...(chase && { chase }) }
+}
+
+export function viewHash(preset, state) {
+  const options = new URLSearchParams()
+  // The last bookmarked view can be several compartments behind a walker.
+  // Give shared seats a nearby, valid place to stand when leaving them.
+  const seat = state.seat
+  if (seat && preset.mode === 'walk' && compartment(...preset.eye) !== seat.room) {
+    const candidates = [...byId.values()].filter(p => p.mode === 'walk' && p.group !== 'Landed' &&
+      compartment(...p.eye) === seat.room)
+    const distance = p => Math.hypot(p.eye[0] - seat.eye[0], p.eye[2] - seat.eye[2])
+    preset = candidates.sort((a,b) => distance(a)-distance(b))[0] ?? preset
+  }
+  const baseline=defaults(preset)
+  for (const [name, value] of Object.entries(baseline)) {
+    if (typeof state[name] === 'boolean' && state[name] !== value)
+      options.set(name, state[name] ? '1' : '0')
+  }
+  if(state.turret===false)options.set('turret','0')
+  const env=state.environment
+  if(env && env!==(preset.group==='Landed'?'berth':'earth'))options.set('env',env)
+  if (seat && preset.mode === 'walk') options.set('seat',seat.id)
+  if (seat && state.chase && !state.landed) options.set('chase','1')
+  const open=[],shut=[]
+  for(const g of state.gates??[]){
+    let normal=!g.closed
+    // Only the magazine camera encodes the whole bank with ?doors=.
+    // A partial opening elsewhere must name the open covers explicitly.
+    if(g.kind==='cover')normal=baseline.doors && state.doors!==false
+    if(g.kind==='cargo')normal=preset.group==='Landed'&&
+      (preset.mode==='walk'?preset.id==='receiving':state.cargo)
+    if(g.kind==='ramp')normal=state.landed&&(preset.group==='Landed'&&preset.mode!=='walk'?state.ramp:true)
+    if(g.kind==='lift'){
+      if(!g.manual)continue
+      normal=true
+    }
+    const release=!!(g.open||g.pending)
+    if(release!==!!normal)(release?open:shut).push(g.id)
+  }
+  if(open.length)options.set('open',open.join(','))
+  if(shut.length)options.set('shut',shut.join(','))
+  return '#' + preset.id + (options.size ? '?' + options.toString().replaceAll('%2C',',') : '')
+}

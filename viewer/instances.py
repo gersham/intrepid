@@ -1,0 +1,63 @@
+"""Turn the shared fittings of a packed ship into standard GPU instances.
+
+gltfpack moves EXT_mesh_gpu_instancing nodes out of the sections that own them, and
+section visibility depends on that ownership. model/realtime.py therefore exports each
+shared mesh once per section with its copies in extras.placements. This step runs after
+gltfpack: it folds the quantization transform into every copy and writes the extension.
+"""
+import argparse, json, struct
+from pathlib import Path
+import numpy as np
+EXT='EXT_mesh_gpu_instancing'
+
+def rotate(q,v):
+ x,w=q[:,:3],q[:,3:]
+ t=2*np.cross(x,v)
+ return v+w*t+np.cross(x,t)
+
+def expand(path):
+ data=path.read_bytes()
+ size=struct.unpack_from('<I',data,12)[0]
+ doc=json.loads(data[20:20+size]);blob=bytearray(data[28+size:])
+ nodes=doc['nodes']
+ def accessor(array):
+  blob.extend(b'\0'*(-len(blob)%4))
+  doc['bufferViews'].append(dict(buffer=0,byteOffset=len(blob),byteLength=array.nbytes))
+  blob.extend(array.tobytes())
+  doc['accessors'].append(dict(bufferView=len(doc['bufferViews'])-1,componentType=5126,
+                               count=len(array),type='VEC%d'%array.shape[1]))
+  return len(doc['accessors'])-1
+ total=0
+ for owner in list(nodes):
+  spots=owner.get('extras',{}).pop('placements',None)
+  if spots is None:continue
+  if not owner['extras']:del owner['extras']
+  assert not {'translation','rotation','scale','matrix'} & owner.keys(), owner['name']
+  meshes=[owner] if 'mesh' in owner else [nodes[i] for i in owner.get('children',())]
+  assert meshes and all('mesh' in n and 'children' not in n for n in meshes if n is not owner),owner['name']
+  spots=np.array(spots,dtype='f8')
+  for node in meshes:
+   assert 'rotation' not in node and 'matrix' not in node
+   move=np.array(node.pop('translation',[0,0,0]),dtype='f8');scale=np.array(node.pop('scale',[1,1,1]),dtype='f8')
+   assert np.ptp(scale)<1e-9
+   n=len(spots)
+   attributes=dict(TRANSLATION=accessor((spots[:,:3]+rotate(spots[:,3:],np.tile(move,(n,1)))).astype('<f4')),
+                   ROTATION=accessor(spots[:,3:].astype('<f4')),
+                   SCALE=accessor(np.tile(scale,(n,1)).astype('<f4')))
+   node.setdefault('extensions',{})[EXT]=dict(attributes=attributes)
+   total+=n
+ if total:
+  for key in ('extensionsUsed','extensionsRequired'):
+   if EXT not in doc.setdefault(key,[]):doc[key].append(EXT)
+ blob.extend(b'\0'*(-len(blob)%4))
+ doc['buffers'][0]['byteLength']=len(blob)
+ text=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode()
+ text+=b' '*(-len(text)%4)
+ path.write_bytes(struct.pack('<4s4I',b'glTF',2,28+len(text)+len(blob),len(text),0x4e4f534a)+text+
+                  struct.pack('<II',len(blob),0x004e4942)+blob)
+ print('Placed',total,'instances in',path.name)
+
+if __name__=='__main__':
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('glb',type=Path)
+ expand(parser.parse_args().glb)

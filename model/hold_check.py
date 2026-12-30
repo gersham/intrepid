@@ -1,0 +1,96 @@
+"""Measured clearances at the widest projections of the APC, in metres.
+Clip every overlapping model face against the working envelope. Rails and
+drain inserts less than 25 mm above the deck are part of its tread surface.
+"""
+from kit import *
+import numpy as np
+
+def clipped(verts,lo,hi):
+ poly=list(verts)
+ for k in range(3):
+  for limit,sgn in ((lo[k],1),(hi[k],-1)):
+   out=[]
+   for p,q in zip(poly,poly[1:]+poly[:1]):
+    a,b=sgn*(p[k]-limit)>0,sgn*(q[k]-limit)>0
+    if a:out.append(p)
+    if a!=b:out.append(p+(q-p)*(limit-p[k])/(q[k]-p[k]))
+   if not out:return []
+   poly=out
+ return poly
+
+def areas(lo,hi,ignore):
+ p0=np.asarray(lo);p1=np.asarray(hi)
+ for (path,mat,*_),(vertices,faces,_) in data.items():
+  if path.startswith(ignore) or not vertices:continue
+  pts=np.asarray(vertices)*[1.,-1.,1.]
+  if (pts.max(axis=0)<p0).any() or (pts.min(axis=0)>p1).any():continue
+  # Only clip faces which might cross at least one of the envelope boundaries.
+  flags=np.packbits(np.hstack((pts<p0,pts>p1)),axis=1)[:,0].tolist()
+  for face in faces:
+   reject=255
+   for i in face:
+    reject&=flags[i]
+    if not reject:break
+   if reject:continue
+   a=clipped(pts[list(face)],p0,p1)
+   if a:yield path,mat,np.array(a)
+
+def clear():
+ apc='Vehicle deck / Survey APC'
+ vec=np.vstack([v[0] for k,v in data.items() if k[0].startswith(apc)])*[1.,-1.,1.]
+ lower,upper=vec.min(0),vec.max(0)
+ print('APC bounds',lower.round(4),upper.round(4),'size',(upper-lower).round(4))
+ # Certify a 2 m clear rectangle around the outermost points of the whole
+ # fitted vehicle, including mirrors, hull extremities and tires on both sides.
+ margin=SPEC['walkClearance'];deck=SPEC['bayElevation']
+ lo=lower-[margin,margin,0];hi=upper+[margin,margin,0]
+ lo[2]=deck+.025;hi[2]=upper[2]+.005
+ failures={}
+ for group,mat,q in areas(lo,hi,(apc,)):
+  if (group,mat) not in failures:failures[group,mat]=q[0].round(4).tolist()
+ print('Clearance volume',lo.round(4),hi.round(4),'intrusions',len(failures))
+ if failures:
+  for elem,point in list(failures.items())[:20]:print('  ',elem,point)
+  return False
+ # Measure the first physical barrier holding the other three edges at 2 m.
+ for k,sign,desc in [(0,-1,'port'),(0,1,'starboard'),(1,-1,'fore'),(1,1,'aft')]:
+  a,b=lo.copy(),hi.copy()
+  if sign<0:a[k]-=1.6
+  else:b[k]+=1.6
+  closest=float('inf');target=''
+  for group,mat,q in areas(a,b,(apc,)):
+   d=(q[:,k]-upper[k]).min() if sign>0 else (lower[k]-q[:,k]).min()
+   if d<closest:closest=d;target=group+' / '+mat
+  print(f'  {desc:10} {closest:.3f} m to {target}')
+  assert closest>=margin-1e-6
+ return True
+
+def freight():
+ from ramp_check import bvh,boxes
+ # A single clear sightline over all six loaded skids catches partitions
+ # along the lading row. Check the flanks of each skid as well as its centre.
+ for sign,side in ((-1,'Port'),(1,'Starboard')):
+  hold=bvh(boxes(lambda p:p=='Vehicle deck / '+side+' freight'))
+  for x in (6.31,6.78,7.15):
+   for z in (1.3,1.8):
+    p=hold.ray_cast((sign*x,61.72,z),(0,1,0),11.35)[0]
+    assert p is None,('freight divider',side,p)
+  # The permanent bulkhead is separate from the pallet fittings. Sample
+  # it on either side of the access door from inside the vehicle hold.
+  walls=bvh(boxes(lambda p:p=='Vehicle deck / Hold'))
+  for y in (62.7,64.4,68.1,70.1,72.1,74.71):
+   for z in (-2.12,-.3,1.43):
+    p=walls.ray_cast((3.8*sign,y,z),(sign,0,0),.88)[0]
+    assert p is not None,('missing hold bulkhead',side,y,z)
+  for y in (SHIP['cargoAccess']-.76,SHIP['cargoAccess'],SHIP['cargoAccess']+.76):
+   for z in (-2.13,-1.37,-.77):
+    assert walls.ray_cast((3.79*sign,y,z),(sign,0,0),1.28)[0] is None,('aft cargo access',side,y,z)
+ print('Pallet rows open, port and starboard vehicle bulkheads retained.')
+
+if __name__=='__main__':
+ import render
+ for flight in (True,False):
+  data.clear();lights.clear()
+  render.exterior(flight);render.interiors()
+  if not clear():sys.exit(1)
+  freight()

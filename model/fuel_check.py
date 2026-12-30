@@ -1,0 +1,79 @@
+"""Check the actual four ventral plug leaves, sleeves and filling sockets in metres."""
+from collections import Counter
+import sys
+import numpy as np
+import kit
+from kit import frame,loft_section,basis,X,Y,Z,physical
+from atelier_hull import place
+from atelier_hull_belly import belly,BELLY,FUEL_U,FUEL_Y
+import fuel_hatches as fuel
+from ramp_check import boxes,bvh
+
+def generate(full=False):
+ if full:
+  import render
+  render.exterior(True)
+  render.interiors()
+ else:
+  with loft_section():
+   for side in (-1,1):
+    with frame(mirror=side):belly(side)
+
+def check():
+ cfg=fuel.CONFIG
+ assert len(fuel.MOTION)==4
+ # Compare the nominal face against the finished, uncut belly. Applied
+ # lettering and wear strips are checked separately from the armour.
+ centre=[(FUEL_U,FUEL_Y)]
+ samples=[(a,b) for a in np.linspace(-cfg['width']/2,cfg['width']/2,27)
+                for b in np.linspace(-cfg['length']/2,cfg['length']/2,45)]
+ points=place(BELLY,centre[0],samples)
+ offset=(BELLY.lift(points,.04)-BELLY.lift(centre,.04)[0])@BELLY.built(centre)[2][0]
+ assert np.max(abs(offset))<.00025
+ print(f'Nominal plate fit against {len(samples)} skin samples: {np.max(abs(offset))*1000:.3f} mm peak deviation')
+ for side,title in ((-1,'Port'),(1,'Starboard')):
+  with frame(mirror=side),BELLY.pose(FUEL_U,FUEL_Y,.04),frame(m=basis(Y*side,-X,Z)):
+   origin=np.array(kit.MAT.translation)
+   origin[1]=physical(origin[1])
+   ax=np.array(kit.MAT.to_3x3())
+  assert np.linalg.norm(origin-[side*cfg['offset'],cfg['station'],cfg['height']])<.001
+  def local(points):return (points-origin)@ax
+  lo=origin-[.97,2.03,.365]
+  hi=origin+[.97,2.03,.49]
+  static=boxes(lambda k:k not in fuel.MOTION,lo,hi)
+  fixed=bvh(static)
+  res=[(boxes(lambda k:k==key),m) for key,m in fuel.MOTION.items() if m['gate']=='fuel'+title[0]]
+  assert len(res)==2
+  exposed=np.concatenate([local(mesh[0]) for mesh,_ in res])
+  assert abs(exposed[:,2].min()+.013)<.0001 and exposed[:,2].max()<.005
+  assert abs(exposed[:,0]).max()<cfg['length']/2 and abs(exposed[:,1]).max()<cfg['width']/2
+  for mesh,_ in res:
+   shell={v for face,(_,mat) in zip(mesh[1],mesh[2]) if mat=='shell' for v in face}
+   assert shell and abs(local(mesh[0][list(shell)])[:,2].max())<.00001
+  cast=boxes(lambda k:k==fuel.FIXED+' / '+title)
+  socket=local(cast[0])
+  socket=socket[(np.abs(socket[:,0])<.68)&(np.abs(socket[:,1])<.46)]
+  top=socket[:,2].max()
+  assert top<-.06,(title,top)
+  failures=Counter()
+  poses=np.unique(np.r_[np.linspace(0,1,81),.29])
+  for p in poses:
+   leaves=[]
+   for mesh,track in res:
+    x,z,y=fuel.travel(track,p)
+    points=mesh[0]+(x,y,z)
+    tree=bvh((points,mesh[1]))
+    for a,b in tree.overlap(fixed):failures[(mesh[2][a],static[2][b])]+=1
+    for other in leaves:assert not tree.overlap(other),(title,p)
+    leaves.append(tree)
+    if p==1:
+     q=local(points)
+     assert abs(q[:,0]).min()>cfg['length']/2 and q[:,2].max()<-.03
+   if failures:
+    print(title,'first contact',p,failures.most_common(5))
+    break
+  assert not failures
+  print(f'{title} • {len(poses)} poses, flush 13 mm leaves • {1000*top:.1f} mm lug height relative to skin • {1000*(-top-.013-cfg["setback"]):.1f} mm lug clearance')
+if __name__=='__main__':
+ generate('--full' in sys.argv)
+ check()

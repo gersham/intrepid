@@ -1,0 +1,158 @@
+"""Intrepid SC-07. Reproduce the illustrated plan, viewer, native scenes and photographs."""
+from pathlib import Path
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+PY = sys.executable
+ENV = dict(os.environ, PY=PY, PYTHONDONTWRITEBYTECODE='1')
+ENV.setdefault('NODE_PATH', str(ROOT / 'viewer/node_modules'))
+ENV.setdefault('OPENBLAS_NUM_THREADS', '1')
+ENV.pop('INTREPID_MAGAZINE', None)
+
+
+def run(*cmd, **env):
+    print('>', *cmd, flush=True)
+    subprocess.run(cmd, check=True, cwd=ROOT, env={**ENV, **env})
+
+
+# Views sharing a launch have the same lighting, exterior and clipping setup.
+# Sections with different cutting planes are generated from independent meshes.
+TRIALS = 'rake foredeck forebeam'
+FLIGHT = 'orbit glide burn trailing rear dorsal patrol belly quarter radome wing aperture scoop exhaust hatches wells battery stabilizers wingline winghead intakeside intakeopen sensorface chine foreline sideaft transom tailbelly elevons sternmark rescuelid'
+LANDED = 'parked jetty apronbow low pier sunrise skids nosepad undercarriage groundcrew cargoclosed cargoopen cargoarc cargolane cargoback shield sole sleeves descent foothold sealaft sealbay refuel refuelmid refuelopen refuelprofile'
+COMMAND = 'deck flightdeck watch command jumpclosed jumpopen jumppair bridge stations helm panoramic portdoor crossing spine'
+QUARTERS = 'captain captberth study captbath crew berths crewdesk crew2 crew2desk guest guestnight guestbeds office head headinside shower'
+INTERIOR = ('lounge social wardroom galley medical lab specimens lift liftbutton ready suit docking arsenal store corridor sealed containment grating '
+            'core service jump engineering workbench overlook auxseat auxopen hold garage apc lash clamp binder stairs crossstairs freight '
+            'drivefore jumpstatus plantstatus plantcross torchroom torchservice torchface baylock rescuehatch freightentry ladder crown bilge crossover')
+NIGHT = 'loadramp shutramp midramp boarding rampdeck'
+SECTIONS = (
+    (5120, 76, 'section sectionfore sectionaft drives hangarcut'),
+    (3840, 68, 'habcut cabinplan bridgecut foreplan axon plan'),
+    (3520, 68, 'aftplan holdcut'),
+    (3200, 68, 'staircut'),
+    (3520, 68, 'loadcut'),
+    *((3040, 68, shot) for shot in ('reactors', 'placement', 'magcut', 'liftcut', 'socketcut')),
+)
+def stills(opts):
+    from cinema.print_cameras import renderer
+
+    def batch(names, exposure, sky='dusk', width=2880, samples=96, output='final', lighting='transit'):
+        run(PY, '-Bu', renderer(names.split()), *names.split(), '--out', output,
+            '--width', str(width), '--samples', str(samples), '--exposure', exposure,
+            '--lighting', lighting, '--sky', sky, *opts.device,
+            **({'INTREPID_MAGAZINE': '16'} if output == 'compact' else {}))
+
+    for group in opts.groups:
+        if group == 'flight':
+            batch(FLIGHT, '.09')
+        elif group == 'landed':
+            batch(LANDED, '.16')
+            batch(NIGHT, '.62', 'night')
+            batch('noseground', '.16', 'field')
+        elif group == 'living':
+            batch(COMMAND + ' ' + QUARTERS, '.19')
+        elif group == 'inside':
+            batch(INTERIOR, '.19')
+            run(PY, '-Bu', 'model/render.py', 'dockopen', '--stage', 'flight', '--width', '2880', '--samples', '96',
+                '--out', 'final', '--exposure', '.19', '--lighting', 'transit', *opts.device)
+            batch('pallets', '.45')
+        elif group == 'sections':
+            for width, samples, names in SECTIONS:
+                exposure = '.13' if names in ('loadcut', 'staircut') else '.12'
+                batch(names, exposure, width=width, samples=samples)
+        elif group == 'options':
+            for names in ('battery wells', 'magcut'):
+                batch(names, '.12', output='compact', samples=86)
+        elif group == 'trials':
+            for installed in (False, True):
+                output='foredeckTrial' if installed else 'foredeckBare'
+                run(PY, '-Bu', 'model/render.py', *TRIALS.split(), '--stage', 'orbit',
+                    '--width', '2880', '--samples', '96', '--lighting', 'transit', '--exposure', '.09',
+                    '--out', output, *(['--foredeck'] if installed else ['--no-foredeck']), *opts.device)
+                final=ROOT/'renders/final'
+                final.mkdir(parents=True,exist_ok=True)
+                for camera in TRIALS.split():
+                    suffix='' if installed else '-bare'
+                    shutil.copyfile(ROOT/'renders'/output/(camera+'.png'),final/(camera+suffix+'.png'))
+        elif group == 'studies':
+            batch('rear orbit dorsal', '0', output='match', lighting='polar')
+
+
+def native(opts):
+    for name in opts.groups:
+        flight = name == 'flight'
+        prefix = FLIGHT + ' bow dockopen foredeck rake forebeam sole refuel' if flight else LANDED + ' march ramp loadramp shutramp midramp boarding rampdeck noseground hatches wells battery foredeck transom sideaft tailbelly sternmark rescuelid'
+        cameras = ' '.join([prefix, COMMAND, QUARTERS, INTERIOR, 'pallets overview workshop living table freightaft hangar array sensors'])
+        dest = 'Intrepid-' + name + '.blend'
+        work = 'renders/work/' + dest
+        run(PY, '-Bu', 'model/render.py', *dict.fromkeys(cameras.split()),
+            '--stage', 'flight' if flight else 'master', '--lighting', 'transit', '--sky', 'dusk',
+            '--width', '2880', '--samples', '96', '--exposure', '.09' if flight else '.16',
+            '--save', work, '--skip-render', *opts.device)
+        run(PY, '-Bu', 'model/inspect_scene.py', work)
+        (ROOT / work).replace(ROOT / dest)
+
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest='task', required=True)
+    commands.add_parser('build', help='assemble the website with the published mesh')
+    commands.add_parser('model', help='regenerate geometry and navigation, test and assemble')
+    commands.add_parser('check', help='check the site, plans and viewer controls')
+    commands.add_parser('geometry', help='check fitting clearances, landing and ramp geometry')
+    commands.add_parser('locations', help='record all viewer locations via offscreen WebGL 2')
+    for cmd, engine, groups in [
+        ('stills', stills, ['flight','landed','living','inside','sections','options','studies','trials']),
+        ('native', native, ['flight','landed']),
+    ]:
+        parser = commands.add_parser(cmd)
+        parser.add_argument('groups', choices=groups, nargs='+')
+        parser.add_argument('--metal', action='store_true', help='use Cycles Metal on a supported Mac')
+        parser.add_argument('--threads', type=int, default=min(16, os.cpu_count() or 1))
+        parser.set_defaults(run=engine)
+    opts = cli.parse_args()
+    (ROOT / 'renders/work').mkdir(parents=True, exist_ok=True)
+    if opts.task == 'build':
+        run('node', 'site/build.mjs')
+    elif opts.task == 'model':
+        run('node', 'build.mjs', '--plan-only')
+        for feed in ('panorama', 'horizon'):
+            clip = Path('films') / f'Intrepid-{feed}-loop.mp4'
+            if not (ROOT / clip).exists():
+                (ROOT / clip).parent.mkdir(exist_ok=True)
+                shutil.copyfile(ROOT / 'docs' / clip, ROOT / clip)
+        run(PY, '-Bu', 'viewer/refresh.py')
+        run('node', 'site/build.mjs', '--new-mesh')
+    elif opts.task == 'check':
+        run('node', 'build.mjs', '--check')
+        run('node', 'site/check.mjs')
+        run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs')
+        run(PY, '-B', '-m', 'unittest', 'viewer.test_refresh')
+    elif opts.task == 'geometry':
+        for script in ('refit_check','gear_check','hold_check','ramp_check','airframe_check','maintenance_check','fuel_check','lockcheck'):
+            run(PY, '-Bu', f'model/{script}.py', *(['--full'] if script in ('lockcheck','fuel_check') else []))
+    elif opts.task == 'locations':
+        run('node', 'site/build.mjs')
+        run('node', 'viewer/build.mjs', '--test', 'orbit', WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1', FOREDECK='1', PREFIX='loc-')
+        final=ROOT/'renders/final'
+        final.mkdir(parents=True, exist_ok=True)
+        frames=ROOT/'renders/realtime'
+        for image in [*frames.glob('loc-world-*.png'),frames/'loc-intake-jovian.png',frames/'loc-intake-earth.png']:
+            dest=final/image.name.removeprefix('loc-')
+            temp=dest.with_suffix('.tmp')
+            shutil.copyfile(image, temp)
+            temp.replace(dest)
+    else:
+        run(PY, '-B', 'model/assets/fetch.py')
+        opts.device = ['--threads',str(opts.threads)] + (['--metal'] if opts.metal else [])
+        opts.run(opts)
+
+
+if __name__ == '__main__':
+    main()

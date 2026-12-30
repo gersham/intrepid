@@ -1,0 +1,91 @@
+"""Verify the geometry and reserved space in both flight and landed configurations."""
+from kit import *
+import numpy as np
+from collections import Counter
+
+def obstructions(lo,hi,omit=()):
+ # Inspect the actual faces in ship space, including spanning panels without any vertex inside the box.
+ lo=np.array(lo);hi=np.array(hi)
+ obstacles=Counter()
+ for (path,m,*_),(vertices,faces,_) in data.items():
+  if path.startswith(omit):continue
+  vv=np.asarray(vertices,dtype=np.float32)*[1,-1,1]
+  if not len(vv) or (vv.max(axis=0)<lo).any() or (vv.min(axis=0)>hi).any():continue
+  # Face clipping against six half-spaces rules out diagonal false positives.
+  for face in faces:
+   p=vv[list(face)]
+   if (p.max(axis=0)<lo).any() or (p.min(axis=0)>hi).any():continue
+   poly=list(p)
+   for k in range(3):
+    for limit,sign in ((lo[k],1),(hi[k],-1)):
+     new=[]
+     for a,b in zip(poly,poly[1:]+poly[:1]):
+      A=sign*(a[k]-limit)>0;B=sign*(b[k]-limit)>0
+      if A:new.append(a)
+      if A!=B:new.append(a+(b-a)*(limit-a[k])/(b[k]-a[k]))
+     poly=new
+   if poly:obstacles[(path,m)]+=1
+ return obstacles
+def door_check():
+ from mathutils.bvhtree import BVHTree
+ from outfitting import HINGES
+ m=SHIP['magazine'];w,d,y=m['width']*.5,m['length']*.5,m['station']
+ low=np.array([-w-.71,-y-d-.15,5.34]);high=np.array([w+.71,-y+d+.15,8.2])
+ obstacles=[];labels=[];faces=[];lids={k:([],[]) for k in HINGES}
+ for (path,mat,*_),(verts,fs,_) in data.items():
+  if path in lids:
+   v0,f0=lids[path]
+   f0.extend([tuple(q+len(v0) for q in f) for f in fs]);v0.extend(verts)
+   continue
+  pos=np.asarray(verts,dtype='f')
+  if not len(pos) or (pos.max(0)<low).any() or (pos.min(0)>high).any():continue
+  keep=[]
+  for f in fs:
+   a=pos[list(f)]
+   if (a.min(0)>high).any() or (a.max(0)<low).any():continue
+   keep.append(f);labels.append((path,mat))
+  if keep:
+   n=len(obstacles)
+   faces.extend([tuple(n+i for i in f) for f in keep]);obstacles.extend(verts)
+ fixed=BVHTree.FromPolygons(obstacles,faces)
+ misses=Counter()
+ for angle in range(0,103,2):
+  parts=[]
+  for name,(side,pivot) in HINGES.items():
+   p=MIRROR@V((pivot[0],aft_station(pivot[1]),pivot[2]))
+   tx=tr(p)@rot(angle*side,'Y')@tr(-p)
+   v0,f0=lids[name]
+   vertices=[tx@V(q) for q in v0]
+   tree=BVHTree.FromPolygons(vertices,f0)
+   for a,b in fixed.overlap(tree):
+    if not misses:
+     print('First overlap at',angle,labels[a])
+     print('fixed',np.round(np.array([obstacles[i] for i in faces[a]]),3))
+     print('lid',np.round(np.array([vertices[i] for i in f0[b]]),3))
+    misses[labels[a],angle]+=1
+   for t in parts:
+    assert not t.overlap(tree),('Lid interference',angle,name)
+   parts.append(tree)
+ print('Sweep clashes',len(misses),misses.most_common(6))
+ return not misses
+def report(flight):
+ from render import exterior,interiors
+ from outfitting import HINGES
+ data.clear();lights.clear();HINGES.clear()
+ exterior(flight);interiors()
+ m=SHIP['magazine'];w,d,y=m['width']*.5,m['length']*.5,m['station']
+ bad=obstructions((-w,y-d,m['base']),(w,y+d,8),('Airframe / Magazine','Machinery / Magazine'))
+ print('Flight' if flight else 'Ground',m['perDoor']*4,'bay',bad,flush=True)
+ assert not bad
+ rounds=defaultdict(list)
+ for (partname,*_),(vs,_,_) in data.items():
+  if 'Magazine / Round ' in partname:rounds[partname].extend(vs)
+ assert len(rounds)==m['doors']*m['perDoor'] and len(HINGES)==m['doors']==4
+ for name,points in rounds.items():
+  pos=np.asarray(points)
+  assert abs(np.ptp(pos[:,2])-m['missileLength'])<.0001,name
+  assert pos[:,2].min()>m['base'] and pos[:,2].max()<m['roof']
+  assert np.abs(pos[:,0]).max()<w and np.abs(pos[:,1]+y).max()<d
+ assert door_check()
+if __name__=='__main__':
+ for flight in [True,False]:report(flight)

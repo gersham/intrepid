@@ -1,0 +1,138 @@
+"""Sealed exterior service fittings, in aft-module metres."""
+from kit import *
+import fuel_hatches
+
+RESCUE_Y=SPEC['crossroads']['rescue']
+RESCUE_RADIUS=.60
+RESCUE_LID=5.04
+FUEL_U,FUEL_Y=fuel_hatches.CONFIG['loft'],module_station(fuel_hatches.CONFIG['station'])
+
+def rescue_liner(q):
+ """Cut half of the escape shaft through each half of the pressure liner."""
+ part('Airframe / Pressure shell / Rescue return')
+ # Use a ruled mesh. A single concave n-gon over the curved hull can
+ # triangulate across the hole in the realtime export.
+ rails=[(q[0],q[1])]
+ for i in range(41):
+  a=pi*(i/40-.5)
+  x=.658*cos(a);y=RESCUE_Y+.658*sin(a)
+  v=(y-q[0].y)/(q[3].y-q[0].y)
+  edge=lerp(q[1],q[2],v)
+  rails.append((lerp(lerp(q[0],q[3],v),edge,x/edge.x),edge))
+ rails.append((q[3],q[2]))
+ nodes=[p-d*Z for a,b in rails for d in (0,.10) for p in (a,b)]
+ faces=[(0,2,3,1)]
+ for j in range(0,len(nodes)-4,4):
+  for u,v in [(0,1),(1,3),(3,2),(2,0)]:
+   faces.append((j+u,j+v,j+v+4,j+u+4))
+ faces.append(tuple(len(nodes)-4+i for i in (0,1,3,2)))
+ geom(nodes,faces,'carbon',.003)
+
+# One shallow plane, carried through the entire junction without a bump.
+# The cutter and bore are circular in plan. Only the outer skin takes a rake.
+RESCUE_RISE=(5.590-5.082)/13.
+def rescue_crown(station):
+    return 5.082+(station-29.)*RESCUE_RISE
+
+def rescue():
+    """Horizontal pressure plug under a sloping face with a recessed release."""
+    from atelier import skin,flat
+    level=rescue_crown(physical(RESCUE_Y))-RESCUE_LID
+    shear=Matrix.Identity(4)
+    shear[2][1]=RESCUE_RISE
+    def circle(r):return [(x*r,y*r) for x,y in polar(80)]
+    def disc(r,z):return [(x,y,z) for x,y in circle(r)]
+    def chamfer(w,l,c,y=0.):return [(a,b+y) for a,b in cut(w,l,c)]
+    def top(r,d):return [(x,y,level+y*RESCUE_RISE+d) for x,y in circle(r)]
+    with frame((0,RESCUE_Y,RESCUE_LID)):
+        # Original sleeve. The 600 mm clearance is measured to the flats.
+        part('Airframe / Rescue coaming')
+        ring((0,0,-.184),.682,RESCUE_RADIUS/cos(pi/80),.432,'steel',n=80,bv=.006)
+        # Project the fixed annular seat onto the deck while keeping the
+        # axis vertical. The full inner edge clears the removable disc.
+        vs=disc(.674,.032)+top(.674,-.003)+top(.620,-.003)+disc(.620,.032)
+        geom(vs,[tuple((k+80*j)%320 for k in face) for j in range(4) for face in sides(80)],'iron',.0015)
+        with frame((0,0,level),m=shear):
+            ring((0,0,-.0019),.673,.623,.0034,'titanium',n=80,bv=.001)
+            ring((0,0,-.0028),.626,.620,.004,'carbon',n=80)
+            # Eight shallow split witness marks, with the heads below the
+            # deck plane. Nothing overhangs the rim into the escape route.
+            for i in range(8):
+                with frame(turn=45*i+22.5):
+                    box((0,.649,-.0006),(.108,.041,.001),'iron',.00035,.012)
+                    for s in (-1,1):
+                        box((s*.042,.649,-.00055),(.009,.031,.001),'mustard',.0003)
+                    cyl((0,.649,-.00028),.015,.00054,'tungsten',Z,12)
+                    box((0,.649,-.00009),(.019,.003,.00018),'steel')
+        part('Airframe / Rescue hatch')
+        # Horizontal underside at 5.040 m. Above it the wedge thickens aft.
+        loft(disc(.596,0.),top(.596,-.035),'steel',.002)
+        with frame((0,0,level),m=shear):
+            # An actual cut in the top sheet accepts a folded handle. A
+            # narrow counterbore and separate floor reveal its depth.
+            socket=chamfer(.652,.214,.057,.093)
+            skin(circle(.596),flat,-.008,-.0355,'iron',.003,[socket],.103)
+            skin(circle(.611),flat,-.0018,-.0085,'navy',.0028,[socket],.103)
+            ring((0,0,-.0029),.614,.607,.0045,'steel',n=80,bv=.001)
+            ring((0,0,-.0015),.584,.572,.0012,'mustard',n=80)
+            ring((0,0,-.0015),.548,.540,.0012,'edge',n=80)
+            label('RESCUE',(0,-.168,-.00065),.149,'mustard',X,-Y,1,.105,.88)
+            label('LIFT   /   TURN',(0,.286,-.00065),.051,'stencil',X,-Y,1,.15,.62)
+            prism(socket,-.0356,-.031,'black',.001)
+            skin(chamfer(.684,.246,.064,.093),flat,-.00046,-.0025,
+                 'metal',.0007,[socket],.09)
+            for s in (-1,1):
+                box((s*.229,.093,-.017),(.078,.138,.028),'titanium',.003,.021)
+                cyl((s*.229,.093,-.0029),.022,.002,'tungsten',Z,12)
+                box((s*.229,.093,-.0018),(.028,.004,.001),'steel')
+                box((s*.451,.011,-.0014),(.042,.15,.00095),'stencil',.0002,.010)
+                box((s*.451,.112,-.0014),(.042,.025,.00095),'stencil',.0002)
+            box((0,.093,-.0105),(.418,.066,.017),'mustard',.003,.011)
+
+def fuel_port(S,side,h):
+ """Recessed dry-break, bond stud and tethered bleed cap. Read from inboard."""
+ part('Airframe / Ventral fuel ports / '+('Port' if side<0 else 'Starboard'))
+ with S.pose(FUEL_U,FUEL_Y,h),frame(m=basis(Y*side,-X,Z)):
+  fuel_hatches.carrier(side)
+  # The socket fits behind the moving leaves, with its release lugs
+  # fully below the track and its backing clear of the pressure wall.
+  with frame((0,0,-.118),m=Matrix.Diagonal((.927,.912,.352,1))):coupling(side)
+
+def coupling(side):
+  box((0,0,-.067),(1.776,1.426,.111),'steel',.012,.225)
+  box((0,0,-.012),(1.687,1.342,.014),'mustard',.003,.209)
+  box((0,0,-.004),(1.627,1.284,.014),'navy',.003,.188)
+  for s in (-1,1):
+   for t in (-1,1):fastener((s*.693,t*.484,.006),Z,.028)
+   box((s*.587,-.492,.005),(.049,.139,.005),'mustard')
+  label('FUEL   /   '+('P 01' if side<0 else 'S 02'),(0,-.489,.014),.138,'stencil',X,-Y,1,.10,1.036)
+  label('GROUND FILL',(0,.54,.014),.069,'mustard',X,-Y,1,.18,.862)
+  with frame((0,.057,0)):
+   # Machined seat, three indexed bayonet lugs and a spring-loaded poppet.
+   cyl((0,0,.013),.386,.037,'black',n=56,bv=.007)
+   ring((0,0,.036),.361,.296,.041,'mustard',n=56,bv=.005)
+   ring((0,0,.055),.294,.212,.08,'tungsten',n=56,bv=.006)
+   ring((0,0,.104),.269,.218,.063,'nickel',n=56,bv=.005)
+   ring((0,0,.074),.217,.182,.1,'black',n=56,bv=.004)
+   cyl((0,0,.05),.182,.051,'brass',n=48,bv=.006)
+   cyl((0,0,.08),.137,.029,'steel',n=40,bv=.005)
+   ring((0,0,.096),.116,.093,.012,'titanium',n=40,bv=.002)
+   cyl((0,0,.103),.06,.032,'brass',n=6,bv=.004)
+   for a in range(0,360,120):
+    with frame(turn=a):
+     box((0,.283,.097),(.134,.095,.077),'brass',.009,.022)
+     box((0,.293,.137),(.077,.041,.007),'ochre',.001)
+     if a:fastener((0,-.327,.058),Z,.023)
+   prism([(-.036,-.349),(.036,-.349),(0,-.305)],.056,.06,'stencil')
+  # Ground lead on the left, captive dust cap and its short safety cable
+  # on the right. Both stay inside the protected depth of the main socket.
+  for x,title in ((-.59,'BOND'),(.59,'BLEED')):
+   label(title,(x,-.254,.013),.053,'stencil',X,-Y,1,.105,.28)
+   cyl((x,.015,.024),.121,.054,'iron',n=24,bv=.007)
+   ring((x,.015,.053),.105,.074,.028,'rim',n=24,bv=.003)
+  cyl((-.59,.015,.074),.05,.087,'brass',n=16,bv=.004)
+  cyl((-.59,.015,.119),.068,.021,'titanium',n=12,bv=.003)
+  cyl((.59,.015,.069),.081,.074,'mustard',n=12,bv=.006)
+  box((.59,.015,.112),(.115,.026,.02),'iron',.003)
+  fastener((.698,.283,.009),Z,.038)
+  hose([(.59,.085,.084),(.559,.191,.084),(.604,.279,.063),(.698,.283,.019)],.012,'titanium')

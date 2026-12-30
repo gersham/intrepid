@@ -1,0 +1,49 @@
+// The keys are the drawing editor's state links and the exported SVG filenames.
+export const drawings = {
+  'Arrangement': [
+    ['main', 'General arrangement', 'Bow up. The centre passage forks around the bridge and machinery, then reaches the two stairs to the vehicle deck.'],
+    ['main-stowed', 'General arrangement · secured', 'The crew lift is at deck level and the vehicle ramp is closed for flight.'],
+    ['airframe', 'Outer hull', 'Five projections of the hull show the sensor prow, rescue hatch and recessed wingtip optics.'],
+    ['side', 'Longitudinal section', 'A side cut follows the occupied deck, the drives and the lower vehicle floor with its ramp down.'],
+    ['side-stowed', 'Longitudinal section · flight', 'Compare the stowed lift and closed ramp with the landed profile.'],
+    ['side-night', 'Longitudinal section · night', 'The guest berths are lowered in the port office.'],
+    ['sections', 'Transverse sections', 'Cross sections show how the pressure hull grows from a narrow forebody into the full-width aft bay.'],
+    ['side-compact', 'Longitudinal section · alternative', 'The optional 16-cell module occupies less space above the workshop.']
+  ],
+  'Crew deck': [
+    ['bridge', 'Command deck', 'The captain sits on a central dais behind recessed helm and operations stations. Two exits lead to the side passages.'],
+    ['bridge-seats', 'Command deck · seats down', 'Four folding seats face the wraparound display from the aft bulkhead.'],
+    ['clinic', 'Medical bay and laboratory', 'Two rooms flank the forward spine between the boarding lift and the mess. Medical lies to port.'],
+    ['lounge', 'Mess and lounge', 'The dining table, galley, settee and wall display share the compartment forward of the cabins.'],
+    ['quarters', 'Cabins and washrooms', 'Two single cabins lie to starboard. The captain and the office occupy the port side.'],
+    ['quarters-night', 'Cabins · five berths', 'The office converts into a two-berth cabin without blocking the passage.'],
+    ['guest', 'Office · day', 'Two beds stow in the outboard wall, leaving the desk and visitor seats clear.'],
+    ['guest-turning', 'Office · conversion', 'A section through the two beds halfway through their 90-degree travel.'],
+    ['guest-night', 'Office · night', 'The two bunks share a fixed ladder. The desk remains available.'],
+    ['access', 'Docking and EVA', 'Port and starboard pressure locks connect the ship to the docking collars and suit racks.']
+  ],
+  'Engineering': [
+    ['machinery', 'Jump drive and power plants', 'A transverse path separates the drive from the two plants. A longitudinal aisle divides the plants.'],
+    ['engines', 'Plasma torches', 'Two engine casings taper aft into rectangular, four-vane exhausts.'],
+    ['scoops', 'Atmospheric intakes', 'Each set of six shutters draws inward before opening into two banks of three.'],
+    ['refuel', 'Ground refuelling', 'The two halves of each ventral cover withdraw 35 mm and then slide fore and aft.'],
+    ['tubes', 'Service runs', 'Four shafts link the passages to upper and lower maintenance routes. Each pair crosses at avionics.'],
+    ['workshop', 'Workshop and stairs', 'The workshop faces the bay. A flight of stairs descends from each pressure lock to the shared landing.'],
+    ['workshop-seats', 'Workshop · seats down', 'Two folding seats occupy the spaces beside the observation windows.'],
+    ['dorsal-closed', 'Dorsal magazine · sealed', 'Four covers close over the standard 36-cell magazine.'],
+    ['dorsal-open', 'Dorsal magazine · open', 'Each door uncovers nine of the 36 cells.'],
+    ['compact-closed', 'Alternative fit · sealed', 'The optional 16-cell assembly uses the same four-cover layout.'],
+    ['compact-open', 'Alternative fit · open', 'Each door uncovers four cells in the smaller assembly.']
+  ],
+  'Surface operations': [
+    ['vehicle-bay', 'Vehicle deck and freight', 'One central vehicle space sits between two cargo lanes. The ramp leads aft to the apron.'],
+    ['vehicle-bay-closed', 'Vehicle deck · secured', 'The central ramp and both freight openings are sealed.'],
+    ['loading', 'Stern doors · open', 'Two raised loading sills flank the central ramp. The freight doors rotate through 100 degrees.'],
+    ['loading-turning', 'Stern doors · moving', 'The hinge arms swing both leaves clear of the loading lanes. The diagram catches them at 52 degrees.'],
+    ['loading-closed', 'Stern doors · secured', 'The closed hatch leaves sit ahead of the fixed tail overhang.'],
+    ['lift', 'Forward lift · deployed', 'The pressure car rides down through a protective collar. A short tread bridges the last step to the apron.'],
+    ['lift-stowed', 'Forward lift · stowed', 'At crew deck level the armoured shoe seals the bottom of the well.'],
+    ['gear', 'Landing gear · deployed', 'A nose support and two widely spaced main supports carry the hull on the ground.'],
+    ['gear-stowed', 'Landing gear · stowed', 'The main supports fold inward, and the forward assembly retracts into the keel.']
+  ]
+}

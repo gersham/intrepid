@@ -1,0 +1,16 @@
+# Intrepid · Credits and rights
+
+The vessel, interior fittings, vehicle, instruments, plans, mission narrative and images were created for Intrepid SC-07. No licence is granted here for original project material. Third-party components retain their own terms.
+
+## Cartography and materials
+
+- [Earth Day Map and Earth Clouds, Solar System Scope](https://www.solarsystemscope.com/textures/) are used under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The Earth shader adapts their colour, relief, lighting, atmosphere and cloud layers. The viewer uses resampled maps. The two silent onboard display loops and orbital illustrations show these adaptations.
+- [Poly Haven](https://polyhaven.com/license) supplies CC0 light probes and scans. The sets are Kloofendal 48d Partly Cloudy Puresky, Quarry 02, Sunset in the Chalk Quarry, Rocky Terrain 02, Hangar Concrete Floor, Metal Plate, Brown Leather and Wood Table 001.
+- [ambientCG](https://docs.ambientcg.com/license/) supplies CC0 metal and wear maps from Metal050B, Metal054A, SurfaceImperfections008 and SurfaceImperfections015.
+- [The texture manifest](model/assets/textures.json) identifies the files used by the native renderer. The web edition embeds or packages the reduced material and display assets it needs.
+
+## Type and software
+
+- Barlow and Barlow Condensed © 2017 The Barlow Project Authors. [Project](https://github.com/jpt/barlow) · [SIL Open Font License 1.1](docs/fonts/OFL.txt).
+- Three.js © 2010–2026 three.js authors and meshoptimizer © 2016–2026 Arseny Kapoulkine. The MIT licence texts are included [with the source](viewer/LICENSES.txt), [beside the web viewer](docs/viewer/LICENSES.txt) and in the script bundle.
+- Procedural modelling and still rendering use Blender and Cycles. Dependencies for rebuilding are listed in the [Python requirements](requirements.txt) and [Node lockfile](viewer/package-lock.json).

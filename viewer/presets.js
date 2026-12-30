@@ -1,0 +1,148 @@
+import { shafts } from './control/tubes.js'
+import { cabinPresets } from './control/cabins.js'
+// Viewer coordinates [starboard, height, aft]. Lens angles here are VERTICAL.
+const presets = []
+const view = (group, mode) => (id, title, eye, target, fov, note, options) =>
+  presets.push({ id, title, group, mode, eye, target, fov, note, ...options })
+const orbit = view('Flight', 'orbit')
+const deck = view('Sections', 'cutaway')
+const live = view('Crew deck', 'walk')
+const tech = view('Systems', 'walk')
+const cargo = view('Vehicle deck', 'walk')
+orbit('orbit','Port bow', [-64,51,-37], [0,1.12,39.1], 29.99, 'The blue gunmetal skin follows the pressure hull. Mustard bands fold over the leading edges of the cranked wings.')
+orbit('stern','Plasma torches', [-34.1,15.68,124.8], [0,1.1,59.3], 32.7, 'Four horizontal vanes cross each exhaust. The vehicle ramp seals against the underside of the short tail.')
+orbit('sternmark','Stern nameplate',[-3.26,4.986,94.02],[0,4.543,85.87],25.7,'The recessed nameplate sits between the aft position lamps on the short transom.')
+orbit('rescuelid','Dorsal rescue port',[1.553,8.478,32.453],[0,5.112,29.775],26.4,'The hatch follows the slope of the dorsal plating. The Rescue hatch view looks up the same shaft from the bridge junction.')
+orbit('transom','Tail profile', [-38.17,2.94,91.32], [0,5.82,73.6], 33.94, 'One straight slope runs from the top of the raised ramp to the transom, 6.5 m aft. The freight hatches sit to either side.')
+orbit('stabilizers','Aft stabilizers', [-27.85,15.473,100.1],[0,6.3,72.69],31.5, 'Two straight-edged fins cant outwards 32 degrees above the aft deck. Mustard stripes mark their clipped tips.')
+orbit('registry','Port registry', [-29.6,8.1,8.3], [-3.63,1.41,29.8], 29.4, 'The hull carries the SC-07 survey registration. A sealed docking collar sits just aft of the bridge.')
+orbit('foredeck','Foredeck turret',[-7.42,9.26,9.02],[0,5.45,16.38],30.3,'The twin rails rest at a 2° rake. The casing rises 0.88 m above its bearing. Use Turret to compare the bare deck.',{turret:true})
+orbit('intake','Fuel scoops',[-23.42,3.76,39.58],[-12.89,1.27,48.29],25.1,'Six curved shutters follow each wing edge. In atmosphere they draw aft and slide into the wing. They close on landing or in space.')
+orbit('wing','Wingtip optics', [-26.78,4.264,53.471], [-20.226,1.63,63.526], 27.6, 'The emitter is inset into a faceted shroud at the tip. Its two outer faces follow the same angle as the fins.')
+orbit('wingline','Outer wing', [-39.8,16.2,85.4], [-11.4,2.75,60.75], 35.2, 'Outboard of each torch, the wing tapers to a thin trailing edge. Drag towards the bow to follow the recessed scoop along the leading edge.')
+orbit('winghead','Head-on profile', [0,7.58,-45], [0,.88,52], 20.45, 'Flat panels run from the chisel nose to each wing root. The emitter shrouds span 45.61 m from tip to tip.')
+orbit('magazine','Dorsal magazine', [-3.55,15.1,54.6], [0,5.08,58], 37.7, 'Nine vertical cells sit beneath each of the four covers. The bay is above the workshop, between the two torches.')
+orbit('bow','Chisel nose', [-6.98,3.94,-11.31], [-.48,1.39,-.07], 31.6, 'The creases in the foredeck run straight into a narrow vertical face. The optical cluster and two sensor tiles sit between the cheek plates.')
+orbit('ventral','Underside', [66,-38,-24], [0,1.1,38.1], 34.9, 'The main skids fold inward under engineering. The nose gear swings forward beneath the bridge.')
+const pad = view('Landed', 'orbit')
+pad('surface','Survey berth',[-48,11.08,-25.74], [0,0.37,30.7], 33.13, 'Intrepid rides on two main skids and a nose skid. The outboard struts pivot in from their wells below engineering.')
+pad('nosepad','Nose gear',[-6.78,-3.79,28.47],[0,-3.53,35.2],33.5,'The rigid nose leg swings aft onto a 5.37 by 5.58 metre shoe. The tread stays level as the shoe retracts.')
+pad('keel','Lift closure',[-3.41,-3.739,-2.29],[0,-1.411,1.97],34.1,'The armoured base sits flush with the nose. Use Lift to watch the car pick up the base and descend to the apron.')
+pad('boarding','Boarding lift',[-4.863,-3.096,-6.03],[.11,-2.648,2.178],36.6,'Use Lift or L to watch the two sleeves telescope over the guides. The step extends once the car is clear of the hull.')
+pad('sleeves','Lift collar',[-3.94,-3.395,-2.33],[0,-2.08,2.01],35,'Two overlapping steel sleeves close the gap above the cabin. Press L to watch them nest as the lift rises.')
+pad('apron','Ramp floodlights',[-6.432,-2.823,92.427],[-0.997,-1.318,76.13],33.6,'The lower ramp swings down under the fixed overhang. Paired floods cover the ramp and both sides of the marshalling area.')
+pad('hatches','Freight hatches',[0,-.69,92.49],[0,-.776,77.384],44.5,'Each freight bay opens independently of the ramp. Use C to swing both doors sideways and clear the roller tracks.')
+pad('refuel','Ground refuelling',[3.785,-3.79,43.944],[4.761,-2.807,43.7],58.6,'Press I to retract the flush cover and reveal the starboard socket. Use Doors for either side. Both seal in flight.')
+pad('gear','Main landing gear',[12.41,-3.79,51.69],[6.8,-3.49,57.3],40.12,'The main legs pivot from the outer edges of the wells below the workshop. The 7.80 m shoes have hinged wings that stay level while the centre sections fold inward.',{framing:1.11})
+view('Landed','cutaway')('loadingplan','Loading plan',[-2.637,21.742,70.67],[0,-.84,70.68],46.9,'Use C for both side-swing freight doors and T for the vehicle ramp. Choose Walk to inspect the starboard rollers from inside.',{walkTo:'receiving',framing:1.44,section:.35})
+const aboard = view('Landed', 'walk')
+aboard('ride','Ride the lift',[0,1.59,2.272],[.29,1.218,-.59],72,'Tap the lit button on the right or press L. Face the opening to its left and walk onto the apron. Return to the cabin to go back up.')
+aboard('liftbutton','Lift controls',[-.046,1.55,2.042],[.94,1.31,1.433],51,'Tap PUSH to ride. The lit arrow shows the next destination. Amber bars indicate that the lift is moving.')
+aboard('walkout','Walk down the ramp',[-0.284,-0.906,73.57],[0.1,-2.131,79.65],67,'Walk down the ramp to the apron. You can return by the fore lift or climb back into the vehicle bay. T operates the ramp from clear ground.')
+aboard('receiving','Inside the freight hatch',[6.09,-.895,73.31],[6.136,-1.053,78.78],61.4,'Press C to cycle the two hatches. The loading sill sits 2.5 m above the apron. Use the centre ramp to walk off the ship.')
+deck('deckplan','Full deck', [0,109,41.61], [0,1.26,41.61], 54.44, 'Bow up. Move the cut down to see the lower vehicle deck, or lift it to see the machinery above the crew.')
+deck('section','Oblique section', [-70.6,61.2,29.36], [0,0.95,40.83], 36.37, 'Orbit the open hull and raise the section plane to reveal the twin plants and the jump drive.')
+deck('habitation','Living spaces', [-10.5,18.3,13.37], [0,1.03,15.44], 50.1, 'The mess joins the cabins to the science passage. The lift is in the nose.')
+deck('quarters','Cabin plan',[-3.18,20.19,22.34],[0,.37,22.46],45.1,'Press U to lower the guest bunks. Each cabin has its own shower and toilet. Choose Walk to step inside the office.',{ fitting:'bunks',walkTo:'guest',framing:1.06 })
+deck('commandplan','Bridge plan',[-.86,14.6,38.74],[0,.39,34.481],42.2,'Two lowered workstations face the curved screen. Press U to lower the four forward-facing seats on the aft wall.',{ fitting:'bridgeSeats',walkTo:'command',framing:1.24 })
+deck('plant','Machinery deck', [-13.2,17.3,51.8], [0,1.36,48.12], 48.2, 'The machinery occupies the full depth of the ship. A narrow transverse passage separates the fuel-free drive from the power plants.')
+deck('torchplan','Torch service plan',[9.314,8.3,56.87],[7.81,1.22,56.33],42.6,'The inboard tanks stop on either side of each access room. Follow the passage through S4 to the actual torch casing.',{section:1.875,walkTo:'torchS'})
+deck('tubeplan','Jeffries tube plan',[0,23.5,47],[0,3.43,46.3],52,'The four ladder shafts connect the crew deck to two grated service networks. The crossovers meet above and below avionics.',{section:3.75,walkTo:'overhead'})
+deck('shopplan','Workshop plan',[-.78,12.25,53.429],[0,.24,57.811],44.25,'Press U to lower the two crash seats beside the observation windows. The stairs run across the bay just aft of the glass.',{ fitting:'shopSeats',walkTo:'auxseat',framing:1.22 })
+deck('bayplan','Bay and cargo plan',[-4.195,22.314,67.76],[0,-1.16,67.899],45.7,'The transverse stairs meet at the front of the bay. The two outboard cargo rooms extend beyond the ramp hinge.',{ walkTo:'crossstairs',framing:1.38 })
+live('bridge','Bridge',[0,1.664,35.035],[0,1.15,30.909],66,'The helm and operations desks sit in recessed wells beneath a single wraparound display. The captain has a raised station on the centreline.')
+live('command','Command deck',[2.72,1.63,37.135],[-1.07,1.13,34.74],72,'Four forward-facing jump seats fold against the aft bulkhead behind the captain. Press U to deploy them.')
+live('jumpseats','Aft jump seats',[.078,1.71,34.51],[.012,1.065,37.95],67,'Four seats fold against the back wall and face forward. Press U to deploy them, then approach a seat to sit down.')
+live('consoles','Watch stations',[-1.09,1.72,37.639],[.22,1.02,31.767],67,'Each of the three couches has its own instrument panel. Use U to swing down the four jump seats.')
+live('helm','At the helm',[-1.07,1.413,33.93],[-2.127,1.012,32.071],63,'The lowered forward stations leave a clear sightline from the command couch to the screen.')
+live('junction','Cross passage',[4.55,1.52,29.775],[-3,1.32,29.775],61,'Look up for the rescue hatch. Stores P1 and S1 face each other across the junction.')
+live('rescue','Rescue hatch',[-.276,1.096,29.217],[.096,2.4,29.849],68,'The handwheel seals a vertical escape trunk directly under the dorsal rescue port.')
+live('lounge','Crew lounge', [-.42,1.51,10.98], [2.245,1.29,14.13], 65.8, 'The starboard lounge looks out over the wing through a wide camera display. The dining table is across the aisle.')
+live('mess','Mess table', [-.68,1.494,15.01], [-2.57,1.127,12.176], 61.5, 'Six seats lock to deck rails. The provisions counter and galley leave the forward passage clear.')
+live('galley','Galley',[1.57,1.57,14.398],[2.427,1.203,10.472],61,'The sideboard divides the smaller lounge from the aisle. Look back past the settee for the wing camera.')
+presets.push(...cabinPresets)
+live('med','Medical bay', [-1.217,1.564,8.784], [-2.125,1.255,5.602], 65, 'On the port side of the forward passage, the treatment bay faces the laboratory.')
+live('lab','Survey laboratory', [1.283,1.53,8.748], [2.115,1.209,5.836], 66, 'The lab shares the short passage between the lift and the crew mess.')
+live('lift','Surface lift', [0,1.59,4.45], [0,1.098,1.31], 72.5, 'The pressure car descends through the hull on two guides. A retractable step bridges the last 20 cm to the ground.')
+live('sealed','Port bridge door',[-1.299,1.5,34.297],[-3.798,1.14,34.08],56.8,'Use the local panel or open Doors with O. The commander can leave the bridge through either side passage.')
+tech('airlock','Port EVA room',[-5.939,1.543,36.497],[-7.153,1.21,40.036],66.2,'Suit racks and weapon lockers occupy the former P1 store. The forward hatch leads to the docking lock.')
+tech('suits','Starboard suit racks',[5.812,1.612,38.98],[7.258,1.429,40.402],59,'Four pressure suits flank the starboard ready room. Its inboard exit opens into the long passage.')
+tech('lockers','Weapon lockers',[5.96,1.525,38.975],[7.33,1.25,37.225],68,'Both EVA rooms hold three lockable weapon cabinets beside the suit racks.')
+tech('docking','Docking chamber',[5.791,1.41,35.388],[7.218,1.18,33.996],67.4,'The docking plugs line up with the bridge doors. Seal both inner hatches before releasing the outer plug.')
+tech('core','Avionics',[-3.234,1.355,40.208],[2.374,1.166,40.19],64.9,'Staggered status lights mark rack activity on both sides of the avionics aisle.')
+tech('containment','Isolation bulkhead',[-4.529,1.395,39.734],[-4.501,1.127,41.46],64.6,'Amber chevrons mark the doors that retract overhead. The sign on each side names the space beyond.')
+tech('grating','Between the plants',[.087,1.426,48.815],[-.04,-.057,50.481],63.8,'Open steel grating spans the pipe trench. Walk aft between the two plant jackets.')
+tech('store','Port store 01',[-5.734,1.523,29.841],[-6.616,1.194,31.194],68,'Store P1 opens at the port end of the cross passage.')
+tech('stores','Starboard store 01',[5.734,1.523,29.841],[6.616,1.194,31.194],68,'Store S1 is across the junction from P1. The airlock is immediately aft.')
+tech('service','Service runs',[0,1.46,48.38],[0,1.152,53.12],69,'Three transverse grates and one central aisle link the service panels around the machinery.')
+tech('jump','Jump drive',[2.937,1.448,48.425],[-1.995,1.246,48.154],67,'The grated crossover aft of the jump coil faces the twin plant banks.')
+tech('drivefore','Forward service crossing',[-3.311,1.413,42.402],[.517,1.24,42.56],73,'The forward service run links both side passages between avionics and the jump drive.')
+tech('jumpstatus','Jump telemetry',[-.092,1.43,42.31],[0,1.44,42.837],78,'The forward panel shows field strength, thermal load and the gravity interlock.')
+tech('plantstatus','Power telemetry',[-2.053,1.459,54.472],[-2.107,1.483,53.93],78,'The plant repeaters show output, core temperature and cooling pressure.')
+tech('workshop','Engineering',[0,1.585,58.879],[.029,1.201,55.83],71,'Enter from either side passage. Two crash seats fold up next to the observation windows.')
+tech('workbench','Repair bench',[-2.18,1.58,58.794],[.37,1.127,56.752],67,'The drive cartridge rests on the central bench. Tools and monitors line both walls.')
+tech('overlook','Bay windows',[.23,1.62,58.88],[-.038,.56,62.493],68,'The bay floor is 2.5 m below the workshop. The two stairs meet just under these windows.')
+tech('auxseat','Workshop seats',[-1.974,1.497,56.935],[-3.069,1.117,59.353],56,'Press U to unfold the pair of seats beside the windows.')
+tech('passage','Port passage',[-4.56,1.47,43.6],[-4.59,1.12,51.1],64.2,'The outboard hatches serve two stores, two service ladders and the torch inspection room.')
+tech('torchP','Port torch access',[-6.933,1.521,56.18],[-8.944,1.177,56.959],72,'The inspection cover is bolted directly to the port torch. Feed couplings and the diagnostic screen flank the aisle.')
+tech('torchS','Starboard torch access',[5.946,1.476,56.503],[9.284,1.284,56.427],68,'The aisle between the forward and aft fuel cells reaches the starboard torch jacket.')
+for (const shaft of shafts) {
+  const {side, z, name, preset} = shaft
+  tech(preset,'Ladder '+name,[side*4.338,1.535,z-.285],[side*6.27,1.045,z+.25],75,
+    'Climb to the upper tube with E or descend to the bilge with Q. Follow the grating forward to cross over at avionics.')
+}
+tech('overhead','Upper Jeffries tube',[-5.828,3.667,41.273],[-5.891,3.461,49.454],73,'Follow the cool lights over the port passage. A ladder at either end returns to the crew deck.',{tube:'upper'})
+tech('bilge','Lower Jeffries tube',[5.842,-.923,53.056],[5.927,-1.088,43.57],73,'Amber lights mark the lower runs. At a shaft, climb up to the crew deck or continue to the other side.',{tube:'lower'})
+tech('crossover','Overhead crossover',[5.819,3.667,40.222],[-3.993,3.532,40.204],72,'This transverse tube passes over avionics. The second one crosses below the racks.',{tube:'upper'})
+for(const [sign,side,label] of [[-1,'P','Port'],[1,'S','Starboard']])
+  tech('baylock'+side,label+' bay lock',[sign*4.55,1.5,58.701],[sign*4.55,1.30,59.66],75,'Open the stairhead door to cycle the lock. The inner door seals first. Use the passage door for the return trip.')
+cargo('stairs','Bay stairs',[4.55,1.548,60.30],[.256,-1.14,60.429],71,'Each side passage turns in toward the centreline and descends 12 open risers. The two flights share a 2.76 m landing on the vehicle deck.')
+cargo('crossstairs','Lower landing',[0,-.94,63.385],[0,-.375,60.12],83.2,'The two stair flights cross the forward end of the bay under the workshop windows.')
+cargo('hold','Vehicle bay', [-3.315,-0.95,73.585], [-0.11,-0.79,68.18], 64.3, 'The eight-metre survey carrier sits in the centre of the bay. A clear aisle runs around all four sides.')
+cargo('restraints','Carrier restraints', [1.63,-1.49,73.805], [0.32,-1.955,72.12], 49.8, 'Crossed chains secure the carrier to recessed deck anchors. Wheel chocks and side restraints keep it aligned with the ramp.')
+cargo('ramp','Loading ramp', [3.36,-0.95,69.69], [0.65,-0.48,74.98], 61.5, 'The ramp seals the stern in flight. The side-mounted rams keep the entire 6.4 m driving lane clear.')
+cargo('freight','Port freight',[-5.48,-1.01,69.91],[-5.93,-.5,75.51],64.4,'The roller lane leads to the stern hatch. The inboard door beside the ramp returns to the vehicle bay.')
+cargo('freightentry','Freight doors',[2.476,-.896,72.337],[4.61,-1.253,73.554],71,'Both cargo rooms now open into the vehicle bay at the foot of the ramp.')
+export { presets }
+export const byId = new Map(presets.map(p => [p.id,p]))
+export const keys = ['orbit','stern','deckplan','bridge','lounge','hold','magazine']
+export function forAspect(p,aspect) {
+  if(p.mode === 'walk') {
+    const fov=Math.min(94,p.fov+Math.max(0,1.27-aspect)*20)
+    let target=p.target
+    if(p.id==='command' && aspect<1.62) {
+      // Pan toward the captain as horizontal space runs out.
+      const t=Math.min(1,(1.62-aspect)/1.13)
+      target=[0,1.15,37.09].map((v,i)=>p.target[i]+(v-p.target[i])*t)
+    }
+    if(p.id==='ride') {
+      // Keep as much of the exit in view as possible while leaving room
+      // on the right to tap the button, including with the car lowered.
+      const [x,,z]=p.eye, [tx,ty,tz]=p.target
+      const button=Math.atan2(.948-x,z-1.431)
+      const yaw=button-Math.atan(.69*aspect*Math.tan(fov*Math.PI/360))
+      if(yaw>Math.atan2(tx-x,z-tz)) {
+        const d=Math.hypot(tx-x,z-tz)
+        target=[x+d*Math.sin(yaw),ty,z-d*Math.cos(yaw)]
+      }
+    }
+    return { ...p, target, fov }
+  }
+  // In portrait, ease toward the keel before the normal pullback.
+  // It keeps the underside close-up clear of the two main skids.
+  if(p.id==='refuel' && aspect<1.4) {
+    const t = Math.min(1,(1.4-aspect)/.5)
+    const blend = (a,b) => a.map((value,i)=>value+(b[i]-value)*t)
+    p = {...p,eye:blend(p.eye,[3.355,-3.79,44.057]),fov:p.fov-4.1*t}
+  }
+  const factor = Math.max(p.id==='deckplan' && aspect<.98 ? 1.215 : 1, (p.framing ?? (p.id==='deckplan' ? .64 : p.id==='magazine' ? 1 : 1.67)) / Math.max(.22,aspect))
+  if(factor===1) return p
+  // Pull back without turning a phone into a fisheye.
+  const fov=Math.min(69,2*Math.atan(factor*Math.tan(p.fov*Math.PI/360))*180/Math.PI)
+  const ratio=factor*Math.tan(p.fov*Math.PI/360)/Math.tan(fov*Math.PI/360)
+  const eye=p.eye.map((n,i)=>p.target[i]+(n-p.target[i])*ratio)
+  // A portrait pullback under the nose must keep the camera above the apron.
+  if(p.group==='Landed')eye[1]=Math.max(-3.79,eye[1])
+  return {...p,fov,eye}
+}
+

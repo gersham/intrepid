@@ -1,0 +1,355 @@
+// Optional independent clearance check once the compressed GLB exists.
+// Run like test.mjs (from viewer/control), substituting verify.mjs.
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { Matrix4, MeshBasicMaterial, PerspectiveCamera, Triangle, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { shafts, tubeContains } from './tubes.js';
+import { createControls } from './index.js';
+import { floorHeight, inside } from './deck.js';
+import { clearPad, standingHeight } from './surface.js';
+import data from './deck.json' with { type: 'json' };
+import { presets, forAspect } from '../presets.js';
+import { bindShip, meta } from '../model.js';
+import spec from '../../ship.json' with { type: 'json' };
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Skip material creation and texture decoding entirely. Only the actual
+// exported, quantized positions, indices and node transforms matter here.
+loader.register(() => ({
+  name: 'GeometryOnly',
+  loadMaterial: async () => new MeshBasicMaterial()
+}));
+async function geometry(name) {
+  const file = readFileSync('../payload/' + name + '.glb');
+  const { scene } = await loader.parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), '');
+  scene.updateMatrixWorld(true);
+  return scene;
+}
+const scene = await geometry('Intrepid');
+
+const floor = floorHeight();
+const all = new Map(), outsideAtBerth = new Map(), onFootAtBerth = new Map();
+let cells = all;
+const cell = n => Math.floor(n * 4);
+const key = (x, z) => x + z * 8192;
+const points = [];
+function index(grid, sample) {
+  const { x, z } = sample.pos;
+  const code = key(cell(x), cell(z));
+  if (!grid.has(code)) grid.set(code, []);
+  grid.get(code).push(sample);
+}
+function add(x, z, y, id, berth = false) {
+  const sample = { pos: new Vector3(x, y, z), min2: Infinity, id };
+  index(cells, sample);
+  if (berth) index(outsideAtBerth, sample);
+  points.push(sample);
+}
+
+// Drive the actual controller through every authored arrival and every
+// supported automatic flight. No browser, WebGL context or frame capture.
+const canvas = new EventTarget();
+canvas.style = {};
+canvas.ownerDocument = Object.assign(new EventTarget(), { defaultView: new EventTarget() });
+const keyEvent = (type, code) => canvas.ownerDocument.defaultView
+  .dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code }));
+const camera = new PerspectiveCamera(42, 16 / 9, .024, 2400);
+const state = { spin: false, ghost: false };
+const controls = createControls({ canvas, camera, state });
+const outside = presets.filter(p => p.mode !== 'walk');
+function go(p, instant = false) {
+  const landed = p.group === 'Landed';
+  const changeScene = landed !== state.landed;
+  Object.assign(state, { landed, mode: p.mode, zone: 'deck', section: p.section ?? (p.id === 'plant' ? 1.55 : 1.75) });
+  controls.go(p, instant || changeScene);
+}
+for (const p of presets) {
+  go(p, true);
+  const eye = camera.position;
+  assert.equal(camera.fov, p.fov);
+  const aim = new Vector3(...p.target).sub(eye).normalize();
+  assert.ok(aim.distanceTo(camera.getWorldDirection(new Vector3())) < 1e-6, p.id);
+  if (p.mode === 'walk') assert.ok((p.tube ? tubeContains : inside)(eye.x, eye.z), p.id);
+  assert.ok(eye.distanceTo(new Vector3(...p.eye)) < .0001, p.id + ' needs a safe arrival point');
+  add(eye.x, eye.z, eye.y, p.id, state.landed && p.mode !== 'walk');
+}
+for (const start of outside) {
+  for (const end of outside) {
+    if (start === end) continue;
+    go(start, true);
+    go(end);
+    for (let step = 0; step < 48; step++) {
+      controls.update(1 / 60, state);
+      const { x, y, z } = camera.position;
+      add(x, z, y, start.id + ' to ' + end.id, state.landed);
+    }
+    assert.ok(camera.position.distanceTo(new Vector3(...end.eye)) < .0001);
+  }
+}
+const spins = outside.filter(p => p.mode === 'orbit');
+for (const p of spins) {
+  go(p, true);
+  state.spin = true;
+  let turn = 0, heading = controls.read().yaw;
+  const target = new Vector3(...p.target);
+  for (let k = 0; k < 3300; k++) {
+    controls.update(1 / 60, state);
+    const { x, y, z } = camera.position;
+    add(x, z, y, p.id + ' spin', state.landed);
+    const next = controls.read().yaw;
+    turn += Math.atan2(Math.sin(next - heading), Math.cos(next - heading));
+    heading = next;
+    assert.ok(Math.abs(target.clone().project(camera).x) < 1e-6);
+    assert.ok(Math.abs(target.clone().project(camera).y) < 1e-6);
+  }
+  assert.ok(Math.abs(turn) >= 2 * Math.PI, p.id + ' did not complete a full turn');
+}
+state.spin = false;
+const closeStart = points.length;
+for (const p of spins) {
+  for (const key of ['ArrowRight', 'ArrowLeft']) {
+    go(p, true);
+    keyEvent('keydown', 'Equal');
+    for (let k = 0; k < 120; k++) {
+      controls.update(1 / 30, state);
+      const { x, y, z } = camera.position;
+      add(x, z, y, p.id + ' zoom', state.landed);
+    }
+    keyEvent('keyup', 'Equal');
+    assert.ok(camera.position.distanceTo(new Vector3(...p.eye)) > .5);
+    keyEvent('keydown', key);
+    for (let k = 0; k < 270; k++) {
+      controls.update(1 / 60, state);
+      const { x, y, z } = camera.position;
+      add(x, z, y, p.id + ' close ' + key, state.landed);
+    }
+    keyEvent('keyup', key);
+  }
+}
+const manual = points.slice(closeStart);
+// In portrait the aft presets can pull all the way back to the terminal.
+// Include the long arcs in both directions at a deliberately low frame rate.
+let portraitFlights = 0;
+for (const aspect of [9 / 19.5, .37, .3]) {
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  const landed = outside.filter(p => p.group === 'Landed').map(p => forAspect(p, aspect));
+  for (const start of landed) for (const end of landed) {
+    if (start === end) continue;
+    go(start, true);
+    go(end);
+    for (let step = 0; step < 20; step++) {
+      controls.update(1 / 24, state);
+      const { x, y, z } = camera.position;
+      add(x, z, y, start.id + ' to ' + end.id + ' at ' + aspect, true);
+    }
+    portraitFlights++;
+  }
+}
+controls.dispose();
+console.log('Checked', presets.length, 'arrivals,', outside.length * (outside.length - 1), 'transitions,',
+  portraitFlights, 'portrait flights,', spins.length, 'automatic and', spins.length * 2, 'manual orbits.');
+// The eye in a harness or against a seat back is outside the walk mesh.
+// Probe both its final pose and the entire short settling motion.
+const seatedEyes = [];
+for (const seat of data.seats) {
+  const [x, y, z] = seat.eye;
+  for (let i = 0; i <= 7; i++) {
+    add(x, z, y + .02 * i, 'seat ' + seat.id);
+    seatedEyes.push(points.pop());
+  }
+}
+// Probe from knee to head height, including the normal 1.54 m eye level.
+// Include the whole perimeter at most 25 mm apart and an 80 mm inner grid.
+const levels = [.47, 1.07, 1.35, 1.54, 1.69];
+function addWalker(x, z) {
+  const base = floor(x, z);
+  for (const height of levels) add(x, z, base + height, height);
+}
+for (const loop of data.rings) {
+  for (let i = 0; i < loop.length; i += 2) {
+    const j = (i + 2) % loop.length;
+    const dx = loop[j] - loop[i], dz = loop[j + 1] - loop[i + 1];
+    const n = Math.ceil(Math.hypot(dx, dz) / 25);
+    for (let k = 0; k < n; k++) addWalker((loop[i] + dx * k / n) / 1000, (loop[i + 1] + dz * k / n) / 1000);
+  }
+}
+for (let x = -10; x <= 10; x += .08) {
+  for (let z = 0; z <= spec.cargoEnd; z += .08) if (inside(x, z)) addWalker(x, z);
+}
+
+// Sample both sides of the usable crawl lanes, the upper and lower
+// transfer elbows, the vertical ladder paths and the step through each sill.
+const t = spec.tubes;
+for (const level of ['upper', 'lower']) {
+  for (const offset of [-.16, 0, .16]) {
+    const h = t[level] + .747;
+    for (let x = -t.x-.16; x <= t.x+.16; x += .04)
+      add(x,t.cross+offset,h,level+' transfer');
+    for (const side of [-1,1]) for(let z=t.cross; z <= t.end-.34; z+=.04)
+      add(side*t.x+offset,z,h,level+' passage');
+  }
+}
+for(const {x,z,side,name} of shafts) {
+  for(let h=t.lower+.747; h <= t.upper+.747; h+=.025) add(x,z,h,'ladder '+name);
+  for(let u=spec.bayStairs.entry; u<t.x; u+=.025) add(u*side,z,1.54,'sill '+name);
+}
+
+// Index the samples and stream triangles through that index. The minimum
+// clearance is exact at the sampled points up to a 25 cm search radius.
+let triangles = 0, instances = 0;
+const tri = new Triangle(), q = new Vector3(), extent = .25;
+const instance = new Matrix4();
+const { a, b, c } = tri;
+function checkMesh(mesh) {
+  if (!mesh.isMesh) return;
+  if (!mesh.isInstancedMesh) return checkGeometry(mesh, mesh.matrixWorld);
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, instance);
+    checkGeometry(mesh, instance.premultiply(mesh.matrixWorld));
+    instances++;
+  }
+}
+function checkGeometry(mesh, matrix) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  const ix = geo.index;
+  const count = ix?.count ?? pos.count;
+  for (let i = 0; i < count; i += 3) {
+    triangles++;
+    a.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(matrix);
+    b.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(matrix);
+    c.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(matrix);
+    const lo = Math.min(a.y, b.y, c.y) - extent, hi = Math.max(a.y, b.y, c.y) + extent;
+
+    const x0 = cell(Math.min(a.x, b.x, c.x) - extent), x1 = cell(Math.max(a.x, b.x, c.x) + extent);
+    const z0 = cell(Math.min(a.z, b.z, c.z) - extent), z1 = cell(Math.max(a.z, b.z, c.z) + extent);
+
+    for (let x = x0; x <= x1; x++) {
+      for (let z = z0; z <= z1; z++) {
+        const samples = cells.get(key(x, z));
+        if (!samples) continue;
+        for (const sample of samples) {
+          const p = sample.pos;
+          if (p.y < lo || p.y > hi) continue;
+          const dist2 = tri.closestPointToPoint(p, q).distanceToSquared(p);
+          if (dist2 < sample.min2) {
+            sample.min2 = dist2;
+            sample.name = mesh.name;
+          }
+        }
+      }
+    }
+  }
+}
+scene.traverse(checkMesh);
+const closedTriangles = triangles;
+// Bunks, seats, magazine covers and cargo doors must clear the walker
+// throughout the swing, including when the animation reverses.
+const hinges = [...meta.doors, ...meta.deployment.cabin, ...meta.deployment.cargo];
+for (const door of hinges) {
+  const node = scene.getObjectByName(door.name);
+  assert.ok(node, door.name);
+  for (let i = 1; i <= 8; i++) {
+    node.rotation[door.axis ?? 'z'] = door.angle * i / 8;
+    node.updateMatrixWorld(true);
+    node.traverse(checkMesh);
+  }
+  node.rotation[door.axis ?? 'z'] = 0;
+}
+for (const { name, drop, slide } of meta.fuel) {
+  const node = scene.getObjectByName(name);
+  assert.ok(node, name);
+  for (let i=1; i<=10; i++) {
+    node.position.fromArray(drop).multiplyScalar(Math.min(1,i/2))
+      .addScaledVector(new Vector3(...slide), Math.max(0, (i-2)/8));
+    node.updateMatrixWorld(true);
+    node.traverse(checkMesh);
+  }
+  node.position.set(0,0,0);
+  node.updateMatrixWorld(true);
+}
+for (const { name, delta, setback, inboard } of meta.scoops) {
+  const node = scene.getObjectByName(name);
+  for (let i = 1; i <= 8; i++) {
+    node.position.x = inboard * Math.min(1, i / 3);
+    node.position.z = setback * Math.min(1, i / 3);
+    node.position.y = delta * Math.max(0, (i-3) / 5);
+    node.updateMatrixWorld(true);
+    node.traverse(checkMesh);
+  }
+  node.position.x = node.position.y = node.position.z = 0;
+}
+// Only external cameras are free to move during deployment. A walker
+// riding the car changes elevation with it, and the ramp is interlocked.
+const parked = { landed: true, ramp: false, lift: false, cargo: false };
+const model = bindShip(scene, parked);
+model.update(0, parked);
+cells = outsideAtBerth;
+parked.lift = parked.ramp = parked.cargo = true;
+for (let k = 0; k <= 28; k++) {
+  model.update(k ? .25 : 0, parked);
+  for (const part of [...model.arms, ...model.lock]) {
+    if (k && !part.leaf && part.stroke === undefined && !part.action && !part.travel) continue;
+    part.node.updateMatrixWorld(true);
+    part.node.traverse(checkMesh);
+  }
+}
+assert.equal(parked.rampProgress, 1);
+assert.equal(parked.lockProgress, 1);
+assert.equal(parked.pose.cargo, 1);
+const movingTriangles = triangles - closedTriangles;
+cells = onFootAtBerth;
+function atBerth(zone, x, z) {
+  parked.zone = zone;
+  const base = standingHeight(parked, x, z);
+  for (const h of levels) add(x, z, base + h, zone + ' at ' + h, true);
+}
+const hinge = spec.stations.at(-1);
+const rampLimit = spec.ramp[0] / 2 - .275;
+for (const x of [-rampLimit, -2.2, -1.48, -.74, 0, .74, 1.48, 2.2, rampLimit]) {
+  for (let z = hinge - .65; z < hinge + 5.5; z += .04) atBerth('ramp', x, z);
+}
+for (const x of [-.35, 0, .35]) {
+  for (let z = -.18; z <= spec.lift.station; z += .03) atBerth('car', x, z);
+}
+for (let i = 0; i <= 1000; i++) {
+  atBerth('apron', -12, -3.7 + (hinge + 15) * i / 1000);
+  if (i <= 150) {
+    atBerth('apron', -12 * i / 150, -3.7);
+    atBerth('apron', -12 * i / 150, hinge + 11.3);
+  }
+}
+// Probe beneath the machinery, around the pressure guides, and beside
+// the personnel and skids. Ground markings are well below knee height.
+function apronGrid(left, right, fore, aft, step) {
+  for (let x = left; x <= right; x += step) {
+    for (let z = fore; z <= aft; z += step) if (clearPad(x, z)) atBerth('apron', x, z);
+  }
+}
+apronGrid(-2.5, 2.5, -.5, 4.5, .0625);
+apronGrid(-11, -6.75, 12, 16, .0625);
+apronGrid(-8, 8, hinge - 1, hinge + 10, .125);
+for (const x of [-3.5, 2.5]) apronGrid(x, x + 1, spec.landingGear[0][1], hinge, .125);
+scene.updateMatrixWorld(true);
+// The covers are removed from the landed ship by the stage. Their stowed
+// positions have already been tested in the flight pass above.
+for (const { group, node } of model.areas) if (group === 'Airframe / Landing covers') node.visible = false;
+scene.traverseVisible(checkMesh);
+cells = outsideAtBerth;
+const pad = await geometry('Berth');
+pad.traverse(checkMesh);
+const seatLimit = seatedEyes.reduce((a,b) => a.min2 < b.min2 ? a : b);
+console.log('Seated clearances', data.seats.length, 'seats, minimum', Math.sqrt(seatLimit.min2), seatLimit.id, seatLimit.name);
+assert.ok(seatLimit.min2 > .095 ** 2, 'Seated eye too close to ' + seatLimit.name + ' at ' + seatLimit.id);
+const nearest = points.reduce((a, b) => a.min2 < b.min2 ? a : b);
+const nearHull = manual.reduce((a, b) => a.min2 < b.min2 ? a : b);
+const eye = points.reduce((d, p) => p.id === 1.54 ? Math.min(d, p.min2) : d, Infinity);
+console.log({ triangles: closedTriangles, instances, movingTrianglesChecked: movingTriangles,
+  hinges: hinges.length, samples: points.length, eyeMetres: Math.sqrt(eye), minMetres: Math.sqrt(nearest.min2),
+  closeOrbitMetres: Math.sqrt(nearHull.min2), closeOrbit: nearHull.id,
+  at: nearest.pos.toArray(), mesh: nearest.name, viewOrHeight: nearest.id });
+assert.ok(closedTriangles > 100000 && triangles > closedTriangles && Number.isFinite(eye));
+assert.ok(nearest.min2 >= .19 ** 2, 'clearance less than 19 cm');
