@@ -9,7 +9,7 @@ import {presets} from '../viewer/presets.js'
 
 const {Window} = createRequire(new URL('../viewer/package.json', import.meta.url))('happy-dom')
 const source = readFileSync(new URL('../index.html',import.meta.url),'utf8')
-const window = new Window({url:'https://example.invalid/index.html',settings:{
+const window = new Window({url:'https://example.invalid/intrepid/plans.html',settings:{
   disableJavaScriptFileLoading:true,disableCSSFileLoading:true,disableJavaScriptEvaluation:true,disableIframePageLoading:true
 }})
 const {document,location,history}=window
@@ -22,7 +22,7 @@ const {views,sheets,rooms}=evaluate('({views:Object.values(sheetViews).map(v=>v[
 const model=document.getElementById('openModel')
 const checkLink=key=>{
   const url=new URL(model.href)
-  assert.equal(url.pathname,'/viewer/index.html')
+  assert.equal(url.pathname,'/intrepid/viewer/index.html')
   const routed=viewRoute(url.hash)
   assert.ok(routed,'Missing 3D camera for '+key+' at '+model.href)
   return url.hash
@@ -149,5 +149,72 @@ for (const [id,flag,sheet,key] of [
   evaluate('readHash('+JSON.stringify(sheet)+')')
   assert.equal(viewRoute(checkLink(sheet)).pose[key],true)
 }
+const byID=id=>document.getElementById(id)
+const plan=byID('plan')
+const pick=(id,value)=>{
+  const el=byID(id)
+  el.value=value
+  el.dispatchEvent(new window.Event('change',{bubbles:true}))
+}
+const key=(target,name)=>{
+  let handled=false
+  plan.onkeydown({target,key:name,preventDefault(){handled=true}})
+  assert(handled,'Unrecognised key '+name)
+}
+for(const name of new Set([...views,...sheets])){
+  evaluate('readHash('+JSON.stringify(name)+')')
+  const parts=new Set([...plan.querySelectorAll('[data-id]')].map(item=>item.dataset.id))
+  const gates=new Set([...plan.querySelectorAll('[data-gate]')].map(item=>item.dataset.gate))
+  const total=parts.size+gates.size
+  assert.equal(byID('partsIndex').hidden,total===0,name)
+  assert.equal(byID('partChoice').options.length,parts.size+1,name)
+  assert.equal(byID('gateChoice').options.length,gates.size,name)
+  assert.equal(plan.getAttribute('role'),'group')
+  assert.equal(plan.querySelectorAll('[role="button"]').length,total,name)
+  assert.equal(plan.querySelectorAll('[tabindex="0"]').length,Number(!!total),name)
+  for(const target of plan.querySelectorAll('[role="button"]')){
+    const label=target.getAttribute('aria-label')
+    assert(label && !/undefined|null/.test(label),name)
+    assert(['true','false'].includes(target.getAttribute('aria-pressed')))
+  }
+  for(const id of parts){
+    const hash=evaluate('modelView(detail,'+JSON.stringify(id)+')').split('#')[1]
+    assert(viewRoute(hash),name+' / '+id)
+  }
+}
+evaluate("readHash('main')")
+const tabbable=()=>plan.querySelector('[tabindex="0"]')
+const firstPart=tabbable()
+key(firstPart,'ArrowRight')
+assert.notEqual(tabbable(),firstPart)
+key(tabbable(),'ArrowLeft')
+assert.equal(tabbable(),firstPart)
+key(firstPart,'End')
+assert.equal(tabbable(),[...plan.querySelectorAll('[role="button"]')].at(-1))
+key(tabbable(),'Home')
+assert.equal(tabbable(),firstPart)
+key(plan.querySelector('[data-id="med"]'),'Enter')
+assert.equal(tabbable().dataset.id,'med')
+assert.equal(byID('partChoice').value,'med')
+assert.equal(byID('partLink').href,model.href)
+assert.match(byID('partFacts').textContent,/Med bay/)
+pick('partChoice','guest')
+assert.equal(checkLink('guest'),'#guest')
+assert.equal(byID('partLink').href,model.href)
+key(plan.querySelector('[data-gate="bridgeP"]'),' ')
+assert.equal(tabbable().dataset.gate,'bridgeP')
+assert.equal(tabbable().getAttribute('aria-pressed'),'false')
+assert.equal(byID('gateChoice').value,'bridgeP')
+assert.equal(viewRoute(checkLink('after sealing')).changes.get('bridgeP'),false)
+byID('toggleGate').click()
+assert.equal(plan.querySelector('[data-gate="bridgeP"]').dataset.open,'1')
+assert.equal(byID('gateChoice').value,'bridgeP')
+evaluate("readHash('refuel')")
+pick('gateChoice','fuelS')
+byID('toggleGate').click()
+assert.equal(checkLink('cover'),'#refuel?open=fuelS')
+assert.equal(byID('gateChoice').value,'fuelS')
+assert.equal(byID('toggleGate').textContent,'Close cover')
+
 console.log('Verified',views.length,'drawings,',sheets.length,'poses,',rooms.length,'compartments and the live fitting buttons.')
 window.close()

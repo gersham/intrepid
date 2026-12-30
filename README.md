@@ -11,7 +11,7 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 - [Orbit the hull](https://gersham.github.io/intrepid/viewer/#orbit) or [cut through the deck](https://gersham.github.io/intrepid/viewer/#deckplan). Drag to orbit and pinch or scroll to zoom.
 - [Board the bridge](https://gersham.github.io/intrepid/viewer/#command). Use the on-screen controls or WASD to move. **V** opens the camera list, **O** shows the doors and **?** opens the controls.
 - [Visit the guest office](https://gersham.github.io/intrepid/viewer/#guest?bunks=1) and press **U** to fold the berths. [Walk down the ramp](https://gersham.github.io/intrepid/viewer/#walkout) or [take the lift](https://gersham.github.io/intrepid/viewer/#ride).
-- The [interactive plans](https://gersham.github.io/intrepid/plans.html#main) carry room selection, hatches and deployed fittings into the corresponding 3D view. The [vector sheets](docs/diagrams) are also available individually.
+- The [interactive plans](https://gersham.github.io/intrepid/plans.html#main) carry room selection, hatches and deployed fittings into the corresponding 3D view. Use the index above each drawing to choose a part by name. On the drawing, move with the arrow keys and press **Enter** or **Space** to select a part or operate a door. The [vector sheets](docs/diagrams) are also available individually.
 - The [packed glTF model](docs/viewer/payload/Intrepid.glb) contains the hull, interior, materials and articulated parts. A reader must support meshopt compression and GPU instancing. The live viewer adds collision, environmental lighting, camera feeds and controls.
 
 ## Build the web edition

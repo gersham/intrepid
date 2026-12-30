@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 const ship=JSON.parse(fs.readFileSync('ship.json'))
 assert.equal(ship.systems.gravity.inertialCompensation.source,"gravPlates")
-const files={CREW_DETAIL:'crew',TORCH_MODEL:'torches',TORCH_DETAIL:'torch-detail',
+const files={PLAN_CONTROLS:'web/plan-controls',CREW_DETAIL:'crew',TORCH_MODEL:'torches',TORCH_DETAIL:'torch-detail',
  GEAR_MODEL:'gear',GEAR_VIEW:'gear-view',ARMAMENT:'armament',LONGITUDINAL:'longitudinal',
  PLATES:'plates',BOARDING:'boarding',VEHICLE:'vehicle',SYSTEMS:'systems',
  QUARTERS_DETAIL:'quarters',LOADING:'loading',AIRFRAME_PATHS:'airframe-data',AIRFRAME_CHART:'airframe'}
