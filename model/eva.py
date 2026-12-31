@@ -74,12 +74,13 @@ def forward_store(i):
  with frame((i*(beam(at)-.345),at,0),turn=angle):
   with frame((0,.006,.116)):shared('D8 field parts',robots.spares)
   for s in [-1,1]:
-   box((s*.464,.051,1.225),(.043,.1,2.228),'steel',.006)
+   box((s*.464,.051,1.185),(.043,.1,2.308),'steel',.006)
+   box((s*.464,.051,.023),(.074,.114,.046),'iron',.005,.009)
    box((s*.462,.102,1.461),(.011,.006,.894),'safety')
   for j in range(fleet['spidersPerBay']):
    with frame((.445*(j%2-.5),.019,.923+.417*(j//2))):
     shared('D8 charger',robots.spider)
-    box((0,.201,-.014),(.445,.424,.026),'iron',.005,.019)
+    box((0,.201,-.013),(.445,.424,.026),'iron',.005,.019)
     box((0,.416,-.014),(.381,.006,.009),'steel')
   sbox((0,.114,1.721),.91,.093,.201,'metal',.02,.005)
   strip(0,.211,1.676,.813,'warmL',False,.012)
@@ -133,7 +134,7 @@ def ready(i):
  with frame(((edge-.507)*i,b+1.25,0),turn=90*i):
   lockers(0,0,3,.565,'ARM',color='iron',keys=True)
   for j in [-1,0,1]:
-   box((j*.565,.376,1.80),(.12,.004,.007),'orange')
+   box((j*.565,.288,1.80),(.12,.004,.007),'orange')
   fbox((0,.312,2.247),1.048,.141,.098,'navy',.021,.049)
   label('WEAPON   LOCKERS',(0,.365,2.252),.048,'paint',X,Z,1)
  with frame((i*5.473,b+1.232,0),turn=-i*90):
@@ -148,6 +149,7 @@ def ready(i):
   y=b+3.19+j*.69;x=edge-.571
   with frame((x*i,y,0),turn=90*i):
    box((0,-.303,1.223),(.691,.146,2.24),'black',.031,.038)
+   box((0,-.02,.015),(.606,.719,.030),'steel',.004,.025)
    for z in [.11,2.182]:
     box((0,-.02,z),(.689,.778,.204),'iron',.023,.041)
     box((0,.355,z),(.609,.063,.117),'steel',.013,.041)
@@ -160,7 +162,7 @@ def ready(i):
     box((0,-.189,z),(.642,.086,.044),'rim',.005)
    strip(0,.194,2.053,.495,'whiteL',False,.012)
    light('Locker',(0,.294,2.019),(0,.065,1.115),7.5,WW if j==1 else CW,.333,.183)
-   suit((0,.037,.216),0,j+1+(4 if i>0 else 0),paint='ember' if j==1 else 'chalk')
+   suit((0,.037,.212),0,j+1+(4 if i>0 else 0),paint='ember' if j==1 else 'chalk')
  with frame((i*6.23,d-.227,0),turn=180):
   sbox((0,0,1.37),1.015,1.951,.11,'metal',.081,.008)
   for h in (.622,1.121,1.619):
@@ -235,11 +237,14 @@ def torch_access(i):
   for k,name in enumerate(('C','H2O','H2')):
    u=(k-1)*.734*i
    with frame((u,.137,0)):
-    fbox((0,0,1.216),.708,1.958,.202,'carbon',.018,.055)
+    fbox((0,-.006,1.216),.708,1.958,.214,'carbon',.018,.055)
+    # Paired feed and return lines seat in the same two cast headers.
+    for z in (.257,2.142):
+     box((0,.121,z),(.608,.187,.128),'iron',.009,.026)
     for t in (-1,1):
      x=.206*t
      cyl((x,.174,1.199),.066,1.989,'cu' if k!=1 else 'metal',Z,16)
-     for h in (.484,.836,1.663,1.994):
+     for h in (.303,.836,1.663,2.096):
       cyl((x,.174,h),.089,.067,'rim',Z,18,.004)
     for rad,dep,at,mat in [(.299,.231,.202,'iron'),(.261,.122,.349,'steel'),(.204,.091,.427,'black'),(.168,.044,.488,'navy')]:
      cyl((0,at,1.262),rad,dep,mat,Y,28,.006)
@@ -287,7 +292,9 @@ def shelving(a,b,edge,i,bank):
    x=pitch*(k-count/2)
    for y in (-.315,.312):
     box((x,y,1.167),(.042,.045,2.262),'iron',.005)
-    for h in (.08,2.275):box((x,y,h),(.114,.072,.084),'steel',.007)
+    box((x,y,.042),(.114,.072,.084),'steel',.007)
+    box((x,y,2.275),(.114,.072,.084),'steel',.007)
+   box((x,-.376,2.275),(.063,.166,.053),'iron',.004)
   for z in (.154,.934,1.562,2.235):
    box((0,0,z),(length,.668,.049),'metal',.009,.016)
    box((0,.335,z),(length,.024,.047),'steel',.002)
@@ -296,8 +303,8 @@ def shelving(a,b,edge,i,bank):
    x=pitch*(k-(count-1)/2)
    with frame((x,0,0)):
     code=('P' if i<0 else 'S')+bank+str(k+1)
-    crate((0,0,.181),pitch-.123,.555,.629,'olive' if k%2 else 'slate',code)
-    for t,z in enumerate((.966,1.592)):
+    crate((0,0,.1785),pitch-.123,.555,.629,'olive' if k%2 else 'slate',code)
+    for t,z in enumerate((.9585,1.5865)):
      if (k+2*t)%7==3:continue
      pair=(k+t)%2==1
      bins=2 if pair else 1
@@ -305,7 +312,7 @@ def shelving(a,b,edge,i,bank):
       w=(pitch-.102)/bins-.019
       with frame(((j-(bins-1)*.5)*(w+.019),0,z)):
        mat=['olive','resin','tile','navy','orange'][(k+2*t+j)%5]
-       fillet((0,0,.244),w,.521,.478,.037,mat,.009)
+       fillet((0,0,.239),w,.521,.478,.037,mat,.009,3)
        fbox((0,.265,.316),.203,.071,.024,'black',.004,.024)
        box((0,.279,.329),(.155,.016,.014),'steel',.003)
        box((0,.264,.134),(.174,.005,.055),'creamTin')

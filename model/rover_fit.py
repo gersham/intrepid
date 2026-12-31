@@ -25,8 +25,14 @@ def optical_glass(pts):
  bar(lerp(p,q,.083)+up*.011,lerp(p,q,.89)+up*.011,.012,.011,'rim',.003,up)
  for k in (0,1):bar(root+up*.034-X*k*.061,centre+up*.022-X*k*.061,.016,.017,'steel',.004,up)
  cyl(centre+up*.028,.025,.025,'iron',up,12,.003)
- # An external washer jet with a braided run back to the sill.
- hose([root-X*.022,root-X*.047+up*.016,root-X*.077+up*.022,root-X*.128],.006,'rubber',6)
+ # Both pantograph arms pivot on the same foot. The washer pipe enters
+ # a ferrule at the sill rather than stopping above the glass.
+ bar(root-up*.080,root-X*.137-up*.080,.066,.104,'iron',.005,up)
+ cyl(root-X*.061+up*.003,.021,.079,'metal',up,12,.003)
+ cyl(centre-X*.061+up*.020,.015,.037,'iron',up,10,.003)
+ jet=root-X*.128
+ cyl(jet-up*.025,.013,.056,'metal',up,10,.002)
+ hose([root-X*.022,root-X*.047+up*.016,root-X*.095+up*.022,jet],.006,'rubber',6)
 def headlight(j):
  # Split projector, fluted retaining ring and offset bar running light.
  with frame((j*.119,.196,.024),pitch=-90):
@@ -161,7 +167,8 @@ def station():
   tube(a,lerp(a,b,.52),.062,'olive2',16,bv=.006)
   tube(lerp(a,b,.46),b,.034,'nickel',14)
   d=(b-a).normalized();u=Y.cross(d).normalized();w=d.cross(u)
-  hose([lerp(a,b,.10+.80*j/54)+(u*cos(j*tau/9)+w*sin(j*tau/9))*.079 for j in range(55)],.0115,'black',6,1)
+  for t in (.10,.90):cyl(lerp(a,b,t),.091,.022,'steel',d,12,.003)
+  hose([lerp(a,b,.10+.80*j/42)+(u*cos(j*tau/7)+w*sin(j*tau/7))*.079 for j in range(43)],.0115,'black',6,1)
  bar((-.62,.285,-.02),(-.310,.180,-.02),.036,.030,'nickel',.006)
 
 def stowage():
@@ -170,7 +177,7 @@ def stowage():
   with frame(mirror=side):
    # Tow rope: laid along the gutter with swaged eyes at either end.
    path=[(1.105,1.905,2.488),(1.118,1.30,2.482),(1.126,.35,2.482),(1.132,-.65,2.482),(1.140,-1.45,2.486),(1.145,-2.45,2.484)]
-   hose(path,.021,'steel',10,5);hose([(x,y,z+.001) for x,y,z in path],.0165,'metal',6,5)
+   hose(path,.021,'steel',10,3)
    for (x,y,z),d in ((path[0],1),(path[-1],-1)):
     tube((x,y-.09*d,z),(x,y+.05*d,z),.029,'iron',12,bv=.004)
     torus((x,y+.112*d,z),.062,.017,'metal',Z,22,8)
@@ -217,13 +224,19 @@ def bustle():
  # Rear basket and flare dischargers move with the sensor head.
  y0,y1=-.835,-.520
  for z in (.300,.480):
-  hose([(-.52,y1,z),(-.55,y0+.05,z),(-.50,y0,z),(.50,y0,z),(.55,y0+.05,z),(.52,y1,z)],.014,'iron',8,3)
+  end=min(z,.405)
+  hose([(-.49,-.376,end),(-.52,y1,z),(-.55,y0+.05,z),(-.50,y0,z),
+        (.50,y0,z),(.55,y0+.05,z),(.52,y1,z),(.49,-.376,end)],.014,'iron',8,3)
  for x in (-.42,-.14,.14,.42):tube((x,y0,.300),(x,y0,.480),.010,'iron',8)
- for k in range(6):box((0,y0+.035+k*.050,.292),(1.02,.018,.012),'iron')
- _roll(-.17,-.690,.395,.62,.082,'strap')
- fillet((.335,-.690,.398),.290,.215,.176,.024,'olive',.012,4)
- for j in (-1,1):box((.335+j*.082,-.690,.490),(.030,.226,.010),'black',.003)
- box((.335,-.804,.430),(.060,.014,.034),'steel',.004)
+ # Slats bear on two outriggers pinned through the turret's rear plate.
+ for s in (-1,1):
+  box((s*.508,-.611,.269),(.056,.464,.052),'steel',.005)
+  bar((s*.517,y0,.299),(s*.52,y1,.480),.028,.026,'iron',.004)
+ for k in range(6):box((0,y0+.035+k*.050,.297),(1.08,.018,.014),'iron')
+ _roll(-.17,-.690,.391,.62,.082,'strap')
+ fillet((.335,-.690,.391),.290,.215,.176,.024,'olive',.012,4)
+ for j in (-1,1):box((.335+j*.082,-.690,.482),(.030,.226,.010),'black',.003)
+ box((.335,-.804,.423),(.060,.014,.034),'steel',.004)
  for side in (-1,1):
   with frame((side*.690,.250,.330),mirror=side):
    bar((-.080,-.02,-.020),(.060,-.02,.030),.150,.040,'steel',.008)
@@ -271,15 +284,24 @@ def stern():
 
 def prow():
  """Recovery winch, tow points and nose cameras under the bumper."""
- fillet((0,3.700,.800),.760,.250,.190,.030,'black',.014,4)
- cyl((0,3.800,.800),.066,.520,'steel',X,22,.005)
- for k in range(16):torus(((k-7.5)*.030,3.800,.800),.068,.0145,'metal',X,20,6)
+ fillet((0,3.669,.800),.760,.220,.190,.030,'black',.014,4)
+ cyl((0,3.767,.800),.066,.566,'steel',X,22,.005)
+ # One continuous winding exits between the fairlead rollers.
+ path=[(-.249,3.781,.835)]
+ for j in range(161):
+  a=.45+j*tau/16
+  path.append((-.245+.030*j/16,3.767+.077*sin(a),.800+.077*cos(a)))
+ path.extend([(.056,3.843,.848),(.056,3.882,.828),(.050,3.913,.811),(.034,3.930,.800)])
+ hose(path,.0145,'metal',6,1)
  for s in (-1,1):
-  cyl((s*.290,3.800,.800),.098,.034,'iron',X,24,.005)
+  cyl((s*.290,3.767,.800),.098,.034,'iron',X,24,.005)
   cyl((s*.150,3.885,.800),.020,.150,'nickel',Z,12,.003)
-  fillet((s*.215,3.868,.800),.060,.050,.180,.010,'iron',.006,3)
- for z in (.715,.885):cyl((0,3.885,z),.020,.300,'nickel',X,12,.003)
- hose([(0,3.830,.800),(0,3.905,.795),(.020,3.930,.770)],.012,'metal',8,3)
+  fillet((s*.292,3.835,.800),.056,.140,.196,.010,'iron',.006,3)
+ for z in (.715,.885):cyl((0,3.885,z),.020,.551,'nickel',X,12,.003)
+ cyl((.022,3.930,.800),.019,.058,'steel',X,10)
+ torus((-.043,3.930,.800),.042,.013,'iron',Y,18,6)
+ bar((-.283,3.895,.800),(-.055,3.914,.800),.022,.033,'iron',.003)
+ tube((-.055,3.907,.800),(-.055,3.955,.800),.017,'steel',10)
  for s in (-1,1):
   # Camera pods look past the bumper ends. Corner markers sit above them.
   fillet((s*.985,3.700,1.055),.120,.110,.075,.016,'black',.010,4)

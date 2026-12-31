@@ -65,22 +65,31 @@ def trunk(span,sign,warm,index,shallow=False):
    x=side*(R-(.135 if side==sign else .091))
    cyl((x,0,z),r,length,mat,Y,12)
    for j in range(n):
-    v=(.174+j-n*.5)*p
-    cyl((x,v,z),r+.012,.066,'iron',Y,12,.003)
-    cyl((x,v+.028,z),r+.013,.011,'safety' if k==1 else 'rim',Y,12)
+    if p<.42:continue
+    # Land the bands on the upright, even on partial-length bays.
+    v=(j-n*.5)*p+.107
+    if side!=sign:box((side*(R-.067),v,z),(.083,.054,.094),'steel',.003)
+    cyl((x,v,z),r+.012,.066,'iron',Y,10,.003)
+    cyl((x,v+.028,z),r+.013,.011,'safety' if k==1 else 'rim',Y,10)
    for t in (-1,1):
-    cyl((x,t*(length*.5-.04),z),r+.013,.074,'steel',Y,12)
-    box((side*(R-.079),t*(length*.5-.04),z),(.127,.06,2*r),'iron',.004)
+    cyl((x,t*(length*.5-.04),z),r+.013,.074,'steel',Y,10)
+  # The pipes enter a common manifold at each end of the chase. It fits
+  # behind the collars, out of the way of the ladder and crossing.
+  for t in (-1,1):
+   depth=.206 if side==sign else .144
+   box((side*(R-depth/2),t*(length*.5-.011),(pipes[0][0]+pipes[-1][0])/2),
+       (depth,.024,pipes[-1][0]-pipes[0][0]+.148),'iron',.004,.009)
  # Junction boxes on the roof, a paired run of data lines, and chamfered ribs.
  for x in (-.149,-.062,.046,.142):
   cyl((x,0,H-.074),.031,length,'rubber' if x<0 else 'metal',Y,10)
  for j in range(n+1):
   y=(j/n-.5)*(length-.078)
   box((0,y,H-.115),(.615,.047,.045),'steel',.005)
+  if j in (0,n):box((0,y,H-.052),(.417,.079,.109),'iron',.005,.012)
   for s in (-1,1):
    bar((s*.46,y,H-.271),(s*.275,y,H-.101),.049,.045,'steel',.004,Y)
-   box((s*.42,y,H-.266),(.062,.075,.075),'black',.006)
-   box((s*.42,y,H-.266),(.064,.079,.018),'safety')
+   box((s*.469,y,H-.266),(.131,.075,.075),'black',.006)
+   box((s*.407,y,H-.266),(.012,.068,.018),'safety')
  for j in range(max(1,round(length/3.3))):
   lamp(length*((j+.5)/max(1,round(length/3.3))-.5),warm,sign*(-1)**j)
  for side in (-1,1):

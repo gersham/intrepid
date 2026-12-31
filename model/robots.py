@@ -458,8 +458,15 @@ def forearm(side=1):
     with in_service('bot'):
         _forearm(side)
         _wheel((0, 0, 0), .049, .104, 'metal')
+        # Local +Y points down into the bench mat. Lay the unplugged ends
+        # flat with their connector shells supporting the last bend.
         for x, m in ((-.012, 'cu'), (.004, 'safety'), (.018, 'rubber')):
-            hose([(x, .010, .040), (x*1.6, .030, .085), (x*3, .055, .120), (x*4.5, .070, .160)], .0042, m, 6, 4)
+            end = x*4.5
+            hose([(x, .010, .040), (x*1.7, .048, .070), (x*3.8, .079, .093),
+                  (end, .082, .108)], .0042, m, 6, 4)
+            cyl((end, .082, .113), .008, .019, 'black', Z, 10, .001)
+            cyl((end, .082, .124), .006, .005, 'nickel', Z, 8)
+            cyl((end, .082, .127), .0032, .002, 'rubber', Z, 8)
 
 
 def humanoid():

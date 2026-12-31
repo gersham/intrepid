@@ -3,11 +3,13 @@ from interior import *
 import rover_fit as fittings
 from share import shared
 
+AXLES=tuple(-2.69+1.79*k for k in range(4))
+TRACK_HALF=1.309
+RIDE_OFFSET=.034
+
 def wheel():
  cyl((-.379,0,0),.159,.755,'steel',X,16,.021)
  tube((-.594,.421,.311),(-.304,0,0),.099,'metal',12)
- tube((-.443,.112,0),(-.524,.166,.742),.059,'nickel',12)
- for j in range(6):cyl((-.479,.139,.244+.064*j),.089,.039,'safety',Z,12,.008)
  # Rounded, stepped sidewalls and two alternating rows of deep tread.
  cyl((0,0,0),.516,.371,'rubber',X,44,.038)
  torus((.125,0,0),.423,.093,'rubber',X,44,10)
@@ -65,7 +67,7 @@ def body():
  box((0,0,.489),(1.63,6.697,.373),'black',.072,.215)
  for s in [-1,1]:
   with frame(mirror=s):
-   for k in range(4):axle(1.309,-2.69+1.79*k,k)
+   for k,y in enumerate(AXLES):axle(TRACK_HALF,y,k)
    box((1.038,-.04,1.164),(.39,6.884,.232),'black',.043,.075)
    for y in [-1.804,-.015,1.773]:
     box((1.228,y,.924),(.41,.253,.678),'steel',.029,.037)
@@ -137,7 +139,10 @@ def body():
   fbox((0,.086,1.417),1.71,1.63,.064,'olive',.021,.087)
   for i in [-1,1]:
    fbox((.428*i,.132,1.417),.796,1.512,.05,'olive2',.015,.07)
-   grab(.174*i,.036,1.414,.39,'metal')
+   # Recessed pulls clear the locking rod and stay inside the hinge line.
+   fbox((.315*i,.157,1.414),.103,.343,.012,'black',.002,.022)
+   for z in (1.276,1.552):box((.315*i,.170,z),(.051,.023,.031),'steel',.004)
+   cyl((.315*i,.178,1.414),.014,.283,'metal',Z,10)
    wallGrille(.437*i,.166,1.784,.505,.244)
    for z in [1.021,1.741]:box((.804*i,.139,z),(.156,.065,.119),'steel',.009)
   # Recess the folded rear step above the departure envelope at the ramp toe.
@@ -176,8 +181,17 @@ def turret():
    box((i*.492,1.707,.176),(.22,.031,.056),'visor',.006)
 def build():
  part('Vehicle deck / Survey APC')
- with frame((0,SPEC["apcStation"],SPEC['bayElevation']+.034)):
+ with frame((0,SPEC["apcStation"],SPEC['bayElevation']+RIDE_OFFSET)):
   with in_service('truck'):
    body();turret();fittings.roof();fittings.airfoil();fittings.stowage();fittings.stern();fittings.prow();fittings.repairs()
  import secure
  secure.build()
+ # Removable load-spreading shoes travel with the restraint kit. Keep the
+ # 34 mm running datum and stop short of the chocks on the two end axles.
+ part(secure.TIES)
+ for side in (-1,1):
+  for y in AXLES:
+   with frame((TRACK_HALF*side,SPEC['apcStation']+y,SPEC['bayElevation'])):
+    loft([(x,t,0) for x,t in cut(.468,.314,.032)],
+         [(x,t,RIDE_OFFSET-.010) for x,t in cut(.446,.282,.028)],'steel',.003)
+    box((0,0,RIDE_OFFSET-.005),(.436,.268,.012),'black',.002,.024)
