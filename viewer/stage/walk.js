@@ -89,7 +89,7 @@ function throughPassage(eye, box) {
 // Fittings outside the pressure shell that no point of the deck can see. An
 // ID buffer from every part of the floor, with the doors open and shut, is
 // the evidence. The escape pod and the overhaul deck do show, close by.
-const outboard = /^(Airframe \/ (Magazine|Survey [AB]|Watch posts|Atmosphere processors|Orbital |Atmospheric |Foredeck turret)|Machinery \/ (Magazine|Wing systems))/;
+const outboard = /^(Airframe \/ (Magazine|Watch posts|Atmosphere processors|Orbital |Atmospheric |Foredeck turret)|Machinery \/ (Magazine|Wing systems))/;
 const beside = /^((Airframe|Machinery) \/ Escape |Airframe \/ Overhaul deck)/;
 // Keep unknown groups, the articulated stern, lower gear and underbody.
 // The latter are visible underneath the ramp on approach from the apron.
@@ -174,7 +174,8 @@ export function makeWalkView(ship, meta, apron) {
     if (stowed.test(area)) gear.push(node);
     if (berthed.test(area) && release.has(node.name)) pods.push({ node, gate: release.get(node.name) });
     if (underbody.test(area)) lower.push(node);
-    if (outboard.test(area)) outer.push(node);
+    // Any socket can take the survey array, including the aftmost bay.
+    if (meta.modules?.[node.name]?.pack === 'survey' || outboard.test(area)) outer.push(node);
     if (beside.test(area) && bounds) near.push({ node, bounds: bounds.expandByScalar(8) });
     const sealed = enclosed.test(area), low = sealed && !(bounds?.min.y > belly);
     if (sealed && !low) closed.push(node);
