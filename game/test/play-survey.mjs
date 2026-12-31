@@ -201,6 +201,41 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   press('Escape')
   reload()
   board()
+  // Follow physical evidence on the ship while the helm is idle. Resolve
+  // the locker only with the two printed references from the other rooms.
+  let references=''
+  for(const [station,id] of [['lounge','ticket'],['bay','locker'],['lab','ceramic']]){
+    press('KeyL')
+    assert.equal(page(),'logbook')
+    const selector='#logbook [data-do=station-'+station+']'
+    assert.ok(doc.querySelector(selector).classList.contains('lead-found'))
+    if(id==='ticket')shot('shipboard-log')
+    click(selector)
+    assert.equal(s().room,station)
+    shot('interior-'+station)
+    press('KeyI')
+    assert.equal(page(),'reader',id)
+    shot('read-'+id)
+    if(id==='ceramic'){
+      assert.match(references,/^\d{4}$/)
+      for(const code of '0000')press('Digit'+code)
+      press()
+      assert.equal(page(),'reader')
+      for(const code of references)press('Digit'+code)
+      assert.equal(doc.querySelector('#reader .playback').hidden,false)
+      shot('read-voice')
+    }else{
+      const tag=[...doc.querySelectorAll('#reader .sample-plate text')].find(t=>/^\d\d$/.test(t.textContent))
+      assert.ok(tag)
+      references+=tag.textContent
+    }
+    press()
+    assert.ok(s().voyage.records[id])
+    if(id==='locker')reload()
+  }
+  press('KeyC')
+  press('KeyV')
+  assert.equal(s().view,'chase')
   approach('undock')
   jump('jovian')
   rendezvous('stream')
@@ -247,6 +282,8 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   approach('dock')
   assert.equal(page(),'won')
   shot('home')
+  assert.match(s().mission.hint,/spoon/)
+  assert.match(s().mission.debrief,/2 port logs/)
   assert.equal(s().stats.kills,0)
   assert.equal(Object.keys(s().evidence.found).length,7)
   console.log('Survey complete',s().time.toFixed(1),'s',s().mission.debrief)

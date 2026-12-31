@@ -1,3 +1,4 @@
+import {findAboard} from './shipboard.mjs'
 import { clamp } from './math.mjs'
 import { byId } from '../viewer/presets.js'
 import { floorHeight, inside, move, place } from '../viewer/control/deck.js'
@@ -5,7 +6,7 @@ import { commandGate, refreshGates } from '../viewer/control/gates.js'
 import { findSeat, seatById } from '../viewer/control/seats.js'
 import { compartment } from '../viewer/interface/deck.js'
 
-const starts = {bridge:'consoles', engineering:'workbench', lounge:'lounge', bay:'hold'}
+const starts = {bridge:'consoles', engineering:'workbench', lounge:'lounge', lab:'lab', bay:'hold'}
 const floor = floorHeight()
 const eyeHeight = 1.54
 const captain = seatById.get('captain')
@@ -276,6 +277,8 @@ export function createWalk({camera, canvas, model, viewerState: v, dispatch}) {
         return {text:'I  Take the captain’s chair', action:seatAction(captain)}
       }
     }
+    const clue=findAboard(s)
+    if(clue)return {text:'I  '+clue.label, action:{type:'inspect',id:clue.id}}
     if (room === 'Workshop') {
       const {repair, manual, bot, hull, breach} = s.damage ?? {}
       const percent = repair > 0 && repair < 1 ? ' · ' + Math.min(99, Math.round(repair * 100)) + '%' : ''
@@ -285,6 +288,10 @@ export function createWalk({camera, canvas, model, viewerState: v, dispatch}) {
     }
     if (room === 'Bridge' || room === 'Lab' || room === 'Avionics') {
       return {text:'I  Navigation chart', action:{type:'panel', id:'nav'}}
+    }
+    if(!s.damage?.breach){
+      if(room==='Vehicle bay')return {text:'I  Cargo manifest',action:{type:'panel',id:'logbook',file:2}}
+      if(room==='Lounge')return {text:'I  Read case file',action:{type:'panel',id:'logbook',file:1}}
     }
     const label = room.endsWith('robot bay') ? 'Repair robots' :
       room.endsWith('torch access') ? 'Drive telemetry' : s.damage?.breach ? 'Damage control' : 'Engineering'

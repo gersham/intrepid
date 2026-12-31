@@ -131,6 +131,7 @@ export function helmHint(s){
     if(e.kind==='station')return 'Permission to dock. Press Enter to align with the port.'
   }
   if(e.id==='gate')return 'Open the chart to choose the next destination.'
+  if(e.scanned&&m.targetId&&s.target!==m.targetId)return 'Logged. T selects the next objective. G flies the approach.'
   if(e.scanned)return 'Logged. Select another contact in the chart or cycle with Tab.'
   if(s.survey.canScan)return 'Hold F to scan. B sends a probe.'
   return s.flight.assist?'Approach locked. Manual steering releases the helm.':'G flies to the selected contact. Hold Shift to boost.'

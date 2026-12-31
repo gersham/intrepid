@@ -1,4 +1,5 @@
 import {portFile,readingsAt} from './low-water.mjs'
+import {specimen,keys} from './shipboard.mjs'
 import {clamp} from './math.mjs'
 
 // These sources are legible without sound. Reference traces come from the
@@ -158,12 +159,18 @@ export function createReader(root,dispatch){
   let id,p,n,typed,review,folded=true
   const get=q=>root.querySelector(q)
   function matched(){
-    return review||p.kind==='read'||(p.kind==='tap'?p.pattern===typed:p.centre===n)
+    return review||p.kind==='read'||((p.kind==='tap'||p.kind==='keypad')?p.pattern===typed:p.centre===n)
   }
   function draw(){
     const ready=matched()
     const plot=get('.sample')
-    if(p.kind==='tap'){
+    if(p.kind==='keypad'){
+      const preview=get('.playback')
+      preview.hidden=!ready
+      get('.digits').hidden=ready
+      get('.slips').hidden=ready
+      get('output').textContent=typed.padEnd(4,'–').replace(/(..)(..)/,'$1  /  $2')
+    }else if(p.kind==='tap'){
       plot.innerHTML=`<div class="knocks" aria-label="${p.pattern==='...--'?'Three short, two long':'Two long, three short'}">${marks(p.pattern,typed)}</div>`
       get('output').textContent=typed.length===5&&!ready?'Sequence rejected':typed.length+' / 5'
     }else if(p.kind!=='read'){
@@ -175,7 +182,7 @@ export function createReader(root,dispatch){
     const ok=get('[data-reader=accept]')
     ok.disabled=!ready
     const info=get('.match')
-    info.textContent=review?'Filed in the survey log':ready?'Signal acquired':p.kind==='tap'?'Listening':p.kind==='pressure'?'Sampling':Math.round(100/ (1+Math.abs(p.centre-n)*.19))+'% correlation'
+    info.textContent=review?'Filed in the survey log':ready?(p.kind==='read'?'Ready to file':'Signal acquired'):p.kind==='keypad'?(typed.length===4?'Unrecognised pair · enter a new number':'Awaiting both references'):p.kind==='tap'?'Listening':p.kind==='pressure'?'Sampling':Math.round(100/ (1+Math.abs(p.centre-n)*.19))+'% correlation'
     info.classList.toggle('ready',ready)
   }
   function use(action){
@@ -184,11 +191,20 @@ export function createReader(root,dispatch){
     if(action==='accept'){
       if(matched()){
         folded=true
-        dispatch({type:'record',id})
+        dispatch(p.kind==='keypad'?{type:'record',id,answer:typed}:{type:'record',id})
       }
       return
     }
     if(review)return
+    if(p.kind==='keypad'){
+      if(action==='clear')typed=''
+      else if(action==='back')typed=typed.slice(0,-1)
+      else if(!matched()&&/^\d$/.test(action)){
+        if(typed.length===4)typed=''
+        typed+=action
+        dispatch({type:'tap'})
+      }
+    }
     if(p.kind==='tap'){
       if(action==='clear')typed=''
       if(action==='short'||action==='long'){
@@ -198,14 +214,16 @@ export function createReader(root,dispatch){
       }
     }else if(action==='left'||action==='right')n=clamp(n+(action==='left'?-1:1),0,24)
     if(action==='guide'){
-      if(p.kind==='tap')typed=p.pattern
+      if(p.kind==='tap'||p.kind==='keypad')typed=p.pattern
       else n=p.centre
     }
     draw()
   }
   function keyboard(e){
     if(folded||root.hidden||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return
-    const op=({Escape:'close',KeyG:'guide',Enter:'accept',NumpadEnter:'accept',
+    if(p.kind==='keypad'&&e.key==='Enter'&&e.target?.closest?.('summary,button'))return
+    const digit=p.kind==='keypad'&&e.code.match(/^(?:Digit|Numpad)(\d)$/)
+    const op=digit?digit[1]:p.kind==='keypad'&&e.code==='Backspace'?'back':({Escape:'close',KeyG:'guide',Enter:'accept',NumpadEnter:'accept',
       ArrowLeft:'left',ArrowRight:'right',Digit1:'short',Digit2:'long',Backspace:'clear'})[e.code]
     if(!op)return
     if(op==='accept'&&e.target?.closest?.('button')&&e.target?.matches?.(':focus-visible')&&e.target.dataset.reader==='close')return
@@ -215,9 +233,10 @@ export function createReader(root,dispatch){
   const click=e=>{const name=e.target.closest('[data-reader]')?.dataset.reader;if(name)use(name)}
   const input=e=>{if(e.target.matches('input')){n=+e.target.value;draw()}}
   function open(s,site){
-    if(!Object.hasOwn(readings,site))return false
+    const onboard=specimen(s,site)
+    if(!onboard&&!Object.hasOwn(readings,site))return false
     id=site
-    p=id==='notice'||id==='scope'?portFile(s,id,readings[id]):readings[id]
+    p=onboard||(id==='notice'||id==='scope'?portFile(s,id,readings[id]):readings[id])
     folded=false
     review=readingsAt(s,id)
     n=review?p.centre:p.value
@@ -230,8 +249,8 @@ export function createReader(root,dispatch){
       <h2 id="source-title">${p.title}</h2>
       <p>${p.text}</p>
       <div class="scope">${p.kind==='read'?'':`<div class="axis"><span>${p.label||'Contact key'}</span><output></output></div>`}
-        <div class="sample"></div>
-        <div class="glass-controls dial" ${review||p.kind==='read'?'hidden':''}>${tuner}</div>
+        <div class="sample">${p.kind==='keypad'?keys(p):p.illustration||''}</div>
+        <div class="glass-controls dial" ${review||p.kind==='read'||p.kind==='keypad'?'hidden':''}>${tuner}</div>
       </div>
       <p class="tips">${review?'Your survey cell has a copy of this reading.':p.instruction}</p>
       <div class="match" role="status"></div>

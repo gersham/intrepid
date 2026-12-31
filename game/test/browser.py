@@ -82,6 +82,43 @@ def run(options, browser):
         assert record, "No voyage in the recorder"
         return json.loads(json.loads(record)["state"])
 
+    def shipboard_watch():
+        # Solve the locker with the two references printed on the slips.
+        # Deliberately mis-key it once, then enter the correct pair.
+        code = ""
+        accept = "#reader [data-reader=accept]"
+        for where in ("lounge", "bay", "lab"):
+            if where == "bay":
+                click("#actions [data-do=station-bay]")
+                shot("hold")
+            elif where == "lab":
+                press("l")
+                click("#logbook [data-do=station-lab]")
+                shot("survey-lab")
+            press("i")
+            shown(accept)
+            if where != "lab":
+                code += page.locator("#reader .sample-plate text").nth(1).text_content()
+            else:
+                assert re.fullmatch(r"\d{4}", code)
+                for key in "0000":
+                    press(key)
+                shown(accept + ":disabled")
+                shot("invalid-code")
+                for key in code:
+                    press(key)
+                shown("#reader .playback")
+            shown(accept + ":enabled")
+            shot("cup-" + where)
+            press("Enter")
+            page.locator("#reader").wait_for(state="hidden")
+        press("Escape")
+        shown("#menus [data-action=resume]")
+        entries = resume_slot()["voyage"]["records"]
+        assert all(entries.get(key) for key in ("ticket", "locker", "ceramic"))
+        press("Escape")
+        shown("#actions [data-do=station-bay]")
+
     def run_voyage(first):
         """The test reads the same orders and map bearings a player sees.
 
@@ -98,8 +135,8 @@ def run(options, browser):
 
         def course():
             shown(ordinary, 40000)
-            shown(assist)
             press("t")
+            shown(assist)
             page.wait_for_timeout(160)
             if not page.locator(assist + "[aria-pressed=true]").count():
                 press("g")
@@ -129,7 +166,7 @@ def run(options, browser):
         def walk(site):
             press("n")
             point = page.locator("#fieldmap [data-site=" + site + "]")
-            name = point.locator("span").inner_text()
+            name = point.locator("span").text_content()
             point.click()
             gone("#fieldmap")
             page.wait_for_timeout(240)
@@ -214,7 +251,10 @@ def run(options, browser):
         def scan():
             course()
             go("scan")
-            gone(bar + "[data-do=scan]", 35000)
+            # The next contact can also expose a scan button immediately.
+            scanning = bar + "[data-do=scan][aria-pressed=true]"
+            shown(scanning)
+            gone(scanning, 35000)
             page.wait_for_timeout(400)
 
         def leave_caldera():
@@ -356,7 +396,7 @@ def run(options, browser):
             press("Escape")
             shown("#menus [data-action=resume]")
             record = resume_slot()
-            print(f'{monotonic()-started:.1f}s  {leg.__name__}', record["place"], record["mission"]["phase"])
+            print(f'{monotonic()-started:.1f}s  {leg.__name__}', record["place"], record["mission"].get("phase", record["mission"]["title"]))
             if options.capture:
                 context.storage_state(path=OUT / (options.capture + "-" + leg.__name__ + ".json"))
             press("Escape")
@@ -425,8 +465,11 @@ def run(options, browser):
         click("#logbook [data-do=station-lounge]")
         shown("#actions [data-do=station-bay]")
         shot("lounge")
-        click("#actions [data-do=station-bay]")
-        shot("hold")
+        if options.voyage:
+            shipboard_watch()
+        else:
+            click("#actions [data-do=station-bay]")
+            shot("hold")
         press("c")
         shown("#actions [data-do=undock]")
         shot("chair")

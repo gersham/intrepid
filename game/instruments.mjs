@@ -1,4 +1,5 @@
 import {clamp} from './math.mjs'
+import {watchLead} from './shipboard.mjs'
 import {bindCasebook} from './casebook.mjs'
 import {controls,helmHint} from './helm.mjs'
 import {paintApproach} from './approach.mjs'
@@ -23,7 +24,7 @@ function button(action,key,label,main){
   if(key)b.append(element('kbd','',key))
   return b
 }
-function populateLog(el,s,records) {
+function populateLog(el,s,records,file) {
   const wrap=element('section','log')
   const header=element('header'),box=element('div','glass-controls')
   box.append(button('close','Esc','Close'))
@@ -40,16 +41,19 @@ function populateLog(el,s,records) {
   const deck=element('section')
   deck.append(element('h3','',s.voyage.outside?'Field party':'Crew stations'),element('p','lead',s.mission.title==='Low Water'?s.voyage.outside?'Choose a waypoint to set a walking route.':'Enter any station to take a closer look. C returns you to the helm.':s.mission.objective+'. '+s.mission.hint))
   const stations=element('div','deck glass-controls')
+  const extra=watchLead(s)
   if(s.voyage.outside){
     stations.append(button('fieldmap','N','Open site map'))
-  }else for(const [id,room,sub] of [['bridge','Bridge','Command'],['lounge','Lounge','Crew deck'],['engineering','Workshop','Engineering'],['bay','Vehicle bay','Lower deck']]){
+  }else for(const [id,room,sub] of [['bridge','Bridge','Command'],['lounge','Lounge','Crew deck'],['engineering','Workshop','Engineering'],['bay','Vehicle bay','Lower deck'],['lab','Survey lab','Foredeck']]){
     const b=button('station-'+id,'',room)
-    b.append(element('span','',sub))
+    const mark=extra?.room===id&&!s.damage?.breach
+    if(mark)b.classList.add('lead-found')
+    b.append(element('span','',mark?extra.label:sub))
     stations.append(b)
   }
   deck.append(stations)
   const files=element('section','documents')
-  bindCasebook(files,s,messages,element)
+  bindCasebook(files,s,messages,element,file)
   columns.append(files,deck);wrap.append(columns)
   el.replaceChildren(wrap)
   box.firstChild.focus()
@@ -172,6 +176,6 @@ export function instruments(doc){
     records=log.slice(-120);barKey=null;queue=[];now=null;lastPaint=-1
     radio.hidden=true
   }
-  return {draw,say,resize,reset,log:s=>populateLog(el('logbook'),s,records),records:()=>records,
+  return {draw,say,resize,reset,log:(s,file)=>populateLog(el('logbook'),s,records,file),records:()=>records,
     clear:()=>{ctx.clearRect(0,0,w,h);barKey=null},force:()=>{lastPaint=-1}}
 }

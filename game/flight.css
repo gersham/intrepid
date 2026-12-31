@@ -139,6 +139,22 @@ button,a{color:inherit;font:inherit}button{cursor:pointer}button:disabled{cursor
 .knocks i.long{width:14%}
 .knocks .lit{background:var(--cyan);box-shadow:0 0 14px #58e2da85}
 .knocks .error{background:#ff7957}
+.sample-plate{width:100%;display:block;max-height:25vh}
+.log .deck .lead-found{border-color:#dbae66af;background:#62491f44}
+.log .deck .lead-found span{color:var(--gilt)}
+.log .deck button{min-height:clamp(41px,6.7vh,58px);padding-block:7px}
+.custody{padding:5px 15px 14px}
+.custody summary{display:inline-block;cursor:pointer;color:var(--cyan);border-bottom:1px dotted currentColor}
+.custody .slips{font:13px var(--game-mono);color:#b3cad5;padding:4px 0 12px}
+.custody .slips span{margin-left:1.2em}
+.custody .slips b{color:var(--gilt)}
+.custody .digits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.custody .digits button{font-size:19px;min-height:38px}
+.custody .digits button:last-child{grid-column:1/-1;font-size:13px}
+.custody .playback{padding:0 4% 10px;color:var(--cyan);text-align:center}
+.custody .playback svg{display:block;margin:0 auto 10px;width:min(345px,95%)}
+.custody .playback b{display:block;color:#fff4dc;font:italic 21px/1.35 Georgia,serif}
+.custody .playback span{display:block;margin-top:9px;font:12px var(--game-mono)}
 .tablet.map{width:min(875px,100%)}
 .map-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin-bottom:12px}
 .site-chart{min-width:0;background:#06131f;border:1px solid var(--line)}

@@ -20,6 +20,7 @@ import {groundTrack} from './landscape.mjs'
 import {createWalk} from './walk.mjs'
 import {loadStage} from './graphics.mjs'
 import {instruments} from './instruments.mjs'
+import {findAboard} from './shipboard.mjs'
 import {makeInput} from './input.mjs'
 import {recorder,freeSlot} from './recorder.mjs'
 
@@ -28,7 +29,7 @@ const PANELS=['nav','engineering','logbook','reader','market','fieldmap']
 const builders={terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
-const stations=new Set(['bridge','engineering','lounge','bay'])
+const stations=new Set(['bridge','engineering','lounge','bay','lab'])
 
 export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   const win=doc.defaultView,el=id=>doc.getElementById(id)
@@ -105,7 +106,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       }
     }
   }
-  function pageTo(next=''){
+  function pageTo(next='',file=0){
     if(next&&!modals.has(next))return
     const old=page
     if(next==='help'&&old!=='help')helpFrom=old||'pause'
@@ -124,13 +125,14 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(menu)menus.show(next,s,{...options,saved:archive.available(),free:archive.available(true),replace,returnTo:helpFrom})
     if(next==='nav')chart.update(s)
     if(next==='engineering')engineering.update(s)
-    if(next==='logbook')hud.log(s)
+    if(next==='logbook')hud.log(s,file)
     if(next==='market')market.update(s)
     if(next==='fieldmap')plotSite(el('fieldmap'),s,graphics.landscape.load(s),dispatch)
     if(!next)canvas.focus({preventScroll:true})
     if(next&&next!=='title'&&!inMenu)save()
     if(next)controller?.update(s,0)
     sounds.update(s,0)
+    if(next==='market'&&old!==next)audioEvent({type:'market'})
   }
   function switchWalk(){
     const next=s.view==='walk'?(s.voyage.outside?shore:walk):null
@@ -298,7 +300,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       if(id==='nav'&&s.voyage.outside)id='fieldmap'
       if(id==='market'&&(!s.voyage.docked||(s.voyage.outside&&s.shore?.near!=='exchange')))return
       if(id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
-      if(PANELS.includes(id))pageTo(page===id?'':id)
+      if(PANELS.includes(id))pageTo(page===id?'':id,action.file)
       return
     }
     if(type==='primary'||type==='interact'){
@@ -324,13 +326,14 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       return
     }
     if(type==='inspect'||type==='record'){
-      if(!s.voyage.outside||!action.id||s.shore?.near!==action.id)return
+      const aboard=!s.voyage.outside
+      if(!action.id||action.id!==(aboard?findAboard(s)?.id:s.shore?.near))return
       if(type==='inspect'){
         if(action.id==='exchange')return pageTo('market')
         pageTo('reader')
         if(!reader.open(s,action.id))pageTo()
       }else if(page==='reader'){
-        command({type:'inspect',id:action.id})
+        command({type:aboard?'fileAboard':'inspect',id:action.id,answer:action.answer})
         pageTo()
       }
       return

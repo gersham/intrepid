@@ -190,12 +190,14 @@ function finish(s) {
   m.result = 'won'
   const found = Object.keys(sites).filter(id => s.evidence.found[id]).length
   const records = [m.buoy, m.cache, m.reply].filter(Boolean).length
-  const logs = Object.keys(s.voyage.records ?? {})
+  const logs = Object.keys(s.voyage.records ?? {}).filter(id => id.endsWith('-notice') || id.endsWith('-scope'))
   const hauls = s.trade.deliveries || 0
   const port = logs.length ? ` · ${logs.length} port ${logs.length === 1 ? 'log' : 'logs'}` : ''
   m.debrief = `${found}/7 sites · ${records}/3 signals${port} · ${hauls} ${hauls === 1 ? 'haul' : 'hauls'} · ${s.trade.credits} cr`
   // A passenger notice or a trace at the observatory makes the final reply personal.
-  if (m.reply && logs.some(id => id.endsWith('-notice'))) {
+  if (s.voyage.records?.ceramic) {
+    m.hint = 'Kit takes her cup from the table. Down in the sealed locker, a spoon clinks against the rim.'
+  } else if (m.reply && logs.some(id => id.endsWith('-notice'))) {
     m.hint = 'Kit steps out with Mara. “Thank you for the berth,” says Kit, still inside.'
   } else if (m.reply && logs.some(id => id.endsWith('-scope'))) {
     m.hint = 'The scope shows two ships marked Intrepid. Only one of us has docked.'

@@ -47,8 +47,9 @@ test('the four station cuts land on the actual deck and present the correspondin
   for (const [station,room,hint,action] of [
     ['bridge','bridge',/captain/i,{type:'view',view:'cockpit'}],
     ['engineering','workshop',/manual repair/i,{type:'manualRepair'}],
-    ['bay','bay',/engineering/i,{type:'panel',id:'engineering'}],
-    ['lounge','lounge',/engineering/i,{type:'panel',id:'engineering'}]
+    ['bay','bay',/cargo manifest/i,{type:'panel',id:'logbook',file:2}],
+    ['lounge','lounge',/case file/i,{type:'panel',id:'logbook',file:1}],
+    ['lab','lab',/navigation chart/i,{type:'panel',id:'nav'}]
   ]) {
     walk.enter(s,station)
     const [x,y,z] = s.walkEye

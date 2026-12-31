@@ -12,6 +12,7 @@ import {initScoop,tickScoop} from './scoop.mjs'
 import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
 import {initEvidence,tickEvidence} from './evidence.mjs'
 import {ESTUARY,readPort,fileSurvey,sounding} from './low-water.mjs'
+import {fileAboard} from './shipboard.mjs'
 import {initCampaign,tickCampaign,stageOf} from './campaign.mjs'
 
 const TICK=1/60
@@ -156,6 +157,7 @@ function controls(s,input){
       case 'disembark': crossHatch(s,true); break
       case 'board': crossHatch(s,false); break
       case 'inspect': inspect(s,action.id,frame); break
+      case 'fileAboard': fileAboard(s,action.id,action.answer); break
       case 'select': select(s,byId(s,action.id)); break
       case 'cycle': cycle(s); break
       case 'objectiveTarget': select(s,byId(s,s.mission.targetId)); break
@@ -255,6 +257,7 @@ function checkVoyage(s){
     (!v.docked||(validPort(s.place)&&!s.landed))&&
     (v.landedAt===''?(!s.landed||s.place==='berth'):s.landed&&v.landedAt===s.place&&surface.includes(s.place))&&
     (!v.outside||((v.docked||v.landedAt)&&s.view==='walk')),'voyage')
+  check((!v.records.locker||v.records.ticket)&&(!v.records.ceramic||v.records.locker),'shipboard record')
   check(Object.values(v.records).every(flag)&&!(v.records.archive&&v.records.refuge)&&
     (!(v.records.archive||v.records.refuge)||v.records.sounding&&ESTUARY.every(id=>v.records[id])),'survey record')
   check(shore===null||v.outside&&record(shore)&&shore.place===s.place&&

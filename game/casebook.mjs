@@ -1,3 +1,4 @@
+import {watchLead,watchNotes} from './shipboard.mjs'
 import {fieldWork} from './low-water.mjs'
 import {hold,GOODS,PORTS,CAPACITY} from './trade.mjs'
 
@@ -34,6 +35,7 @@ export function chapters(s){
   if(s.mode!=='sandbox'||s.charter||Object.keys(f).length){
     all.push(chapter('Vesper',fieldNotes.slice(0,3),f),chapter('Nacre',fieldNotes.slice(3),f))
   }
+  if(s.trade?.cell)all.push(chapter('The fourth cup',watchNotes(s),r))
   if(s.mode==='campaign'||s.charter)all.push(chapter('Optional signals',signalRows,s.charter?r:s.mission))
   for(const [place,port] of Object.entries(PORTS)){
     if(!r[place+'-scope']&&!r[place+'-notice'])continue
@@ -45,7 +47,7 @@ export function chapters(s){
   return all
 }
 
-export function bindCasebook(root,s,radio,make){
+export function bindCasebook(root,s,radio,make,file=0){
   const nav=make('div','file-nav glass-controls')
   nav.setAttribute('aria-label','Flight records')
   const observations=make('section','scroll journal')
@@ -55,6 +57,11 @@ export function bindCasebook(root,s,radio,make){
   if(task){
     label(observations,task.done?'Closed file  /  Low Water':'Open file  /  Low Water')
     observations.append(make('strong','',task.title),make('p','',task.detail))
+  }
+  const aboard=watchLead(s)
+  if(aboard){
+    label(observations,'Aboard Intrepid   /   Optional')
+    observations.append(make('strong','','The fourth cup'),make('p','',aboard.hint))
   }
   const groups=chapters(s)
   if(!groups.length){
@@ -106,5 +113,5 @@ export function bindCasebook(root,s,radio,make){
     panes[i].setAttribute('aria-label',name)
   }
   root.append(nav,...panes)
-  show(0)
+  show(panes[file]?file:0)
 }
