@@ -10,12 +10,16 @@ const chalk=[1.14,1.08,.91], blue=[.31,1.95,2.35], amber=[2.8,1.14,.23]
 const warm=[3.4,2.1,1.14], red=[2.8,.13,.045], glass=Symbol('glass')
 const ports={
   orbit:{name:'CALDERA',suffix:'EXCHANGE',code:'C09',cargo:'REFINERY',bar:'CITRUS',paint:0xc35226,
+    post:'ASSAY POST',stock:'ORE CORES',club:'KILN CLUB',
     cloth:0x823327,light:[2.2,.85,.22],globe:0xd8893e,band:0xffbd67},
   jovian:{name:'PELAGOS',suffix:'ANCHORAGE',code:'P16',cargo:'SKIMMERS',bar:'BRINE',paint:0x217d86,
+    post:'COLD CHAIN',stock:'ICE GAS',club:'DIVE MEET',
     cloth:0x115365,light:[.25,1.95,1.66],globe:0xebbb8d,band:0xac5446},
   earth:{name:'MERIDIAN',suffix:'STATION',code:'M01',cargo:'NURSERY',bar:'ORCHARD',paint:0x36856a,
+    post:'SEED VAULT',stock:'GRAFTS',club:'SEED SWAP',
     cloth:0x28564d,light:[.69,2.2,1.33],globe:0x257ab4,band:0xa7d4b5},
   deep:{name:'DEEP SPACE',suffix:'TRANSIT',code:'D05',cargo:'SALVAGE',bar:'NIGHT SHIFT',paint:0x745586,
+    post:'DEAD LETTERS',stock:'ARCHIVE',club:'NIGHT NET',
     cloth:0x473655,light:[1.5,.85,2.4],globe:0x58456c,band:0xa285b9},
 }
 
@@ -53,7 +57,11 @@ function texture(T,size,pixel){
 function finishes(T){
   const rng=seedRandom(1509)
   const streaks=Float32Array.from({length:128},rng)
-  const grain=texture(T,128,(x,y)=>221+streaks[y]*14+rng()*20-(rng()<.002?90:0))
+  // Long rolled streaks with short nicks through the enamel.
+  const grain=texture(T,128,(x,y)=>{
+    const nick=streaks[y]<.08 && (x+29*y)%71<9
+    return 204+streaks[y]*23+rng()*28-(nick?76:0)-(rng()<.005?87:0)
+  })
   // Recessed fasteners, twin seams and an anti-slip insert on the deck panels.
   const plate=texture(T,256,(x,y)=>{
     const u=Math.min(x,255-x),v=Math.min(y,255-y),edge=Math.min(u,v)
@@ -66,9 +74,9 @@ function finishes(T){
     const grip=u>16 && v>16 && ((x+y)%9<2 || (256+x-y)%9<2)
     return 192+streaks[y%128]*12+rng()*32-(grip?16:0)
   })
-  const metal=new T.MeshStandardMaterial({vertexColors:true,map:grain,roughness:.49,metalness:.32,emissive:0x0b1014})
-  const deck=new T.MeshStandardMaterial({vertexColors:true,map:plate,bumpMap:plate,bumpScale:.014,
-    roughness:.46,metalness:.28,emissive:0x090d12})
+  const metal=new T.MeshStandardMaterial({vertexColors:true,map:grain,roughness:.57,metalness:.34,emissive:0x080d11})
+  const deck=new T.MeshStandardMaterial({vertexColors:true,bumpMap:plate,bumpScale:.019,
+    roughness:.53,metalness:.31,emissive:0x070a0d})
   const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const pane=new T.MeshStandardMaterial({color:0xaedbea,roughness:.13,metalness:.24,transparent:true,
     opacity:.056,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
@@ -105,7 +113,7 @@ function workshop(T,paint){
     const node=new T.Group()
     node.name=name
     parent.add(node)
-    const batches=new Map()
+    const batches=new Map(),links=[]
     let frame=new T.Matrix4()
     function at(x,y,z,yaw,fn){
       const old=frame
@@ -156,8 +164,9 @@ function workshop(T,paint){
     // No end caps at internal joints or under the next section of a fitting.
     function tube(c,a,b,r,end=r,n=8){ rod(c,a,b,r,end,n,true) }
     function ring(c,x,y,z,r,t,pitch=0,yaw=0,roll=0){
-      const k='ring/'+t/r
-      if(!templates.has(k))templates.set(k,template(new T.TorusGeometry(1,t/r,5,36)))
+      const n=r>5?20:r<.9?24:36
+      const k='ring/'+t/r+'/'+n
+      if(!templates.has(k))templates.set(k,template(new T.TorusGeometry(1,t/r,5,n)))
       q.setFromEuler(euler.set(pitch,yaw,roll,'YXZ'))
       stamp(c,templates.get(k),x,y,z,r,r,r)
     }
@@ -169,6 +178,19 @@ function workshop(T,paint){
         if(c!==glass)rgb.push(...colours.get(c))
       }
       faces.push(i,i+1,i+2,i,i+2,i+3)
+    }
+    function face(c,x,y,z,w,h){
+      const u=w/2,v=h/2
+      quad(c,[x-u,y-v,z],[x+u,y-v,z],[x+u,y+v,z],[x-u,y+v,z])
+    }
+    // Author each moving part around its own pivot. A single rigid weight
+    // per vertex keeps every link of the port machinery in one draw.
+    function link(name,fn){
+      const body=new T.Bone(),metal=batch(steel),start=metal.xyz.length/3
+      body.name=name
+      fn()
+      links.push({body,start,end:metal.xyz.length/3})
+      return body
     }
     function text(c,word,x,y,z,h,max=Infinity){
       const width=word.length*8-2,u=Math.min(h/8,max/width)
@@ -188,7 +210,13 @@ function workshop(T,paint){
         }
       }
     }
-    draw({at,box,beam,ball,rod,tube,ring,quad,text})
+    function stencil(c,word,x,z,h,max){
+      const old=frame
+      frame=new T.Matrix4().makeRotationX(-half).setPosition(x,.013,z).premultiply(old)
+      text(c,word,0,0,0,h,max)
+      frame=old
+    }
+    draw({at,box,beam,ball,rod,tube,ring,quad,face,text,stencil,link})
     for(const [material,{xyz,rgb,faces}] of batches){
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
@@ -204,7 +232,25 @@ function workshop(T,paint){
         }
         g.setAttribute('uv',new T.BufferAttribute(uv,2))
       }
-      const mesh=new T.Mesh(g,material)
+      let mesh
+      if(links.length && material===paint.metal){
+        const n=g.attributes.position.count
+        const ids=new Uint8Array(4*n),weights=new Uint8Array(4*n)
+        const bones=links.map(({body,start,end},id)=>{
+          for(let i=start;i<end;i++){
+            ids[4*i]=id
+            weights[4*i]=255
+          }
+          return body
+        })
+        g.setAttribute('skinIndex',new T.Uint8BufferAttribute(ids,4))
+        g.setAttribute('skinWeight',new T.Uint8BufferAttribute(weights,4,true))
+        mesh=new T.SkinnedMesh(g,material)
+        mesh.add(...bones)
+        mesh.bind(new T.Skeleton(bones),new T.Matrix4())
+        // Includes the full flight path of the exterior courier.
+        mesh.boundingSphere=new T.Sphere(new T.Vector3(-10,6,-88),72)
+      }else mesh=new T.Mesh(g,material)
       mesh.name=name+(material===paint.lit?' / lamps':material===paint.pane?' / glazing':' / fittings')
       node.add(mesh)
     }
@@ -217,6 +263,29 @@ function workshop(T,paint){
   return {build,close}
 }
 
+// Bake reflected colour into the fixed fittings. Warm task lights reach
+// the counter lips and the parcels below them. The low sill casts blue.
+function bounceLight(hall,metal,lights){
+  const {position,color}=hall.children.find(mesh=>mesh.material===metal).geometry.attributes
+  const lamps=lights.filter(light=>!light[4])
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    if(y>4 || y<0 || x< -8.5 || x>19 || z< -128 || z> -41)continue
+    const base=.96-.48*Math.max(0,1-y/.72)
+    const cool=Math.max(0,1-abs(x+7.78)*.44-y*.16)
+    let heat=0
+    for(let j=0;j<lamps.length;j++){
+      const lamp=lamps[j],dz=z-lamp[2]
+      if(abs(dz)>1.86)continue
+      const intensity=1-(x-lamp[0])**2*.115-(y-lamp[1])**2*.097-dz*dz*.29
+      heat=Math.max(heat,intensity)
+    }
+    color.setXYZ(i,Math.min(1,color.getX(i)*(base+.32*heat-.24*cool)),
+      Math.min(1,color.getY(i)*(base+.09*heat+.11*cool)),
+      Math.min(1,color.getZ(i)*(base-.17*heat+.39*cool)))
+  }
+}
+
 // Leave a single unobstructed picture window opposite the scout's midships.
 const bays=[-42,-52,-62,-74,-90.3,-93.7,-103,-114,-125]
 const pools=[
@@ -225,30 +294,89 @@ const pools=[
   [13,-52,3,3], [13,-72,3,3], [13,-96,3,3], [13,-118,3,3],
 ]
 
-// Bake occlusion below furniture, tungsten light pools and sunlight crossing
-// the starboard roof lights. No shadow maps or per-stall light lists.
-function floor(T,root,paint,colliders,port){
-  const g=new T.PlaneGeometry(27,83,42,124)
+// One non-repeating wear map for the full deck. A second UV set keeps the
+// diamond tread sharp underfoot, independent of the much larger scuffs.
+function deckWear(T,contacts,rng){
+  const scale=12,w=27*scale,h=83*scale
+  const tone=new Uint8Array(w*h).fill(244)
+  function rub(x,z,a,b,strength,yaw=0){
+    const c=cos(yaw),s=sin(yaw),u=abs(a*c)+abs(b*s),v=abs(a*s)+abs(b*c)
+    const right=Math.min(w,(x+8+u)*scale),bottom=Math.min(h,(z+125+v)*scale)
+    for(let j=Math.max(0,Math.floor((z+125-v)*scale));j<bottom;j++){
+      const dz=(j+.5)/scale-125-z
+      for(let i=Math.max(0,Math.floor((x+8-u)*scale));i<right;i++){
+        const dx=(i+.5)/scale-8-x
+        const r=1-((c*dx+s*dz)/a)**2-((c*dz-s*dx)/b)**2
+        if(r>0)tone[j*w+i]*=1-strength*r*r
+      }
+    }
+  }
+  // Contact darkening and soft, oblique shadows. Preserve the light
+  // beneath seats and the notice board by marking their legs separately.
+  for(const [x,z,a,d,kind] of contacts){
+    if(kind==='board'){
+      for(const side of [-1,1])rub(x+side*2.78,z,.55,.96,.9)
+    }else if(kind==='bench'){
+      for(const side of [-1,1])rub(x,z+side*1.28,.69,.29,.84)
+    }else{
+      rub(x,z,a*1.32+.29,d*1.32+.27,.86)
+      if(kind==='boots')for(const side of [-1,1])rub(x+side*.1,z,.2,.27,.83)
+    }
+    rub(x-.52,z+.32,a*1.33+1.23,d*1.21+.57,.49,-.47)
+  }
+  for(const z of bays)rub(-7.83,z,.68,.69,.89)
+  for(const x of [3.8,6.2,9.3,13.7,16.4])for(let i=0;i<8;i++){
+    const z=-47-9.2*i-rng()*4,a=(rng()-.5)*.35
+    for(const side of [-1,1])rub(x+side*.43,z,.13,1.8+rng()*3,.46,a)
+  }
+  // More boot marks at the queue and the lift. Leave the viewing rail clear.
+  for(let i=0;i<480;i++){
+    const x=i%3?-.97+rng()*1.94:-6+rng()*22,z=-43-rng()*80
+    rub(x,z,.06+rng()*.14,.14+.73*rng(),.1+.34*rng(),(rng()-.5)*1.7)
+  }
+  for(const [x,z] of [[0,-43],[3,-59],[4,-75],[-7,-92],[-5,-108]]){
+    rub(x,z,2.45,1.21,.24)
+    for(let i=0;i<32;i++)rub(x+3*rng()-1.5,z+1.7*rng()-.85,.089,.38,.48,rng()*pi)
+  }
+  const data=new Uint8Array(w*h*4)
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const n=j*w+i,edge=i%36===6 || j%36===0
+    const v=tone[n]*(edge ? .75 : .915+rng()*.085)
+    data[4*n]=v
+    data[4*n+1]=v*.99
+    data[4*n+2]=v*.97
+    data[4*n+3]=255
+  }
+  const map=new T.DataTexture(data,w,h)
+  map.channel=1
+  map.magFilter=T.LinearFilter
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=map.needsUpdate=true
+  return map
+}
+
+// Bake the tungsten pools and slanting bands of sun across the roof lights.
+function floor(T,root,paint,contacts,port,rng){
+  const g=new T.PlaneGeometry(27,83,27,83)
   g.rotateX(-half).translate(5.5,0,-83.5)
   const {position,uv}=g.attributes,colors=new Float32Array(position.count*3)
-  const paintRGB=[.081,.113,.143],tungsten=[.35,.21,.103],sunlight=[.32,.22,.125],sill=[.02,.079,.13]
+  const wearUV=uv.clone()
+  g.setAttribute('uv1',wearUV)
+  paint.wear=paint.deck.map=deckWear(T,contacts,rng)
+  const paintRGB=[.061,.087,.121],tungsten=[.49,.275,.12],sunlight=[.35,.25,.154],sill=[.04,.16,.23]
   for(let i=0;i<position.count;i++){
     const x=position.getX(i),z=position.getZ(i)
     uv.setXY(i,(x+1.5)/3,(z+42)/3)
-    let d2=3,light=0,bar=2
-    for(const [l,b,r,t] of colliders){
-      const dx=Math.max(l-x,x-r,0),dz=Math.max(b-z,z-t,0)
-      d2=Math.min(d2,dx*dx+dz*dz)
-    }
+    wearUV.setXY(i,(x+8)/27,(z+125)/83)
+    let light=0,bar=2
     for(const [cx,cz,w,h] of pools)light+=Math.exp(-(((x-cx)/w)**2+((z-cz)/h)**2))
     for(const frame of bays)bar=Math.min(bar,abs(z-10+.33*x-frame))
     const sun=Math.max(0,Math.min(1,bar*2-.2,(x+6.5)*2,(1.2-x)*2))
     const edge=Math.exp(-(((x+6.9)/1.6)**2))
     const tint=abs(x)<1.5 ? .59 : x>12 ? .77 : 1
-    const ao=1-.72*Math.exp(-d2*2.65)
     for(let k=0;k<3;k++){
-      colors[i*3+k]=ao*(paintRGB[k]*tint+light*tungsten[k]+sun*sunlight[k]+
-        edge*sill[k]+Math.max(0,light-.35)*port.light[k]*.036)
+      colors[i*3+k]=paintRGB[k]*tint+light*tungsten[k]+sun*sunlight[k]+
+        edge*sill[k]+Math.max(0,light-.35)*port.light[k]*.08
     }
   }
   g.setAttribute('color',new T.BufferAttribute(colors,3))
@@ -264,7 +392,9 @@ function highlights(T,root,points){
     return 255*(rim**5+.52*Math.exp(-abs(y)*32)*rim+.21*Math.exp(-abs(x)*34)*rim**2)
   })
   const g=new T.BufferGeometry(),c=new T.Float32BufferAttribute(new Float32Array(points.length*3),3)
-  g.setAttribute('position',new T.Float32BufferAttribute(points.flatMap(a=>a.slice(0,3)),3))
+  const positions=new T.Float32BufferAttribute(points.flatMap(a=>a.slice(0,3)),3)
+  g.setAttribute('position',positions.setUsage(T.DynamicDrawUsage))
+  g.boundingSphere=new T.Sphere(new T.Vector3(-10,6,-88),72)
   g.setAttribute('color',c.setUsage(T.DynamicDrawUsage))
   const material=new T.PointsMaterial({vertexColors:true,map,size:2.45,opacity:.59,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending})
@@ -272,18 +402,23 @@ function highlights(T,root,points){
   mesh.name='Sun glints and work lamps'
   root.add(mesh)
   const reflected=new T.Vector3(80,-48,55).normalize()
-  function update(s,camera){
+  function update(s,camera,t){
     if(s?.shore?.p)eye.fromArray(s.shore.p)
     else if(camera?.isCamera)root.worldToLocal(camera.getWorldPosition(eye))
     else eye.set(0,1.68,-48)
     for(let i=0;i<points.length;i++){
-      const [x,y,z,rgb,specular]=points[i]
+      const [x,y,z,rgb,specular,body]=points[i]
+      if(body){
+        ray.set(x,y,z).applyQuaternion(body.quaternion).add(body.position)
+        positions.setXYZ(i,ray.x,ray.y,ray.z)
+      }
       // A fastener lights only where it reflects the sun into the eye.
       const cosine=specular?ray.set(x,y,z).sub(eye).normalize().negate().dot(reflected):0
-      const strength=specular ? .02+2.7*Math.max(0,cosine)**112 : .24
+      const strength=specular ? .02+2.7*Math.max(0,cosine)**112 :
+        body ? .79+1.6*Math.max(0,cos(t*3.8))**18 : .24
       c.setXYZ(i,rgb[0]*strength,rgb[1]*strength,rgb[2]*strength)
     }
-    c.needsUpdate=true
+    positions.needsUpdate=c.needsUpdate=true
   }
   return {map,material,update}
 }
@@ -325,6 +460,8 @@ function markings(b,p){
   for(let z=-50;z>-119;z-=12){
     for(const side of [-1,1])strip(bone,0,z,side*.36,z+.31,.08)
   }
+  b.stencil(0xaca68c,p.code,0,-52.16,.66,1.82)
+  for(const z of [-58,-86,-110])b.stencil(0x9a8159,p.cargo,12.35,z,.46,3.76)
 }
 
 // Paired guild banners make the station identifiable from either end of
@@ -464,6 +601,23 @@ function shell(b,p,lights,rng){
     b.text(chalk,'LIFT  /  SC-07',0,3.15,.112,.33,3.75)
     b.box(blue,1.89,1.24,.11,.19,.38,.08)
     b.text(p.light,p.code,-9,4.56,.02,3.2)
+    // Dispatch lockers recessed into the wall beside the passenger lift.
+    b.box(ink,-9,1.33,.032,10.4,2.45,.118)
+    for(let i=0;i<9;i++){
+      const u=-13.56+1.14*i
+      for(let j=0;j<2;j++){
+        const y=.719+.948*j
+        b.face((i+j)%4===0?p.cloth:steel,u,y,.098,1.113,.917)
+        b.face(ink,u+.33,y,.112,.17,.348)
+        b.face((i+j)%5===0?amber:p.light,u+.33,y+.104,.122,.086,.024)
+        b.face(pewter,u-.238,y+.307,.111,.432,.074)
+      }
+    }
+    b.text(chalk,p.post+'   /   01 - 18',-9,2.335,.117,.182)
+    for(const y of [2.64,6.51])b.box(bronze,-9,y,.034,10.4,.105,.166)
+    b.box(warm,-9,2.572,.106,10.07,.044,.113)
+    for(let i=0;i<3;i++)b.rod(i===1?p.paint:steel,[-18,7.07+.286*i,.179],[7.89,7.07+.286*i,.179],.119)
+    for(let i=0;i<8;i++)b.box(pewter,6.32-i*3.2,7.35,.194,.149,.93,.366)
   })
   b.box(steel,5.5,.25,-125,27,.5,.42)
   b.quad(glass,[-8,.25,-125],[18.76,.25,-125],[18.76,8.9,-125],[-8,8.9,-125])
@@ -524,8 +678,8 @@ function casework(b,c,x,y,z,w,h,d){
   b.box(c,x,y,z,w,h,d)
   b.box(steel,x,y+.34*h,z,w+.016,.07*h,d+.016)
   for(const side of [-1,1])b.box(rubber,x+side*.33*w,y,z,.067*w,h+.011,d+.024)
-  b.box(enamel,x,y+.044*h,z+.5*d+.008,w*.28,.22*h,.027)
-  b.box(ink,x,y+.044*h,z+.5*d+.024,w*.193,.071*h,.012)
+  b.face(enamel,x,y+.044*h,z+.5*d+.008,w*.28,.22*h)
+  b.face(ink,x,y+.044*h,z+.5*d+.012,w*.193,.071*h)
 }
 
 function bottle(b,c,x,y,z,r,h){
@@ -533,6 +687,49 @@ function bottle(b,c,x,y,z,r,h){
   b.tube(c,[x,y+.8*h,z],[x,y+.91*h,z],r,r*.49,6)
   b.rod(steel,[x,y+.91*h,z],[x,y+h,z],r*.49,r*.49,6)
   b.tube(enamel,[x,y+.58*h,z],[x,y+.68*h,z],r*1.03,r*1.03,6)
+}
+
+// The sample drawer belongs to the local guild. Its contents are kept
+// behind the same low glass screen at each stop.
+function samples(b,p){
+  b.at(1.92,0,-.044,0,()=>{
+    b.box(p.cloth,0,1.197,0,2.98,.19,.81)
+    b.box(ink,0,1.307,0,2.86,.06,.73)
+    b.text(chalk,p.stock,0,1.203,.42,.115)
+    b.quad(glass,[-1.43,1.31,.39],[1.43,1.31,.39],[1.43,1.97,.39],[-1.43,1.97,.39])
+    for(const x of [-1.43,1.43])b.box(pewter,x,1.628,.389,.038,.673,.04)
+    b.box(bronze,0,1.969,.39,2.92,.045,.055)
+    b.box(warm,0,1.942,.354,2.79,.019,.023)
+    for(let i=-2;i<=2;i++){
+      const x=.54*i,h=1.601+.097*cos(i*2.7)
+      if(p===ports.orbit){
+        b.rod(steel,[x,1.327,0],[x,1.4,0],.19,.165)
+        b.tube(i%2?wood:recess,[x,1.396,0],[x,h,0],.122,.119,7)
+        b.tube(brass,[x,h,0],[x,h+.043,0],.121,.124,7)
+        b.rod(i%2?bronze:pewter,[x,h+.043,0],[x+.023,h+.152,0],.124,.116,7)
+      }else if(p===ports.jovian){
+        b.rod(steel,[x,1.323,0],[x,1.744,0],.121,.121,10)
+        b.tube(pewter,[x,1.744,0],[x,1.807,0],.121,.059,10)
+        b.tube(p.light,[x,1.604,0],[x,1.65,0],.124,.124,10)
+        b.box(brass,x,1.815,0,.167,.048,.076)
+      }else if(p===ports.earth){
+        b.rod(wood,[x,1.334,0],[x,1.454,0],.094,.129)
+        b.rod(leaf,[x,1.442,0],[x,h+.134,0],.016)
+        for(const s of [-1,1]){
+          const y=h+.07*s
+          const blade=[[x,y,0],[x+.115*s,y+.03,.07],[x+.21*s,y+.136,0],[x+.08*s,y+.12,-.08]]
+          b.quad(s>0?0x9ac249:leaf,...(s>0?blade:blade.reverse()))
+        }
+      }else{
+        const y=h-.07
+        b.box(i%2?wood:p.paint,x,(1.34+y)/2,0,.38,y-1.34,.51)
+        b.box(enamel,x,y+.056,0,.386,.117,.51)
+        b.box(brass,x,y+.121,0,.092,.025,.56)
+        b.face(p.cloth,x,y+.056,.261,.31,.022)
+      }
+      b.face(pewter,x,1.307,.375,.153,.038)
+    }
+  })
 }
 
 function booth(b,p,market,rng,block){
@@ -617,15 +814,38 @@ function booth(b,p,market,rng,block){
     b.text(blue,'TRADE',-.86,1.62,.208,.094)
     for(let i=0;i<5;i++)b.box(i<4?blue:amber,-1.1+i*.118,1.43,.206,.069,.039,.018)
     for(let i=0;i<8;i++)b.box(i===7?p.paint:pewter,-1.16+i*.087,1.382,.361,.07,.024,.112)
-    for(const u of [.32,1.41,2.5])casework(b,u<1?p.paint:wood,u,1.316,-.02,.96,.43,.8)
-    for(const [u,c] of [[.32,brass],[1.41,pewter],[2.5,p.paint]]){
-      for(let i=0;i<4;i++)b.rod(c,[u-.32+i*.21,1.529,-.28],[u-.32+i*.21,1.529,.28],.091)
-    }
+    samples(b,p)
   })
 }
 
+function handbills(b,p){
+  // One large screen-printed club poster above a stamped letter and a chit.
+  b.face(p.cloth,0,.333,.262,1.51,.919)
+  b.face(p.paint,0,.747,.27,1.51,.072)
+  b.text(chalk,p.club,0,.067,.278,.14,1.34)
+  if(p===ports.orbit){
+    b.quad(brass,[-.186,.248,.274],[.186,.248,.274],[.293,.557,.274],[-.293,.557,.274])
+    b.face(ink,0,.49,.28,.442,.061)
+    for(let i=-1;i<=1;i++)b.face(amber,i*.103,.628,.28,.038,.103)
+  }else if(p===ports.jovian){
+    for(let i=-2;i<=2;i++)b.face(i%2?chalk:blue,i*.169,.413,.28,.137,.188+.119*cos(i*2))
+  }else if(p===ports.earth){
+    for(const s of [-1,1])b.quad(p.light,[0,.235,.28],[s*.27,.286,.28],[s*.43,.624,.28],[s*.11,.533,.28])
+  }else{
+    for(let i=-2;i<=2;i++)b.face(p.light,.15*i,.419+.138*sin(i*2),.28,.087,.087)
+  }
+  b.quad(enamel,[-.755,-.718,.267],[-.021,-.65,.267],[-.034,-.143,.267],[-.777,-.211,.267])
+  b.quad(pewter,[-.774,-.216,.277],[-.384,-.49,.277],[-.347,-.488,.277],[-.046,-.156,.277])
+  b.face(p.paint,-.366,-.471,.287,.107,.11)
+  b.face(brass,.403,-.458,.273,.664,.527)
+  b.face(ink,.403,-.413,.281,.573,.16)
+  b.text(chalk,p.code,.403,-.413,.29,.115)
+  for(let i=0;i<12;i++)b.face(ink,.16+i*.044,-.598,.286,i%3 ? .017 : .03,.099)
+  for(const x of [-.665,.665])for(const y of [-.198,.75])b.box(steel,x,y,.294,.066,.108,.026,0,0,x*.13)
+}
+
 function board(b,p,block){
-  block(4.59,-76.55,5.98,1.04)
+  block(4.59,-76.55,5.98,1.04,'board')
   b.at(4.59,0,-76.55,0,()=>{
     for(const x of [-2.78,2.78]){
       b.box(steel,x,1.59,0,.18,3.18,.36)
@@ -640,17 +860,23 @@ function board(b,p,block){
     for(let i=0;i<routes.length;i++){
       const y=2.22-i*.406,[ship,status]=routes[i]
       b.box(recess,-.91,y,.182,3.47,.366,.046)
+      b.face(ink,-.818,y,.211,.023,.361)
       b.text(chalk,ship,-1.63,y,.221,.183)
       b.text(i===2?amber:blue,status,.11,y,.22,.169)
       b.box(i===2?red:blue,-2.462,y,.218,.067,.117,.03)
     }
+    b.text(p.light,p.post+'  /  '+p.code,-1.61,.694,.187,.094,1.83)
+    for(let i=0;i<16;i++)b.face(steel,-.53+i*.079,.694,.184,.033,.09)
     b.box(wood,1.73,1.63,.21,1.65,1.7,.079)
-    for(let i=0;i<6;i++){
-      const x=1.38+(i%2)*.68,y=2.14-Math.floor(i/2)*.512
-      b.box(i%3?enamel:brass,x,y,.266,.537,.461,.022,0,0,i%2 ? .07 : -.045)
-      b.box(p.paint,x,y+.127,.286,.325,.053,.009)
-      for(let j=0;j<3;j++)b.box(steel,x,y+.023-j*.058,.288,.33-j*.048,.017,.009)
+    b.at(1.73,1.63,0,0,()=>handbills(b,p))
+    for(const x of [-2.78,2.78])for(const y of [.37,1.16,2.76]){
+      b.rod(steel,[x,y,.18],[x,y,.232],.061)
+      b.face(ink,x,y,.242,.071,.014)
     }
+    b.box(steel,-1.26,.395,.053,2.42,.351,.54)
+    b.box(ink,-1.26,.424,.332,2.25,.153,.036)
+    for(let i=0;i<7;i++)b.box(i%3?enamel:bronze,-2.181+i*.234,.407,.351,.197,.112,.123,0,0,.073*(i%3-1))
+    b.box(brass,-1.26,.289,.402,2.39,.035,.085)
     b.box(warm,0,3.089,.32,5.43,.071,.36)
     plaque(b,0,2.46,-.237,pi,5.34,.79,'^  LIFT  /  EXCHANGE',p.light)
     b.at(0,0,-.181,pi,()=>b.text(chalk,p.code,0,1.34,.016,.58))
@@ -659,7 +885,7 @@ function board(b,p,block){
 
 // Local +Z is forward. The stance sets the hip height and the reach of the hands.
 function traveller(b,coat,pose,helmet=false,skin=0xb27050){
-  const seated=pose==='sit',hips=seated ? .56 : .925
+  const seated=pose==='sit',operator=pose==='operator',hips=seated ? .56 : .925
   for(const side of [-1,1]){
     const x=side*.104,knee=[x,.484,seated ? .393 : side*.075+.054]
     const foot=[x*1.26,.12,seated ? .48 : side*.096]
@@ -667,13 +893,15 @@ function traveller(b,coat,pose,helmet=false,skin=0xb27050){
     b.rod(steel,knee,foot,.079,.061)
     b.box(rubber,foot[0],.072,foot[2]+.035,.146,.142,.243)
     const shoulder=[side*.202,hips+.435,0]
-    const elbow=[side*.247,hips+.173,pose==='read' ? .15 : .044]
+    const elbow=[side*.247,hips+.173,pose==='read'||operator ? .15 : .044]
     const hand=pose==='read'?[side*.141,hips+.326,.334]:
       pose==='sell'||pose==='clerk'?[side*.24,hips+.228,.343]:seated?[side*.165,hips+.033,.28]:
         [side*.266,hips-.039,.13]
     b.rod(coat,shoulder,elbow,.087,.063)
-    b.rod(coat,elbow,hand,.071,.047)
-    b.ball(rubber,...hand,.055,.068,.061)
+    if(!operator){
+      b.rod(coat,elbow,hand,.071,.047)
+      b.ball(rubber,...hand,.055,.068,.061)
+    }
     b.tube(enamel,[side*.218,hips+.349,.013],[side*.225,hips+.307,.024],.087)
   }
   b.rod(coat,[0,hips-.06,0],[0,hips+.472,0],.163,.207,10)
@@ -682,19 +910,28 @@ function traveller(b,coat,pose,helmet=false,skin=0xb27050){
   b.box(enamel,-.075,hips+.357,.19,.129,.042,.025)
   b.rod(ink,[0,hips+.45,0],[0,hips+.595,0],.106)
   if(pose==='read')b.box(ink,0,hips+.343,.333,.297,.197,.034,-.5)
-  if(pose!=='clerk')b.at(0,hips+.55,0,0,()=>portrait(b,coat,helmet,skin))
+  if(operator){
+    b.rod(steel,[0,1.391,0],[0,1.477,0],.158,.138,12)
+    b.box(ink,0,1.191,-.224,.276,.332,.138)
+    b.face(amber,-.067,1.202,.207,.088,.03)
+    for(const side of [-1,1]){
+      b.rod(steel,[side*.112,1.085,-.236],[side*.112,1.324,-.236],.051)
+      b.box(brass,side*.154,1.008,-.046,.073,.109,.097)
+    }
+  }else if(pose!=='clerk')b.at(0,hips+.55,0,0,()=>portrait(b,coat,helmet,skin))
 }
 
-function portrait(b,coat,helmet,skin){
+function portrait(b,coat,helmet,skin,visor=blue){
   if(helmet){
     b.ball(enamel,0,.15,0,.155,.182,.168)
     b.ball(ink,0,.159,.077,.15,.102,.126)
-    b.box(blue,0,.186,.192,.103,.011,.009)
+    b.box(visor,0,.186,.196,.103,.011,.009)
+    for(const side of [-1,1])b.box(steel,side*.148,.13,.003,.033,.108,.087)
   }else{
     b.ball(skin,0,.153,.022,.118,.15,.123)
     b.ball(rubber,0,.242,-.008,.13,.083,.139)
     b.ball(coat,0,.25,.09,.135,.019,.13)
-    b.box(skin,0,.142,.144,.037,.049,.034)
+    b.ball(skin,0,.142,.142,.021,.034,.022)
     b.box(0x4b2e23,0,.093,.132,.052,.008,.008)
     for(const side of [-1,1]){
       b.box(ink,side*.044,.175,.136,.029,.011,.008)
@@ -705,21 +942,63 @@ function portrait(b,coat,helmet,skin){
   }
 }
 
+const operators=[
+  {name:'Berth surveyor',x:-6.91,z:-68.77,yaw:-half,coat:enamel},
+  {name:'Cargo inspector',x:7.61,z:-58.84,yaw:pi+.21,coat:0x294967},
+]
+const onDuty=p=>p===ports.deep?[operators[0]]:operators
+
+// Boots and upper arms are planted. The forearms pivot together around the
+// elbows when the inspector brings a manifest up to their visor.
+function manifestReader(b,{name,x,z,yaw,coat}){
+  const head=b.link(name+' / helmet',()=>portrait(b,coat,true,null,pewter))
+  const arms=b.link(name+' / slate',()=>{
+    for(const side of [-1,1]){
+      const hand=[side*.141,.153,.184]
+      b.rod(coat,[side*.247,0,0],hand,.071,.047)
+      b.ball(rubber,...hand,.055,.068,.061)
+    }
+    b.box(ink,0,.17,.183,.327,.21,.034,-.5)
+    b.box(pewter,0,.178,.16,.249,.16,.011,-.5)
+    b.box(brass,0,.162,.202,.192,.024,.009,-.5)
+  })
+  head.position.set(x,1.475,z)
+  arms.position.set(x+.15*sin(yaw),1.098,z+.15*cos(yaw))
+  return t=>{
+    const check=.5+.5*sin(.79*t+x)
+    arms.rotation.set(.19-.68*check,yaw,0,'YXZ')
+    head.rotation.set(.24+.12*check+.046*sin(t*2.26),yaw+.51*(1-check)*sin(t*.57+z),.046*cos(.94*t),'YXZ')
+  }
+}
+
 function planter(b,rng,x,z,block){
   block(x,z,1.04,1.04)
   b.rod(steel,[x,0,z],[x,.68,z],.38,.51,12)
   b.rod(brass,[x,.63,z],[x,.71,z],.52,.52,12)
   b.rod(rubber,[x,.701,z],[x,.726,z],.45,.45,12)
+  // Curved, tapering leaves with darker undersides. The outer leaves
+  // turn down over the lip while the young shoots stand nearly upright.
   for(let i=0;i<12;i++){
-    const a=i*2.4,d=.28+.39*rng(),y=.84+rng()*.76
-    const stem=[x+cos(a)*d*.55,y,z+sin(a)*d*.55]
-    b.tube(leaf,[x+cos(a)*.12,.71,z+sin(a)*.12],stem,.04,.092,5)
-    b.rod(i%3?leaf:0x8aa452,stem,[x+cos(a)*d,y+.24-d*.44,z+sin(a)*d],.092,0,5)
+    const a=i*2.4+.29*rng(),d=.22+.036*i,h=1.02-.049*i+.22*rng()
+    const colour=i%4===0?0x9fb55c:i%2?leaf:0x619752
+    let l,r
+    for(let j=0;j<=3;j++){
+      const t=j/3,w=[.009,.077,.116,.004][j],u=.076+d*t**1.42
+      const y=.71+h*(1.85*t-(.83+i*.06)*t*t)
+      const left=[x+cos(a)*u+w*sin(a),y+w*.28,z+sin(a)*u-w*cos(a)]
+      const right=[x+cos(a)*u-w*sin(a),y-w*.28,z+sin(a)*u+w*cos(a)]
+      if(j){
+        b.quad(colour,l,r,right,left)
+        b.quad(0x305645,r,l,left,right)
+      }
+      l=left
+      r=right
+    }
   }
 }
 
 function bench(b,x,z,yaw,block){
-  block(x-.07,z,1.12,3.33)
+  block(x-.07,z,1.12,3.33,'bench')
   b.at(x,0,z,yaw,()=>{
     for(const k of [-1,1]){
       b.box(steel,1.28*k,.23,0,.135,.46,.64)
@@ -728,6 +1007,14 @@ function bench(b,x,z,yaw,block){
     for(let i=0;i<4;i++)b.box(wood,0,.438,i*.154-.232,3.25,.058,.14)
     for(let i=0;i<3;i++)b.box(wood,0,.61+i*.178,-.314,3.25,.161,.064)
     b.box(warm,0,.324,0,2.32,.05,.32)
+    if(x<0){
+      casework(b,z< -100?recess:0x975433,.85,.669,.021,.681,.399,.391)
+      for(const u of [.733,.967])b.rod(rubber,[u,.867,0],[u,.952,0],.021)
+      b.rod(rubber,[.718,.952,0],[.982,.952,0],.022)
+      b.box(enamel,1.086,.615,.242,.112,.197,.021,0,0,-.24)
+      b.rod(enamel,[.221,.469,.079],[.221,.669,.079],.066,.084)
+      b.rod(ink,[.221,.668,.079],[.221,.687,.079],.089)
+    }
   })
 }
 
@@ -753,9 +1040,11 @@ function bazaar(b,p,rng,block,lights){
   b.at(4.43,0,-61.47,-.28,()=>traveller(b,p.paint,'clerk'))
   const quiet=p===ports.deep
   const person=(x,z,yaw,c,pose,helmet)=>{
-    block(x,z,.78,.81)
+    block(x,z,.78,.81,'boots')
     b.at(x,0,z,yaw,()=>traveller(b,c,pose,helmet))
   }
+  const [surveyor,inspector]=onDuty(p)
+  const reader=({x,z,yaw,coat})=>person(x,z,yaw,coat,'operator',true)
   for(const x of [7.1,8.6,10.1]){
     block(x,-84.8,.94,1.17)
     b.rod(pewter,[x,.06,-84.8],[x,.69,-84.8],.061)
@@ -770,7 +1059,7 @@ function bazaar(b,p,rng,block,lights){
   for(const [x,z] of [[-4,-54.5],[4.35,-93.1],[-4,-116.6],[6.55,-112.58]])planter(b,rng,x,z,block)
   if(p===ports.earth)for(let i=0;i<6;i++)planter(b,rng,11.74+i%2*1.35,-63.8-1.4*Math.floor(i/2),block)
   if(!quiet){
-    person(7.61,-58.84,pi+.21,0x294967,'read',true)
+    reader(inspector)
     person(11.67,-72.19,.87,p.paint,'idle',false)
     person(12.81,-71.43,-2.14,enamel,'read',true)
     person(9.87,-105.1,-.64,brass,'read',true)
@@ -778,7 +1067,7 @@ function bazaar(b,p,rng,block,lights){
     b.at(16.11,4.11,-79,-half,()=>traveller(b,brass,'idle',false))
     b.at(7.1,.285,-84.8,pi,()=>traveller(b,pewter,'sit',false))
   }
-  person(-6.91,-68.77,-half,enamel,'idle',true)
+  reader(surveyor)
   for(const [x,z,w] of [[6,-60.5,7],[8.6,-86.5,5],[4.59,-76.12,4.4]]){
     for(const side of [-1,1])lights.push([x+side*w*.42,2.86,z,warm])
   }
@@ -797,11 +1086,17 @@ function telescope(b,p,block){
   }
   for(let i=0;i<3;i++){
     const a=i*turn/3
-    b.rod(pewter,[x+.69*cos(a),.11,z+.69*sin(a)],[x,1.32,z],.045,.087)
+    const leg=t=>[x+.69*t*cos(a),1.32-1.21*t,z+.69*t*sin(a)]
+    b.rod(pewter,leg(1),leg(0),.045,.087)
+    b.tube(rubber,leg(.57),leg(.13),.078,.094)
+    b.rod(brass,leg(.61),leg(.53),.086)
+    b.rod(ink,leg(1),leg(.92),.091,.073)
+    b.rod(steel,leg(.72),[x,.418,z],.021)
   }
   b.rod(ink,[x,1.15,z],[x,1.42,z],.218,.241,16)
-  b.rod(brass,[x,1.34,z],[x,1.86,z],.095)
+  b.rod(brass,[x,1.303,z],[x,1.365,z],.245,.245,16)
   b.rod(steel,sight(-.98),sight(-.41),.082,.144,16)
+  b.tube(rubber,sight(-.983),sight(-.785),.094,.104,16)
   b.rod(enamel,sight(-.44),sight(1.07),.18,.267,16)
   b.rod(ink,sight(1.07),sight(1.5),.292,.314,16)
   b.rod(blue,sight(1.505),sight(1.515),.255,.255,16)
@@ -810,10 +1105,30 @@ function telescope(b,p,block){
     b.rod(bronze,sight(t),sight(t+.066),r,r,16)
   }
   b.at(x,0,z,.993,()=>{
+    // Fork mount, worm drive and strain relief beneath the azimuth dial.
+    b.box(steel,0,1.414,0,.713,.115,.22)
+    b.rod(ink,[-.417,1.866,0],[.417,1.866,0],.107,.107,16)
+    for(const s of [-1,1]){
+      b.box(p.paint,s*.309,1.639,0,.104,.484,.178)
+      b.rod(brass,[s*.352,1.866,0],[s*.387,1.866,0],.156,.156,16)
+      b.rod(pewter,[s*.42,1.866,0],[s*.432,1.866,0],.062)
+      b.beam(steel,[s*.11,1.208,.066],[s*.29,1.015,.411],.05)
+    }
+    const wire=[[-.427,1.844,0],[-.463,1.327,.065],[-.48,.808,.146],
+      [-.37,.647,.284],[-.281,.677,.437],[-.274,.868,.437]]
+    for(let i=1;i<wire.length;i++)b.tube(rubber,wire[i-1],wire[i],.021)
     b.box(steel,0,1.02,.421,.89,.398,.11)
     b.box(ink,0,1.02,.489,.86,.366,.045)
+    b.box(steel,0,.781,.42,.89,.129,.11)
+    b.face(p.cloth,0,.778,.478,.83,.097)
+    b.text(chalk,p.code+'  /  AZ',0,.778,.484,.055)
+    for(const s of [-1,1]){
+      b.rod(bronze,[s*.365,1.062,.51],[s*.365,1.062,.567],.047)
+      b.face(chalk,s*.365,1.08,.571,.009,.031)
+      b.face(p.light,s*.356,.787,.487,.052,.023)
+    }
     b.text(chalk,'SIGNAL',0,1.087,.519,.093)
-    for(let i=-2;i<=2;i++)b.box(pewter,i*.133,.967,.519,.024,.071,.017)
+    for(let i=-2;i<=2;i++)b.face(recess,i*.133,.96,.515,.089,.148)
   })
   for(const u of [-3.72,1.48])b.rod(pewter,[u,3.81,-99],[u,9.1,-99],.03)
   plaque(b,-1.12,3.54,-99,0,5.94,.84,'< SIGNAL SCOPE',p.light)
@@ -859,6 +1174,118 @@ function carrier(b,p){
   }
   b.box(steel,0,-2.06,0,1.87,.157,2.53)
   b.box(warm,0,-2.16,0,.73,.067,.84)
+}
+
+// A glassed-in transfer lock beyond the end of the public deck. Both ends
+// of the belt disappear inside steel cabinets before the next consignment.
+function sortingBay(b,p,lights){
+  b.at(1.2,0,-126.37,0,()=>{
+    b.box(ink,0,1.9,-1.11,10.7,3.6,.23)
+    b.box(recess,0,3.52,0,10.7,.24,2.73)
+    b.box(steel,0,.21,0,10.7,.42,2.73)
+    b.box(pewter,0,.73,0,9.8,.18,.98)
+    b.box(ink,0,.55,.49,9.8,.12,.04)
+    for(let i=-8;i<=8;i++){
+      b.box(i%4?steel:p.paint,i*.56,.55,.534,.45,.067,.029)
+      b.box(steel,i*.56,1.93,-.92,.041,2.57,.12)
+    }
+    for(const side of [-1,1]){
+      b.box(steel,side*5.24,1.92,0,.26,3.44,2.74)
+      b.box(p.cloth,side*4.74,1.57,.19,1.18,1.96,1.89)
+      b.box(bronze,side*4.74,2.53,.27,1.27,.12,1.98)
+      b.text(chalk,side>0?'OUT':'IN',side*4.74,1.75,1.159,.248)
+      b.box(side>0?blue:amber,side*4.74,1.36,1.159,.73,.064,.046)
+      b.box(warm,side*2.27,3.33,.79,3.96,.09,.17)
+      lights.push([1.2+side*2.27,3.22,-125.56,warm])
+      for(let i=0;i<3;i++)b.box(i===1?brass:steel,side*3.54,1.41+i*.21,-.78,2.83,.095,.104)
+    }
+    b.box(steel,0,3.08,0,9.6,.27,.56)
+    b.box(enamel,0,3.11,.301,9.54,.048,.06)
+    plaque(b,0,3.63,1.17,0,7.56,.65,p.post+'  /  '+p.code,p.light)
+  })
+}
+
+// The little customs tug has a pressure cabin up front, exposed feed
+// lines, a tow saddle, opposed pods and a pair of external running lights.
+function courier(b,p){
+  b.box(ink,0,0,0,1.38,1.18,5.57)
+  b.box(enamel,0,.24,-2.01,1.62,1.21,1.67)
+  b.box(recess,0,.44,-2.78,1.67,.53,.4,-.24)
+  b.box(p.paint,0,-.34,-2.49,1.75,.32,1.28)
+  b.box(steel,0,-.62,.88,2.16,.23,3.81)
+  b.box(p.cloth,0,.39,.81,1.63,1.06,3.46)
+  for(const z of [-.85,.83,2.49])b.box(brass,0,.38,z,1.76,1.24,.12)
+  for(const side of [-1,1]){
+    const x=1.35*side
+    for(const z of [-1.44,1.58])b.beam(steel,[0,.13,z],[x,-.26,z],.36,.48)
+    b.rod(enamel,[x,-.13,-1.78],[x,-.13,1.91],.42,.48)
+    b.rod(p.paint,[x,-.13,-1.49],[x,-.13,-.92],.446,.46)
+    b.rod(ink,[x,-.13,1.96],[x,-.13,2.63],.37,.54)
+    b.rod(pewter,[x,-.13,2.62],[x,-.13,2.68],.422)
+    b.box(bronze,x+.418*side,-.1,0,.064,.1,3.36)
+    b.box(steel,x,.53,.89,.14,.67,.46)
+  }
+}
+
+function portTraffic(kit,root,p,lights){
+  let slide,upper,lower,grab,parcel,tug
+  const readers=[]
+  kit.build(root,'Port operations',b=>{
+    for(const worker of onDuty(p))readers.push(manifestReader(b,worker))
+    slide=b.link('Transfer carriage',()=>{
+      b.box(p.paint,0,.144,0,.94,.362,.758)
+      b.box(steel,0,.164,.39,.78,.188,.047)
+      for(let j=-1;j<=1;j++)b.box(enamel,j*.165,.16,.423,.067,.15,.019,0,0,-.26)
+    })
+    function hinge(name,colour){
+      return b.link(name,()=>{
+        b.rod(ink,[0,0,-.194],[0,0,.197],.164,.164,12)
+        b.rod(brass,[0,0,.195],[0,0,.237],.103,.103,12)
+        b.box(colour,0,-.46,0,.194,.77,.163)
+        b.box(recess,0,-.46,.09,.076,.51,.045)
+        b.rod(pewter,[.139,-.19,0],[.139,-.79,0],.029)
+      })
+    }
+    upper=hinge('Sorter shoulder',p.paint)
+    lower=hinge('Sorter elbow',pewter)
+    grab=b.link('Magnetic shoe',()=>{
+      b.rod(steel,[0,.14,-.164],[0,.14,.164],.124)
+      b.box(ink,0,.061,0,.63,.117,.48)
+      b.face(brass,0,.063,.249,.57,.05)
+    })
+    parcel=b.link('Consignment',()=>casework(b,p.paint,0,0,0,.78,.49,.62))
+    tug=b.link('Customs tug',()=>courier(b,p))
+  })
+  for(const side of [-1,1])lights.push([side*1.35,-.13,2.74,blue,false,tug])
+  lights.push([-1.35,.91,.89,red,false,tug],[1.35,.91,.89,p.light,false,tug])
+  return t=>{
+    for(const animate of readers)animate(t)
+    // Dock the shoe before lifting. The free return stroke starts only
+    // after the load has touched down and the magnet has cleared it.
+    const cycle=(t+5.06)%11.2
+    const ease=(a,b)=>{
+      const u=Math.max(0,Math.min(1,(cycle-a)/(b-a)))
+      return u*u*(3-2*u)
+    }
+    const lift=ease(3.1,4.2)-ease(6.3,7.4),carry=ease(4.15,6.35)
+    const load=-.28+2.96*carry,z=-126.37
+    parcel.position.set(load+3.26*(ease(.15,2.2)-1+ease(8.35,10.5)),1.071+.73*lift,z)
+    const x=load-2.96*ease(8.7,11.1)
+    const y=1.321+.73*(1-ease(2.05,2.93)+lift+ease(7.59,8.42))
+    const angle=Math.acos((2.92-y-.14)/1.84)
+    slide.position.set(x,2.92,z)
+    upper.position.set(x,2.92,z-.068)
+    upper.rotation.z=angle
+    lower.position.set(x+.92*sin(angle),(2.92+y+.14)/2,z+.068)
+    lower.rotation.z=-angle
+    grab.position.set(x,y,z)
+
+    // The long axis of the orbit follows the berth. Slow into the turn
+    // and stay high enough to clear the telescope's line to the beacon.
+    const a=t*.063-.32
+    tug.position.set(-18.5+5.25*cos(a),11.7+.31*sin(2*a),-89-55*sin(a))
+    tug.rotation.y=Math.atan2(5.25*sin(a),55*cos(a))
+  }
 }
 
 function harbour(b,p,rng){
@@ -916,21 +1343,28 @@ export function createConcourse(T,group,place,seed=7){
     [-8.8,-126,19.5,-124.71],[-8.8,-42.41,19.5,-41],
     [-7.95,-93.8,-7.42,-90.2],
   ]
-  function block(x,z,w,d){ colliders.push([x-w/2,z-d/2,x+w/2,z+d/2]) }
-  kit.build(root,'Trading hall',b=>{
+  const contacts=[]
+  function block(x,z,w,d,kind){
+    colliders.push([x-w/2,z-d/2,x+w/2,z+d/2])
+    contacts.push([x,z,w/2,d/2,kind])
+  }
+  const hall=kit.build(root,'Trading hall',b=>{
     shell(b,p,lights,rng)
     markings(b,p)
     gangway(b,p)
     bazaar(b,p,rng,block,lights)
     telescope(b,p,block)
+    sortingBay(b,p,lights)
     harbour(b,p,rng)
     b.rod(brass,[-.64,6.69,-64],[-.64,9.1,-64],.047)
     b.box(steel,-.64,9.045,-64,.32,.27,5.22)
   })
-  floor(T,root,paint,colliders,p)
+  bounceLight(hall,paint.metal,lights)
+  floor(T,root,paint,contacts,p,rng)
   const planets=kit.build(root,'Armillary',b=>armillary(b,p))
   planets.position.set(-.64,5.53,-64)
   const freight=kit.build(root,'Overhead freight',b=>carrier(b,p))
+  const traffic=portTraffic(kit,root,p,lights)
   const merchant=kit.build(root,'Exchange clerk',b=>portrait(b,p.paint,false,0xbd7958))
   merchant.position.set(4.43,1.475,-61.47)
   const signal=kit.build(root,'Five taps',b=>{
@@ -950,6 +1384,7 @@ export function createConcourse(T,group,place,seed=7){
     if(Number.isFinite(dt) && dt>0)t+=Math.min(.25,dt)
     planets.rotation.y=-.34+.093*t
     freight.position.set(12.1,6.73,-83.6+34.3*sin(.061*t+.35))
+    traffic(t)
     // The clerk looks up from the till when a visitor joins the queue.
     const visitor=s?.shore?.p
     const dx=visitor?visitor[0]-merchant.position.x:0,dz=visitor?visitor[2]-merchant.position.z:0
@@ -961,13 +1396,16 @@ export function createConcourse(T,group,place,seed=7){
     let brightness=.08
     for(const tap of [0,.38,.76,1.69,2.31])if(beat>=tap)brightness+=1.82*Math.exp(-10*(beat-tap))
     pulse.color.setScalar(brightness)
-    shine.update(s,camera)
+    shine.update(s,camera,t)
   }
   function dispose(){
     if(disposed)return
     disposed=true
     root.removeFromParent()
-    root.traverse(o=>o.geometry?.dispose())
+    root.traverse(o=>{
+      o.geometry?.dispose()
+      o.skeleton?.dispose()
+    })
     root.clear()
     for(const part of Object.values(paint))part.dispose()
     pulse.dispose()
