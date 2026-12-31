@@ -47,8 +47,9 @@ if(!flags.has('--briefing-only')){
   }
   run('viewer/build.mjs','--served')
   run('web/test-plans.mjs')
-  put(docs+'plans.html',read('index.html'))
   put(docs+'viewer/index.html',read('viewer/index.html'))
+  put(docs+'plans.html',read('index.html','utf8').replaceAll('viewer/index.html#',
+    'viewer/?v='+stamp(docs+'viewer/index.html')+'#'))
   put(docs+'viewer/LICENSES.txt',read('viewer/LICENSES.txt'))
   put(docs+mesh,read(mesh))
   for(const font of ['barlow-Barlow-Bold.ttf','barlowcondensed-BarlowCondensed-SemiBold.ttf'])
@@ -93,7 +94,7 @@ assert.equal(byId.size,photos.length)
 const hero = ['orbit','trailing','parked','winghead']
 const medium = new Set([...hero,'cellcut','cellclosed','deck','world-orbit-rocky','section'])
 const groups = ['All',...new Set(photos.map(p=>p.group))]
-const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','guestnight','sternlift','weathergate','tierlocks','world-command-rocky','crawlers','keelseal','workbench','crossstairs','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
+const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','guestnight','sternlift','weathergate','tierlocks','world-command-rocky','crawlers','keelseal','workbench','crossstairs','rampsill','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
 const gallery = [...new Set([...chosen,...photos])]
 const camera = route => {
   assert(viewRoute(route),'Bad camera '+route)
@@ -103,7 +104,8 @@ const grid = gallery.map(({id:key,title,group,caption,camera:route,width,height}
   const base='photos/'+id(key)
   for(const suffix of medium.has(key)?['','-sm','-md']:['','-sm'])
     assert(existsSync(docs+base+suffix+'.webp'),key)
-  return `<a href="${base}.webp" class="photo" data-open="photo/${key}" data-group="${e(group)}" data-title="${e(title)}" data-caption="${e(caption)}" data-visit="${camera(route)}">
+  const portrait = hero.includes(key) ? ` data-medium="${base}-md.webp"` : ''
+  return `<a href="${base}.webp" class="photo"${portrait} data-open="photo/${key}" data-group="${e(group)}" data-title="${e(title)}" data-caption="${e(caption)}" data-visit="${camera(route)}">
     <div class="print"><img src="${base}-sm.webp" loading="lazy" decoding="async" alt="${e(caption)}" width="${width}" height="${height}">${icon('expand')}</div>
     <div class="legend"><span>${e(title)}</span><small>${pad(i)} / ${e(group)}</small></div></a>`
 }).join('\n')
@@ -196,6 +198,7 @@ const data = {
     ['Sentry mounts','Four retractable wing posts · Landed only','guardlow'],
     ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m · Rear ramp','hold?env=berth'],
     ['Freight capacity',teu+' TEU · '+perHold+' port, '+vehicle+' centre, '+perHold+' starboard · Two tiers','stowage'],
+    ['Stern ramp',ship.ramp[0].toFixed(1)+' m clear · '+ship.rampCrest+' m crest radius','crest'],
     ['Loading gear','Three overhead cranes · Four flush deck locks per stack','hoists'],
     ['Damage control',(bots.bays*bots.humanoidsPerBay)+' H6 repair units · '+(bots.bays*bots.spidersPerBay)+' D8 crawlers · '+bots.bays+' charging bays','store'],
     ['Boarding lift',ship.lift.travel+' m travel · Flush keel seal · '+Math.round(ship.lift.stepHeight*100)+' cm step','apronkeel'],
@@ -217,6 +220,18 @@ const page=read('site/briefing.html','utf8').replace(/\{\{(\w+)(?::(\w+))?\}\}/g
   assert(slot in slots,'Unknown template field '+slot)
   return slots[slot]
 })
-put(docs+'index.html',page)
-publishGuides({put,stamp,icon,e,byId,register:tanks})
+// A fragment alone does not invalidate a visitor's cached viewer. Key each
+// link to its actual file, so a new hull, schematic or print travels with
+// the briefing that describes it. Keep the station and its options intact.
+const revisions = new Map()
+function publishPage(file, html) {
+  const resources = /(?<=[" ])(?:\.\.\/)?(viewer\/|plans\.html|photos\/[\w-]+\.webp|diagrams\/[\w-]+\.(?:svg|csv))(?=[" #])/g
+  put(file, html.replace(resources, (link, path) => {
+    const target = path.endsWith('/') ? path+'index.html' : path
+    if (!revisions.has(target)) revisions.set(target, stamp(docs+target))
+    return link+'?v='+revisions.get(target)
+  }))
+}
+publishPage(docs+'index.html',page)
+publishGuides({put:publishPage,stamp,icon,e,byId,register:tanks})
 console.log(`Built ${photos.length} photographs, ${count} sheets, ${stations.length} sections and two field guides.`)

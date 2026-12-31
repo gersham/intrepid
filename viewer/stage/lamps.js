@@ -1,6 +1,6 @@
 import { Data3DTexture, LinearFilter, MathUtils, Vector3, Vector4 } from 'three';
 import { makeCabin, cabinPars, cabinLength, cabinWidth, profile } from './cabin.js';
-import { metres, nozzleStation, rampStation, design } from './stations.js';
+import { metres, nozzleStation, rampStation, rampToe, design } from './stations.js';
 
 // A third of a metre per cell includes the ceiling coves, the lowered hold,
 // the launch cells and the two illuminated exhausts. Empty border texels keep
@@ -10,6 +10,7 @@ const span = new Vector3(32, 12, Math.max(cabinLength, Math.ceil(nozzleStation +
 const density = 3;
 const capacity = 6;
 const hatch = design.cargoHatches;
+const rampGrade = (design.bayElevation - design.groundElevation) / (rampToe - rampStation);
 const swing = MathUtils.degToRad(hatch.swing);
 const [pinX, pinZ] = hatch.pivot;
 const bound = (n, hi, scale = density) => MathUtils.clamp(Math.floor(n * scale), 1, hi - 2);
@@ -198,17 +199,36 @@ export const lampPars = /* glsl */ `
     float z = side ? ${metres(hatch.station)} : ${metres(rampStation)};
     vec3 aperture = vec3(vec2(x, p.y) - centre, p.z - z);
     vec2 edge = abs(aperture.xy) - 0.5 * size;
+    // The curved tread drops below the old deck plane. Fade beneath the
+    // running surface instead of leaving a black strip across the hinge.
+    float drop = side ? 0.0 : max(0.0, aperture.z) * ${metres(rampGrade)};
+    float aboveDeck = p.y - ${metres(design.bayElevation)} + drop;
+    if (!side && aperture.y < 0.0) edge.y -= drop;
     float soft = 0.21 + 0.27 * max(0.0, -aperture.z);
     float spill = 1.0 - smoothstep(0.0, soft, max(edge.x, edge.y));
     spill *= smoothstep(-3.75, -0.12, aperture.z) * (1.0 - smoothstep(0.80, 1.22, aperture.z));
-    spill *= smoothstep(${metres(design.bayElevation - .17)}, ${metres(design.bayElevation - .01)}, p.y);
+    spill *= side ? smoothstep(-0.17, -0.01, aboveDeck) : smoothstep(-0.19, -0.095, aboveDeck);
     if (side) {
       // Keep the light inside the freight bulkheads.
       spill *= smoothstep(${metres(design.bayWidth / 2)}, ${metres(hatch.inner)}, x)
         * (1.0 - smoothstep(${metres(hatch.outer)}, ${metres(design.cargoEdge)}, x));
     }
     vec3 L = normalize(vec3(-sign(p.x) * aperture.x, 0.54 - aperture.y, max(0.3, 1.2 - aperture.z)));
-    return vec3(0.35, 0.51, 0.81) * (amount * spill * (0.15 + 0.85 * saturate(dot(n, L))));
+    vec3 sky = vec3(0.35, 0.51, 0.81) * (0.15 + 0.85 * saturate(dot(n, L)));
+    // The two warm sill lamps in flood.ramp_lamps cross the wheel paths.
+    // Evaluate only inside the opening, without more scene-wide spotlights.
+    if (!side && apronWash > 0.0 && spill > 0.0 && aboveDeck < 1.5) {
+      for (int i = 0; i < 2; i++) {
+        float hand = 2.0 * float(i) - 1.0;
+        vec3 ray = vec3(2.119 * hand - p.x, -0.097 - p.y, 0.092 - aperture.z);
+        float d2 = max(dot(ray, ray), 0.01);
+        ray *= inversesqrt(d2);
+        vec3 aim = normalize(vec3(1.629 * hand, 3.081, -0.882));
+        float beam = smoothstep(0.888, 0.979, dot(aim, ray));
+        sky += vec3(1.0, 0.543, 0.246) * (57.0 * beam * saturate(dot(n, ray)) / d2);
+      }
+    }
+    return sky * (amount * spill);
   }
 `;
 

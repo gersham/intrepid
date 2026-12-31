@@ -43,6 +43,9 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   const doors = find('#iv-doors')
   const mission = find('#iv-mission')
   const plans = all('[data-plan]')
+  // Carry the briefing's revision back to the chart table. The drawing
+  // and its selected tank remain in the fragment, as in the printed links.
+  const planRevision = /^\?v=[a-f0-9]{7,64}$/i.test(win.location.search) ? win.location.search : ''
   const chooser = find('.iv-choose')
   const help = find('.iv-help')
   const location = find('.iv-location')
@@ -381,7 +384,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     state = next
     const sheet = drawingHash(state)
     if (last.sheet !== sheet) {
-      for (const link of plans) link.setAttribute('href', '../plans.html' + sheet)
+      for (const link of plans) link.setAttribute('href', '../plans.html' + planRevision + sheet)
       last.sheet = sheet
     }
     const blocked = !!(state.loading || state.error)

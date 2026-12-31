@@ -16,7 +16,7 @@
   <link rel="preload" href="../fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="../flight.css?v=3e9ff38d4514">
   <link rel="stylesheet" href="../field.css?v=c510a6d1831c">
-  <script id="guide-module" data-ratings="{&quot;power&quot;:{&quot;plants&quot;:2,&quot;maxGWEach&quot;:450,&quot;conversion&quot;:0.99999999,&quot;antimatterKg&quot;:5.2,&quot;matterKg&quot;:5.2},&quot;jump&quot;:{&quot;ratingC&quot;:450,&quot;drawGW&quot;:100,&quot;nominalDays&quot;:90},&quot;peakAllocation&quot;:{&quot;defenceGW&quot;:500,&quot;servicesGW&quot;:40},&quot;torch&quot;:{&quot;units&quot;:2,&quot;thrustMNEach&quot;:100,&quot;sustainedG&quot;:10},&quot;reference&quot;:{&quot;dryTonnes&quot;:1000,&quot;plantsTW&quot;:0.9,&quot;drawGW&quot;:360,&quot;jetEfficiency&quot;:0.8,&quot;thrustGain&quot;:100,&quot;reserve&quot;:0.2}}" type="module" src="../field.mjs?v=f0aa247a8a91"></script>
+  <script id="guide-module" data-ratings="{&quot;power&quot;:{&quot;plants&quot;:2,&quot;maxGWEach&quot;:450,&quot;conversion&quot;:0.99999999,&quot;antimatterKg&quot;:5.2,&quot;matterKg&quot;:5.2},&quot;jump&quot;:{&quot;ratingC&quot;:450,&quot;drawGW&quot;:100,&quot;nominalDays&quot;:90},&quot;peakAllocation&quot;:{&quot;defenceGW&quot;:500,&quot;servicesGW&quot;:40},&quot;torch&quot;:{&quot;units&quot;:2,&quot;thrustMNEach&quot;:100,&quot;sustainedG&quot;:10},&quot;reference&quot;:{&quot;dryTonnes&quot;:1000,&quot;plantsTW&quot;:0.9,&quot;drawGW&quot;:360,&quot;jetEfficiency&quot;:0.8,&quot;thrustGain&quot;:100,&quot;reserve&quot;:0.2}}" type="module" src="../field.mjs?v=9fb0f4bfad43"></script>
 </head>
 <body id="top" class="guide power">
 <a class="skip" href="#main">Skip to guide</a>
@@ -24,13 +24,13 @@
   <div class="frame bar">
     <a class="brand" href="../" aria-label="Survey Command, Intrepid home"><img src="../mark.svg" width="42" height="42" alt=""> Survey Command</a>
     <nav aria-label="Ship file"><a href="../#systems">Ship file</a><a href="../refuel/">Refuelling</a><a href="#top" aria-current="page">Power &amp; jump</a><a href="../#plans">Plans</a></nav>
-    <a class="entry" href="../viewer/#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Ship viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+    <a class="entry" href="../viewer/?v=5fba642e68a1#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Ship viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
   </div>
 </header>
 <main id="main">
   <div class="cover">
     <a class="cover-art" href="../#photo/drives" aria-label="Enlarge Power and propulsion">
-      <img width="5120" height="3041" src="../photos/drives.webp" srcset="../photos/drives-sm.webp 736w, ../photos/drives.webp 3200w" sizes="(max-width:850px) 100vw, 75vw" alt="A transverse passage separates the jump drive from the two power plants aft. All three span the full height of the machinery space." fetchpriority="high">
+      <img width="5120" height="3041" src="../photos/drives.webp?v=eccac5f4bfd0" srcset="../photos/drives-sm.webp?v=4785dd44dba1 736w, ../photos/drives.webp?v=eccac5f4bfd0 3200w" sizes="(max-width:850px) 100vw, 75vw" alt="A transverse passage separates the jump drive from the two power plants aft. All three span the full height of the machinery space." fetchpriority="high">
       <span>Power and propulsion <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
     <div class="frame">
       <div class="cover-copy">
@@ -52,18 +52,18 @@
         <p>At handover, check the containment fields and coolant returns on both panels. Read the electrical output of each plant and compare the combined figure with the bridge log.</p>
         <p>Enter the <strong>antimatter draw</strong> in the plant log. Record <strong>torch consumption</strong> separately. The wing scoops can top up the graphite stores and feed hydrogen to the torches. Only a depot can refill the antimatter traps.</p>
         <div class="actions">
-          <a class="link" href="../viewer/#plant"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Machinery section <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
-          <a class="link" href="../plans.html#machinery">Deck plan <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a class="link" href="../viewer/?v=5fba642e68a1#plant"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Machinery section <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a class="link" href="../plans.html?v=a1195c3405e6#machinery">Deck plan <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
         </div>
       </div>
       <div class="stack">
         <figure><a class="plate-link" href="../#photo/service" aria-label="Enlarge Power plant access">
-      <img width="2880" height="1620" src="../photos/service.webp" srcset="../photos/service-sm.webp 736w, ../photos/service.webp 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="A service aisle separates the full-height power plants." loading="lazy" decoding="async">
+      <img width="2880" height="1620" src="../photos/service.webp?v=76ed82ea9c74" srcset="../photos/service-sm.webp?v=33c948d1361d 736w, ../photos/service.webp?v=76ed82ea9c74 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="A service aisle separates the full-height power plants." loading="lazy" decoding="async">
       <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
           <figcaption><span>Plate A</span> Looking aft between the plant jackets. The grating carries the centre aisle over the service lines.</figcaption>
         </figure>
-        <div class="actions"><a class="link" href="../viewer/#service"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Service aisle <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
-          <a class="link" href="../viewer/#plantstatus">Plant 01 instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
+        <div class="actions"><a class="link" href="../viewer/?v=5fba642e68a1#service"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Service aisle <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a class="link" href="../viewer/?v=5fba642e68a1#plantstatus">Plant 01 instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
       </div>
     </div>
     <div class="split lower">
@@ -72,7 +72,7 @@
         <p>Each plant holds antimatter in electromagnetic traps. The feed meters release it in small packets. In the chamber, each packet meets an equal mass of elemental matter and the two annihilate.</p>
         <p>The converters recover the energy of the annihilation products and feed it to the main bus. The coolant loop carries away the small amount of heat left in each converter.</p>
         <p id="canisters">At station 51.075, a flush port beneath each plant takes one sealed M–AM canister. Each canister holds 2.6 kg of each reactant. The ship carries <strong>5.2 kg of antimatter</strong> and <strong>5.2 kg of elemental matter</strong> in all.</p>
-        <div class="actions"><a class="link" href="../viewer/#canisters"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Canister ports <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a class="link" href="../refuel/#couplings">Dock connections <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
+        <div class="actions"><a class="link" href="../viewer/?v=5fba642e68a1#canisters"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Canister ports <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a class="link" href="../refuel/#couplings">Dock connections <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
       </div>
       <div class="story">
         <h3>On a plant trip</h3>
@@ -298,10 +298,10 @@
       </div>
       <figure>
         <a class="plate-link" href="../#photo/world-orbit-warp" aria-label="Enlarge In jump">
-      <img width="2880" height="1620" src="../photos/world-orbit-warp.webp" srcset="../photos/world-orbit-warp-sm.webp 736w, ../photos/world-orbit-warp.webp 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="Both intakes are sealed. The light trails converge ahead of the bow along the jump track." loading="lazy" decoding="async">
+      <img width="2880" height="1620" src="../photos/world-orbit-warp.webp?v=2fa11e1503df" srcset="../photos/world-orbit-warp-sm.webp?v=25ec788799c0 736w, ../photos/world-orbit-warp.webp?v=2fa11e1503df 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="Both intakes are sealed. The light trails converge ahead of the bow along the jump track." loading="lazy" decoding="async">
       <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
         <figcaption><span>Plate B</span> Intrepid in jump with both wing intakes sealed. The light trails converge along the jump track.</figcaption>
-        <a class="link" href="../viewer/#orbit?env=warp"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> External view in jump <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+        <a class="link" href="../viewer/?v=5fba642e68a1#orbit?env=warp"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> External view in jump <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
       </figure>
     </div>
     <div class="split lower">
@@ -412,7 +412,7 @@
       </div>
       <div class="split lower close-out">
         <figure><a class="plate-link" href="../#photo/jumpstatus" aria-label="Enlarge Jump telemetry">
-      <img width="2880" height="1620" src="../photos/jumpstatus.webp" srcset="../photos/jumpstatus-sm.webp 736w, ../photos/jumpstatus.webp 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="At 450 c the field draws 100 GW. The forward panel reads 99.92% coherence with 90 days of nominal cruise." loading="lazy" decoding="async">
+      <img width="2880" height="1620" src="../photos/jumpstatus.webp?v=6777c6e7a249" srcset="../photos/jumpstatus-sm.webp?v=52c14adc7eb3 736w, ../photos/jumpstatus.webp?v=6777c6e7a249 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="At 450 c the field draws 100 GW. The forward panel reads 99.92% coherence with 90 days of nominal cruise." loading="lazy" decoding="async">
       <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
           <figcaption><span>Plate C</span> Forward service panel. Check field coherence and coil return temperature. Confirm 100 GW is available on the bus before requesting clearance.</figcaption>
         </figure>
@@ -422,7 +422,7 @@
           <p>Recalculate the burns for the departure mass and the Moon’s position at arrival. Keep the return reserve aboard through the surface stop.</p>
           <div class="annotation"><b>For onward passage</b> Check the track against the predicted position of every body at the time of crossing. Include the Sun. Confirm the exit velocity, braking reserve and thermal margin with Engineering before engaging the drive.</div>
           <div class="actions">
-            <a class="link" href="../viewer/#jumpstatus"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Jump instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+            <a class="link" href="../viewer/?v=5fba642e68a1#jumpstatus"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Jump instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
             <a class="link" href="../refuel/#load">Departure load <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg></a>
           </div>
         </div>
@@ -432,7 +432,7 @@
 
   <aside class="other">
     <div class="frame"><a href="../refuel/">
-      <img src="../photos/world-orbit-jovian-sm.webp" width="736" height="414" alt="" loading="lazy">
+      <img src="../photos/world-orbit-jovian-sm.webp?v=bbba9d46ab53" width="736" height="414" alt="" loading="lazy">
       <div><span class="folio">Field guide 01</span><strong>Refuelling</strong></div><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg>
     </a></div>
   </aside>

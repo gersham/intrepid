@@ -66,6 +66,7 @@ view('Landed','cutaway')('gantry','Crane movements',[-8.6,27.41,80.31],[0,1.12,7
 const aboard = view('Landed', 'walk')
 aboard('ride','Ride the lift',[0,1.59,2.272],[.29,1.218,-.59],72,'Tap the lit button on the right or press L. Face the opening to its left and walk onto the apron. Return to the cabin to go back up.')
 aboard('liftbutton','Lift controls',[-.046,1.55,2.042],[.94,1.31,1.433],51,'Tap PUSH to ride. The lit arrow shows the next destination. Amber bars indicate that the lift is moving.')
+aboard('crest','Ramp crest',[-2.64,-1.48,73.98],[.12,-2.58,75.39],54.2,'The tread follows a 3 m radius across the hinge. Check the foot of the ramp before driving off. The bow clears a level apron by 38 mm.')
 aboard('walkout','Walk down the ramp',[-0.284,-0.906,73.57],[0.1,-2.131,79.65],67,'Walk down the ramp to the apron. You can return by the fore lift or climb back into the vehicle bay. T operates the ramp from clear ground.')
 aboard('receiving','Inside the freight hatch',[7.11,-.895,74.31],[7.06,-1.053,81.04],61.4,'Press C to cycle the two hatches. The loading sill sits 2.5 m above the apron. Use the centre ramp to walk off the ship.')
 deck('deckplan','Full deck', [0,109,41.61], [0,1.26,41.61], 54.44, 'Bow up. Move the cut down to see the lower vehicle deck, or lift it to see the machinery above the crew.')

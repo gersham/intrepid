@@ -24,8 +24,8 @@ const js = outputFiles.find(file => file.path.endsWith('.js'))
 const css = outputFiles.find(file => file.path.endsWith('.css'))
 const { createUI } = await import('data:text/javascript;base64,' + Buffer.from(js.contents).toString('base64'))
 
-function fixture(t, overrides = {}, views = presets, viewport, deck = plan) {
-  const window = new Window({ url: 'https://example.invalid/intrepid/viewer/index.html' })
+function fixture(t, overrides = {}, views = presets, viewport, deck = plan, query = '') {
+  const window = new Window({ url: 'https://example.invalid/intrepid/viewer/index.html' + query })
   if (viewport) window.happyDOM.setViewport(viewport)
   const { document } = window
   document.head.innerHTML = `<style>${css.text}</style>`
@@ -1523,5 +1523,17 @@ test('Mission works by keyboard and touch and keeps shared door controls in sync
     assert(!panel.hidden)
     f.key('Escape')
     assert(panel.hidden)
+  }
+})
+
+test('Chart links carry only the release key across changes of station', t => {
+  for (const query of ['?v=947b3866ff94', '?unrelated=1', '?v=a&extra=b']) {
+    const {find, update} = fixture(t, {id: 'quarters'}, presets, undefined, plan, query)
+    const url = '../plans.html' + (query === '?v=947b3866ff94' ? query : '')
+    assert.equal(find('[data-plan]').getAttribute('href'), url + '#quarters')
+    update({id: 'stowage'})
+    assert.equal(find('[data-plan]').getAttribute('href'), url + '#vehicle-bay-closed')
+    update({id: 'loadingplan', cargo: false, ramp: true})
+    assert.equal(find('[data-plan]').getAttribute('href'), url + '#loading?hatches=0')
   }
 })

@@ -332,8 +332,8 @@ function mountInspection(doc){
     one('#tank-carbon').textContent=fmt(+t.carbon,0)+' kg'
     one('#water-use').textContent=fresh?'Crew water':'Torch water'
     one('#tank-water').textContent=fmt(1000*t.water,0)+' L'
-    model.href='../viewer/#'+t.view+'?tank='+id
-    plan.href='../plans.html#tankage?tank='+id
+    model.hash=t.view+'?tank='+id
+    plan.hash='tankage?tank='+id
     model.querySelector('span').textContent=id+' in 3D'
     plan.querySelector('span').textContent=id+' on plan'
   }

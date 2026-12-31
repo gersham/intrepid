@@ -154,7 +154,7 @@ function checkNumbers(ship){
   }
 }
 
-export function checkGuides({register,base,text,verify,settings,Window,ship,fingerprint}){
+export function checkGuides({register,base,text,verify,settings,Window,ship,viewerUrl,planUrl}){
   checkNumbers(ship)
   const pages=['refuel','power'].map(id=>{
     const source=text(id+'/index.html')
@@ -177,7 +177,7 @@ export function checkGuides({register,base,text,verify,settings,Window,ship,fing
     assert.equal(all('script').length,1)
     assert.equal(one('script').type,'module')
     assert.deepEqual(JSON.parse(one('#guide-module').dataset.ratings),ratings)
-    assert(one('a[href="../viewer/#canisters"]'))
+    assert(one('a[href="../'+viewerUrl+'canisters"]'))
     assert.doesNotMatch(doc.body.textContent,/1,000 c\b|1\.8 TW\b|14\.4 TW\b|299\.792458 km/)
     for(const el of all('label'))assert(el.htmlFor?ids.has(el.htmlFor):el.querySelector('input,select'))
     for(const el of all('[aria-labelledby],[aria-controls],[aria-describedby]'))
@@ -197,10 +197,6 @@ export function checkGuides({register,base,text,verify,settings,Window,ship,fing
       verify(url,from)
       for(const page of pages)if(u.pathname==='/intrepid/'+page.id+'/' && u.hash)
         assert(page.ids.has(u.hash.slice(1)),'Bad chapter link '+url)
-      if(u.searchParams.has('v')){
-        const name=u.pathname.slice('/intrepid/'.length)
-        assert.equal(u.searchParams.get('v'),fingerprint(text(name)).slice(0,12),'Stale '+name)
-      }
     }
     for(const el of all('[src],[href],[srcset]')){
       for(const key of ['src','href'])if(el.hasAttribute(key))check(el.getAttribute(key))
@@ -226,8 +222,8 @@ export function checkGuides({register,base,text,verify,settings,Window,ship,fing
       for(const {view,cells} of register.groups)for(const c of cells){
         one('#tank-code').value=c.id
         one('#tank-code').dispatchEvent(new win.Event('change'))
-        assert.equal(one('#tank-view').href,base+'viewer/#'+view+'?tank='+c.id)
-        assert.equal(one('#tank-plan').href,base+'plans.html#tankage?tank='+c.id)
+        assert.equal(one('#tank-view').href,base+viewerUrl+view+'?tank='+c.id)
+        assert.equal(one('#tank-plan').href,base+planUrl+'tankage?tank='+c.id)
         assert.equal(one('#tank-name').textContent,c.id+' · '+c.bank)
         assert.equal(one('#carbon-row').hidden,!c.carbon)
         assert.equal(one('#water-use').textContent,c.carbon?'Torch water':'Crew water')

@@ -20,9 +20,8 @@
     const shot = entries.get('photo/'+key)
     const img = one('#portrait')
     img.alt = shot.dataset.caption
-    img.srcset = [ ['-sm',736], ['-md',1700], ['',2880] ].map(([suffix,w])=>
-      'photos/'+key+suffix+'.webp '+w+'w').join(', ')
-    img.src = 'photos/'+key+'-md.webp'
+    img.srcset = [shot.querySelector('img').src+' 736w', shot.dataset.medium+' 1700w', shot.href+' 2880w'].join(', ')
+    img.src = shot.dataset.medium
     one('#enlarge').href = shot.href
     one('#enlarge').dataset.open = shot.dataset.open
     one('#pno').textContent = two(frame+1)

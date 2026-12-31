@@ -55,6 +55,7 @@ OPERATION_FRAMES = {
     'apronkeel': 'keelseal',
     'hydraulics': 'hydraulics',
     'compressor': 'compressor',
+    'crest': 'rampsill',
     'supplys': 'pickaisle',
     'apron-cargo': 'sternlift',
     'cargo-complete': 'tierlocks',
@@ -64,7 +65,7 @@ OPERATION_FRAMES = {
     'lock-roof': 'roofwalk',
     'canistersopen': 'plantfeed',
 }
-LOCATION_VIEWS = ('orbit', 'docking', 'stores', 'crawlers', 'apronkeel', 'hydraulics', 'compressor', 'supplys', 'bowtrunk', 'tailtrunk')
+LOCATION_VIEWS = ('orbit', 'docking', 'stores', 'crawlers', 'apronkeel', 'hydraulics', 'compressor', 'crest', 'supplys', 'bowtrunk', 'tailtrunk')
 LOCATION_OPTIONS = dict(WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1',
                         FOREDECK='1', REFUEL='1', HANDLING='1', PREFIX='loc-')
 

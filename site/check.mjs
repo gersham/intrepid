@@ -23,6 +23,13 @@ const text=name=>readFileSync(local(name),'utf8')
 const fingerprint=body=>createHash('sha256').update(body).digest('hex')
 const file=path=>assert(existsSync(local(path)) && statSync(local(path)).isFile(),path)
 const links=new Set()
+const versions=new Map()
+function version(path) {
+  if (!versions.has(path)) versions.set(path, fingerprint(readFileSync(local(path))).slice(0,12))
+  return versions.get(path)
+}
+const viewerUrl='viewer/?v='+version('viewer/index.html')+'#'
+const planUrl='plans.html?v='+version('plans.html')+'#'
 const entries=new Set()
 const sheets=Object.values(drawings).flat().map(a=>a[0])
 const source=text('index.html')
@@ -48,9 +55,10 @@ for(const item of all('[id]')){
 assert.equal(all('h1').length,1)
 assert.match($('.facts').textContent,/Freight capacity\s*24 TEU/)
 assert.match($('.instruments').textContent,/24 TEU · 6 port, 12 centre, 6 starboard/)
+assert.match($('.instruments').textContent,/6.4 m clear · 3 m crest radius/)
 assert.match($('.instruments').textContent,/4 H6 repair units · 8 D8 crawlers · 2 charging bays/)
-for (const camera of ['apronkeel','rescue','stowage','hoists','store']) {
-  assert($('.instruments a[href="viewer/#'+camera+'"]'), 'Missing technical readout link to '+camera)
+for (const camera of ['apronkeel','rescue','stowage','hoists','store','crest']) {
+  assert($('.instruments a[href="'+viewerUrl+camera+'"]'), 'Missing technical readout link to '+camera)
 }
 const tailBank=register.groups.find(g=>g.view==='tailtanks')
 assert(source.includes(tailBank.cells.reduce((v,c)=>v+c.volume,0).toFixed(3)+' m³'))
@@ -94,6 +102,8 @@ function verify(href,from=base){
   const path=rel.endsWith('/')||!rel?rel+'index.html':rel
   file(path)
   links.add(path)
+  if(url.searchParams.has('v') || path==='viewer/index.html' || path==='plans.html' || /^(?:photos|diagrams)\//.test(path))
+    assert.equal(url.searchParams.get('v'),version(path),'Stale or unversioned link to '+path)
   if(!url.hash)return
   const fragment=url.hash.slice(1)
   if(path==='viewer/index.html'){
@@ -121,8 +131,8 @@ function verify(href,from=base){
     else assert(entries.has(fragment),href)
   }
 }
-for(const node of all('[href],[src],[data-visit],[srcset],[poster]')){
-  for(const name of ['href','src','data-visit','poster'])if(node.hasAttribute(name))verify(node.getAttribute(name))
+for(const node of all('[href],[src],[data-visit],[srcset],[poster],[data-medium]')){
+  for(const name of ['href','src','data-visit','poster','data-medium'])if(node.hasAttribute(name))verify(node.getAttribute(name))
   if(node.srcset)for(const entry of node.srcset.split(','))verify(entry.trim().split(' ')[0])
 }
 for(const [,url] of text('flight.css').matchAll(/url\(([^)]+)\)/g))verify(url)
@@ -162,7 +172,7 @@ for(const href of ['refuel/','power/']){
   assert($('#briefing a[href="'+href+'"]'))
   assert($('#systems a[href="'+href+'"]'))
 }
-checkGuides({base,text,verify,settings,Window,register,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),fingerprint})
+checkGuides({base,text,verify,settings,Window,register,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),viewerUrl,planUrl})
 const publicFiles=[]
 const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb','photos/orbit-sm.webp'])
 for(const name of readdirSync(root,{recursive:true})){
@@ -202,6 +212,8 @@ for(const btn of all('.station-tabs button')){
 }
 for(let i=0;i<4;i++){
   click('[data-portrait="1"]')
+  verify($('#portrait').src)
+  for(const entry of $('#portrait').srcset.split(','))verify(entry.trim().split(' ')[0])
   assert.equal($('#enlarge').getAttribute('href').split('/').pop().split('.')[0],$('#enlarge').dataset.open.split('/')[1])
 }
 click('[data-filter="Interior"]')
@@ -230,15 +242,15 @@ await new Promise(r=>setTimeout(r,20))
 assert(!$('#lightbox').open)
 assert.equal(document.activeElement,first)
 click('.plate')
-assert.equal($('#visit').href,base+'plans.html#main')
+assert.equal($('#visit').href,base+planUrl+'main')
 const slide=$('#viewport')
 for(const [type,x] of [['pointerdown',210],['pointermove',102],['pointerup',60]])
   slide.dispatchEvent(new window.PointerEvent(type,{clientX:x,clientY:70,pointerId:4,pointerType:'touch',bubbles:true}))
-assert.equal($('#visit').href,base+'plans.html#main-stowed')
+assert.equal($('#visit').href,base+planUrl+'main-stowed')
 click('#prev')
-assert.equal($('#visit').href,base+'plans.html#main')
+assert.equal($('#visit').href,base+planUrl+'main')
 await window.happyDOM.close()
-for(const [route,target] of [['#photo/world-orbit-rocky','viewer/#orbit?env=rocky'],['#plate/bridge','plans.html#bridge'],['#photo/absent',null]]){
+for(const [route,target] of [['#photo/world-orbit-rocky',viewerUrl+'orbit?env=rocky'],['#plate/bridge',planUrl+'bridge'],['#photo/absent',null]]){
   const f=fixture(route)
   f.evaluate()
   assert.equal(f.$('#lightbox').open,Boolean(target))
@@ -265,7 +277,7 @@ for(const [photo,choices] of [
   for(const [i,id] of choices.entries()){
     buttons[i].click()
     assert.equal(f.location.hash,'#photo/'+id)
-    assert.equal(f.$('#light-img').src,base+'photos/'+id+'.webp')
+    assert.equal(f.$('#light-img').src,base+'photos/'+id+'.webp?v='+version('photos/'+id+'.webp'))
     assert.equal(f.$('#angles [aria-pressed=true]'),buttons[i])
     assert.equal(f.$('#visit').href,base+f.$('.photo[data-open="photo/'+id+'"]').dataset.visit)
   }
@@ -279,13 +291,18 @@ console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, his
 // ordinary local checks offline and report every stale file in one pass.
 if (process.argv.includes('--live')) {
   const origin = 'https://gersham.github.io/intrepid/'
-  const pending = publicFiles.values()
+  // Also check bookmarks that go straight to the plan or the ship, and
+  // the return trip from the viewer to the same plan.
+  const requests = publicFiles.map(file => [file, versions.get(file)])
+  requests.push(['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
+  const pending = requests.values()
   const failures = []
   async function verifyPublishedFiles() {
-    for (const file of pending) {
+    for (const [file,revision] of pending) {
       const hash = fingerprint(readFileSync(local(file)))
       const url = new URL(file.replace(/(^|\/)index\.html$/, '$1'), origin)
       if (file === 'viewer/payload/Intrepid.glb') url.searchParams.set('v', hash.slice(0,16))
+      else if (revision) url.searchParams.set('v', revision)
       try {
         const response = await fetch(url, {signal: AbortSignal.timeout(90_000)})
         if (!response.ok) throw Error('HTTP '+response.status)
@@ -294,7 +311,7 @@ if (process.argv.includes('--live')) {
         const actual = state.digest('hex')
         if (actual !== hash) throw Error('received '+actual.slice(0,16)+', expected '+hash.slice(0,16))
       } catch (error) {
-        failures.push(file+' — '+error.message)
+        failures.push(url.href+' — '+error.message)
       }
     }
   }
