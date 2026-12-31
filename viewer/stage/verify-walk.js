@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { makeWalkView, throughOpening } from './walk.js';
-import { cellAt, inCell, leafBit } from './sight.js';
+import { cellAt, inCell, leafBit, sectionBit } from './sight.js';
+import { design } from './stations.js';
 import visibility from '../payload/visibility.json' with { type: 'json' };
 import manifest from '../payload/manifest.json' with { type: 'json' };
 
@@ -124,3 +125,68 @@ for (const part of manifest.gates) {
   ++cells;
 }
 assert(total / cells < manifest.gates.length * .35, 'Leaf visibility no longer culls');
+
+// The real sections at the places where a plain rule once took one that was
+// in sight. No meshes: this is about which nodes stay on.
+const fleet = new Group();
+for (const name in manifest.groups) {
+  const node = new Group();
+  node.name = name;
+  fleet.add(node);
+}
+fleet.updateMatrixWorld(true);
+const sight = makeWalkView(fleet, manifest);
+const lens = new PerspectiveCamera(50, 1.6, .02, 400);
+function seen(at, look, given) {
+  lens.position.set(...at);
+  lens.lookAt(...look);
+  lens.updateMatrixWorld();
+  sight.prepare(lens, lens.position, { mode: 'walk', gates: [], ...given });
+  const on = new Set(fleet.children.filter(n => n.visible).map(n => manifest.groups[n.name]));
+  sight.restore();
+  assert(fleet.children.every(n => n.visible));
+  return on;
+}
+const all = area => Object.values(manifest.groups).filter(name => area.test(name));
+const down = { landed: true, rampProgress: 1 };
+const { bayStairs, crossroads, stations } = design;
+
+// The ramp zone starts two thirds of a metre inside the stern opening. The
+// whole bay is in sight from there, as it is one step further in or out.
+const bay = all(/^(Load \/|Vehicle deck \/ Survey APC|Crew deck \/ (Workshop|Transit \/|Pressure frames))/);
+assert(bay.length > 4);
+for (const z of [-.67, -.6, -.52, -.3, .1, 1]) {
+  const on = seen([0, .5, stations.at(-1) + z], [0, .5, 40], { zone: 'ramp', ...down });
+  assert.deepEqual(bay.filter(name => !on.has(name)), [], 'Part of the bay is off at the lip of the ramp');
+}
+// The gap around the belly plug shows the fore lift from right underneath.
+const lift = 'Crew deck / Fore lift';
+assert(seen([0, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));
+assert(!seen([40, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));
+// An open docking port shows some of the sealed rooms, on its own side.
+const command = 'Crew deck / Command';
+const abeam = outerP => seen([-24.5, -3.46, 34.1], [0, 5, 34.1], { zone: 'apron', landed: true, gateIndex: { outerP: { progress: outerP } } });
+assert(abeam(1).has(command) && !abeam(0).has(command));
+assert(!seen([24.5, -3.46, 34.1], [0, 5, 34.1], { zone: 'apron', landed: true, gateIndex: { outerP: { progress: 1 } } }).has(command));
+// The stair doors show the stores from up the ramp, with the stern open.
+const stores = 'Crew deck / Port stores';
+assert(seen([-bayStairs.entry, 1.6, stations.at(-1) + 1], [-bayStairs.entry, 1.6, 40], { zone: 'ramp', ...down }).has(stores));
+assert(!seen([0, -3, 140], [0, 0, 40], { zone: 'apron' }).has(stores));
+// The load follows the table, on both sides of the junction.
+const hold = sectionBit(Object.keys(manifest.groups).find(name => manifest.groups[name] === 'Vehicle deck / Hold'));
+const load = all(/^Load \//), sliding = new Set(manifest.gates.map(part => part.name));
+const sections = Object.keys(manifest.groups).filter(name => !sliding.has(name));
+let ahead = 0, without = 0;
+for (const [key, cell] of Object.entries(visibility.cells)) {
+  const at = [(key % 64 - 32 + .5) / 2, 1.5, (Math.floor(key / 64) + .5) / 2];
+  if (!cell || !cellAt({ mode: 'walk', zone: 'deck' }, new Vector3(...at))) continue;
+  const on = seen(at, [at[0], 1.5, 100], { zone: 'deck' });
+  assert.equal(load.every(name => on.has(name)), inCell(cell, hold));
+  if (inCell(cell, hold)) ahead += at[2] < crossroads.rescue;
+  else ++without;
+  // No rule by name may take what the table shows. This holds the rules to
+  // the ship after a new export or another stowage.
+  for (const n of sections) if (inCell(cell, sectionBit(n))) assert(on.has(manifest.groups[n]), manifest.groups[n] + ' is off but in sight at ' + at);
+}
+assert(ahead > 0 && without > 100, 'The load must both show and cull from the crew deck');
+sight.dispose();

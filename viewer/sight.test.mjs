@@ -1,8 +1,9 @@
-// Every render-time visibility rule, on against off, compared per pixel.
+// Every render-time visibility rule, on against off, compared per pixel. Then
+// the joined fittings against their separate parts.
 // From viewer/, with the deployed GLB in payload/:
 //   WIDTH=640 HEIGHT=360 SIGHT=1 node build.mjs --test
 // SIGHT is the stride through the deck cells: 1 for the release check, or
-// for example 6 for a quick look. SIGHT_ONLY=deck,bay,apron,orbit selects
+// for example 6 for a quick look. SIGHT_ONLY=deck,bay,apron,orbit,join selects
 // parts, SIGHT_AT=text just the views whose label contains it, and SIGHT_DIR
 // keeps the pairs that differ. A failure names the sections it hid.
 import assert from 'node:assert/strict'
@@ -16,12 +17,15 @@ const cube=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
 
 export function sightCheck({ship,stage,state,camera,action,model,controls},gl,canvas){
   const env=process.env,stride=Math.max(1,Number(env.SIGHT)||1)
-  const only=(env.SIGHT_ONLY||'deck,bay,apron,orbit').split(',')
+  const only=(env.SIGHT_ONLY||'deck,bay,apron,orbit,join').split(',')
   const W=canvas.width,H=canvas.height
   const full=Buffer.alloc(W*H*4),kept=Buffer.alloc(W*H*4)
   // Hairline gaps between hull panels can show a pixel of a room behind them.
-  let limit=Math.max(6,W*H*.0001)
-  const total={frames:0,changed:0,peak:0,draws:[0,0],triangles:[0,0]},failures=[]
+  const limit=Math.max(6,W*H*.0001)
+  // An orbit never draws the crew rooms. Without the filter their doors and
+  // the load do draw, and glint through the seams of the closed hull.
+  let glints=false
+  const total={frames:0,glints:0,changed:0,peak:0,draws:[0,0],triangles:[0,0]},failures=[]
   let saved=0
   function image(buffer,filtered){
     stage.filter(filtered)
@@ -76,9 +80,14 @@ export function sightCheck({ship,stage,state,camera,action,model,controls},gl,ca
     total.changed+=count
     total.peak=Math.max(total.peak,count)
     if(count<=limit)return
+    const from=blame()
+    if(glints&&count<=W*H*.001&&from.split(', ').every(s=>/^(Crew deck \/ Doors|Vehicle deck|Load) /.test(s))){
+      total.glints++
+      return
+    }
     failures.push(label)
     if(env.SIGHT_DIR&&saved++<24)save(label)
-    console.log('Out of sight, but visible:',label,count,'px, worst',worst,'from',blame())
+    console.log('Out of sight, but visible:',label,count,'px, worst',worst,'from',from)
   }
   function save(label){
     mkdirSync(env.SIGHT_DIR,{recursive:true})
@@ -133,6 +142,13 @@ export function sightCheck({ship,stage,state,camera,action,model,controls},gl,ca
       }
     }
   }
+  // A long lens down each aisle, from beyond the last cell that sees the hold.
+  if(only.includes('deck'))for(const [id,progress] of [['lounge?env=earth',0],['lounge?env=berth',0],['lounge?env=berth',1]]){
+    settle(id)
+    leaves(progress)
+    for(const side of [-1,1])for(const x of [3.8,4.2,4.55,4.9,5.2])for(const z of [28.6,29.3,29.6,29.74,29.9,30.6,34,42,50])
+      look('aisle '+id+' '+progress,[x*side,1.54,z],'deck',[[0,-.02,1],[0,-.05,1]],40)
+  }
   if(only.includes('bay')){
     const lock=[design.engineering.torchDoor,56.02,57.2,57.8,58.7,59.48,59.63]
     for(const [id,progress] of [['stairs?env=earth&shut=ramp',0],['stairs?env=earth&shut=ramp',1],['stairs?env=berth&open=cargoP,cargoS',.5],['stairs?env=berth&load=freight&shut=ramp',.5],['walkout?open=ramp',0]])for(const side of [-1,1]){
@@ -146,7 +162,9 @@ export function sightCheck({ship,stage,state,camera,action,model,controls},gl,ca
     for(const id of ['walkout?open=ramp','walkout?shut=ramp','walkout?open=ramp,cargoP,cargoS'])for(const progress of [0,.5]){
       settle(id)
       leaves(progress)
-      if(state.rampProgress)for(const x of [0,1.6,3.1])for(const [y,z] of [[-1.15,75.5],[-2.1,77.5],[-3.2,80]])look('ramp '+id+' '+progress,[x,y,z],'ramp')
+      if(state.rampProgress)for(const x of [-2.9,0,1.6,3.1])for(const [y,z] of [[-.96,74.34],[-.96,74.48],[-1,74.7],[-1.15,75.5],[-2.1,77.5],[-3.2,80]])look('ramp '+id+' '+progress,[x,y,z],'ramp')
+      // Straight up from under the lift, the pod and the machinery bays.
+      for(const [x,z] of [[0,-.2],[.95,.02],[-1.8,3.65],[0,4.4],[0,8],[-3,1],[2,34],[0,45],[3,51],[6,48],[-9,34]])look('belly '+id+' '+progress,[x,-3.455,z],'apron',[[0,1,.01],[.7,2,.7],[-.7,2,-.7]])
       const spots=[]
       for(const z of [-12,-2,8,20,28,34,42,50,60,68,76,81,84,88,96,104])for(const x of [-30,-19,-11,-5,0,3.3,8,14,24])spots.push([x,-3.455,z])
       // The front wall of the open bay stays put however far back one stands.
@@ -159,25 +177,63 @@ export function sightCheck({ship,stage,state,camera,action,model,controls},gl,ca
     }
   }
   if(only.includes('orbit')){
-    // An orbit never draws the crew rooms. Without the filter their doors do
-    // draw, and glint through the seams between hull panels.
-    limit*=2
-    for(const [id,progress] of [['orbit?env=earth',0],['orbit?env=jovian&load=freight',.5],['orbit?env=berth&open=ramp',.5]]){
+    glints=true
+    for(const [id,progress] of [['orbit?env=earth',0],['orbit?env=jovian&load=freight',.5],['surface?open=ramp',.5],['surface?open=ramp,cargoP,cargoS&load=freight',0],['surface?shut=ramp',0]]){
       settle(id)
       leaves(progress)
-      const mode=state.mode
-      assert.equal(mode,'orbit')
+      assert.equal(state.mode,'orbit')
+      assert.equal(state.landed,id.startsWith('surface'))
       for(let i=0;i<120;i+=stride){
         const y=1-2*(i+.5)/120,a=i*2.399963,q=Math.sqrt(1-y*y),d=[36,60,96][i%3]
         const p=[Math.cos(a)*q*d,1+y*d*.8,38+Math.sin(a)*q*d*1.2]
+        if(state.landed)p[1]=Math.abs(p[1]+3.7)-3.7
         if(Math.abs(p[0])<18&&p[1]<12&&p[1]>-8&&p[2]>-10&&p[2]<86)continue
         look('orbit '+id,p,state.zone,[[-p[0],1-p[1],38-p[2]]],50)
       }
     }
   }
+  if(only.includes('join')){
+    // Some castings of the gear share a face exactly. Drawn one by one, the
+    // last wins, and the order changes with the camera. Allow for those.
+    let frames=0,worst=0
+    const saved=[0,0]
+    for(const [id,position,target,zone] of [
+      ['walkout?open=ramp',[0,-3.4,84],[0,-1,70],'apron'],['walkout?open=ramp',[-9,-3.4,92],[0,-1,70],'apron'],
+      ['walkout?open=ramp',[-17,-3.4,60],[0,-1,50],'apron'],['walkout?open=ramp',[0,-1.6,77],[0,-1,60],'ramp'],
+      ['walkout?open=ramp',[3.5,-3.4,24],[0,-3.4,30],'apron'],['surface'],['gear'],['gearrock'],['noserock'],['nosepad'],
+      ['guardtop'],['guardlow'],['guardclosed'],['refuel'],['canisters'],['orbit?env=earth'],['ventral?env=earth']]){
+      settle(id)
+      // Catch the wing posts part way through their travel.
+      if(id==='guardlow'){
+        action('gate','guard')
+        for(let t=0;t<1.2;t+=1/20)model.update(1/20,state)
+      }
+      if(position){
+        camera.position.set(...position)
+        camera.lookAt(...target)
+        camera.updateMatrixWorld()
+        state.zone=zone
+      }
+      stage.filter(true,false)
+      stage.render(0,state)
+      gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,full)
+      saved[0]+=stage.renderer.info.render.calls
+      stage.filter(true)
+      stage.render(0,state)
+      gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,kept)
+      saved[1]+=stage.renderer.info.render.calls
+      const [count]=difference()
+      frames++
+      worst=Math.max(worst,count)
+      if(count>W*H*.0025){failures.push('join '+id);console.log('Joined parts differ:',id,count);if(env.SIGHT_DIR)save('join '+id)}
+    }
+    console.log('Joined parts:',frames,'views, peak',worst+'px, draws',saved.map(n=>Math.round(n/frames)).join(' -> '))
+    assert(saved[1]<saved[0]*.8,'The fittings are drawn part by part')
+  }
   stage.filter(true)
+  if(!total.frames)return assert.deepEqual(failures,[],'A joined fitting looks different')
   const mean=(k,i)=>Math.round(total[k][i]/total.frames)
-  console.log('Visibility:',total.frames,'pairs,',failures.length,'failed, peak',total.peak+'px,',(1e6*total.changed/(total.frames*W*H)).toFixed(2),'changed per million.',
+  console.log('Visibility:',total.frames,'pairs,',failures.length,'failed, peak',total.peak+'px,',total.glints,'glints,',(1e6*total.changed/(total.frames*W*H)).toFixed(2),'changed per million.',
     'Mean draws',mean('draws',0),'->',mean('draws',1),'triangles',mean('triangles',0),'->',mean('triangles',1))
   assert.deepEqual(failures,[],'A visibility rule hid something in sight')
   assert(total.changed<total.frames*W*H*2e-5)

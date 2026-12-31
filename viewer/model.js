@@ -4,6 +4,7 @@ import { inAtmosphere } from './environments.js'
 import { tankInspection } from './tanks.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/decoder'
+import { joinedLayer } from './stage/join.js'
 import design from '../ship.json' with {type:'json'}
 import meta from './payload/manifest.json' with {type:'json'}
 import {initializeGates, advanceGates, liftGates, refreshGates, gateAtPoint} from './control/gates.js'
@@ -276,6 +277,8 @@ export function bindShip(ship,state) {
     return {node,group}
   })
   const pointer=new Vector2(),ray=new Raycaster(),targets=[]
+  // Parts drawn together are still picked one by one.
+  ray.layers.enable(joinedLayer)
   const collectMesh = m => { if(m.isMesh) targets.push(m) }
   function rayHit(event,camera,canvas) {
     const rect=canvas.getBoundingClientRect()
