@@ -14,19 +14,29 @@ const low=deck+seat, upper=low+seat+h
 const seatRigs=loadRig.filter(r=>r.role==='seat')
 const byRole=(role,bay)=>loadRig.filter(r=>r.role===role&&r.bay===bay)
 
-test('each of the twelve deck positions has two boxes and four retractable locks',()=>{
+test('the APC carries four two-high ISO stacks, full freight uses all twelve positions',()=>{
   assert.deepEqual(Object.values(pickOrder).map(a=>a.length),[6,6,12])
   assert.equal(seatRigs.length,12)
   const empty=manifest('empty'), loaded=manifest('freight'), patrol=manifest('apc')
   assert.equal(loaded.count,24)
   near(upper+h-deck,5.302)
   assert.ok(patrol.vehicle&&!loaded.vehicle&&!empty.vehicle)
-  assert.equal(Object.keys(patrol.cases).length,0)
+  assert.equal(Object.keys(empty.cases).length,0)
+  assert.equal(patrol.count,8)
+  assert.equal(Object.keys(patrol.cases).length,8)
+  assert.deepEqual(Object.keys(patrol.locks),['P1','P2','S1','S2'])
+  assert.deepEqual(Object.keys(patrol.tiers),Object.keys(patrol.locks))
+  assert.deepEqual(manifest(),patrol)
+  assert.deepEqual(manifest('apc',0),manifest('empty',0))
   assert.deepEqual(manifest('apc',1),loaded)
   for(const r of seatRigs){
     const [x,y,z]=r.pivot
-    near(y+r.rise,deck)
-    near(transform(r,empty).y,y)
+    near(y+(r.locked?0:r.rise),deck)
+    const occupied=!!patrol.locks[r.slot]
+    near(transform(r,empty).y,deck-r.rise)
+    near(transform(r,patrol).y,occupied?deck:deck-r.rise)
+    near(transform(r,patrol).turn,occupied?Math.PI/2:0)
+    if(occupied)assert.ok(z+l/2<ship.cargoAccess-.5)
     near(transform(r,loaded).turn,Math.PI/2)
     near(transform(r,loaded).y,deck)
     const boxes=pickOrder[r.bay].filter(b=>b.slot===r.slot)
@@ -34,7 +44,9 @@ test('each of the twelve deck positions has two boxes and four retractable locks
     for(const b of boxes){
       near(b.x,x);near(b.z,z)
       near(b.y,b.tier==='upper'?upper:low)
-      assert.ok(!transform(loadRig.find(m=>m.slot===r.slot&&m.role===b.tier),patrol))
+      const rig=loadRig.find(m=>m.slot===r.slot&&m.role===b.tier)
+      assert.equal(transform(rig,empty),null)
+      assert.deepEqual(transform(rig,patrol),occupied?transform(rig,loaded):null)
     }
   }
   for(const bay of ['P','S','C']){

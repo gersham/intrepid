@@ -806,8 +806,9 @@ async function test(){
   assert(state.loadingRun&&state.tally.count===0)
   action('id','loadingplan?load=apc')
   tick(3)
-  assert(!state.handling&&vehicle.visible&&boxes.every(b=>!b.node.visible))
-  console.log('Roof lift ride, roof walk, return interlock, hoist playback, camera change, 24 cases, twistlocks and carrier exchange passed.')
+  assert(!state.handling&&vehicle.visible&&state.tally.count===8)
+  for(const b of boxes)assert.equal(b.node.visible,['P1','P2','S1','S2'].includes(b.slot))
+  console.log('Roof ride, return interlock, hoist playback, camera change, 24 TEU, twistlocks and APC with 8 TEU passed.')
  }
  if(process.env.GATES) {
   const tick=(seconds,label)=>{

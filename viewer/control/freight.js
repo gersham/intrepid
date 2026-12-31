@@ -3,7 +3,7 @@
 import ship from '../../ship.json' with { type:'json' }
 import { rampHeight } from './ramp.js'
 
-const { side, centre, carrier, box:[,,height], seat, carry } = ship.freight
+const { side, centre, carrier, box:[,length,height], seat, carry } = ship.freight
 const deck = ship.bayElevation, ground = ship.groundElevation
 const mid = (ship.bayWidth / 2 + ship.cargoEdge) / 2
 const transfer = centre.stations.at(-1)
@@ -15,7 +15,7 @@ const middle = bay => bay === 'C' ? 0 : bay === 'P' ? -mid : mid
 const clamped = t => Math.max(0, Math.min(1, t))
 const mix = (a,b,t) => a + (b-a)*t
 const ramp = ship.stations.at(-1)
-export const loadNames = { apc:'Survey APC', empty:'Clear deck', freight:'24 containers' }
+export const loadNames = { apc:'Survey APC + 8 TEU', empty:'Clear deck', freight:'24 containers' }
 export const validLoad = key => typeof key === 'string' && Object.hasOwn(loadNames,key)
 export const handlingTime = 144
 export const pickOrder = {}
@@ -108,7 +108,15 @@ export function manifest(load='apc',progress=null) {
   const state={cases:{},locks:{},tiers:{},cranes:{},vehicle:!cycle&&load==='apc',count:0}
   for (const [bay,order] of Object.entries(pickOrder)) {
     state.cranes[bay]={x:middle(bay),y:rail(bay),z:parked(bay),extension:0}
-    if(!cycle&&load!=='freight')continue
+    if(!cycle&&load!=='freight'){
+      // Leave the cross-door and the run to each stern hatch clear.
+      if(state.vehicle&&bay!=='C')for(const item of order){
+        if(item.z+length/2>=ship.cargoAccess)continue
+        stored(state,item)
+        state.count++
+      }
+      continue
+    }
     const p=(cycle?clamped(progress):1)*order.length
     const i=Math.floor(p), t=p-i
     for(let j=0;j<i;j++)stored(state,order[j])
@@ -140,7 +148,7 @@ export function transform(r,state) {
   let x=u,y=h,z=v,angle=0,scale=1,turn=0
   if(role==='seat') {
     const lock=state.locks[slot]
-    y+=r.rise*(lock?.rise||0)
+    y=deck-r.rise*(1-(lock?.rise||0))
     turn=(lock?.turn||0)*Math.PI/2
   } else if(role==='lower'||role==='upper') {
     const item=state.cases[slot+role]

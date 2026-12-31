@@ -66,12 +66,25 @@ def clear():
  return True
 
 def freight():
+ from freight import RIG
  from ramp_check import bvh,boxes
+ # In the patrol fit, both forward stations carry one locked pair. Verify
+ # the actual meshes leave the cross-door and receiving lane walkable.
+ for role in ('seat','lower','upper'):
+  assert sorted(r['slot'] for r in RIG.values() if r['role']==role and r['locked'])==['P1','P2','S1','S2']
+ assert sum(r['role'] in ('lower','upper') for r in RIG.values())==8
+ aisle=SHIP['cargoAccess']
+ floor=SHIP['bayElevation']
  # An uninterrupted sightline up each ISO lane catches partitions
  # between adjacent stations. Check both sides of the swept load.
  for sign,side in ((-1,'Port'),(1,'Starboard')):
   hold=bvh(boxes(lambda p:p=='Vehicle deck / '+side+' freight'))
   mid=(SHIP["bayWidth"]/2+SHIP["cargoEdge"])/2
+  x=mid*sign
+  for left,right,fore,aft in ((min(4.95*sign,x),max(4.95*sign,x),aisle-.5,aisle+.5),
+                              (x-.46,x+.46,aisle,SHIP['cargoEnd']-.4)):
+   hit=next(areas((left,fore,floor+.09),(right,aft,floor+1.95),()),None)
+   assert hit is None,('patrol freight access',side,hit)
   for x in (mid-1.21,mid,mid+1.21):
    for z in (-2.35,.1,2.91):
     p=hold.ray_cast((sign*x,60.23,z),(0,1,0),19.61)[0]
@@ -86,7 +99,7 @@ def freight():
   for y in (SHIP['cargoAccess']-.76,SHIP['cargoAccess'],SHIP['cargoAccess']+.76):
    for z in (-2.13,-1.37,-.77):
     assert walls.ray_cast((4.75*sign,y,z),(sign,0,0),1.64)[0] is None,('aft cargo access',side,y,z)
- print('ISO lanes open, port and starboard vehicle bulkheads retained.')
+ print('8 TEU locked, both receiving lanes accessible, vehicle bulkheads retained.')
 
 if __name__=='__main__':
  import render

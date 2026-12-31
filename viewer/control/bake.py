@@ -89,7 +89,8 @@ def routes():
         yield name + " EVA", [(door, eva), (side*6.32, eva), (side*6.32, crossing)]
         yield name + " robot bay", [(door, junction), (side*5.85, junction)]
         yield name + " transverse stairs", [(door, bend), (0, bend), (0, fore)]
-        yield name + " freight", [(side*2.5, access), (side*(half_bay+spec["cargoEdge"])/2, access)]
+        mid = side * (half_bay + spec["cargoEdge"]) / 2
+        yield name + " freight", [(side*2.5, access), (mid, access), (mid, spec["cargoEnd"]-.6)]
     yield "walk around the APC", [(x, centre+z) for x, z in [
         (-2.5, -5.4), (2.5, -5.4), (2.5, 5.4), (-2.5, 5.4), (-2.5, -5.4)]]
 
@@ -302,6 +303,10 @@ def collect(vertices, faces, *args, **kwargs):
     # Moving leaves have live collision planes. Preserve the jambs and the clear floor.
     if " / Doors / " in kit.PART:
         return
+    # Add the occupied ISO footprints per loadout. The patrol containers
+    # would otherwise become permanent obstacles even on the empty deck.
+    if kit.PART.startswith("Load / ") and kit.PART.endswith((" / lower", " / upper")):
+        return
     # kit.geom normally mirrors station into Blender -Y. Capture the input
     # directly in ship coordinates, before mirroring and material batching.
     points = [kit.world_point(kit.MAT @ kit.V(p)) for p in vertices]
@@ -437,14 +442,14 @@ def collect_model():
     folding_clearance(folding.rig())
 
 
-def containers():
-    layout = spec["freight"]
-    w, length, _ = layout["box"]
-    for key in ("centre", "side"):
-        mid = (half_bay + spec["cargoEdge"])/2
-        for x in layout[key].get("lanes", (-mid, mid)):
-            for z in layout[key]["stations"]:
-                yield sh.box(x-w/2, z-length/2, x+w/2, z+length/2)
+def containers(payload="freight"):
+    # Read the same seated locks as the fitted model, in ship coordinates.
+    from freight import RIG
+    w, length, _ = spec["freight"]["box"]
+    for part in RIG.values():
+        if part["role"] == "seat" and (payload == "freight" or payload == "apc" and part["locked"]):
+            x, _, z = part["pivot"]
+            yield sh.box(x-w/2, z-length/2, x+w/2, z+length/2)
 
 
 def bake(payload="apc"):
@@ -481,8 +486,7 @@ def bake(payload="apc"):
         if elev == bay:
             if payload == "apc":
                 fittings = fittings + vehicle
-            if payload == "freight":
-                fittings = fittings + list(containers())
+            fittings = fittings + list(containers(payload))
         furniture = sh.union_all(fittings)
         connectors.append(outline.difference(furniture))
     free = sh.union_all(connectors, grid_size=.001)
@@ -535,12 +539,15 @@ if __name__ == "__main__":
     validate(region)
     out = deck_data(rings)
     assert vehicle and len(list(containers())) == 12
+    patrol = list(containers("apc"))
+    assert len(patrol) == 4 and all(region.disjoint(box) for box in patrol)
     out["layouts"] = {}
     for layout in ["empty", "freight"]:
         area, lines = bake(layout)
         out["layouts"][layout] = lines
         if layout == "empty":
             validate(area)
+            assert all(area.contains(box.centroid) for box in patrol)
             assert area.contains(sh.LineString([(0,bend),(0,spec["stations"][-1]-.32)]))
         else:
             # At capacity the two side doors open into a transverse gap

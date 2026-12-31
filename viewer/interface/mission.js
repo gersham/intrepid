@@ -18,7 +18,7 @@ const rows=`
   ${cameras(['bays','Mission deck'],['magazine','Open covers'])}
   <h3>Freight deck <span>24 TEU</span></h3>
   <div class="iv-shot-list" role="group" aria-label="Hold loadout">
-    <button type="button" data-load="apc">APC</button>
+    <button type="button" data-load="apc">APC + 8 TEU</button>
     <button type="button" data-load="empty">Empty</button>
     <button type="button" data-load="freight">24 TEU</button>
   </div>

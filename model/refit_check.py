@@ -51,6 +51,10 @@ def verify(cargo=True,interior=True):
  if cargo:
   cfg=SHIP['cargoHatches']
   assert len(cargo_hatches.PIVOTS)==2
+  # Only retractable locks and their removable loads leave the swept lane.
+  # Permanently mounted crane gear must still clear the whole length.
+  import freight
+  cargo_parts=tuple(key for key,rule in freight.RIG.items() if rule['role'] in ('seat','lower','upper'))
   for name,p in cargo_hatches.PIVOTS.items():
    side=1 if p[0]>0 else -1
    assert np.allclose([abs(p[0]),p[1]],cfg['pivot'])
@@ -68,7 +72,7 @@ def verify(cargo=True,interior=True):
    half=SHIP['freight']['box'][0]/2+.02
    head=cfg['sill']+cfg['height']-SHIP['freight']['side']['hoist']
    hits=obstructions((cx-half,SHIP['cargoFore']+.437,cfg['sill']+.025),
-                     (cx+half,cfg['station'],head),('Airframe / Cargo hatch /',))
+                     (cx+half,cfg['station'],head),('Airframe / Cargo hatch /',*cargo_parts))
    if hits:print('  Freight lane',hits);findings.append(name+' lane')
   a=SHIP['bayStairs']
   hits=obstructions((-5.39,a['fore']+.03,-2.627),(5.39,a['aft']-.041,2.155),('Vehicle deck /','Crew deck /'))

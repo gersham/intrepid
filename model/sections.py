@@ -175,7 +175,8 @@ def clip(name):
    if path in ('Machinery / Tanks / Upper hull','Machinery / Tanks / Fixed tail'):
     obj.hide_render=True;continue
    if 'Jump drive' in path or 'Power plant' in path:limit=1.837
-   if 'Survey APC' in path:continue
+   # Keep the removable payload intact when peeling off the hold roof.
+   if 'Survey APC' in path or (path.startswith('Load / ') and path.endswith((' / lower',' / upper'))):continue
    if 'freight' in path or 'Hold' in path:limit=.744
    if name=='loadcut' and ('Airframe' in path or 'freight' in path or 'Hold' in path or 'Stern lattice' in path):limit=.335
   mesh=obj.data

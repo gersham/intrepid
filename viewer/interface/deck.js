@@ -1,6 +1,7 @@
 import ship from '../../ship.json' with { type: 'json' }
 import { trunks, tubeContains, tubeFloor } from '../control/trunks.js'
 import { probeSkin } from '../control/mission.js'
+import { manifest } from '../control/freight.js'
 
 // +X is starboard and +Z is station aft. SVG's Y already increases aft.
 // Both the local walking map and the camera picker use the same plan.
@@ -162,13 +163,11 @@ function drawChart(chart, plan, bounds) {
   const { radius: r, station } = ship.lift
   addPath(chart, 'iv-lift', `M${-r} ${station}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`)
   const [width, length] = ship.apc
-  const {side,centre,box:[bw,bl]}=ship.freight
-  const mid=(ship.bayWidth/2+ship.cargoEdge)/2
-  const footprint=(x,z)=>box(x-bw/2,z-bl/2,bw,bl)
-  addPath(chart,'iv-load-grid',[
-    ...centre.lanes.flatMap(x=>centre.stations.map(z=>footprint(x,z))),
-    ...[-mid,mid].flatMap(x=>side.stations.map(z=>footprint(x,z)))
-  ].join(''))
+  const [bw,bl]=ship.freight.box
+  const stacks=load=>Object.values(manifest(load).cases).filter(item=>item.tier==='lower')
+    .map(({x,z})=>box(x-bw/2,z-bl/2,bw,bl)).join('')
+  addPath(chart,'iv-load-grid',stacks('freight'))
+  addPath(chart,'iv-side-stacks',stacks('apc'))
   const rear = ship.apcStation - length / 2
   addPath(chart, 'iv-vehicle', `M${-width / 2} ${rear}h${width}v${length - .6}l-.5 .6h${1 - width}l-.5-.6Z`)
 
