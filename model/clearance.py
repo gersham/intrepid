@@ -70,6 +70,22 @@ def door_check():
    parts.append(tree)
  print('Sweep clashes',len(misses),misses.most_common(6))
  return not misses
+def check_survey_seal(slot,bay,m,top):
+ # The pressure lid is smaller than the interchangeable coaming. Sample
+ # the annulus between them, including the four cut corners of the lid.
+ from ramp_check import boxes,bvh
+ names={'Airframe / Magazine / Coaming '+slot,'Airframe / Survey '+slot}
+ mesh=boxes(names.__contains__);tree=bvh(mesh)
+ w=m['width']/2-.11;d=m['length']/2-.13
+ for s in (-1,1):
+  for inset in np.arange(0,.16,.012):
+   edges=([(s*(w-inset),y) for y in np.arange(-d,d,.018)]+
+          [(x,s*(d-inset)) for x in np.arange(-w,w,.018)])
+   for x,y in edges:
+    pos=(x,y+bay['station'],top+.1)
+    assert tree.ray_cast(pos,(0,0,-1),.61)[0] is not None,('Survey seal',slot,pos)
+ print('Survey lid sealed to coaming',slot)
+
 def check_deck():
  # The packs, the deck between them and every leaf share one plane.
  # Allow the thin stencils to stand proud.
@@ -95,6 +111,7 @@ def check_deck():
   assert high('Airframe / Magazine / Coaming '+slot)<=top
   if choice=='survey':
    assert top-.002<high('Airframe / Survey '+slot)<=top
+   check_survey_seal(slot,bay,SHIP['magazine'],top)
    continue
   for i in range(index*4+1,index*4+5):
    key=f'Airframe / Magazine / Lid {i:02d}'

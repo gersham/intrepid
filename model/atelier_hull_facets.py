@@ -156,7 +156,7 @@ def relieve(row, amount):
     return row
 
 
-LANDING=(84.0,4.72,.62)  # Station, offset and half-width where the ridge meets the roof.
+LANDING=(82.90,4.72,.62)  # Station, offset and half-width where the ridge meets the roof.
 
 
 def longeron():
@@ -183,8 +183,9 @@ def longeron():
         rows.append((y,[(x-w,low),(x-.92*w,high-.42*w*STEEP),
                         (x-.50*w,high),(x+cap*w,high),
                         (x+.89*w,high-(.89-cap)*w*STEEP),(x+w,low)]))
-    # The first transverse deck brace sits at 4.036 m.
-    rows=[(y,relieve(section,.67) if y<7. else section) for y,section in rows]
+    # Stop the hidden skirts above the bow brace and the after wing tanks.
+    # The last joint lands on the roof ahead of the trunk end cap.
+    rows=[(y,relieve(section,.67) if y<7. or y>=77.4 else section) for y,section in rows]
     return Folded(rows,edge=.018)
 
 

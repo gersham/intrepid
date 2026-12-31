@@ -61,6 +61,11 @@ def _objective(r, edge, rise, material, n=64, parallels=10):
 def _lid():
     # The square lower gasket fills the corners below the chamfered armour.
     # Both laminations return into the aperture, leaving the optical path open.
+    # The optical lid is narrower than the shared deck socket. A stepped
+    # compression seal bridges the coaming on all four sides of the tray.
+    _rim([_flat(3.856, 4.282, .032, 5.488), _flat(3.856, 4.282, .032, 5.590),
+          _flat(3.689, 4.041, .046, 5.590), _flat(3.689, 4.041, .046, 5.488)],
+         'black', .004)
     _rim([_flat(3.675, 4.031, .056, 5.499), _flat(3.714, 4.076, .038, 5.562),
           _flat(3.714, 4.076, .038, 5.676), _oct(1.106, 5.676, _AXIS),
           _oct(1.106, 5.499, _AXIS)], 'black', .011)

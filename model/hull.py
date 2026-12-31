@@ -187,11 +187,16 @@ def skin(flight):
        plate(q,'carbon',.028,.006,-Z)
        continue # The matching exterior plate follows the belly loft.
       if k>=3 and (a==67 or s<0 and a in (64.7,66.8)):
-       # The mantle and the belly armour are the outer skins here. These wide flat
-       # plates cut across the hollow of the wing, so hold them well inside.
-       d=(.35,.35,.3)[k-3],(.35,.3,.12)[k-3]
-       q=[p-Z*s*d[j] for p,j in zip(q,(0,1,1,0))]
-       plate(q,'iron',.1,.008,Z*s)
+       # A single planar sheet across the airfoil cuts through the
+       # tank cradles. Form the lower liner on the same spanwise ribs
+       # as the armour and keep its outer face on the section datum.
+       if s<0:
+        n=math.ceil(max(q[1].x-q[0].x,q[2].x-q[3].x)/.35)
+        for i in range(n):
+         plate(sub(q,i/n,0,(i+1)/n,1),'iron',.038,.003,-Z)
+       else:
+        d=(.35,.35,.3)[k-3],(.35,.3,.12)[k-3]
+        plate([p-Z*d[j] for p,j in zip(q,(0,1,1,0))],'iron',.1,.008,Z)
        continue
       if s>0 and k in (2,3) and 55<=a<67:
        # The mantle carries the armour over the freight shoulder. A second set

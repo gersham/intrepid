@@ -135,10 +135,11 @@ def buttresses():
  a,b=MANTLE.f(y)[3:5]
  slope=(b[1]-a[1])/(b[0]-a[0])
  x=a[0]+(top(y)-a[1])/slope
- inner=8.6;v=73.
+ inner=8.94;v=73.
  upper=Folded([(y,[(inner,a[1]+slope*(inner-a[0])),(x,top(y))]),
                (v,[(inner,top(v)+slope*(inner-9.)),(9.,top(v))])],station=False,edge=.02)
  # Pick up the belly at its last seam and meet the sole of the casing.
+ inner=8.6
  q=BELLY.f(END)[3:6];base=COLLAR.f(END)[8,1]+1.25
  x=np.interp(base,q[1:,1],q[1:,0]);v=73.;z=COLLAR.f(v)[8,1]+1.25
  k=(q[1,1]-q[0,1])/(q[1,0]-q[0,0])
@@ -189,7 +190,12 @@ def collar(side):
  surround()
  part('Airframe / Exhaust heat shields')
  with frame((E['offset'],0,1.25)):
-  S=COLLAR;b=S.v1;zone=rect(0,S.v0,10,b)
+  S=COLLAR;b=S.v1
+  # Only the crown continues to the forward bonnet. The side sheets
+  # lap into the wing where its tank banks end, under the upper skin.
+  zone=Poly([(0,69.14),(.56,69.14),(.56,S.v0),(4.48,S.v0),
+             (4.48,66.9),(7.18,66.9),(7.18,S.v0),(7.90,S.v0),
+             (7.90,66.9),(9.,66.9),(9.,69.14),(10,69.14),(10,b),(0,b)])
   seams=[[(u,S.v0-.1),(u,b+.1)] for u in (1,4,6,9)]+[step(-.1,10.1,LEAVE,0),step(-.1,10.1,BAND,0)]
   def coat(u,v,i):
    if v>BAND:return 'tungsten'

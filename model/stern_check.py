@@ -38,7 +38,15 @@ def check_surround():
   wing=[(s*x,y,1.3) for y in np.arange(73.5,76.3,.1) for x in np.arange(15.1,18.4-(y-73.5),.1)]
   # The oblique view that used to reach the tanks through the inner shoulder.
   slot=[(s*x,y,z) for x in np.arange(7.7,9.4,.07) for y in np.arange(73.46,75.6,.06) for z in (5.5,)]
-  for name,points,ray in (('above',top,(0,0,-1)),('below',low,(0,0,1)),('wing above',wing,(0,0,-1)),
+  # Aim along the forward shoulder lap and across the horizontal
+  # jamb reveal. Straight down, the wing masks both potential leaks.
+  lap=[(s*x,y,5.39) for x in np.arange(8.30,8.75,.01) for y in np.arange(73.86,74.38,.01)]
+  gusset=[(s*x,y,5.53) for x in np.arange(7.86,8.02,.007) for y in np.arange(73.12,73.25,.007)]
+  reveal=[(s*x,y,4.217) for x in np.arange(8.22,8.43,.009) for y in np.arange(75.26,76.01,.018)]
+  for name,points,ray in (('above',top,(0,0,-1)),('below',low,(0,0,1)),
+                          ('shoulder lap',lap,(-s*1.05,1.33,-1)),
+                          ('cheek gusset',gusset,(-s*2.6,-.77,-1)),
+                          ('freight jamb',reveal,(-s*2.6,-.77,-1)),('wing above',wing,(0,0,-1)),
                           ('wing below',wing,(0,0,1)),('inner shoulder',slot,(-s*2.6,-.77,-1)),
                           ('low quarter',low,(-s*.5,-.6,1)),('rear quarter',top,(-s*.8,-.7,-1))):
    bad,seam=survey(tree,mesh,points,ray,OUTER)
