@@ -411,6 +411,45 @@ test('all four wing props fold at the elbows and return under the stripe',()=>{
  }
 })
 
+test('the three machinery lids and the scout hatch turn about their fixed hinge pins',()=>{
+ const state={landed:true,doors:false,lift:false,ramp:false}
+ const model=bindShip(shipFixture(),state)
+ model.update(0,state)
+ const [[fore,low],[aft,high]]=spec.overhaulDeck
+ const grade=(high-low)/(aft-fore)
+ assert(grade>0 && grade<.2)
+ for(const cover of [...spec.overhauls,{...spec.atmospheric,id:'quad',x:0}]){
+   const {id,x,station,length,width}=cover
+   const lid=model.mechanisms.find(e=>e.gate===id&&(id!=='quad'||meta.groups[e.name].endsWith('/ UAV')))
+   const gate=state.gateIndex[id]
+   assert(lid&&gate,id)
+   const {node,steps,pivot}=lid
+   const hinge=new Vector3(...pivot)
+   assert.equal(steps.length,1,id)
+   const axis=new Vector3(...steps[0].axis)
+   assert(Math.abs(axis.length()-1)<1e-6&&axis.z>.95,id)
+   assert(Math.abs(hinge.z-station)<.001&&Math.abs(Math.abs(hinge.x-x)-width/2)<.03,id)
+   if(id!=='quad'){
+     const height=low+(station-fore)*grade
+     assert(Math.abs(hinge.y-height)<.001&&Math.abs(gate.y-height)<.001,id)
+     assert(Math.abs(axis.y/axis.z-grade)<1e-6,id)
+   }
+   // Both knuckles must stay on the fixed journals, including at half travel.
+   const pins=[-1,1].map(sign=>axis.clone().multiplyScalar(sign*.3*length/axis.z))
+   for(const open of [true,false]){
+     assert(commandGate(state,id,open))
+     for(let i=0;i<98;i++){
+       model.update(gate.duration/96,state)
+       for(const pin of pins){
+         const moving=pin.clone().applyQuaternion(node.quaternion).add(node.position)
+         assert(moving.distanceTo(pin.clone().add(hinge))<.0005,id+' pin at '+gate.time)
+       }
+     }
+     assert(Math.abs(node.quaternion.w-(open?Math.cos(101*Math.PI/360):1))<1e-6,id)
+   }
+ }
+})
+
 test('six recessed probe doors clear before the horizontal departure and close after retrieval',()=>{
  const state={landed:false,doors:false,lift:false}
  const model=bindShip(shipFixture(),state)
