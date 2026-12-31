@@ -1,0 +1,235 @@
+// Exercise the integrated game and both live feeds on an offscreen WebGL 2
+// context. No network, browser or desktop. Run from game with npm run check.
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {Window} from 'happy-dom'
+import {createCanvas,GlobalFonts} from '@napi-rs/canvas'
+import jpeg from 'jpeg-js'
+import {PNG} from 'pngjs'
+import {PerspectiveCamera} from 'three'
+import {initializeGates,advanceGates,refreshGates,isolate} from '../../viewer/control/gates.js'
+import {createRequire} from 'node:module'
+import {start} from '../runtime.mjs'
+import {saveGame,loadGame,step} from '../core.mjs'
+
+const W=Number(process.env.WIDTH||1280),H=Number(process.env.HEIGHT||Math.round(W*9/16))
+const ratio=1
+const dir='../renders/work/game'
+mkdirSync(dir,{recursive:true})
+const window=new Window({url:'https://flight.invalid/intrepid/game/',width:W,height:H})
+const doc=window.document
+doc.body.innerHTML=readFileSync('page.html','utf8').split('<body>')[1].split('<script>')[0]
+const canvas=doc.getElementById('scene')
+const hud=createCanvas(W,H)
+GlobalFonts.registerFromPath('../model/assets/barlow-Barlow-Bold.ttf','Flight')
+GlobalFonts.registerFromPath('../model/assets/barlowcondensed-BarlowCondensed-SemiBold.ttf','Deck')
+doc.getElementById('instruments').getContext=()=>hud.getContext('2d')
+const planes=new WeakMap()
+window.HTMLCanvasElement.prototype.getContext=function(kind){
+  if(kind!=='2d')return null
+  if(!planes.has(this))planes.set(this,createCanvas(this.width||300,this.height||150))
+  return planes.get(this).getContext('2d')
+}
+Object.assign(globalThis,{window,self:globalThis,document:doc,history:window.history,location:window.location,
+  innerWidth:W,innerHeight:H,requestAnimationFrame:fn=>setImmediate(()=>fn(performance.now())),cancelAnimationFrame:clearImmediate,
+  createImageBitmap:async b=>{
+    const bytes=Buffer.from(await b.arrayBuffer())
+    const {width,height,data}=bytes[0]===255?jpeg.decode(bytes,{useTArray:true}):PNG.sync.read(bytes)
+    return {width,height,data:new Uint8Array(data),close(){}}
+  }})
+const controlsOnly=!!process.env.CONTROLS_ONLY
+async function testRig(){
+  const v={pose:{},load:'apc',landed:true}
+  initializeGates(v)
+  return {
+    camera:new PerspectiveCamera(),viewerState:v,
+    reset(){},resize(){},dispose(){},project:()=>[],event(){},add(){},
+    openDoors:secure=>isolate(v,secure),
+    render(s,dt){v.landed=s.landed;advanceGates(v,dt);refreshGates(v)}
+  }
+}
+function makeDriver(){
+const {createWebGLRenderingContext}=createRequire(process.cwd()+'/build.mjs')('node-gles-webgl2')
+const attrs={width:Math.ceil(W*ratio),height:Math.ceil(H*ratio),majorVersion:3,minorVersion:0,alpha:false,antialias:true,preserveDrawingBuffer:true}
+const gl=createWebGLRenderingContext(attrs)
+console.log('GPU',gl.getParameter(gl.RENDERER))
+gl.canvas=canvas
+// Native EGL can recycle numeric object names after a framebuffer resize.
+// Three's binding cache needs distinct WebGL handles even if GL reuses an
+// integer when switching quality or reallocating the weather textures.
+function wrapHandles(kind,calls) {
+ const name='create'+kind
+ const alloc=gl[name].bind(gl)
+ Object.defineProperty(gl,name,{value:()=>({handle:alloc()})})
+ for(const [fn,i] of Object.entries(calls)) {
+  if(!gl[fn])continue
+  const call=gl[fn].bind(gl)
+  Object.defineProperty(gl,fn,{value:(...params)=>{params[i]=params[i]?.handle??params[i];return call(...params)}})
+ }
+}
+wrapHandles('Framebuffer',{bindFramebuffer:1,deleteFramebuffer:0,isFramebuffer:0})
+wrapHandles('Texture',{bindTexture:1,deleteTexture:0,isTexture:0,framebufferTexture2D:3,framebufferTextureLayer:2})
+// This adapter accepts decoded image planes as WebGL DOM image sources.
+for(const fn of ['texImage2D','texSubImage2D']){
+ const orig=gl[fn].bind(gl)
+ Object.defineProperty(gl,fn,{value:function(...a) {
+  const p=a.at(-1)
+  if(p && p.data instanceof Uint8Array){
+   if(fn==='texImage2D'&&a.length===6)return orig(...a.slice(0,3),p.width,p.height,0,...a.slice(3,5),p.data)
+   if(fn==='texSubImage2D'&&a.length===7)return orig(...a.slice(0,4),p.width,p.height,...a.slice(4,6),p.data)
+   a[a.length-1]=p.data
+  }
+  return orig(...a)
+ }})
+}
+return gl
+}
+const gl=controlsOnly?null:makeDriver()
+Object.assign(canvas,{width:W,height:H,getContext:()=>gl})
+Object.defineProperties(canvas,{clientWidth:{get:()=>W},clientHeight:{get:()=>H}})
+canvas.getBoundingClientRect=()=>({left:0,top:0,width:W,height:H})
+const errors=[]
+const fail=console.error
+console.error=(...a)=>{errors.push(a.join(' '));fail(...a)}
+const requested=process.argv.slice(2)
+const shouldCapture=name=>!requested.length||requested.includes(name)
+const prefix=process.env.PREFIX||''
+const readBinary=async()=>{
+  const b=readFileSync(process.env.GAME_MODEL)
+  return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+}
+const app=start(doc,{animate:false,readBinary,load:controlsOnly?testRig:undefined})
+const get=()=>app.read().s
+const dispatch=(type,args={})=>app.dispatch({type,...args})
+const frame=(dt=.1)=>app.frame(dt)
+function key(code,type='keydown'){
+  canvas.dispatchEvent(new window.KeyboardEvent(type,{code,key:code,bubbles:true,cancelable:true}))
+}
+const tap=code=>{key(code);key(code,'keyup')}
+function action(type,args={}){
+  dispatch(type,args)
+  frame()
+}
+function checkFrame(id) {
+  const {s,page,markers,graphics}=app.read()
+  assert.notEqual(page,'fault')
+  assert(!errors.length,errors[0])
+  assert.ok(markers.every(m=>[m.x,m.y,m.angle,m.range].every(Number.isFinite)))
+  assert.equal(loadGame(saveGame(s)).place,s.place)
+  if(!shouldCapture(id)||!gl)return
+  const data=new Uint8Array(W*H*4)
+  gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data)
+  const pic=new PNG({width:W,height:H})
+  let mean=0
+  for(let y=0;y<H;y++)pic.data.set(data.subarray(y*W*4,(y+1)*W*4),(H-1-y)*W*4)
+  for(let i=0;i<data.length;i+=4)mean+=data[i+1]
+  const tone=mean/W/H
+  const status=gl.getError()
+  const meter=graphics.stage.renderer.info.render
+  console.log(id,page||s.view,s.place,s.target,Math.round(10*tone)/10,'mean green',meter.triangles,'triangles',meter.calls,'calls',status)
+  assert.equal(status,gl.NO_ERROR)
+  assert.ok(tone>.6&&tone<245,id+' blank')
+  const path=dir+'/'+prefix+id
+  writeFileSync(path+'.png',PNG.sync.write(pic,{deflateLevel:3}))
+  writeFileSync(path+'-hud.png',hud.toBuffer('image/png'))
+  const copy=doc.body.cloneNode(true)
+  for(const el of copy.querySelectorAll('canvas')){
+    const img=doc.createElement('img')
+    img.id=el.id
+    img.src=prefix+id+(el.id==='scene'?'':'-hud')+'.png'
+    if(planes.has(doc.getElementById(el.id)))continue
+    el.replaceWith(img)
+  }
+  copy.querySelector('#curtain').classList.remove('blackout')
+  writeFileSync(path+'.html',doc.head.innerHTML+copy.innerHTML)
+}
+function flyFor(seconds){
+  for(let i=0;i<seconds*60;i++)step(get(),1/60,{})
+  frame()
+}
+
+async function test(){
+  assert.ok(await app.ready,errors[0])
+  assert.equal(app.read().page,'title')
+  checkFrame('title')
+  doc.querySelector('#menus [data-action="start"]').click()
+  frame()
+  assert.equal(app.read().page,'')
+  assert.equal(get().place,'berth')
+  checkFrame('bridge')
+  tap('Enter')
+  frame()
+  assert.equal(get().place,'orbit')
+  checkFrame('depart')
+  tap('KeyG')
+  frame()
+  assert.ok(get().flight.assist)
+  flyFor(35)
+  assert.ok(get().flight.speed<2)
+  checkFrame('arrive')
+  tap('KeyV')
+  frame()
+  assert.equal(get().view,'cockpit')
+  checkFrame('station-bridge')
+  tap('KeyN')
+  frame()
+  assert.equal(app.read().page,'nav')
+  checkFrame('chart')
+  tap('Escape')
+  frame()
+  assert.equal(app.read().page,'')
+  tap('KeyP')
+  frame()
+  assert.equal(app.read().page,'engineering')
+  checkFrame('power')
+  tap('Escape')
+  frame()
+  tap('KeyL')
+  frame()
+  assert.equal(app.read().page,'logbook')
+  checkFrame('logbook')
+  doc.querySelector('[data-do="station-lounge"]').click()
+  frame()
+  assert.equal(get().view,'walk')
+  checkFrame('mess')
+  action('station-bay')
+  checkFrame('hold')
+  action('station-engineering')
+  checkFrame('workshop')
+  tap('KeyC')
+  frame()
+  assert.equal(get().view,'cockpit')
+  tap('Escape')
+  frame()
+  assert.equal(app.read().page,'pause')
+  checkFrame('pause')
+  const flightTime=get().time
+  frame()
+  assert.equal(flightTime,get().time)
+  action('title')
+  assert.ok(doc.querySelector('#menus [data-action="continue"]'))
+  action('continue')
+  assert.equal(get().place,'orbit')
+  assert.ok(get().time>=flightTime)
+  action('title')
+  action('sandbox')
+  assert.equal(get().place,'rings')
+  checkFrame('rings')
+  action('skirmish')
+  assert.ok(get().entities.some(t=>t.hostile))
+  checkFrame('contacts')
+  for(const place of ['deep','rocky','moon','jovian','atmosphere','belt','earth']){
+    if(!shouldCapture(place))continue
+    action('travel',{place})
+    assert.equal(get().place,place)
+    checkFrame(place)
+  }
+  action('title')
+  action('continue')
+  assert.equal(get().place,'orbit')
+  assert.equal(get().mode,'campaign')
+  assert.equal(errors.length,0,errors.join(' / '))
+  app.dispose()
+  await window.happyDOM.close()
+}
+test().then(()=>{console.log('Flight and control checks passed');process.exit(0)}).catch(e=>{fail(e);process.exit(1)})

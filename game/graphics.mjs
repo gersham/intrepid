@@ -1,0 +1,274 @@
+// Keep the hull fixed in deck coordinates. The flight simulation, contact
+// field and curved bridge camera all use the very same inertial transform.
+import * as THREE from 'three'
+import {parseShip,bindShip,meta} from '../viewer/model.js'
+import {createStage} from '../viewer/stage/index.js'
+import {exteriorLayer} from '../viewer/stage/worlds.js'
+import {hullCentre} from '../viewer/stage/stations.js'
+import {planet} from '../viewer/planet.js'
+import {displaySurfaces} from '../viewer/feeds.js'
+import {seatById} from '../viewer/control/seats.js'
+import {commandGate,isolate,initializeGates,refreshGates} from '../viewer/control/gates.js'
+import apronBytes from '../viewer/payload/Berth.glb'
+import {sub,dot,norm,len,clamp} from './math.mjs'
+
+const {Vector2,Vector3,Group,Quaternion,PerspectiveCamera}=THREE
+const captain=seatById.get('captain')
+const centre=new Vector3(0,1.15,hullCentre)
+const up=new Vector3(0,1,0)
+const forward=new Vector3(0,0,-1)
+const FAR=62000
+const DEG=Math.PI/180
+const newState=quality=>({
+  id:'orbit',mode:'orbit',environment:'rings',quality,landed:false,
+  load:'apc',handling:false,handlingAt:0,loadingRun:false,roofUp:false,roofProgress:0,
+  turret:true,lift:false,ramp:false,cargo:false,doors:false,bunks:false,bridgeSeats:false,shopSeats:false,
+  pose:{},section:1.75,spin:false,locked:false,ghost:false,zone:'deck',position:[0,0,40],
+  yaw:0,attitude:new Quaternion(),manoeuvred:false,seat:null,chase:null
+})
+
+// Match the viewer cache key so visiting the game doesn't duplicate a 75 MB load.
+export async function readModel(progress){
+  const response=await fetch('../viewer/payload/Intrepid.glb?v='+__INTREPID_REV__)
+  if(!response.ok)throw Error('Flight model unavailable ('+response.status+'). Please retry.')
+  const size=Number(response.headers.get('content-length'))
+  if(!response.body||!size||response.headers.has('content-encoding'))return response.arrayBuffer()
+  const bytes=new Uint8Array(size)
+  const reader=response.body.getReader()
+  let pos=0
+  for(;;){
+    const {value,done}=await reader.read()
+    if(done)break
+    bytes.set(value,pos)
+    pos+=value.length
+    progress(.04+.51*pos/size)
+  }
+  if(pos!==size)throw Error('Incomplete flight model. Please retry.')
+  return bytes.buffer
+}
+
+// The bridge screen is a curved, UV-mapped surface, not the pilot's field of
+// view. Project contact bearings onto its real triangles for the cockpit HUD.
+function screenMap(ship) {
+  const screen=displaySurfaces(ship).find(s=>s.name==='panorama')
+  if(!screen)return null
+  const {mesh,still}=screen
+  const {index,attributes:{position,uv}}=mesh.geometry
+  if(!uv)return null
+  mesh.updateWorldMatrix(true,false)
+  if(still.matrixAutoUpdate)still.updateMatrix()
+  const vertices=Array.from({length:position.count},(_,i)=>{
+    const {x,y}=new Vector2().fromBufferAttribute(uv,i).applyMatrix3(still.matrix)
+    const p=new Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
+    return {x,y:still.flipY?y:1-y,p}
+  })
+  const triangles=[]
+  for(let i=0;i<(index?.count??position.count);i+=3){
+    const [a,b,c]=[0,1,2].map(k=>vertices[index?index.getX(i+k):i+k])
+    const det=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y)
+    if(Math.abs(det)>1e-9)triangles.push({a,b,c,det})
+  }
+  return (u,v,out)=>{
+    for(const {a,b,c,det} of triangles){
+      const wa=((b.y-c.y)*(u-c.x)+(c.x-b.x)*(v-c.y))/det
+      if(wa<-.0001)continue
+      const wb=((c.y-a.y)*(u-c.x)+(a.x-c.x)*(v-c.y))/det
+      if(wb<-.0001||wa+wb>1.0001)continue
+      out.copy(a.p).multiplyScalar(wa).addScaledVector(b.p,wb).addScaledVector(c.p,1-wa-wb)
+      return true
+    }
+    return false
+  }
+}
+
+export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,quality='balanced'}={}){
+  const camera=new PerspectiveCamera(45,1,.25,FAR)
+  const state=newState(quality)
+  initializeGates(state)
+  const stage=createStage({canvas,camera,state})
+  const textures=planet(stage)
+  const suitMaps=new Map()
+  let bytes=await readBinary(progress)
+  progress(.56)
+  const apron=apronBytes.buffer.slice(apronBytes.byteOffset,apronBytes.byteOffset+apronBytes.byteLength)
+  const [ship,ground]=await Promise.all([parseShip(bytes,suitMaps),parseShip(apron,suitMaps),textures])
+  bytes=null
+  progress(.78)
+  stage.scene.add(ship)
+  const model=bindShip(ship,state)
+  const screenPoint=screenMap(ship)
+  stage.mount(ship,meta,ground)
+  const world=new Group(),origin=new Group()
+  world.name='External contacts'
+  world.position.copy(centre)
+  world.add(origin)
+  stage.scene.add(world)
+  const layers=[]
+  const cached=new WeakSet()
+  let display=null
+  // The ship's two feeds normally only see things a few ship lengths away.
+  // Extend those two frusta for this scene without altering the viewer.
+  stage.scene.onBeforeRender=(_renderer,_scene,cam)=>{
+    if(cam.layers.mask===(1<<exteriorLayer)){
+      if(cam.far<FAR){cam.far=FAR;cam.updateProjectionMatrix()}
+      if(cam.aspect===4)display=cam
+    }
+  }
+  function add(factory) {
+    const g=new Group()
+    origin.add(g)
+    const api=factory(THREE,g)
+    layers.push({g,api})
+    return api
+  }
+  let w=1,h=1
+  function resize(width,height,dpr=1) {
+    w=Math.max(1,width);h=Math.max(1,height)
+    camera.aspect=w/h
+    camera.updateProjectionMatrix()
+    stage.resize(w,h,dpr)
+  }
+  function reset(){
+    const quality=state.quality
+    Object.assign(state,newState(quality))
+    state.gates=state.gateIndex=undefined
+    initializeGates(state)
+    state.snapGates=true
+    pulse.clear()
+    previous=null
+  }
+  const pulse=new Map()
+  const aim=new Vector3()
+  let time=0,previous=null,shake=0
+  function event(e,s){
+    if((e.type==='damage'||e.type==='shield')&&!e.enemy)shake=Math.min(.32,shake+.1)
+    if(!e.enemy&&e.type==='probe')pulse.set('orb'+(6-(s.survey?.probes??5)%6),3.8)
+    if(!e.enemy&&e.type==='missile')pulse.set('lid'+(1+((s.stats?.missiles||1)-1)%4),2.5)
+    for(const {api} of layers)api.event?.(e,s)
+  }
+  function pose(dt,s,title,orbit,reduce) {
+    const walk=!title&&s.view==='walk', bridge=!title&&s.view==='cockpit'
+    const landed=!title&&s.landed
+    const view=title?'title':s.view
+    state.landed=landed
+    state.environment=title?'rings':landed?'berth':s.nav.jumping?'warp':s.place==='orbit'?'earth':s.place
+    state.attitude.fromArray(s.flight.q)
+    state.manoeuvred=!title&&!landed
+    state.chase=null
+    state.zone=walk?state.zone:'deck'
+    state.mode=walk||bridge?'walk':'orbit'
+    if(!walk)state.seat=bridge?captain:null
+    state.ramp=false
+    if(!walk){
+      state.ghost=false
+      camera.clearViewOffset()
+      camera.aspect=w/h
+      camera.up.copy(up)
+      camera.near=bridge?.033:.28
+      camera.far=FAR
+      if(title){
+        const t=reduce?0:time
+        const bearing=-.73+.09*Math.sin(.078*t)
+        const wide=w/h>1.16
+        const radius=wide?111*Math.max(1,1.66*h/w):130*Math.max(1,1.09*h/w)
+        camera.fov=wide?37:42
+        camera.position.set(Math.sin(bearing)*radius,42+Math.sin(.16*t)*2.6,hullCentre-Math.cos(bearing)*radius)
+        camera.lookAt(centre)
+        camera.setViewOffset(w,h,wide?-w*.16:0,wide?0:h*.17,w,h)
+      }else if(bridge){
+        camera.position.fromArray(captain.eye)
+        camera.fov=Math.min(100,68*Math.max(1,1.15*h/w))
+        camera.rotation.set(-.045,0,0,'YXZ')
+      }else{
+        const yaw=orbit?.yaw??0
+        const pitch=orbit?.pitch??0
+        const av=s.flight.omega??[0,0,0]
+        const rot=reduce?0:clamp(av[2]||0,-1,1)
+        const dist=(orbit?.zoom??1)*Math.max(1,1.06*h/w)
+        const radius=(landed?117:108)*dist
+        const elevation=(landed?.29:.238)+pitch
+        const scale=Math.cos(elevation)*radius
+        const motion=reduce?0:shake
+        camera.position.set(Math.sin(yaw)*scale+motion*Math.sin(time*58),1.1+Math.sin(elevation)*radius+motion*Math.cos(time*47),hullCentre+Math.cos(yaw)*scale)
+        camera.up.set(rot*.145,1,0).normalize()
+        aim.set(0,landed?2:18.7,hullCentre)
+        camera.lookAt(aim)
+        const f=landed?43:50+clamp(s.flight.speed/100,0,5)
+        camera.fov=previous!==view||reduce?f:camera.fov+(f-camera.fov)*(1-Math.exp(-dt*4))
+      }
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld(true)
+      state.position=camera.position.toArray()
+    }
+    previous=view
+  }
+  function render(s,dt,{title=false,orbit=null,reduce=false}={}){
+    time+=dt
+    shake*=Math.exp(-5*dt)
+    pose(dt,s,title,orbit,reduce)
+    world.visible=!title&&!s.landed&&!s.nav.jumping
+    world.quaternion.copy(state.attitude).invert()
+    origin.position.fromArray(s.flight.p).negate()
+    if(!title)for(const {g,api} of layers){
+      api.update(s,dt)
+      // Also include dynamic arrivals and muzzle flashes on the bridge feed.
+      if(world.visible)g.traverseVisible(o=>{
+        if(!cached.has(o)){o.layers.enable(exteriorLayer);cached.add(o)}
+      })
+    }
+    if(!title)for(const [id,left] of pulse){
+      if(state.gateIndex[id])commandGate(state,id,left>0)
+      if(left<=0)pulse.delete(id)
+      else pulse.set(id,left-dt)
+    }
+    model.update(dt,state)
+    refreshGates(state)
+    stage.render(dt,state)
+  }
+  const pos=new Vector3(),scr=new Vector3(),viewDir=new Vector3()
+  function project(s){
+    const items=[]
+    if(s.landed||s.nav.jumping||s.view==='walk')return items
+    const cockpit=s.view==='cockpit'&&display&&screenPoint
+    camera.getWorldDirection(viewDir)
+    for(const e of s.entities){
+      if(e.dead||(e.kind==='rock'&&s.target!==e.id))continue
+      const rel=sub(e.p,s.flight.p)
+      const range=len(rel), closing=dot(sub(s.flight.v,e.v||[0,0,0]),norm(rel))
+      pos.fromArray(rel).applyQuaternion(world.quaternion).add(centre)
+      let behind,visible=true
+      if(cockpit){
+        behind=pos.z>display.position.z
+        scr.copy(pos).project(display)
+        const u=.5+.5*scr.x,v=.5+.5*scr.y
+        if(behind||Math.abs(scr.x)>1||Math.abs(scr.y)>1||!screenPoint(u,v,pos))visible=false
+        else scr.copy(pos).project(camera)
+      }else{
+        behind=pos.sub(camera.position).dot(viewDir)<0
+        scr.copy(pos.add(camera.position)).project(camera)
+      }
+      const x=(1+scr.x)*w/2,y=(1-scr.y)*h/2
+      visible=visible&&!behind&&x>=0&&x<=w&&y>=0&&y<=h
+      const factor=behind?-1:1
+      const angle=Math.atan2((y-h/2)*factor,(x-w/2)*factor)
+      if(Number.isFinite(x)&&Number.isFinite(y))items.push({id:e.id,x,y,visible,behind,angle,range,closing,selected:e.id===s.target,objective:e.id===s.mission.targetId})
+    }
+    return items
+  }
+  function dispose(){
+    for(const {api} of layers)api.dispose?.()
+    stage.scene.remove(world)
+    stage.dispose()
+    const resources=new Set()
+    for(const obj of [ship,ground])obj.traverse(node=>{
+      if(node.geometry)resources.add(node.geometry)
+      for(const mat of [].concat(node.material||[])){
+        resources.add(mat)
+        for(const tex of Object.values(mat))if(tex?.isTexture)resources.add(tex)
+      }
+    })
+    resources.forEach(x=>x.dispose())
+  }
+  progress(.9)
+  return {stage,camera,ship,model,viewerState:state,resize,render,project,event,add,reset,dispose,openDoors:secure=>isolate(state,secure)}
+}
