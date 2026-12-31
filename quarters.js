@@ -10,8 +10,8 @@ function bunkPose(t){
  return {degrees,project,up,railTop:up(x,z)+r,high:Math.max(bedding,up(.925,.101),up(x,z)+r),
   low:Math.min(up(.018,-.093),-.065),moving:t>0&&t<1,flat:t===1}
 }
-// All four en-suites face aft into the cabin. Fittings are drawn first on
-// the starboard half and mirrored into the captain's and guest cabins.
+// The three crew wet rooms open aft. Mirror the starboard fittings into
+// the captain's cabin. Guests use the shared head across the passage.
 function cabinFittings(keep){
  const steel='#95b7c6',dark='#102433',canvas='#c5c3b1',wood='#80553d',welt='#c09165'
  let out=''

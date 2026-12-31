@@ -172,11 +172,20 @@ async function test(){
  assert.equal(suits.filter(o=>o.isInstancedMesh).reduce((n,o)=>n+o.count,0),8)
  assert.ok(suits.some(o=>!o.isInstancedMesh),'apron duty')
  for(const key of ['map','metalnessMap','roughnessMap','normalMap']) {
-   const textures=new Set(suits.map(o=>o.material[key]))
-   assert.equal(textures.size,1,key)
-   assert.equal([...textures][0]?.image?.width,2048,key)
+   // KHR_texture_transform clones the wrapper for each set of UVs.
+   // Three keys its WebGL texture cache on the underlying Source and sampler.
+   const first=suits[0].material[key]
+   assert.equal(first?.image?.width,2048,key)
+   assert.equal(first.image.height,2048,key)
+   for(const suit of suits) {
+     const texture=suit.material[key]
+     assert.equal(texture.source,first.source,key)
+     for(const field of ['magFilter','minFilter','wrapS','wrapT','flipY','colorSpace'])
+       assert.equal(texture[field],first[field],key+' '+field)
+   }
  }
- assert.equal(suits[0].material.roughnessMap,suits[0].material.metalnessMap)
+ for(const {material} of suits)
+   assert.equal(material.roughnessMap.source,material.metalnessMap.source)
  assert.ok(screen>=14)
  console.log('Loaded in',Math.round(performance.now()-t),'ms',tri,'source triangles',primitive,'meshes',screen,'mapped displays',batchTriangles,'triangles in draw batches')
  assert.equal(tri,total)
