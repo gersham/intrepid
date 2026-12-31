@@ -1,6 +1,6 @@
 import { Box3, BufferAttribute, BufferGeometry, Frustum, Matrix4, Vector3 } from 'three';
 import { design, rampStation, rampToe } from './stations.js';
-import { cellAt, inCell, leafBit } from './sight.js';
+import { cellAt, inCell, leafBit, sectionBit } from './sight.js';
 
 const { bayStairs, isolation, cargoHatches, crossroads } = design;
 const bulkhead = isolation.at(-1);
@@ -107,7 +107,7 @@ const storeroom = /^Crew deck \/ (Port|Starboard) stores$/;
 // underneath. The drive bays hang well below the deck, low enough to break
 // the skyline from further along.
 const belly = -.6;
-const beneath = new Vector3(2, 8, 2), along = new Vector3(28, 8, 28);
+const beneath = new Vector3(2, 8, 2), along = new Vector3(28, 8, 28), round = new Vector3(14, 8, 14);
 // Stowed behind closed covers for as long as the ship flies.
 const stowed = /^Airframe \/ (Landing gear|Ramp actuator)/;
 const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
@@ -115,6 +115,7 @@ const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
 export function makeWalkView(ship, meta, apron) {
   const sliders = new Map((meta.gates ?? []).map(part => [part.name, part]));
   const frustum = new Frustum(), view = new Matrix4();
+  let hold = -1, well = null;
   const fore = [], upper = [], lower = [], outer = [], near = [], closed = [], inner = [], lift = [], gear = [], pods = [];
   const doors = [], fixed = [], hidden = [], swapped = [], ports = [];
   const stern = { axis: 'z', plane: rampStation, side: 1, min: openings.min, max: openings.max };
@@ -171,6 +172,8 @@ export function makeWalkView(ship, meta, apron) {
     if (/^(Load|Vehicle deck) \/|^Machinery \/ Magazine /.test(area)) fore.push(node);
     if (upperWorks.test(area)) upper.push(node);
     if (area.startsWith('Crew deck / Fore lift')) lift.push(node);
+    if (area === 'Crew deck / Fore lift' && bounds) well = bounds.clone().expandByVector(round);
+    if (area === 'Vehicle deck / Hold') hold = sectionBit(node.name);
     if (stowed.test(area)) gear.push(node);
     if (berthed.test(area) && release.has(node.name)) pods.push({ node, gate: release.get(node.name) });
     if (underbody.test(area)) lower.push(node);
@@ -179,7 +182,7 @@ export function makeWalkView(ship, meta, apron) {
     const sealed = enclosed.test(area), low = sealed && !(bounds?.min.y > belly);
     if (sealed && !low) closed.push(node);
     else if (!slider && bounds && (low || store || aft.test(area) || docking.test(area)))
-      inner.push({ node, bounds: bounds.expandByScalar(.1), stern: aft.test(area), port: docking.test(area), moves: /^(Load|Vehicle deck) \//.test(area),
+      inner.push({ node, bounds: bounds.expandByScalar(.1), stern: store || aft.test(area), store, port: docking.test(area), moves: /^(Load|Vehicle deck) \//.test(area),
         under: low || store ? bounds.clone().expandByVector(low ? along : beneath) : null });
     const trim = shell.test(area);
     if (store || trim || rooms.test(area)) collect(node, trim, store);
@@ -194,13 +197,16 @@ export function makeWalkView(ship, meta, apron) {
   function exterior(eye, state) {
     const open = !!state.landed && (state.rampProgress > 0 || state.pose?.cargo > 0);
     const docked = bounds => ports.some(hole => throughOpening(eye, bounds, hole));
+    // The ramp zone starts inside the bay, a little forward of the opening.
+    const aboard = state.zone === 'ramp' && eye.z < rampStation + .5;
+    const astern = bounds => open && (aboard || throughOpening(eye, bounds, stern));
+    const upstairs = bounds => heads.some(hole => throughOpening(eye, bounds, hole));
     // Even shut, the hatches and ramp show slivers of the load along their
     // seams from astern and from underneath.
     const load = open || eye.z > bulkhead;
     for (const { node, bounds, crew, internal } of doors) {
       if (!internal || docked(bounds)) continue;
-      if (!open || !throughOpening(eye, bounds, stern) || (crew && !(heads.some(hole => throughOpening(eye, bounds, hole)) &&
-          (bounds.max.z >= bulkhead || throughPassage(eye, bounds))))) hide(node);
+      if (!astern(bounds) || (crew && !(upstairs(bounds) && (bounds.max.z >= bulkhead || throughPassage(eye, bounds))))) hide(node);
     }
     if (state.mode === 'orbit') {
       if (!state.landed) for (const node of gear) hide(node);
@@ -209,12 +215,13 @@ export function makeWalkView(ship, meta, apron) {
       return;
     }
     for (const node of closed) hide(node);
-    // The belly plug hides the fore lift until its car starts down.
-    if (!state.lockProgress) for (const node of lift) hide(node);
+    // The belly plug hides the fore lift until its car starts down, except
+    // for the gap around it, from close underneath.
+    if (!state.lockProgress && !well?.containsPoint(eye)) for (const node of lift) hide(node);
     // The load rig moves its own cargo.
-    for (const { node, bounds, stern: astern, port, moves, under } of inner) {
+    for (const { node, bounds, stern: aftward, store, port, moves, under } of inner) {
       if (moves ? load : under?.containsPoint(eye) || (port && docked(bounds)) ||
-          (astern && open && throughOpening(eye, bounds, stern))) continue;
+          (aftward && astern(bounds) && (!store || upstairs(bounds)))) continue;
       hide(node);
     }
   }
@@ -243,7 +250,8 @@ export function makeWalkView(ship, meta, apron) {
       }
       if (above) for (const node of upper) hide(node);
       if (bay) for (const node of lower) hide(node);
-      if (forward) for (const node of fore) hide(node);
+      // Wherever the table shows no part of the hold, its load is out of sight.
+      if (cell && hold >= 0 && !inCell(cell, hold)) for (const node of fore) hide(node);
       if (!deck) exterior(eye, state);
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
         camera.coordinateSystem, camera.reversedDepth);
