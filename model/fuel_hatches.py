@@ -14,6 +14,12 @@ def displacement(axis,amount):
  d=kit.MAT.to_3x3()@(axis*amount)
  return [d.x,d.z,d.y]
 
+def edge_seal(sign,half_span):
+ # Two offset lips make a labyrinth joint behind the 10 mm parting line.
+ # Each travels with its own leaf, with a 1.2 mm gap between the lips.
+ depth=-.0046 if sign<0 else -.0102
+ box((.0007,0,depth),(.0094,2*half_span-.002,.0044),'black',.0003)
+
 def carrier(side):
  # Local X reads left to right from the keel. Z points out into the
  # airstream. The mould line is at zero, including above both pockets.
@@ -52,6 +58,7 @@ def carrier(side):
    a=x-.012;b=y-.012
    outline=[(.005,-b),(a-.14,-b),(a,-b+.14),(a,b-.14),(a-.14,b),(.005,b)]
    prism(outline,-.013,0,'shell',.003)
+   edge_seal(sign,b)
    # Aft-leaning registration flash and witness bands are paint only.
    for j in (-1,1):
     prism([(.026,j*.481),(.138,j*.481),(.20,j*.557),(.085,j*.557)],.0004,.0018,'mustard')
@@ -160,6 +167,7 @@ def canister(side):
   with frame(mirror=sign):
    a=x-.009;b=y-.009
    prism([(.005,-b),(a-.066,-b),(a,-b+.066),(a,b-.066),(a-.066,b),(.005,b)],-.013,0,'shell',.002)
+   edge_seal(sign,b)
    for j in (-1,1):
     box((.215,.361*j,.0005),(.318,.011,.002),'mustard')
     for m in range(3):

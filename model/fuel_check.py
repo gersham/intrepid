@@ -25,6 +25,18 @@ def check():
                                  (fuel.REACT,fuel.ROD_PORT,fuel.REACT['loft'],kit.module_station(fuel.REACT['station']),0,'react')):
   check_pair(cfg,base,u,v,height,key)
 
+def check_seam(leaves,cfg,origin,axes,drop):
+ # Shoot from clear air into the joint. Ignore the contents of the well:
+ # the two leaves alone must mask the full width of the gap until they part.
+ for v in np.linspace(-cfg['width']/2+.026,cfg['width']/2-.026,31):
+  for u in np.linspace(-.005,.005,11):
+   point=origin+axes@np.array([u,v,-.0074-drop])
+   for slope in (-3.,-1.,0.,1.,3.):
+    ray=axes@np.array([slope,0.,-1.])
+    start=point-.026*ray
+    assert any(leaf.ray_cast(start,ray,.05*np.linalg.norm(ray))[0] is not None
+               for leaf in leaves),('sightline through plug joint',u,v,slope,drop)
+
 def check_pair(cfg,base,u,v,height,stem):
  # Compare the nominal face against the finished, uncut belly. Applied
  # lettering and wear strips are checked separately from the armour.
@@ -75,7 +87,7 @@ def check_pair(cfg,base,u,v,height,stem):
   top=socket[:,2].max()
   assert top<-(.013+cfg['setback']+.006),(title,top)
   failures=Counter()
-  poses=np.unique(np.r_[np.linspace(0,1,81),.29])
+  poses=np.unique(np.r_[np.linspace(0,1,81),fuel.CONFIG['release']])
   for p in poses:
    leaves=[]
    for mesh,track in res:
@@ -88,6 +100,8 @@ def check_pair(cfg,base,u,v,height,stem):
     if p==1:
      q=local(points)
      assert abs(q[:,0]).min()>cfg['length']/2 and q[:,2].max()<-cfg['setback']+.005
+   if p==0 or p==fuel.CONFIG['release']:
+    check_seam(leaves,cfg,origin,ax,0 if p==0 else cfg['setback'])
    if failures:
     print(title,'first contact',p,failures.most_common(5))
     break
