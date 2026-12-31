@@ -86,7 +86,7 @@ The two matter converters supply energy. The plasma torches use **carbon pellets
 
 In atmosphere the wing plants separate the incoming stream. They can recover water, crack methane into carbon and hydrogen, and pass collected or recovered hydrogen straight to the torches during the collection run. The 137 propulsion vessels carry no liquid hydrogen. The six forward crew tanks have a separate water system. On the ground, the ventral connectors are keyed for dry carbon on the port side (P 01) and torch water to starboard (S 02).
 
-**Each torch is rated for 100 MN.** The pair can supply 200 MN. Flight control limits acceleration to **10 g**. At mass `m` in kg, available thrust in newtons is `min(200e6, 10 × 9.80665 × m)`. Intrepid starts at 9.60 g for the reference load below. She reaches 10 g as mass falls and then trims thrust. Propellant supply and heat rejection limit the duration of a high-thrust burn. The same load provides **days at cruise**.
+**Each torch is rated for 100 MN.** The pair can supply 200 MN. Flight control limits acceleration to **10 g**. At mass `m` in kg, available thrust in newtons is `min(200e6, 10 × 9.80665 × m)`. Intrepid starts at 9.64 g for the reference load below. She reaches 10 g as mass falls and then trims thrust. Propellant supply and heat rejection limit the duration of a high-thrust burn. The same load provides **days at cruise**.
 
 The torch field multiplies thrust per jet watt by **100** at a given exhaust velocity. The torches draw **360 GW together**, or 180 GW per torch. Of this draw 80% reaches the two accelerators, **288 GW** in all. The other 540 GW of installed bus capacity remains available for ship services. A single 450 GW plant can carry both torches. Use **28.8 TW equivalent jet power** only when calculating thrust and reaction-mass flow. Meter the actual bus draw at the plants. The gain does not apply to jump, plant conversion or the gravity systems.
 
@@ -108,17 +108,17 @@ All **137 propulsion tanks** carry a flooded bed of graphite pellets. A screen r
 
 The [tank register](docs/diagrams/tankage.csv) integrates four sections of each liner, allowing 80 mm for structure and insulation on propulsion tanks and 40 mm on crew tanks. Count each wing bank once. The fixed tail above and aft of the ramp carries 24 of the propulsion vessels. The [load planner](https://gersham.github.io/intrepid/refuel/#load) uses these figures.
 
-Follow [A23C on the plan](https://gersham.github.io/intrepid/plans.html#tankage?tank=A23C) to its [upper hull mount](https://gersham.github.io/intrepid/viewer/#attictanks?tank=A23C). The [section through its jacket](https://gersham.github.io/intrepid/refuel/#a23c) shows how 2,324 litres of water fit between the pellets. Another 3,370 litres outside the bed bring A23C’s total to 5,694 litres.
+Follow [A23C on the plan](https://gersham.github.io/intrepid/plans.html#tankage?tank=A23C) to its [upper hull mount](https://gersham.github.io/intrepid/viewer/#attictanks?tank=A23C). A23C runs across the gap between packs A and B. Its twin A24C sits between B and C. The [section through its jacket](https://gersham.github.io/intrepid/refuel/#a23c) shows how 1,197 litres of water fit between the pellets. Another 1,735 litres outside the bed bring A23C’s total to 2,932 litres.
 
-The separate crew system holds 27,131 litres at 98% fill. Counting both systems gives **579,059 litres** of water aboard. Only the 551,928 litres in the propulsion tanks contribute to torch endurance.
+The separate crew system holds 27,131 litres at 98% fill. Counting both systems gives **574,032 litres** of water aboard. Only the 546,901 litres in the propulsion tanks contribute to torch endurance.
 
 | Bank | Vessels | Net interior | Reference mass |
 | --- | ---: | ---: | ---: |
-| Upper hull | 46 | 459.271 m³ | 458.866 t |
+| Upper hull | 46 | 449.011 m³ | 448.615 t |
 | Lower hull | 33 | 229.374 m³ | 229.172 t |
 | Wings | 34 | 259.718 m³ | 259.489 t |
 | Fixed tail | 24 | 178.021 m³ | 177.864 t |
-| **Propulsion** | **137** | **1,126.384 m³** | **1,125.391 t** |
+| **Propulsion** | **137** | **1,116.124 m³** | **1,115.140 t** |
 | Crew water | 6 | 27.684 m³ | 27.082 t |
 
 ### Where the water goes
@@ -127,36 +127,36 @@ The reference load divides the liner volume into equal nominal allowances for a 
 
 | Interior use | Share | All propulsion tanks |
 | --- | ---: | ---: |
-| Graphite in the bed | 30% | 337.915 m³ |
-| Water between pellets | 20% | 225.277 m³ |
-| Water outside the bed | 29% | 326.651 m³ |
-| Screens, feed gear and expansion margin | 21% | 236.541 m³ |
+| Graphite in the bed | 30% | 334.837 m³ |
+| Water between pellets | 20% | 223.225 m³ |
+| Water outside the bed | 29% | 323.676 m³ |
+| Screens, feed gear and expansion margin | 21% | 234.386 m³ |
 
-The two water rows add up to **551,928 L** of torch water. The mass split is **574.456 t carbon and 550.935 t water**. The six forward crew tanks add 27,131 L at 98% fill, for **579,059 L of water** aboard. The spaces between pellets are counted once.
+The two water rows add up to **546,901 L** of torch water. The mass split is **569.223 t carbon and 545.917 t water**. The six forward crew tanks add 27,131 L at 98% fill, for **574,032 L of water** aboard. The spaces between pellets are counted once.
 
-If a larger basket occupied 62.5% of every liner at the same packing, keeping an equal nominal liquid allowance and its 2% headroom would use 98.75% of the interior. This geometric illustration gives 1,406.738 t of propellant and 8.47 g initially before crew water or cargo. It leaves just 1.25% of the liner for all headroom and makes no allowance for service equipment. The reference load retains the 21% margin. Structural load, cooling, feed hardware and landing capacity remain open engineering questions.
+If a larger basket occupied 62.5% of every liner at the same packing, keeping an equal nominal liquid allowance and its 2% headroom would use 98.75% of the interior. This geometric illustration gives 1,393.925 t of propellant and 8.52 g initially before crew water or cargo. It leaves just 1.25% of the liner for all headroom and makes no allowance for service equipment. The reference load retains the 21% margin. Structural load, cooling, feed hardware and landing capacity remain open engineering questions.
 
 ## Worked endurance estimates
 
-Use **1,000 tonnes dry** plus the reference propellant load. Before cargo and crew water that is **2,125.391 t** at **9.60 g**. Adding the crew water gives **2,152.472 t** at **9.47 g**. Add any vehicle, equipment or cargo outside the dry mass before calculating the initial acceleration.
+Use **1,000 tonnes dry** plus the reference propellant load. Before cargo and crew water that is **2,115.140 t** at **9.64 g**. Adding the crew water gives **2,142.222 t** at **9.52 g**. Add any vehicle, equipment or cargo outside the dry mass before calculating the initial acceleration.
 
-The maximum command starts at 200 MN. After **123.78 s** the ship reaches **2,039.43 t** and the governor begins holding 10 g. The throttles reduce thrust as mass falls. The table assumes a 360 GW torch draw throughout the burn, with no scooping, coasting or cooling stops.
+The maximum command starts at 200 MN. After **109.02 s** the ship reaches **2,039.43 t** and the governor begins holding 10 g. The throttles reduce thrust as mass falls. The table assumes a 360 GW torch draw throughout the burn, with no scooping, coasting or cooling stops.
 
 **Carbon and water run out first** at all five commands below. The two rods alone could sustain the 360 GW torch demand for 721.22 hours or 576.98 hours with a 20% reserve. The figures assume full rods at departure. Auxiliary systems, previous jumps or a different payload can change the limiting supply.
 
-| Command | To empty | With 20% of each supply left | Total diamond used to empty |
+| Command | To empty | To first 20% reserve | Total diamond used to empty |
 | --- | ---: | ---: | ---: |
-| Survey, 0.5 g | 352.37 h | 230.11 h | 5.081 kg |
-| Cruise, 0.75 g | 156.61 h | 102.27 h | 2.258 kg |
-| Fast transit, 1 g | 88.09 h | 57.53 h | 1.270 kg |
-| High acceleration, 2 g | 22.02 h | 14.38 h | 317.58 g |
-| Maximum, 9.60 to 10 g | 52 min 56 s | 34 min 36 s | 12.72 g |
+| Survey, 0.5 g | 350.86 h | 229.50 h | 5.059 kg |
+| Cruise, 0.75 g | 155.94 h | 102.00 h | 2.249 kg |
+| Fast transit, 1 g | 87.71 h | 57.37 h | 1.265 kg |
+| High acceleration, 2 g | 21.93 h | 14.34 h | 316.21 g |
+| Maximum, 9.64 to 10 g | 52 min 42 s | 34 min 29 s | 12.66 g |
 
 **Planning a burn.** Use 360 GW to maximise time under thrust on a full load. At fixed thrust, reducing the torch draw to a fraction `k` of rated power lowers exhaust velocity and increases reaction-mass flow by `1/k`. If a long jump has left little plant fuel, compare the two limits and trim the torch draw only when that extends the burn. The flight calculation accounts for concurrent auxiliary loads and the requested arrival reserve. At 900 GW across all systems the rods last 288.49 hours in total.
 
-**Mixed missions.** A 30-day passage at 450 c followed by a 1 g burn down to 20% reaction mass consumes 3.714 kg of diamond. Issue **4.642 kg total** to retain a 20% diamond reserve. A 90-day jump leaves enough energy for 121.22 hours at the rated torch draw. A fresh carbon and water load then supports 88.09 hours at 1 g and leaves about 478 g of diamond. These figures exclude ship services. Budget those and both approach burns before departure.
+**Mixed missions.** A 30-day passage at 450 c followed by a 1 g burn down to 20% reaction mass consumes 3.711 kg of diamond. Issue **4.640 kg total** to retain a 20% diamond reserve. A 90-day jump leaves enough energy for 121.22 hours at the rated torch draw. A fresh carbon and water load then supports 87.71 hours at 1 g and leaves about 483 g of diamond. These figures exclude ship services. Budget those and both approach burns before departure.
 
-With all six crew tanks full and no cargo, the maximum command lasts **50 min 57 s** to empty or **33 min 29 s** to reserve. A 1 g burn lasts **84.69 h** or **55.57 h** respectively. Add the actual payload when using the planner. Thermal or feed limits can shorten the burn.
+With all six crew tanks full and no cargo, the maximum command lasts **50 min 43 s** to empty or **33 min 22 s** to reserve. A 1 g burn lasts **84.32 h** or **55.42 h** respectively. Add the actual payload when using the planner. Thermal or feed limits can shorten the burn.
 
 For constant force use `t = 2 P_effective (m_initial − m_final) / F²`. For constant acceleration use `t = 2 P_effective (1/m_final − 1/m_initial) / a²`. Split at `m = 200e6 / a` when the burn crosses the thrust limit, using SI units. The [burn trace](https://gersham.github.io/intrepid/power/#thrust) shows the first four minutes. Run `python3 model/propulsion.py` to reproduce the reference load and passages.
 
