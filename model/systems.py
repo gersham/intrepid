@@ -182,10 +182,11 @@ def _power_train():
   coil(True)
   for i in [-1,1]:
    with frame((i*3.29,0,0),turn=i*-90):
-    box((0,0,1.237),(4.969,.731,8.08),'black',.105,.16)
+    # Stop the outboard shroud inside the rising ventral chine.
+    box((0,0,1.354),(4.969,.731,7.846),'black',.105,.16)
     for j in range(6):
      x=(j-2.5)*.795
-     cyl((x,-.364,1.218),.191,8.041,'cu',Z,12,.015)
+     cyl((x,-.364,1.335),.191,7.807,'cu',Z,12,.015)
      for k in range(7):
       box((x,-.36,-2.151+k*1.124),(.649,.469,.249),'iron',.03,.061)
    with frame((0,i*2.331,0),turn=180 if i<0 else 0):
@@ -232,7 +233,9 @@ def _power_train():
    part('Machinery / Power plant '+('01' if i<0 else '02')+' / Side casing')
    for j in [-1,1]:
     x=1.487*i
-    box((x,j*1.252,1.25),(.292,2.469,8.337),'carbon',.052,.097)
+    # Keep the upper lip at the overhaul deck, with a shorter skirt
+    # over the sloping pressure wall outside each reactor.
+    box((x,j*1.252,1.456),(.292,2.469,7.925),'carbon',.052,.097)
  part('Crew deck / Service runs')
  import grating
  grating.service_floor()

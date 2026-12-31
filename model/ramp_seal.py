@@ -50,7 +50,11 @@ def surround():
  part(GASKET)
  # The wiper follows the relief below the running surface. Its ends stay at deck level.
  for s in (-1,1):box((s*(EDGE+WEB)/2,-.047,-.051),(WEB-EDGE,.154,.096),'rubber',.008)
- box((0,.0325,-.161),(2*EDGE+.02,.165,.078),'rubber',.004)
+ # Run the wiper right out to the drum ends. Short vertical returns
+ # meet the side seals outside the moving pan, behind the coaming.
+ box((0,.0325,-.161),(2*(WEB-.062),.165,.078),'rubber',.004)
+ for s in (-1,1):
+  box((s*(PAN+.039),.049,-.047),(.084,.156,.263),'rubber',.006)
  with frame(pitch=degrees(STOW)):
   part(LAND)
   # A transverse striker ties the toe to the overhead fairing.

@@ -33,6 +33,13 @@ def section(y,side=1):
  else:
   # The freight sole has its own reinforced stringer clear of the gear.
   heights[3]=max(heights[3],2.806*ramp)
+  # Keep a continuous keel under the last row of recessed freight pins.
+  # Their pans reach 211.5 mm below the deck, right under the first chine.
+  # Return to the original sill once clear of the retracting spindles.
+  if 67<y<71:
+   sole=sample([(67,0),(69.5,1),(70.4,1),(71,0)],y)
+   for i,h in enumerate((2.80,2.773)):
+    heights[i]=lerp(heights[i],h,sole)
   # Continue the bow chine under the new forward trunnion. A shallow,
   # straight keel facet clears the folded shoe without changing the deck.
   lift=sample(SHIP['noseGear']['keel'],physical(y))
@@ -86,6 +93,13 @@ def sidewall(a,b):
  A,B=section(a)[-1],section(b)[-1]
  C,D=section(a,-1)[-1],section(b,-1)[-1]
  if a!=SPEC['fuel']['scoopStart']:plate([A,B,D,C],'blueblk',.085,.012,X)
+ if a==2.3:
+  # Underlap the edge of the forward launch tray. The shell and the
+  # separate flank otherwise only touch along a line on the upper chine.
+  # Keep enough overlap for bevels and independent vertex quantisation.
+  p=A-Y*.012;q=B+Y*.012
+  inner=V((-.195,0,.036));outer=V((.052,0,.036))
+  plate([p+inner,q+inner,q+outer,p+outer],'blueblk',.024,.002,Z)
  # The chisel and the foredeck skin meet at an uninterrupted chine.
  if a<16:return
  for s,p,q in ((1,A,B),(-1,C,D)):
@@ -271,9 +285,9 @@ def tail():
  # Engine stations are independent of the ramp hinge.
  for s in [-1,1]:
   with frame(mirror=s):
-   for a,b in [(67,69.5),(69.5,71)]:
+   for face,rows in ((1,(67,69.5,71)),(-1,(67,69.5,70.4,71))):
     for k in range(3):
-     for face in [1,-1]:
+     for a,b in zip(rows,rows[1:]):
       # The centre strip is now the continuous mission sill all the way
       # to the aft pressure bulkhead. Keep the flank returns on both sides.
       if face>0 and k==0:continue
@@ -284,9 +298,13 @@ def tail():
        e,f=[mix(p,t,(x-p.x)/(t.x-p.x)) for p,t in [(q[0],q[1]),(q[3],q[2])]]
        q=[e,q[1],q[2],f]
       # The last skin is thinned inward below the relieved ramp sill.
-      sill=face<0 and b==71
+      sill=face<0 and a>=69.5
       plate(q,'carbon',.026 if sill else .106,.006 if sill else .012,Z*face)
       armour(q,(['navy','tile','silt'] if face>0 else ['metal','iron','iron'])[k],.079,.039,.135,face,.085,.014)
+   # A single web under the four-way plate joint ahead of each lock.
+   # The locking pan sits farther aft, clear of the reinforcement.
+   chine=section(69.5,-1)[1]
+   box(chine+Z*.047,(.215,.173,.041),'carbon',.004,.022)
    # Outer pressure skin from the forward freight frame to the rear jamb.
    x=SPEC['cargoEdge']+.16
    y0,y1=SPEC['cargoFore'],SPEC['cargoHatches']['face']-.36
@@ -297,7 +315,9 @@ def tail():
     box((x+.103,y,.674),(.109,span-.042,6.588),'steel',.028,.076)
     box((x+.175,y,-1.467),(.051,span-.26,.611),'silt',.016,.035)
     box((x+.197,y,-1.794),(.046,span-.29,.047),'ochre',.006)
-   margin=RAMP_WEB-.05
+   # Lap the backing under the ends of the fixed hinge drum. The leaf
+   # swings inboard of this strip, clear of the raised freight jamb.
+   margin=RAMP_WEB-.105
    run=x+.14-margin
    length=y1-70.86
    box((margin+run/2,70.86+length/2,-2.651),(run,length,.218),'iron',.03,.076)

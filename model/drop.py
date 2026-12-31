@@ -283,16 +283,18 @@ def capsule():
     for z in (.263,2.158):
      box((1.60,0,z),(.153,.242,.261),'metal',.014,.048)
      cyl((1.676,0,z),.066,.028,'steel',X,20,.008)
-     cyl((1.691,0,z),.029,.019,'titanium',X,8,.004)
+     cyl((1.687,0,z),.029,.017,'titanium',X,8,.004)
   doors()
   part(RUNNER)
   for k in [-1,1]:
    for j in [-1,1]:
     box((k*1.593,j*.238,.865),(.149,.121,3.104),'iron',.016,.019)
-    box((k*1.65,j*.248,.876),(.057,.061,2.984),'titanium',.009)
+    # Nest both keepers and their bolt heads within the 1.708 m
+    # sealing lobes when the shoe is seated.
+    box((k*1.638,j*.248,.876),(.057,.061,2.984),'titanium',.009)
     for z in (-.539,.137,1.487,2.258):
-     box((k*1.597,j*.234,z),(.169,.125,.221),'steel',.014,.033)
-     fastener((k*1.682,j*.24,z),k*X,.027)
+     box((k*1.591,j*.232,z),(.146,.125,.221),'steel',.014,.033)
+     fastener((k*1.664,j*.232,z),k*X,.027)
 def build():
  surround()
  capsule()
@@ -329,7 +331,7 @@ def sole():
  cyl((0,0,-.072),1.502,.026,'steel',Z,112,.004)
  # The outer lobes seal the narrow breaks reserved for the side bearings.
  for start in (0,180):
-  arc(1.506,1.702,start-15.45,start+15.45,-.138,-.089,'tile',.005,.012)
+  arc(1.506,1.708,start-15.45,start+15.45,-.138,-.089,'tile',.004,.012)
   arc(1.551,1.69,start-12,start+12,-.139,-.085,'iron',.005,.012)
   with frame(turn=start):
    for i in (-1,1):box((1.624,i*.184,-.136),(.106,.053,.008),'ochre',.003,.009)
@@ -438,6 +440,9 @@ def sleeves():
  # The lower can terminates in a machined flange. Shallow notches leave a
  # path for the captive guide shoes. The pressure car overlaps it by 127 mm.
  for a in (0,180):
+  # A shallow return sits a little above the bearing lobes. It leaves a
+  # radial running clearance for the car while hiding the guide slot.
+  arc(1.701,1.716,a-16.15,a+16.15,bottom+.069,bottom+.086,'black',.001)
   arc(1.54,1.717,a+16,a+164,bottom+.002,bottom+.063,'iron',.004)
   arc(1.542,1.566,a+16.5,a+163.5,bottom,bottom+.073,'tungsten',.003)
   for i in range(8):

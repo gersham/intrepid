@@ -43,6 +43,38 @@ def torches():
    assert point is not None and abs(abs(point.x)-target)<.001,(side,z,point,target)
   print('S' if side>0 else 'P','29 casing sections agree to 1 mm. Unobstructed aisle, no tank, fittings touch the jacket.')
 
+def keel_sightlines():
+ """Check the stowed ship from below with the actual working parts installed."""
+ import escape,freight
+ v,f,k=boxes(lambda p:not p.startswith('Effects /'),(-4.6,0,-4),(4.6,75.2,.2))
+ tree=bvh((v,f,k))
+ count=0
+ def grid(title,x0,x1,y0,y1,limit):
+  nonlocal count
+  for side in (-1,1):
+   for x in np.linspace(x0,x1,31):
+    for y in np.linspace(y0,y1,33):
+     hit,_,i,_=tree.ray_cast((side*x,y,-5.),(0.,0.,1.))
+     assert hit is not None and hit.z<limit and k[i][0].startswith('Airframe /'),(
+      title,round(side*x,4),round(y,4),None if hit is None else (tuple(hit),k[i]))
+     count+=1
+ # Include the turned edges on both sides of each armour joint.
+ for title,y in (('jump casing',46.2),('reactor skirt',52.4)):
+  grid(title,3.40,3.76,y-.056,y+.056,-2.68)
+ for s in (-1,1):
+  y=escape.Y0+s*escape.XL
+  grid('escape shield',escape.XW-.046,escape.XW+.012,y-.045,y+.045,-2.36)
+  grid('shield centre joint',0,.062,y-.035,y+.035,-2.36)
+  y=SHIP['lift']['station']+s*.236
+  grid('guide keeper',1.645,1.696,y-.034,y+.034,-1.20)
+ # All six rows of locks at the aft end of the centre hold.
+ last=SHIP['freight']['centre']['stations'][-1]+freight.HY
+ for x in (freight.HX,SHIP['freight']['centre']['lanes'][-1]-freight.HX,
+           SHIP['freight']['centre']['lanes'][-1]+freight.HX):
+  grid('freight locks',x-.116,x+.116,last-.116,last+.116,SHIP['bayElevation']-.218)
+ grid('hinge return',3.945,4.015,74.96,75.09,-2.56)
+ print(count,'keel sightlines end on exterior skins')
+
 def docking():
  import gates
  for side in (-1,1):
@@ -221,5 +253,6 @@ if __name__=='__main__':
   sliding()
   glazing()
   docking()
+  keel_sightlines()
   rescue()
   tubes()

@@ -331,22 +331,22 @@ const model = bindShip(scene, parked);
 model.update(0, parked);
 // Inspect the compressed model too. Thin backing plates must survive the
 // simplifier and welds, especially where a shallow view crosses two skins.
-function checkTopside() {
+function checkSkin() {
   scene.updateMatrixWorld(true);
   const surfaces = [];
   scene.traverseVisible(mesh => { if (mesh.isMesh) surfaces.push(mesh); });
   const misses = [];
   const ray = new Raycaster();
   for (const side of [-1, 1]) {
-    function inspect(label, x, y, z, dx = 0, dz = 0) {
-      // Look from above the plating towards a point inside the service run.
-      const direction = new Vector3(-side * dx, -1, -dz);
+    function inspect(label, x, y, z, dx = 0, dz = 0, up = 1) {
+      // Aim from clear air toward the fitting under the plating.
+      const direction = new Vector3(-side * dx, -up, -dz);
       ray.set(new Vector3(side * x, y, z).addScaledVector(direction, -5), direction.normalize());
       const hit = ray.intersectObjects(surfaces, false)[0];
       let part = hit?.object;
       while (part && !meta.groups[part.name]) part = part.parent;
       const group = meta.groups[part?.name], finish = hit?.object.material.name;
-      if (!group?.startsWith('Airframe /') || hit.point.y <= y || finish === 'hull.cu')
+      if (!group?.startsWith('Airframe /') || (hit.point.y - y) * up <= 0 || finish === 'hull.cu')
         misses.push({ side, label, group, finish, height: hit?.point.y });
     }
     inspect('coolant entry', 8.65, 3.28, 55.47);
@@ -359,10 +359,19 @@ function checkTopside() {
     inspect('jump drive shoulder', 2.831, 5.104, 44.042, -1.05, -1.33);
     inspect('upper passage', 4.33, 5.771, 60.314, -1.05, -1.33);
     inspect('upper tank', 6.554, 5.102, 58.819, -2.6, .77);
+    inspect('fore lift chine', 2.498, 2.46, 2.912, 2.6, .77);
+    inspect('lift guide', 1.689, -.55, 1.75, 0, 0, -1);
+    inspect('lifeboat joint', .008, -2.34, 32.87, 0, 0, -1);
+    inspect('lifeboat corner', 1.969, -2.34, 36.07, 0, 0, -1);
+    inspect('jump return', 3.648, -2.68, 46.2, 0, 0, -1);
+    inspect('reactor return', 3.56, -2.68, 52.4, 0, 0, -1);
+    inspect('keel plate joint', 2.05, -2.65, 73.49, 0, 0, -1);
+    inspect('freight lock', 2.045, -2.69, 74.06, 0, 0, -1);
+    inspect('hinge seal', 3.896, -2.51, 75.05, 0, 2.8, -1);
   }
-  assert.deepEqual(misses, [], 'Exposed dorsal fittings in the compressed ship');
+  assert.deepEqual(misses, [], 'Exposed fittings in the compressed ship');
 }
-checkTopside();
+checkSkin();
 cells = outsideAtBerth;
 parked.lift = parked.ramp = parked.cargo = true;
 for (let k = 0; k <= 28; k++) {

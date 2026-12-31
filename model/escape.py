@@ -112,8 +112,11 @@ def keel(S):
     _,a,u,b=area.bounds
     tile=area.intersection(chart(0,a,u,b))
     flight_part(OUTER+' / Belly shield')
+    # Keep the outer corners clipped clear of the armoured rim. Both
+    # halves of the backing must meet squarely on the centreline.
     from atelier_hull import chamfer
-    film(S,chamfer(S,sh.orient_polygons(tile),.158),-.109,'iron')
+    backing=chamfer(S,sh.orient_polygons(tile),.158)
+    film(S,backing.union(chart(0,a,.35,b)),-.109,'iron')
     panel=Skin(S,tile,[], 'shell',lift=0,name='lifeboat shield',th=.112,lip=.02,gap=.027,corner=.117)
     panel.scribe([(.12,a+.19),(.766,a+.19),(.833,a+.3),(.833,b-.26),(.687,b-.178),(.12,b-.178)],.014)
     panel.paint(chart(.30,b-.35,.58,b-.33),'mustard',.002)
@@ -131,6 +134,12 @@ def liner(q,a,b):
     x0=lerp(p[0],p[1],XW/p[1].x)
     x1=lerp(p[3],p[2],XW/p[2].x)
     plate([x0,p[1],p[2],x1],'iron',.094,.004,-Z)
+    # Triangular returns close the exposed corners on the fixed side of
+    # the joint. The capsule and its shield drop clear of these flanges.
+    for corner,edge,sign in ((x0,y0,1),(x1,y1,-1)):
+        if abs(corner.y-edge)<.0001:
+            heel=corner+X*.014-Y*(sign*.014)+Z*.006
+            plate([heel,heel-X*.112,heel+Y*(sign*.112)],'iron',.042,.003,-Z)
 
 def couch(serial):
     # Local forward is -Y. Deep side shells and split shoulder straps.
