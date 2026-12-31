@@ -1070,3 +1070,218 @@ test('all clue sites produce finite, short mechanical responses with no player s
     ctx.advance(3)
   }
 })
+
+function estuaryWalk(t, near = '') {
+  const walk = expedition(t, 'atmosphere', true)
+  const { s } = walk
+  const stops = { skiff: [-5.3, -61.5], hydrophone: [7.35, -92.5], orchard: [33.1, -124.8] }
+  const [x, z] = stops[near] || [0, -48]
+  s.mode = 'sandbox'
+  s.room = 'surface'
+  s.voyage.records = { lowWater: true }
+  Object.assign(s.shore, { place: s.place, p: [x, 1.68, z], near, torch: true })
+  return walk
+}
+
+test('Estuary sends surf from the western bank into dry grass with the existing six layers', t => {
+  const { ctx, s, tick } = estuaryWalk(t, 'hydrophone')
+  const before = structuredClone(s)
+  tick()
+  assert.deepEqual(s, before)
+  const [, , , bank, spray] = ctx.beds
+  assert.ok(bank.pan.value < -.6)
+  s.shore.yaw = Math.PI
+  tick()
+  assert.ok(bank.pan.value > .6)
+  s.shore.yaw = 0
+  const surge = [], foam = []
+  for (let i = 0; i < 100; i++) {
+    tick()
+    surge.push(bank.gain.value)
+    foam.push(spray.gain.value)
+  }
+  const crest = values => values.indexOf(Math.max(...values))
+  assert.ok(Math.max(...surge) > 2 * Math.min(...surge))
+  assert.ok(crest(foam) > crest(surge) + 6)
+  assert.equal(ctx.beds.length, 6)
+  assert.equal(ctx.buffers.length, 1)
+  const power = ctx.sources.filter(src => src.loop).reduce((sum, src) => sum + bandEnergy(src), 0)
+  const level = ctx.master.value * Math.sqrt(power / 2)
+  assert.ok(level > .001 && level < .02)
+})
+
+test('silt holds the toe longer and only the glass orchard answers a passing boot', t => {
+  const { ctx, s, tick } = estuaryWalk(t)
+  function step(x, z) {
+    s.shore.p = [x, 1.68, z + 1]
+    tick(.6)
+    for (let i = 0; i < 4; i++) {
+      s.shore.p[2] -= .25
+      tick(.08)
+    }
+    const release = ctx.shots.find(src => src.startAt > ctx.currentTime + .04)
+    return release.endAt - release.startAt
+  }
+  const dry = step(0, -60)
+  assert.equal(ctx.shots.length, 3)
+  const wet = step(-16, -91)
+  assert.ok(wet > 1.7 * dry)
+  assert.equal(ctx.shots.length, 3)
+  step(33.1, -124.8)
+  const answer = ctx.shots.filter(src => src.startAt > ctx.currentTime + .16)
+  assert.equal(answer.length, 2)
+  assert.ok(answer.every(src => src.buffer && voice(src).gain.calls[1].value < .22))
+  assert.ok(voice(answer[0]).pan.value > 0)
+  tick(.7)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('a skiff reading plays once on closing the reader, and only an explicit review repeats it', t => {
+  const { audio, ctx, s, tick } = estuaryWalk(t, 'skiff')
+  tick()
+  function reader(record) {
+    s.paused = true
+    tick()
+    t.mock.timers.tick(100)
+    if (record) {
+      s.voyage.records.skiff = true
+      // The shell commits exactly one unpaused simulation tick inside a panel.
+      audio.event({ type: 'inspect', id: 'skiff' }, { ...s, paused: false })
+    }
+    assert.equal(ctx.state, 'suspended')
+    assert.equal(ctx.shots.length, 0)
+    s.paused = false
+    tick()
+  }
+  reader(true)
+  assert.equal(ctx.shots.length, 3)
+  const streak = voice(ctx.shots.at(-1)).frequency.calls
+  assert.ok(streak[1].value > streak[0].value * 5)
+  tick(1.5)
+  reader(false)
+  assert.equal(ctx.shots.length, 0)
+  reader(true)
+  assert.equal(ctx.shots.length, 3)
+})
+
+test('hydrophone carries two hull contacts under the winch and boarding cuts the line', t => {
+  const { audio, ctx, s, tick } = estuaryWalk(t, 'hydrophone')
+  tick()
+  s.voyage.records.hydrophone = true
+  const before = structuredClone(s)
+  audio.event({ type: 'inspect', id: 'hydrophone' }, s)
+  const log = ctx.shots
+  assert.equal(log.length, 4)
+  assert.ok(log.every(src => src.buffer && voice(src).gain.calls[1].value < .6))
+  const knocks = log.filter(src => src.endAt - src.startAt < .4)
+  assert.equal(knocks.length, 2)
+  assert.ok(knocks[1].startAt - knocks[0].startAt > .9)
+  assert.ok(knocks.every(src => voice(src).pan.value < 0))
+  tick(.4)
+  assert.equal(ctx.shots.length, log.length, 'a late state update must not play the event twice')
+  assert.deepEqual(s, before)
+  s.voyage.outside = false
+  s.shore = null
+  s.view = 'chase'
+  tick()
+  ctx.advance(.05)
+  assert.ok(log.every(src => src.ended))
+})
+
+test('the orchard reflects two long and three short marks, ending in the belt helmet', async t => {
+  const { audio, ctx, s, tick } = estuaryWalk(t, 'orchard')
+  s.shore.yaw = Math.PI
+  tick()
+  s.paused = true
+  tick()
+  t.mock.timers.tick(100)
+  const length = src => Math.round((src.endAt - src.startAt) * 1000)
+  const contacts = []
+  for (const long of [true, true, false, false, false]) {
+    await audio.event({ type: 'tap', long }, s)
+    contacts.push(length(ctx.shots.at(-1)))
+    ctx.advance(.38)
+    t.mock.timers.tick(380)
+  }
+  // Bare Low Water records also work if the shell drains the inspect event
+  // while the device is asleep.
+  s.voyage.records.orchard = true
+  s.paused = false
+  tick()
+  const response = ctx.shots
+  assert.equal(ctx.world.value, 0)
+  assert.deepEqual(response.map(length), contacts)
+  assert.deepEqual(contacts.map(ms => ms > 200), [true, true, false, false, false])
+  assert.ok(response.every(src => src.buffer))
+  assert.ok(response.slice(0, 4).every(src => voice(src).pan.value < 0))
+  assert.ok(voice(response.at(-1)).pan.value > 0)
+  tick(2.5)
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.world.value, 0)
+  tick(1.1)
+  assert.equal(ctx.world.value, 1)
+})
+
+test('Estuary recordings cannot follow a save, mute, boarding or a change of planet', t => {
+  const { audio, s, ctx, tick } = estuaryWalk(t, 'orchard')
+  const ids = ['skiff', 'hydrophone', 'orchard']
+  for (const id of ids) s.voyage.records[id] = true
+  tick()
+  assert.equal(ctx.shots.length, 0)
+  for (const replace of [true, false]) {
+    s.paused = true
+    tick()
+    audio.event({ type: 'inspect', id: 'orchard' }, { ...s, paused: false })
+    if (replace) s.shore = structuredClone(s.shore)
+    else { audio.mute(true); audio.mute(false) }
+    s.paused = false
+    tick()
+    assert.equal(ctx.shots.length, 0)
+  }
+  audio.event({ type: 'inspect', id: 'orchard' }, s)
+  const pending = ctx.shots
+  assert.equal(pending.length, 5)
+  s.place = s.shore.place = s.voyage.landedAt = 'rocky'
+  tick()
+  assert.ok(pending.every(src => src.endAt < src.startAt))
+  assert.equal(ctx.world.value, 1)
+  for (const [place, outside, docked] of [
+    ['rocky', true, false], ['moon', true, false], ['atmosphere', false, false], ['deep', true, true]
+  ]) {
+    s.place = place
+    Object.assign(s.voyage, { outside, docked, landedAt: docked ? '' : place })
+    for (const id of ids) {
+      ctx.advance(.4)
+      audio.event({ type: 'inspect', id }, s)
+      assert.equal(ctx.shots.length, 0, place + ' ' + id)
+    }
+  }
+})
+
+test('running through the listening trees and a long frame stall cannot queue a chorus', t => {
+  const { audio, ctx, s, tick } = estuaryWalk(t, 'orchard')
+  s.voyage.records.orchard = true
+  let peak = 0
+  for (let i = 0; i < 300; ++i) {
+    s.shore.p[0] = 34 + 6 * Math.sin(.1 * i)
+    tick()
+    peak = Math.max(peak, ctx.shots.length)
+  }
+  // Include the two answering branches and occasional air bubbles while
+  // leaving room for every other game cue within the shared 32 voices.
+  assert.ok(peak >= 5 && peak <= 10)
+  ctx.advance(2)
+  assert.equal(ctx.shots.length, 0)
+  tick(60)
+  assert.equal(ctx.shots.length, 2)
+  assert.ok(ctx.shots.every(src => src.buffer === ctx.buffers[0]))
+  const count = ctx.sources.length
+  for (let i = 0; i < 60; ++i) audio.update(s, 0)
+  assert.equal(ctx.sources.length, count)
+  audio.mute(true)
+  ctx.advance(.1)
+  t.mock.timers.tick(100)
+  assert.equal(ctx.state, 'suspended')
+  assert.equal(ctx.beds.length, 6)
+  assert.ok(ctx.sources.every(src => src.loop || !src.outputs.length))
+})

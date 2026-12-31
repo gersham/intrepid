@@ -52,6 +52,26 @@ const outpostCentre = [0, 0, -118]
 const lunar = s => (s.voyage?.landedAt || s.place) === 'moon'
 const inOutpost = s => lunar(s) && s.shore?.p?.[2] < -68
 
+// Acoustic origins in the landing site's frame. The reader stops a few
+// metres short of the skiff, the suspended pickup and the empty helmet.
+const estuary = {
+  skiff: [-9.7, 0, -68], hydrophone: [4, 0, -97.2], orchard: [34.43, 0, -127.38]
+}
+const estuarySites = Object.keys(estuary)
+const westIntake = [-23, 0, -85]
+// The glass pods' light pattern compressed to the field key's contact lengths.
+const orchardOffsets = [0, .47, 1.03, 1.27, 1.51]
+const onEstuary = s => s.place === 'atmosphere' && s.voyage?.outside &&
+  !s.voyage.docked && s.voyage.landedAt === s.place && !!s.shore?.p
+function proximity([x, , z], point, radius) {
+  return Math.max(0, 1 - Math.hypot(x - point[0], z - point[2]) / radius)
+}
+function channel([x, , z]) {
+  // Follow the broad bend in the terrain, with a soft edge for wet ground.
+  const bank = Math.abs(x + 23 + 8 * Math.sin(.091 * z))
+  return clamp((12 - bank) / 9, 0, 1) * clamp((-z - 49) / 14, 0, 1)
+}
+
 // Shore positions are local to the landing site. The pilot can look away
 // from the ship, independently of its inertial attitude.
 function shorePan(s, point) {
@@ -86,6 +106,7 @@ function createMixer(ctx) {
   const random = seedRandom(0x5c0709)
   const noise = pressureField(ctx, random)
   const voices = new Set(), loops = [], due = new Map(), targets = new WeakMap()
+  const tidalVoices = new Set()
   const panelVoices = new Set(), world = ctx.createGain()
   const master = ctx.createGain(), sum = ctx.createWaveShaper()
   let quietUntil = 0
@@ -192,6 +213,7 @@ function createMixer(ctx) {
     voices.add(source)
     source.onended = () => {
       voices.delete(source)
+      tidalVoices.delete(source)
       if (route === 'panel') panelVoices.delete(source)
       source.disconnect()
       if (!thud) body.disconnect()
@@ -202,6 +224,13 @@ function createMixer(ctx) {
     else source.start(t, random() * (noise.duration - duration))
     source.stop(end)
     return source
+  }
+
+  // Use the same reflected path and voice limit as every other room.
+  // Delayed responses belong to the clearing, even on a fast travel cut.
+  function tidalBurst(...args) {
+    const source = burst(...args)
+    if (source) tidalVoices.add(source)
   }
 
   function knock(level, pan, delay = 0, mass = 1) {
@@ -256,17 +285,23 @@ function createMixer(ctx) {
   // Keep each tap a single, unpitched impact. Leave a real gap on either
   // side so the listener can count them, even at a low rendering frame rate.
   const taps = []
-  function signal(pan, metal) {
+  function signal(pan, material) {
     if (!ready('signal', 10)) return false
     quietUntil = ctx.currentTime + 3.46
     // Fade the entire room, including tails and reflections. The contact
     // microphone feeds the headset directly, downstream of that fade.
     slew(world.gain, 0, .044)
     nextDetail = quietUntil + 7 + random() * 4
-    // Three short marks and two long ones, as engraved on the field cell.
-    const strength = [.86, .71, .82, .69, .63]
-    for (let i = 0; i < pulseOffsets.length; ++i) {
-      taps.push(tap('signal', i >= 3, metal, pan * (1 - .12 * i), .58 + pulseOffsets[i], strength[i]))
+    // The orchard reflects the field cell's three short and two long marks.
+    // The last contact comes from the spare helmet on the listener's belt.
+    const reflected = material === 'orchard'
+    const offsets = reflected ? orchardOffsets : pulseOffsets
+    const strength = reflected ? [.54, .48, .59, .51, .73] : [.86, .71, .82, .69, .63]
+    for (let i = 0; i < offsets.length; ++i) {
+      const belt = reflected && i === 4
+      const side = belt ? .21 : pan * (1 - .12 * i)
+      taps.push(tap('signal', reflected ? i < 2 : i >= 3, material !== 'glass' && !belt,
+        side, .58 + offsets[i], strength[i]))
     }
     return true
   }
@@ -281,12 +316,38 @@ function createMixer(ctx) {
 
   function inspect(e, s) {
     const site = e.id || s.shore?.near
+    const index = estuarySites.indexOf(site)
+    if (index >= 0) {
+      if (!onEstuary(s)) return
+      // A direct notification and a late pose update can describe the
+      // same filing even after the ordinary event cooldown has elapsed.
+      const previous = readings.get(s.shore)
+      if (previous?.place === s.place && s.voyage.records?.[site]) previous.mask |= 1 << index
+    }
     const aimed = site === s.shore?.next && Number.isFinite(s.shore?.bearing)
-    const pan = e.p ? shorePan(s, e.p) : aimed ? .68 * Math.sin(s.shore.bearing) : lunar(s) ? .42 : -.39
+    const point = e.p || (index >= 0 && estuary[site])
+    const pan = point ? shorePan(s, point) : aimed ? .68 * Math.sin(s.shore.bearing) : lunar(s) ? .42 : -.39
     switch (site) {
+      case 'skiff':
+        // A dry iris snaps open. A streak of grit runs up the windscreen.
+        tidalBurst(1630, 583, .087, .4, { pan, attack: .002 })
+        tidalBurst(491, 177, .27, .36, { pan, delay: .04, q: 2.2 })
+        tidalBurst(382, 2620, .92, .27, { pan, endPan: .22 * pan, delay: .12, attack: .32 })
+        break
+      case 'hydrophone':
+        // The tackle strains. Under the wash, a little hull nudges the
+        // same wooden pile twice, heard through three kilometres of line.
+        tidalBurst(249, 731, 1.56, .22, { pan, q: 3.2, attack: .31 })
+        tidalBurst(634, 98, 2.31, .33, { pan, endPan: -.36 * pan, attack: .64 })
+        tidalBurst(432, 112, .29, .58, { pan, delay: .26, q: 1.6 })
+        tidalBurst(379, 109, .37, .41, { pan, delay: 1.24, q: 1.6 })
+        break
+      case 'orchard':
+        signal(pan, 'orchard')
+        break
       case 'resonator':
       case 'recorder':
-        if (!signal(pan, site === 'recorder')) latch(.34, pan)
+        if (!signal(pan, site === 'recorder' ? 'metal' : 'glass')) latch(.34, pan)
         break
       case 'airlock':
         burst(534, 140, .68, .47, { pan, attack: .092 })
@@ -393,7 +454,7 @@ function createMixer(ctx) {
         }
         break
       case 'scan':
-        if (s.place === 'rings' && e.target === 'relay' && s.evidence?.nacre && signal(pan || .41, true)) break
+        if (s.place === 'rings' && e.target === 'relay' && s.evidence?.nacre && signal(pan || .41, 'metal')) break
         burst(770, 3840, .43, .9, { pan: -.55, endPan: .55, q: 3.5, attack: .081 })
         latch(.54, pan, .29)
         break
@@ -502,6 +563,22 @@ function createMixer(ctx) {
       // A soft contact conducted through the suit, then the sole settles.
       // Only the metal floor of the outpost carries a long return.
       const metal = inOutpost(s), weight = .63 + .37 * pace
+      if (onEstuary(s)) {
+        const wet = channel(s.shore.p), roots = proximity(s.shore.p, estuary.orchard, 18)
+        tidalBurst(126, 48, .143, .031 * weight, { pan: side, thud: true, attack: .008 })
+        tidalBurst(547, 145, .142, .29 * weight, { pan: side, delay: .009 })
+        // Wet silt holds the toe on release, even on the bare bank.
+        tidalBurst(336, 1240 + 770 * wet, .112 + .11 * wet, (.16 + .21 * wet) * weight,
+          { pan: side, delay: .059, attack: .033 })
+        // The branches turn towards the walker. Leave a few steps unanswered.
+        if (roots > .1 && ready('roots', .74 + .63 * random())) {
+          const pan = shorePan(s, estuary.orchard)
+          const level = roots * (s.voyage.records?.orchard ? .31 : .21)
+          tidalBurst(1920, 614, .23, level, { pan, delay: .17 + random() * .083, q: 2.4 })
+          tidalBurst(687, 2350, .31, .66 * level, { pan, endPan: -.5 * pan, delay: .25, attack: .08 })
+        }
+        return
+      }
       burst(123, 44, .158, .036 * weight, { pan: side, thud: true, attack: .01 })
       burst(metal ? 675 : 403, 174, metal ? .225 : .153, weight * (metal ? .42 : .31),
         { pan: side, delay: .012, q: metal ? 1.7 : .87 })
@@ -564,10 +641,15 @@ function createMixer(ctx) {
   // accidentally replay its entire evidence log.
   function fieldwork(s) {
     const previous = readings.get(s.shore)
+    // Low Water stores bare site IDs in voyage.records. Other survey
+    // results use the evidence log or a port-specific key.
+    const local = onEstuary(s), ids = local ? estuarySites : sites
     let mask = 0, latest
-    for (let i = 0; i < sites.length; i++) {
-      const id = sites[i], bit = 1 << i
-      if (s.evidence?.found?.[id] || s.voyage.records?.[s.place + '-' + id]) {
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i], bit = 1 << i
+      const filed = local ? s.voyage.records?.[id]
+        : s.evidence?.found?.[id] || s.voyage.records?.[s.place + '-' + id]
+      if (filed) {
         mask |= bit
         if (previous && !(previous.mask & bit)) latest = id
       }
@@ -588,6 +670,10 @@ function createMixer(ctx) {
   function voyage(s) {
     const v = s.voyage
     const here = v?.outside ? 'shore' : v?.docked ? 'station' : s.landed ? 'ground' : 'flight'
+    if (tidalVoices.size && !onEstuary(s)) {
+      for (const source of tidalVoices) source.stop(ctx.currentTime + .012)
+      tidalVoices.clear()
+    }
     if (s.place !== place) {
       if (place) clearSignal()
       place = s.place
@@ -638,28 +724,46 @@ function createMixer(ctx) {
     collecting = scoop
   }
 
+  // A low surge comes from the west intake. Its foam breaks later, well
+  // out on the dry grass. Wind in the seed cases carries on into the glass.
+  function floodplain(s, now, gust) {
+    const p = s.shore.p, records = s.voyage.records
+    const west = shorePan(s, westIntake), canopy = shorePan(s, estuary.orchard)
+    const wet = channel(p), grove = proximity(p, estuary.orchard, 21)
+    const well = proximity(p, estuary.hydrophone, 22)
+    const phase = now * .68 - p[0] * .085 + .54 * Math.sin(now * .237 + p[2] * .049)
+    const swell = (.5 + .5 * Math.sin(phase)) ** 2
+    const spray = (.5 + .5 * Math.sin(phase - .93)) ** 3
+    keel(73 + 32 * swell, .036 + .078 * swell + well * (records?.hydrophone ? .069 : .024), .4 * west)
+    torch(241 + 234 * spray + 73 * gust, .041 + .112 * swell + .078 * wet, west)
+    wash(1040 + 831 * gust + 720 * grove,
+      .024 + .083 * spray + .034 * wet + grove * (records?.orchard ? .087 : .046),
+      west + (canopy - west) * spray)
+    slew(walls.gain, .008 + .067 * grove)
+  }
+
   function suit(s, now) {
     const moon = lunar(s), inside = inOutpost(s)
     const near = s.shore?.near
     const cycle = Math.sin(now * 1.49 + .35 * Math.sin(now * .57))
     const draw = Math.max(0, cycle) ** 2, release = Math.max(0, -cycle) ** 2
     const gust = .5 + .31 * Math.sin(now * .81) + .18 * Math.sin(now * 1.87)
-    const bearing = shorePan(s, outpostCentre)
     // No exterior wind in vacuum. The regulator is just behind the right
     // ear. Inside Nacre, vibration reaches the helmet through the deck.
-    keel(58, inside ? .083 + .027 * gust : moon ? 0 : .049)
     pump(159 + 14 * draw, .042 + .018 * release, .11)
     duct(485 + 127 * draw, .037 + .07 * draw, .19)
+    leak(1060 - 225 * release, .012 + .046 * release, .12)
+    if (onEstuary(s)) return floodplain(s, now, gust)
+    keel(58, inside ? .083 + .027 * gust : moon ? 0 : .049)
     if (inside) {
       const wall = near === 'quarters' ? .026 : near === 'lab' ? .088 : .072
-      torch((near === 'lab' ? 331 : 181) + 21 * gust, wall, bearing)
+      torch((near === 'lab' ? 331 : 181) + 21 * gust, wall, shorePan(s, outpostCentre))
     } else if (!moon && near === 'mast') {
       torch(726 + 203 * gust, .082 * gust, -.38)
     } else {
       torch(181, 0)
     }
     wash(497 + 335 * gust, moon ? 0 : .067 + .116 * gust, Math.sin(now * .36 - (s.shore?.yaw ?? 0)) * .49)
-    leak(1060 - 225 * release, .012 + .046 * release, .12)
     slew(walls.gain, inside ? .119 : .003)
   }
 
@@ -699,11 +803,36 @@ function createMixer(ctx) {
       drive * (.12 + (.06 + .27 * density + .049 * ripple) * open + .14 * bypass), .24 * swirl + .57 * side)
   }
 
+  function marshLife(s) {
+    const p = s.shore.p
+    if (proximity(p, estuary.orchard, 17)) {
+      // A single bubble breaks loose from the open earpiece.
+      const pan = shorePan(s, estuary.orchard)
+      tidalBurst(418, 1790, .136, .27, { pan, attack: .041, q: 3.6 })
+      tidalBurst(1430, 360, .11, .16, { pan, delay: .082, attack: .002 })
+    } else if (proximity(p, estuary.skiff, 16)) {
+      const pan = shorePan(s, estuary.skiff)
+      tidalBurst(272, 105, 1.17, .19, { pan, attack: .26, q: 2.1 })
+      if (s.voyage.records?.skiff) tidalBurst(1960, 512, .11, .19, { pan, delay: .47 })
+    } else {
+      // A ripple through the sedge on one bank gets an answer on the other.
+      const west = shorePan(s, westIntake), east = shorePan(s, estuary.orchard)
+      const drift = .87 + .26 * random()
+      tidalBurst(2420 * drift, 826, .52, .17, { pan: west, attack: .116 })
+      tidalBurst(830, 2050 * drift, .69, .15, { pan: east, delay: .46 * drift, attack: .21 })
+    }
+  }
+
   // Only one distant activity at a time. Schedule the next one relative to
   // the actual audio clock so a stalled frame cannot cause a pile-up.
   function detail(s, space, now) {
     if (now < nextDetail || now < quietUntil || voices.size >= 8) return
     const first = !nextDetail
+    if (onEstuary(s)) {
+      nextDetail = now + 4.7 + random() * 5.6
+      if (!first) marshLife(s)
+      return
+    }
     const damage = s.damage ?? {}
     const servicing = damage.bot || (damage.repair > 0 && damage.repair < 1)
     nextDetail = now + (servicing ? 3.8 : 8) + random() * 8
@@ -721,7 +850,7 @@ function createMixer(ctx) {
       latch(.22, -side, 1.36)
     } else if (space === quarters) {
       if (!heardAboard && s.evidence?.vesper && !s.stats?.rescued) {
-        heardAboard = signal(side, true)
+        heardAboard = signal(side, 'metal')
       } else {
         // Two muffled heels in the passage behind the cabin wall.
         burst(294, 103, .19, .21, { pan: side })
@@ -836,6 +965,7 @@ function createMixer(ctx) {
     if (!tail) slew(master.gain, 0, .006)
     const stop = ctx.currentTime + (ctx.state === 'running' ? .04 : 0)
     for (const source of voices) if (!tail || !panelVoices.has(source)) source.stop(stop)
+    tidalVoices.clear()
     due.clear()
     taps.length = 0
     if (!keepPanel) readings = new WeakMap()
@@ -850,6 +980,7 @@ function createMixer(ctx) {
   function dispose() {
     for (const source of [...loops, ...voices]) source.stop()
     voices.clear()
+    tidalVoices.clear()
     panelVoices.clear()
     master.disconnect()
   }
@@ -859,7 +990,7 @@ function createMixer(ctx) {
 // Only the shell handles gestures, visibility and the sound preference.
 // Pause and mute are independent. No node, timer or context before unlock.
 export function createAudio() {
-  let ctx, mixer, timer, muted = false, paused = false, active = false, panel = false, disposed = false
+  let ctx, mixer, timer, review, muted = false, paused = false, active = false, panel = false, disposed = false
 
   async function suspend() {
     try { await ctx.suspend() } catch { return }
@@ -897,6 +1028,7 @@ export function createAudio() {
     // Muting an already paused reader must also forget unplayed clues.
     const awake = active || panel
     active = false
+    review = undefined
     const tail = mixer?.silence(!muted)
     if (awake) rest(!!tail)
   }
@@ -945,7 +1077,11 @@ export function createAudio() {
       if (paused) hush()
       else wake()
     }
-    if (active && ctx.state === 'running') mixer.update(s, dt)
+    if (active && ctx.state === 'running') {
+      mixer.update(s, dt)
+      if (review && review.pose === s.shore && onEstuary(s)) mixer.event(review, s)
+      review = undefined
+    }
   }
 
   function event(e, s = {}) {
@@ -958,6 +1094,12 @@ export function createAudio() {
         hush()
       }
       return panelCue(key, e.long)
+    }
+    // The reader commits on one simulation tick while the audio clock is
+    // still paused. Replaying a filed reading won't change voyage.records.
+    if (key === 'inspect' && paused && !s.paused && !muted && ctx && onEstuary(s) && estuarySites.includes(e.id)) {
+      review = { type: key, id: e.id, pose: s.shore }
+      return
     }
     if (active && !s.paused && ctx.state === 'running') mixer.event(e, s)
   }
@@ -976,7 +1118,7 @@ export function createAudio() {
     clearTimeout(timer)
     mixer?.dispose()
     ctx?.close().catch(() => {})
-    ctx = mixer = undefined
+    ctx = mixer = review = undefined
   }
 
   return { unlock, update, event, mute, dispose }
