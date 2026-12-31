@@ -14,10 +14,24 @@ const smooth = new Set('visor panelglass sensor mirror glass canopy paint ink vo
 function projectPoint(shader) {
   // Use the already transformed view position. This includes parent pivots,
   // quantization decode transforms, and any instancing introduced by gltfpack.
-  shader.vertexShader = 'varying vec3 vShipPoint;\n' + shader.vertexShader.replace(
+  shader.vertexShader = /* glsl */ `
+    varying vec3 vShipPoint;
+    #ifdef JOINED
+      attribute vec3 partOrigin;
+      attribute vec4 partTurn;
+      varying vec3 vPartPoint;
+      flat varying vec3 vPartX, vPartY;
+    #endif
+  ` + shader.vertexShader.replace(
     '#include <project_vertex>', /* glsl */ `
       #include <project_vertex>
       vShipPoint = cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;
+      #ifdef JOINED
+        vec4 q = normalize(partTurn);
+        vPartX = vec3(1.0 - 2.0 * (q.y * q.y + q.z * q.z), 2.0 * (q.x * q.y + q.w * q.z), 2.0 * (q.x * q.z - q.w * q.y));
+        vPartY = vec3(2.0 * (q.x * q.y - q.w * q.z), 1.0 - 2.0 * (q.x * q.x + q.z * q.z), 2.0 * (q.y * q.z + q.w * q.x));
+        vPartPoint = (transformed - partOrigin) * mat3(vPartX, vPartY, cross(vPartX, vPartY));
+      #endif
     `);
   shader.fragmentShader = /* glsl */ `
     varying vec3 vShipPoint;
@@ -28,7 +42,10 @@ function projectPoint(shader) {
 const coatingPars = /* glsl */ `
   uniform vec3 finishFlags;
   uniform vec4 service;
-  #ifdef ARTICULATED
+  #ifdef JOINED
+    varying vec3 vPartPoint;
+    flat varying vec3 vPartX, vPartY;
+  #elif defined(ARTICULATED)
     uniform mat4 modelMatrix;
   #endif
   #ifndef AIRFRAME
@@ -49,7 +66,11 @@ const coating = /* glsl */ `
   // Follow the part as it folds. Unit axes remove the quantization scale
   // while retaining metres for scratches, tread and upholstery. Lighting
   // still samples the true world point and the rotated surface normal.
-  #ifdef ARTICULATED
+  #ifdef JOINED
+    mat3 axes = mat3(vPartX, vPartY, cross(vPartX, vPartY));
+    vec3 finishPoint = vPartPoint;
+    vec3 finishNormal = shipNormal * axes;
+  #elif defined(ARTICULATED)
     mat3 axes = mat3(normalize(modelMatrix[0].xyz), normalize(modelMatrix[1].xyz), normalize(modelMatrix[2].xyz));
     vec3 finishPoint = (vShipPoint - modelMatrix[3].xyz) * axes;
     vec3 finishNormal = shipNormal * axes;
@@ -364,7 +385,7 @@ function finish(source, grain, lamps, time, anisotropy, screens, wearTile, captu
 export function finishShip(ship, grain, lamps, anisotropy, planes, articulated) {
   const time = { value: 0 }, captureTime = { value: -1 };
   const wearTile = makeWear();
-  const finishes = new Map(), moving = new Map(), screens = new Map();
+  const finishes = new Map(), moving = new Map(), joined = new Map(), screens = new Map();
   const meshes = [];
   const receivers = [];
   function prepare(source, mobile) {
@@ -393,6 +414,18 @@ export function finishShip(ship, grain, lamps, anisotropy, planes, articulated) 
   return {
     time, captureTime,
     hasThroats: Array.from(finishes.values()).some(m => m.name === 'arc'),
+    // The same finish for several moving parts in one mesh (see join.js).
+    joined(material) {
+      if (!material.defines?.ARTICULATED) return material;
+      if (!joined.has(material)) {
+        const [source] = [...moving].find(([, m]) => m === material);
+        const copy = finish(source, grain, lamps, time, anisotropy, screens, wearTile, captureTime);
+        Object.assign(copy.defines, { ARTICULATED: 1, JOINED: 1 });
+        copy.clippingPlanes = planes;
+        joined.set(material, copy);
+      }
+      return joined.get(material);
+    },
     receiveSun(enabled) {
       for (const mesh of receivers) mesh.receiveShadow = enabled;
     },
@@ -409,6 +442,7 @@ export function finishShip(ship, grain, lamps, anisotropy, planes, articulated) 
       wearTile.dispose();
       for (const material of finishes.values()) material.dispose();
       for (const material of moving.values()) material.dispose();
+      for (const material of joined.values()) material.dispose();
     },
   };
 }

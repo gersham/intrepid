@@ -11,6 +11,7 @@ import { environmentFor, exteriorLayer, lighting as lightProfiles, sunlight } fr
 import { makeLamps } from './lamps.js';
 import { makeDepthPass } from './depth.js';
 import { makeWalkView } from './walk.js';
+import { makeJoins } from './join.js';
 import { finishShip } from './materials.js';
 import { makeOptics } from './optics.js';
 import { makeExhaust } from './exhaust.js';
@@ -292,10 +293,10 @@ export function createStage({ canvas, camera: eyes, state }) {
   const plane = new Plane(new Vector3(0, -1, 0), 0);
   const eye = new Vector3(), forward = new Vector3();
   const size = new Vector2();
-  let lamps, finish, groups, walkView, tankCut, exhaust, previousMode, berth, lockPhase;
+  let lamps, finish, groups, walkView, joins, tankCut, exhaust, previousMode, berth, lockPhase;
   let belt, slipstream, displays, rockfield;
   let high = state.quality === 'high', seconds = 0, previousPlace;
-  let width = canvas.width || 1, height = canvas.height || 1, dpr = 1, filtered = true;
+  let width = canvas.width || 1, height = canvas.height || 1, dpr = 1, filtered = true, joining = true;
 
   function mount(ship, meta = {}, apron = null) {
     rockfield=meta.terrain;
@@ -314,6 +315,7 @@ export function createStage({ canvas, camera: eyes, state }) {
     groups = trackGroups(ship, meta, furniture);
     walkView = makeWalkView(ship, meta, apron);
     finish = finishShip(ship, grain, lamps, anisotropy, [plane], groups.articulated);
+    joins = makeJoins(ship, meta.groups, finish.joined);
     tankCut = makeTankCut(ship, meta);
     displays = makeDisplays(ship, renderer, hdr);
     if (finish.hasThroats) exhaust = makeExhaust(scene, grain, finish.time);
@@ -383,6 +385,7 @@ export function createStage({ canvas, camera: eyes, state }) {
       lamps.update(eye, forward, cabin, high, cargo, ramp, current.gateIndex?.separate?.progress, landed, current.gateIndex?.guard?.progress);
       if (mode !== previousMode) finish.receiveSun(!cut && !indoors);
       const moved = groups.update(eye, current, ramp, cargo);
+      joins.update(joining);
       if (cut || indoors) renderer.shadowMap.needsUpdate = false;
       else if (moved || mode !== previousMode || (landed && current.lockProgress!==lockPhase)) {
         renderer.shadowMap.needsUpdate = true;
@@ -409,7 +412,10 @@ export function createStage({ canvas, camera: eyes, state }) {
     if (walkView && (current.mode === 'walk' || current.mode === 'orbit') && !inspection) {
       try {
         // Never filter casters when refreshing the shared exterior shadow.
-        if (filtered && !renderer.shadowMap.needsUpdate) walkView.prepare(camera, eye, current);
+        if (filtered && !renderer.shadowMap.needsUpdate) {
+          walkView.prepare(camera, eye, current);
+          joins.update(joining);
+        }
         depth.update(current.mode === 'walk' && (indoors || current.zone === 'ramp' || (current.zone === 'apron' && eye.z > rampStation - 1)));
         draw(camera, cabin);
       } finally {
@@ -430,6 +436,7 @@ export function createStage({ canvas, camera: eyes, state }) {
     belt?.dispose();
     groups?.dispose();
     walkView?.dispose();
+    joins?.dispose();
     tankCut?.dispose();
     finish?.dispose();
     lamps?.dispose();
@@ -444,6 +451,6 @@ export function createStage({ canvas, camera: eyes, state }) {
   }
 
   resize(width, height);
-  // The regression test draws each view without the visibility filter too.
-  return { scene, renderer, mount, resize, render, dispose, setPlanet: sky.setPlanet, filter(on) { filtered = on; } };
+  // The regression test also draws each view with nothing left out, and part by part.
+  return { scene, renderer, mount, resize, render, dispose, setPlanet: sky.setPlanet, filter(on, join = true) { filtered = on; joining = join; } };
 }

@@ -499,6 +499,25 @@ if (gl) {
     link(mesh.material, { clipped: true, reverse: true });
     link(mesh.material, { hdr: false, spots });
   }
+  // Several moving parts in one mesh carry their own axes per vertex.
+  {
+    const own = new Group(), node = new Group();
+    node.name = 'hinged';
+    const pair = ['metal', 'rubber'].map(name => new Mesh(new BufferGeometry(), sources.find(source => source.name === name)));
+    own.add(node.add(...pair));
+    const set = finishShip(own, grain, lamps, 8, [plane], new Set(['hinged']));
+    for (const { material } of pair) {
+      const joined = set.joined(material);
+      assert.notEqual(joined, material);
+      assert.equal(joined, set.joined(material));
+      assert.deepEqual(joined.defines, { ...material.defines, JOINED: 1 });
+      assert.equal(joined.clippingPlanes[0], plane);
+      link(joined, { spots });
+      link(joined, { clipped: true, reverse: true, hdr: false });
+    }
+    set.dispose();
+    assert.equal(pair[0].material, sources.find(source => source.name === 'metal'));
+  }
   stage.render(0, state);
   assert(!nodes['Crew deck / Command'].visible);
   const magazines = design.missionBays.map(({ id }) => nodes['Machinery / Magazine ' + id]);
