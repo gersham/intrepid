@@ -99,13 +99,15 @@ const shell = /^(Airframe \/ (Hull|Stern)|Crew deck \/ Jeffries tubes|Machinery 
 const rooms = /^(Crew deck \/ (Workshop|Transit \/ .+|Pressure frames)|Vehicle deck \/ (Hold|Survey APC))$/;
 // Compartments with no opening to the outside. The others can be seen from
 // the ground through the stern or through a docking port on their own side.
-const enclosed = /^(Crew deck \/ (Command|Accommodation|Science|Avionics|Service runs)|Machinery \/ (Jump drive|Water recovery|Stern lattice))/;
+const enclosed = /^(Crew deck \/ (Command|Accommodation|Science|Avionics|Service runs)|Machinery \/ (Jump drive|Power plants|Water recovery|Stern lattice))/;
 const aft = /^(Crew deck \/ (Workshop|Transit \/|Pressure frames)|Vehicle deck \/ Survey APC|Load \/)/;
 const docking = /^Crew deck \/ (Transit \/|Pressure frames|(Port|Starboard) EVA)/;
 const storeroom = /^Crew deck \/ (Port|Starboard) stores$/;
-// These reach the belly. The stores only show from right underneath, the
-// power plants hang low enough to break the skyline from further along.
-const below = /^(Crew deck \/ (Port|Starboard) stores|Machinery \/ Power plants)$/;
+// Except where one reaches the belly. The stores only show from right
+// underneath. The drive bays hang well below the deck, low enough to break
+// the skyline from further along.
+const belly = -.6;
+const beneath = new Vector3(2, 8, 2), along = new Vector3(28, 8, 28);
 // Stowed behind closed covers for as long as the ship flies.
 const stowed = /^Airframe \/ (Landing gear|Ramp actuator)/;
 const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
@@ -174,10 +176,11 @@ export function makeWalkView(ship, meta, apron) {
     if (underbody.test(area)) lower.push(node);
     if (outboard.test(area)) outer.push(node);
     if (beside.test(area) && bounds) near.push({ node, bounds: bounds.expandByScalar(8) });
-    if (enclosed.test(area)) closed.push(node);
-    else if (!slider && bounds && (aft.test(area) || docking.test(area) || below.test(area)))
+    const sealed = enclosed.test(area), low = sealed && !(bounds?.min.y > belly);
+    if (sealed && !low) closed.push(node);
+    else if (!slider && bounds && (low || store || aft.test(area) || docking.test(area)))
       inner.push({ node, bounds: bounds.expandByScalar(.1), stern: aft.test(area), port: docking.test(area), moves: /^(Load|Vehicle deck) \//.test(area),
-        under: below.test(area) ? bounds.clone().expandByVector(store ? new Vector3(2, 8, 2) : new Vector3(28, 8, 28)) : null });
+        under: low || store ? bounds.clone().expandByVector(low ? along : beneath) : null });
     const trim = shell.test(area);
     if (store || trim || rooms.test(area)) collect(node, trim, store);
   });
@@ -191,6 +194,9 @@ export function makeWalkView(ship, meta, apron) {
   function exterior(eye, state) {
     const open = !!state.landed && (state.rampProgress > 0 || state.pose?.cargo > 0);
     const docked = bounds => ports.some(hole => throughOpening(eye, bounds, hole));
+    // Even shut, the hatches and ramp show slivers of the load along their
+    // seams from astern and from underneath.
+    const load = open || eye.z > bulkhead;
     for (const { node, bounds, crew, internal } of doors) {
       if (!internal || docked(bounds)) continue;
       if (!open || !throughOpening(eye, bounds, stern) || (crew && !(heads.some(hole => throughOpening(eye, bounds, hole)) &&
@@ -199,7 +205,7 @@ export function makeWalkView(ship, meta, apron) {
     if (state.mode === 'orbit') {
       if (!state.landed) for (const node of gear) hide(node);
       for (const { node, gate } of pods) if (!state.gateIndex?.[gate]?.progress) hide(node);
-      if (!open) for (const { node, moves } of inner) if (moves) hide(node);
+      if (!load) for (const { node, moves } of inner) if (moves) hide(node);
       return;
     }
     for (const node of closed) hide(node);
@@ -207,7 +213,7 @@ export function makeWalkView(ship, meta, apron) {
     if (!state.lockProgress) for (const node of lift) hide(node);
     // The load rig moves its own cargo.
     for (const { node, bounds, stern: astern, port, moves, under } of inner) {
-      if (moves ? open : under?.containsPoint(eye) || (port && docked(bounds)) ||
+      if (moves ? load : under?.containsPoint(eye) || (port && docked(bounds)) ||
           (astern && open && throughOpening(eye, bounds, stern))) continue;
       hide(node);
     }

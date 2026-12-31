@@ -198,6 +198,8 @@ function trackGroups(ship, meta, furniture) {
       node, visible: node.visible, bounds: new Box3(new Vector3(...box[0]), new Vector3(...box[1])),
       exterior: hatch || area.startsWith('Airframe /') || area.startsWith('Machinery / Magazine') || area === 'Machinery / Escape dock',
       shell: area === 'Airframe / Hull' || area === 'Airframe / Stern',
+      // The front wall of the bay, and what shows through its doorways.
+      backdrop: /^Crew deck \/ (Workshop|Transit \/|Pressure frames)/.test(area),
     });
   });
   // GLTFLoader has already evaluated the quantization matrices. The ship
@@ -219,7 +221,7 @@ function trackGroups(ship, meta, furniture) {
     const seesHold = cells && inCell(cells, holdIndex);
     const openStern = (ramp > 0 || cargo > 0) && (eye.z > design.bayStairs.fore - 1 || seesHold);
     const servicing=state.gates?.some(g => g.group==='Engineering access' && g.progress>0);
-    for (const { node, area, index, extra, visible, bounds, exterior, shell } of groups) {
+    for (const { node, area, index, extra, visible, bounds, exterior, shell, backdrop } of groups) {
       let show = true;
       if (state.mode === 'cutaway') show = bounds.min.y <= state.section + 0.01;
       else if (state.mode === 'orbit') show = exterior || bounds.distanceToPoint(eye) < 4.5;
@@ -230,6 +232,7 @@ function trackGroups(ship, meta, furniture) {
       if (state.mode === 'orbit' && /EVA/.test(area) && state.gates?.some(g=>g.kind==='external'&&g.progress>0)) show = true;
       if (state.landed) {
         if (exterior && (outside || openStern)) show = true;
+        if (backdrop && !cells && openStern && state.mode !== 'cutaway') show = true;
         if (area === 'Airframe / Landing covers') show=false;
         if (area === 'Crew deck / Dorsal well' && (state.roofUp || state.roofProgress)) show=true;
         if (area.startsWith('Crew deck / Fore lift') || area.startsWith('Vehicle deck /')) show=true;

@@ -9,6 +9,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import {PNG} from 'pngjs'
+import {HalfFloatType,Mesh,OrthographicCamera,PlaneGeometry,ShaderMaterial,WebGLRenderTarget} from 'three'
 import {refreshGates} from './control/gates.js'
 import design from '../ship.json' with {type:'json'}
 
@@ -125,6 +126,35 @@ function track({state,action,camera,model,controls},route,draw) {
   assert.equal(state.gateIndex[outer].progress,0)
 }
 
+// A timer query also counts the time the GPU waits for the next command. Hold
+// it on a dummy draw until the whole frame is queued, so the query covers just
+// that frame. This also lets a mobile part leave its idle clock first.
+function makeLoad(renderer,gl,timer,query){
+  const target=new WebGLRenderTarget(1024,1024,{type:HalfFloatType,depthBuffer:false})
+  const camera=new OrthographicCamera(-1,1,1,-1,0,1),count={value:200}
+  const material=new ShaderMaterial({uniforms:{count},depthTest:false,depthWrite:false,
+    vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform int count;void main(){float x=gl_FragCoord.x*.001;for(int i=0;i<count;i++)x=sin(x*1.7+gl_FragCoord.y*.01);gl_FragColor=vec4(x);}'})
+  const mesh=new Mesh(new PlaneGeometry(2,2),material)
+  function draw(){
+    const previous=renderer.getRenderTarget(),info=renderer.info.autoReset
+    renderer.setRenderTarget(target)
+    renderer.render(mesh,camera)
+    renderer.setRenderTarget(previous)
+    renderer.info.autoReset=info
+  }
+  function calibrate(ms){
+    if(!timer)return
+    for(let i=0;i<7;i++){
+      gl.finish()
+      gl.beginQuery(timer.TIME_ELAPSED_EXT,query);draw();gl.endQuery(timer.TIME_ELAPSED_EXT)
+      gl.finish()
+      count.value=Math.min(40000,Math.max(8,Math.ceil(count.value*ms*1e6/Math.max(1,gl.getQueryParameter(query,gl.QUERY_RESULT)))))
+    }
+  }
+  return {draw,calibrate,dispose(){target.dispose();material.dispose();mesh.geometry.dispose()}}
+}
+
 export function bayBenchmark(app,gl,canvas){
   const {stage,state,camera,action}=app
   const env=process.env,dir=env.BAY_DIR||'../renders/work/bay'
@@ -169,14 +199,15 @@ export function bayBenchmark(app,gl,canvas){
   const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2')
   const query=timer&&gl.createQuery()
   if(timer)gl.getParameter(timer.GPU_DISJOINT_EXT)
+  const load=makeLoad(stage.renderer,gl,timer,query)
   const mhz=()=>env.BAY_CLOCK?Number(readFileSync(env.BAY_CLOCK,'utf8')):undefined
   const frames=[],poses=[],results={},stream={}
   for(const route of routes){
     const samples=[],cadence=[]
     // Prime geometry and shaders once. Alternate paced throughput (at most
-    // two frames in flight) with isolated latency. gl.finish serializes CPU
-    // and GPU work on the latter pass. Never convert that latency into FPS.
-    let duration=0
+    // two frames in flight) with separate CPU and GPU cost. The latter pass
+    // is serialized by gl.finish. Never convert it into a frame rate.
+    let duration=0,slowest=0
     for(let pass=-1;pass<rounds*2;pass++){
       const run=1+Math.floor(pass/2),paced=pass>=0&&pass%2===0
       let index=0,pending
@@ -207,6 +238,7 @@ export function bayBenchmark(app,gl,canvas){
           pending=next
           return
         }
+        if(run>0&&timer)load.draw()
         const tick=process.threadCpuUsage()
         const start=performance.now()
         if(run>0&&timer)gl.beginQuery(timer.TIME_ELAPSED_EXT,query)
@@ -215,7 +247,7 @@ export function bayBenchmark(app,gl,canvas){
         const cpu=process.threadCpuUsage(tick)
         if(run>0&&timer)gl.endQuery(timer.TIME_ELAPSED_EXT)
         gl.finish()
-        const wall=performance.now()-start
+        if(pass<0&&index>1)slowest=Math.max(slowest,submit)
         const gpu=run>0&&timer&&!gl.getParameter(timer.GPU_DISJOINT_EXT)&&gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)
           ?gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6:null
         const {calls,triangles}=stage.renderer.info.render
@@ -227,13 +259,16 @@ export function bayBenchmark(app,gl,canvas){
         }else{
           const {interval,mhz:clock}=cadence[samples.length]
           assert.ok(interval>0)
-          const row={route,label,i,run,interval,clock,wall,submit,cpu:(cpu.user+cpu.system)/1000,gpu,calls,triangles,
+          const row={route,label,i,run,interval,clock,submit,cpu:(cpu.user+cpu.system)/1000,gpu,calls,triangles,
             position:camera.position.toArray(),zone:state.zone,ramp:state.rampProgress,cargo:state.pose.cargo}
           samples.push(row)
           frames.push(row)
         }
         assert.equal(gl.getError(),gl.NO_ERROR,key)
       })
+      // Submission is slowest while a program links. Allow for the busiest
+      // warm frame, up to a tenth of a second.
+      if(pass<0)load.calibrate(Math.min(100,Math.max(12,slowest*.5)))
       if(paced){
         complete()
         duration+=last-begin
@@ -250,13 +285,14 @@ export function bayBenchmark(app,gl,canvas){
     for(const label of new Set(['total',...samples.map(s=>s.label)])){
       const group=label==='total'?samples:samples.filter(s=>s.label===label)
       const stats={n:group.length}
-      for(const key of ['interval','wall','gpu','cpu','submit','calls','triangles']){
+      for(const key of ['interval','gpu','cpu','submit','calls','triangles']){
         stats[key]=[.5,.95,.99,1].map(f=>percentile(group,key,f))
       }
       results[route+'/'+label]=stats
-      console.log(route,label,group.length,'paced p50/p95/p99/max',stats.interval.join('/'),'wall',stats.wall.join('/'),'GPU',stats.gpu.join('/'),'CPU',stats.cpu[0],'draws',stats.calls[0],'triangles',stats.triangles[0])
+      console.log(route,label,group.length,'paced p50/p95/p99/max',stats.interval.join('/'),'GPU',stats.gpu.join('/'),'CPU',stats.cpu.join('/'),'draws',stats.calls[0],'triangles',stats.triangles[0])
     }
   }
+  load.dispose()
   if(query)gl.deleteQuery(query)
   if(reference)assert.deepEqual(poses,reference.poses,'Camera or door poses changed')
   const difference=pixels?{pixels,changed,peak,peakFrame,worst,mean:absolute/pixels}:null

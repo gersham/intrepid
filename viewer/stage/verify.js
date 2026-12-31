@@ -348,10 +348,12 @@ for (const name of ['hull.shell', 'hull.mustard', 'metal', 'glass', 'arc', 'lcd.
 link(materialByName.get('metal'), { instancing: true, spots });
 link(materialByName.get('metal'), { instancing: true, clipped: true, reverse: true });
 assert.match(pair(materialByName.get('metal'), { spots }).frag, /if \(directLight\.visible\) \{\s+RE_Direct/);
-assert.equal(pair(materialByName.get('metal')).uniforms.service.value.lengthSq(), 0);
+// Wear belongs to working equipment alone. The fourth component is a height.
+const wear = material => new Vector3().copy(pair(material).uniforms.service.value).length();
+assert.equal(wear(materialByName.get('metal')), 0);
 for (const prefix of ['bot.', 'truck.']) {
   const part = [...materialByName.values()].find(m => m.name.startsWith(prefix) && m.isMeshStandardMaterial);
-  assert(pair(part).uniforms.service.value.lengthSq() > 0);
+  assert(wear(part) > 0);
   link(part, { spots, instancing: true });
   link(part, { hdr: false, reverse: true });
 }
