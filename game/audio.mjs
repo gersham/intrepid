@@ -41,10 +41,25 @@ function pressureField(ctx, random) {
 const gaps = {
   fire: .06, incoming: .09, missile: .18, impact: .055, blast: .12, shield: .1,
   scan: .32, probe: .3, jump: 1, arrival: 1, repair: .6, objective: .4,
-  damage: .17, takeoff: 1, dock: .9, alarm: 2.4, select: .09, win: 2, loss: 2, radio: 1.6
+  damage: .17, takeoff: 1, dock: .9, alarm: 2.4, select: .09, win: 2, loss: 2, radio: 1.6,
+  land: .9, launch: .9, undock: .9, disembark: .6, board: .6, inspect: .27
 }
 const priority = new Set(['alarm', 'damage', 'jump', 'arrival', 'takeoff', 'dock', 'win', 'loss'])
 const pressureDoor = /bridge|lock|workshop|eng|lounge|mess|spine|plant|drive|jump|torch|cargo/i
+const sites = ['mast', 'fossil', 'resonator', 'airlock', 'quarters', 'lab', 'recorder', 'notice', 'scope']
+const pulseOffsets = [0, .224, .454, .813, 1.287]
+const outpostCentre = [0, 0, -118]
+const lunar = s => (s.voyage?.landedAt || s.place) === 'moon'
+const inOutpost = s => lunar(s) && s.shore?.p?.[2] < -68
+
+// Shore positions are local to the landing site. The pilot can look away
+// from the ship, independently of its inertial attitude.
+function shorePan(s, point) {
+  const eye = s.shore?.p
+  if (!eye || !point) return 0
+  const yaw = s.shore.yaw ?? 0, x = point[0] - eye[0], z = point[2] - eye[2]
+  return .77 * (x * Math.cos(yaw) + z * Math.sin(yaw)) / Math.max(1, Math.hypot(x, z))
+}
 
 // The same pumps and fans run throughout the ship. Compartment insulation
 // and the width of the enclosure change what reaches the listener.
@@ -54,8 +69,10 @@ const racks =    { hull: .42, pump: .11, fan: .18,  ventHz: 1210, echo: .071 }
 const plant =    { hull: .87, pump: .42, fan: .21,  ventHz: 475, echo: .098 }
 const bay =      { hull: .74, pump: .16, fan: .12,  ventHz: 246, echo: .17 }
 const quarters = { hull: .29, pump: .07, fan: .057, ventHz: 316, echo: .041 }
+const concourse = { hull: .78, pump: .12, fan: .19, ventHz: 386, echo: .145 }
 
 function compartment(s) {
+  if (s.voyage?.outside && s.voyage.docked) return concourse
   if (s.view === 'chase') return exterior
   if (s.view !== 'walk') return bridge
   if (/eng|workshop|plant|torch|drive|jump|service|tube|shaft/i.test(s.room)) return plant
@@ -69,25 +86,29 @@ function createMixer(ctx) {
   const random = seedRandom(0x5c0709)
   const noise = pressureField(ctx, random)
   const voices = new Set(), loops = [], due = new Map(), targets = new WeakMap()
+  const panelVoices = new Set(), world = ctx.createGain()
   const master = ctx.createGain(), sum = ctx.createWaveShaper()
+  let quietUntil = 0
   // Smooth saturation on simultaneous hits, unity slope for quiet machinery.
   sum.curve = Float32Array.from({ length: 513 }, (_, i) => {
     const x = i / 256 - 1
     return x - x * x * x / 3
   })
   master.gain.value = 0
+  world.gain.value = 0
+  world.connect(sum)
   sum.connect(master)
   master.connect(ctx.destination)
 
-  function steer(source, pan) {
+  function steer(source, pan, output = world) {
     if (!ctx.createStereoPanner) {
-      source.connect(sum)
+      source.connect(output)
       return null
     }
     const node = ctx.createStereoPanner()
     node.pan.value = pan
     source.connect(node)
-    node.connect(sum)
+    node.connect(output)
     return node
   }
 
@@ -139,7 +160,7 @@ function createMixer(ctx) {
   // Frequencies in Hz, duration and offsets in seconds. A thud is a short
   // falling pressure pulse. All other voices are swept bands of turbulence.
   function burst(from, to, duration, peak, {
-    pan = 0, endPan = pan, delay = 0, attack = .004, q = 1, thud = false
+    pan = 0, endPan = pan, delay = 0, attack = .004, q = 1, thud = false, route = 'world'
   } = {}) {
     if (voices.size >= 32) return
     const t = ctx.currentTime + delay, end = t + duration
@@ -161,8 +182,9 @@ function createMixer(ctx) {
     gain.exponentialRampToValueAtTime(peak * .006, end - .004)
     gain.linearRampToValueAtTime(0, end)
     body.connect(envelope)
-    envelope.connect(walls)
-    const panner = steer(envelope, pan)
+    if (route === 'panel') panelVoices.add(source)
+    if (route === 'world') envelope.connect(walls)
+    const panner = steer(envelope, pan, route === 'world' ? world : sum)
     if (panner && endPan !== pan) {
       panner.pan.setValueAtTime(pan, t)
       panner.pan.linearRampToValueAtTime(endPan, t + .7 * duration)
@@ -170,6 +192,7 @@ function createMixer(ctx) {
     voices.add(source)
     source.onended = () => {
       voices.delete(source)
+      if (route === 'panel') panelVoices.delete(source)
       source.disconnect()
       if (!thud) body.disconnect()
       envelope.disconnect()
@@ -178,6 +201,7 @@ function createMixer(ctx) {
     if (thud) source.start(t)
     else source.start(t, random() * (noise.duration - duration))
     source.stop(end)
+    return source
   }
 
   function knock(level, pan, delay = 0, mass = 1) {
@@ -195,10 +219,110 @@ function createMixer(ctx) {
     latch(level, pan, delay + .28)
   }
 
+  function groan(pan, level = 1) {
+    burst(152, 58, 2.54, .54 * level, { pan, endPan: -pan * .56, attack: .51, q: 2.2 })
+    burst(438, 170, 1.53, .34 * level, { pan, endPan: 0, delay: .37, attack: .31, q: 3.5 })
+  }
+
   function ready(key, gap) {
     if (ctx.currentTime < due.get(key)) return false
     due.set(key, ctx.currentTime + gap)
     return true
+  }
+
+  function tap(route, long, metal, pan, delay, strength) {
+    return burst(metal ? 1490 : 975, metal ? 392 : 224, long ? .318 : .102, strength,
+      { route, pan, delay, attack: .0015, q: metal ? 2.1 : 1.3 })
+  }
+
+  // The field console and exchange pause flight. Keys use the same contact
+  // lengths as Kit's signal. A transaction stamps two copies of the manifest.
+  function panelCue(key, long) {
+    if (!ready(key, key === 'market' ? .48 : key === 'trade' ? .12 : .045)) return
+    slew(master.gain, .84, .005)
+    if (key === 'tap') {
+      tap('panel', long, false, -.1, 0, .56)
+    } else if (key === 'market') {
+      burst(490, 1660, .26, .35, { route: 'panel', pan: -.26, endPan: .15, attack: .038 })
+      burst(1280, 620, .082, .48, { route: 'panel', pan: .14, delay: .137 })
+    } else {
+      burst(1800, 660, .067, .54, { route: 'panel', pan: -.17, attack: .001 })
+      burst(638, 186, .137, .62, { route: 'panel', pan: .17, delay: .081 })
+      burst(2560, 1010, .098, .27, { route: 'panel', pan: .17, delay: .113 })
+    }
+  }
+
+  // The same contact pattern turns up on entirely different materials.
+  // Keep each tap a single, unpitched impact. Leave a real gap on either
+  // side so the listener can count them, even at a low rendering frame rate.
+  const taps = []
+  function signal(pan, metal) {
+    if (!ready('signal', 10)) return false
+    quietUntil = ctx.currentTime + 3.46
+    // Fade the entire room, including tails and reflections. The contact
+    // microphone feeds the headset directly, downstream of that fade.
+    slew(world.gain, 0, .044)
+    nextDetail = quietUntil + 7 + random() * 4
+    // Three short marks and two long ones, as engraved on the field cell.
+    const strength = [.86, .71, .82, .69, .63]
+    for (let i = 0; i < pulseOffsets.length; ++i) {
+      taps.push(tap('signal', i >= 3, metal, pan * (1 - .12 * i), .58 + pulseOffsets[i], strength[i]))
+    }
+    return true
+  }
+
+  function clearSignal() {
+    if (!quietUntil) return
+    slew(world.gain, 1, ctx.currentTime < quietUntil ? .018 : .24)
+    for (const source of taps) if (voices.has(source)) source.stop(ctx.currentTime + .012)
+    taps.length = 0
+    quietUntil = 0
+  }
+
+  function inspect(e, s) {
+    const site = e.id || s.shore?.near
+    const aimed = site === s.shore?.next && Number.isFinite(s.shore?.bearing)
+    const pan = e.p ? shorePan(s, e.p) : aimed ? .68 * Math.sin(s.shore.bearing) : lunar(s) ? .42 : -.39
+    switch (site) {
+      case 'resonator':
+      case 'recorder':
+        if (!signal(pan, site === 'recorder')) latch(.34, pan)
+        break
+      case 'airlock':
+        burst(534, 140, .68, .47, { pan, attack: .092 })
+        latch(.47, pan, .39)
+        break
+      case 'quarters':
+        // A stuck microphone on an empty bunk. First one breath, then
+        // a longer, weaker return from the other side of the room.
+        burst(539, 827, .78, .26, { pan, attack: .17 })
+        burst(427, 679, 1.41, .20, { pan: -pan, attack: .39, delay: .73 })
+        break
+      case 'fossil':
+        // Two pressure fronts pass each other in the mineral seam.
+        burst(520, 173, .59, .43, { pan: -.61, endPan: .52, attack: .07 })
+        burst(358, 112, .78, .41, { pan: .53, endPan: -.47, delay: .21, attack: .11 })
+        break
+      case 'mast':
+        for (const delay of [0, .13, .26]) burst(2090, 630, .094, .42, { pan, delay, attack: .003 })
+        break
+      case 'notice':
+        latch(.33, -.18)
+        burst(900, 370, .17, .24, { pan: .19, delay: .13, q: 3.4 })
+        break
+      case 'scope':
+        // The observatory log describes five returns. The last one runs
+        // against the drift, foreshadowing the ground microphone's timing.
+        for (const [i, delay] of pulseOffsets.entries()) {
+          const reverse = i === 4
+          burst(reverse ? 1470 : 480, reverse ? 376 : 1450, i < 3 ? .16 : .33, reverse ? .41 : .26,
+            { pan: reverse ? -.34 : .42, endPan: reverse ? .3 : -.46, delay, attack: .047, q: 2.3 })
+        }
+        break
+      default: // Field reader, including the laboratory terminal.
+        burst(355, 1770, .41, .48, { pan, endPan: -pan, attack: .065, q: 2.3 })
+        latch(.36, -.19, .21)
+    }
   }
 
   let barrel = 1, duckUntil = 0
@@ -206,7 +330,16 @@ function createMixer(ctx) {
     let key = e.type
     if (key === 'fire' && e.enemy) key = 'incoming'
     if (key === 'log' && e.speaker) key = 'radio'
+    // A torch button also dispatches 'select'. The switch itself clicks in fieldwork.
+    if (key === 'select' && s.voyage?.outside && lamp !== undefined && lamp !== s.shore?.torch) return
+    // The approach director reports both kinds of touchdown as 'dock'.
+    if (key === 'dock' && s.landed && !s.voyage?.docked) key = 'land'
     if (!Object.hasOwn(gaps, key) || (voices.size >= 23 && !priority.has(key)) || !ready(key, gaps[key])) return
+    if (ctx.currentTime < quietUntil) {
+      if (['radio', 'objective', 'select', 'inspect', 'scan'].includes(key)) return
+      clearSignal()
+    }
+    if (key === 'inspect') return inspect(e, s)
     const { pan, level, colour } = bearing(e, s)
     const force = .68 + clamp(e.amount ?? 12, 0, 40) * .018
     switch (key) {
@@ -260,6 +393,7 @@ function createMixer(ctx) {
         }
         break
       case 'scan':
+        if (s.place === 'rings' && e.target === 'relay' && s.evidence?.nacre && signal(pan || .41, true)) break
         burst(770, 3840, .43, .9, { pan: -.55, endPan: .55, q: 3.5, attack: .081 })
         latch(.54, pan, .29)
         break
@@ -276,10 +410,16 @@ function createMixer(ctx) {
         break
       case 'radio':
         // Receiver opens on a crew transmission. Ordinary log lines stay quiet.
-        burst(2590, 1250, .156, .35, { pan: -.21, attack: .011, q: .73 })
-        burst(940, 560, .06, .34, { pan: -.21, delay: .127 })
+        burst(2590, 1250, .156, .32, { pan: /orr/i.test(e.speaker) ? .21 : -.21, attack: .011, q: .73 })
+        burst(940, 560, .06, .29, { pan: -.12, delay: .127 })
         break
       case 'takeoff':
+        // Guided departures released the struts or collar at the start.
+        // On clearing the lights only the helm relay changes over.
+        if (s.approach?.phase === 'complete' && s.approach.outbound && s.approach.place === s.place) {
+          latch(.32, -.19)
+          break
+        }
         latch(1, -.55)
         latch(.83, .55, .094)
         knock(1.46, 0, .17, 1.35)
@@ -296,9 +436,54 @@ function createMixer(ctx) {
         seal(.59, -.4, .48)
         break
       case 'dock':
+        // Meridian cuts straight to the debrief on the very same tick.
+        // Let the two final clamps seat while the rest of the ship fades.
+        if (s.mission?.result === 'won') {
+          burst(163, 47, .214, .095, { route: 'panel', thud: true })
+          burst(647, 205, .16, .71, { route: 'panel', pan: -.26 })
+          burst(875, 312, .19, .58, { route: 'panel', pan: .26, delay: .115 })
+          break
+        }
         knock(1, -.24, 0, 1.16)
         knock(.72, .24, .12, .93)
         seal(1, 0, .23)
+        break
+      case 'undock':
+        latch(.65, .38)
+        burst(1760, 284, .66, .6, { pan: .33, endPan: -.35, attack: .045 })
+        knock(.76, -.25, .29, 1.12)
+        break
+      case 'land':
+        // Separate loading of the two struts, followed by oleo compression.
+        knock(.88, -.35, 0, 1.22)
+        knock(.73, .35, .108, .98)
+        burst(347, 84, .88, .62, { attack: .11, delay: .097 })
+        if (!lunar(s)) burst(953, 192, .97, .54, { pan: .4, endPan: -.3, attack: .18 })
+        break
+      case 'launch':
+        burst(85, 490, 1.16, 1.05, { attack: .19, q: .7 })
+        knock(.78, 0, .106, 1.27)
+        latch(.53, -.35, .41)
+        latch(.41, .35, .57)
+        break
+      case 'disembark':
+        latch(.57, -.3)
+        burst(2100, 325, .83, .52, { pan: .26, endPan: 0, delay: .07, attack: .061 })
+        burst(475, 185, .31, .35, { delay: .47 })
+        break
+      case 'board':
+        knock(.52, .21, 0, .84)
+        seal(.76, -.28, .11)
+        burst(342, 830, .63, .22, { pan: .4, delay: .38, attack: .1 })
+        if (echoAt) {
+          // Orr still hears the player's soles on the ground mic after the
+          // lift seals. They get softer as they walk away from the ship.
+          const side = lunar(s) ? .55 : -.55
+          for (let i = 0; i < 4; ++i) {
+            burst(403 - 46 * i, 174 - 19 * i, .198, .34 - i * .063,
+              { pan: side * (.38 + .19 * i), delay: 1.16 + .46 * i, attack: .012 })
+          }
+        }
         break
       case 'win':
         seal(.95, -.36)
@@ -312,36 +497,56 @@ function createMixer(ctx) {
     }
   }
 
+  function boot(s, space, pace, side) {
+    if (s.voyage?.outside && space !== concourse) {
+      // A soft contact conducted through the suit, then the sole settles.
+      // Only the metal floor of the outpost carries a long return.
+      const metal = inOutpost(s), weight = .63 + .37 * pace
+      burst(123, 44, .158, .036 * weight, { pan: side, thud: true, attack: .01 })
+      burst(metal ? 675 : 403, 174, metal ? .225 : .153, weight * (metal ? .42 : .31),
+        { pan: side, delay: .012, q: metal ? 1.7 : .87 })
+      if (!metal) burst(790, 259, .179, .17 * weight, { pan: side, delay: .039, attack: .028 })
+      return
+    }
+    const weight = (.47 + pace * .28) * (space === quarters ? .63 : space === concourse ? .77 : 1)
+    knock(weight, side, 0, space === bay ? .98 : .76)
+    burst(2150, 772, .125, weight * .53, { pan: side, delay: .044, attack: .012 })
+  }
+
   let view, room, lastX, lastZ, stride = 0, foot = 1
   function walk(s, dt, space) {
-    const walking = s.view === 'walk', eye = walking && s.walkEye
-    const changed = view !== s.view
-    if (view && changed && (walking || view === 'walk') && ready('harness', .48)) {
-      latch(.84, walking ? -.33 : .33)
+    const ashore = s.voyage?.outside
+    const mode = ashore ? 'shore' : s.view
+    const eye = ashore ? s.shore?.p : mode === 'walk' && s.walkEye
+    const changed = view !== mode
+    if (view && changed && !ashore && view !== 'shore' && (mode === 'walk' || view === 'walk') && ready('harness', .48)) {
+      latch(.84, mode === 'walk' ? -.33 : .33)
       burst(1150, 294, .32, .37, { attack: .055, delay: .024 })
     }
-    view = s.view
+    view = mode
     if (!eye) {
       lastX = undefined
       return
     }
     const [x, , z] = eye
     const distance = lastX === undefined ? 0 : Math.hypot(x - lastX, z - lastZ)
-    if (changed || lastX === undefined || distance > 1.6 || dt > .4) {
-      stride = 0 // Seat and station cuts are not footsteps.
+    // Match the bob wavelengths in walk and shore, striking near the low
+    // point. Distance still drives the cadence with reduced motion enabled.
+    const step = ashore ? 1.32 : .94
+    if (changed || lastX === undefined || distance > 1.6 || dt > .4 || ctx.currentTime < quietUntil) {
+      stride = step * .25
     } else {
-      if (room !== s.room && (pressureDoor.test(room) || pressureDoor.test(s.room)) && ready('door', .91)) {
+      if (ashore && lunar(s) && (z < -68) !== (lastZ < -68) && ready('threshold', 2.5)) {
+        burst(616, 127, .5, .36, { pan: clamp(x / 8, -.53, .53), attack: .054 })
+      } else if (!ashore && room !== s.room && (pressureDoor.test(room) || pressureDoor.test(s.room)) && ready('door', .91)) {
         seal(.66, clamp(x / 6, -.65, .65))
       }
-      const pace = clamp(distance / Math.max(.008, dt) / 4.8, 0, 1)
-      const step = .63 + .59 * pace
+      const pace = clamp(distance / Math.max(.008, dt) / (ashore ? 6.4 : 4.8), 0, 1)
       stride += distance
       if (stride >= step && distance > .0001 && ready('boot', .155)) {
         stride %= step
         foot = -foot
-        const side = .17 * foot, weight = (.47 + pace * .28) * (space === quarters ? .63 : 1)
-        knock(weight, side, 0, space === bay ? .98 : .76)
-        burst(2150, 772, .125, weight * .53, { pan: side, delay: .044, attack: .012 })
+        boot(s, space, pace, .17 * foot)
       }
     }
     // Walk may update this array in place.
@@ -351,26 +556,222 @@ function createMixer(ctx) {
   }
 
   let nextMix = 0, nextDetail = 0, burning = false, breached
+  let place, location, lamp, collecting, gearDown, echoAt, heardAboard = false
+  let readings = new WeakMap()
+
+  // Recording a clue can run in a paused field console. Follow this walk's
+  // pose through that pause. A restored game gets a fresh pose and cannot
+  // accidentally replay its entire evidence log.
+  function fieldwork(s) {
+    const previous = readings.get(s.shore)
+    let mask = 0, latest
+    for (let i = 0; i < sites.length; i++) {
+      const id = sites[i], bit = 1 << i
+      if (s.evidence?.found?.[id] || s.voyage.records?.[s.place + '-' + id]) {
+        mask |= bit
+        if (previous && !(previous.mask & bit)) latest = id
+      }
+    }
+    if (previous?.place !== s.place || previous?.mask !== mask) {
+      readings.set(s.shore, { place: s.place, mask })
+      if (latest && previous.place === s.place) event({ type: 'inspect', id: latest }, s)
+    }
+    if (lamp !== undefined && lamp !== s.shore.torch && ready('lamp', .12)) {
+      burst(1290, 536, .078, .29, { pan: .29, attack: .001 })
+    }
+    lamp = s.shore.torch
+  }
+
+  // A load or a jump establishes a new baseline. Cue state changes even
+  // when the simulation reports them with log entries only. Event cooldowns
+  // also coalesce an explicit cue and a matching transition in the same tick.
+  function voyage(s) {
+    const v = s.voyage
+    const here = v?.outside ? 'shore' : v?.docked ? 'station' : s.landed ? 'ground' : 'flight'
+    if (s.place !== place) {
+      if (place) clearSignal()
+      place = s.place
+      if (place === 'berth') heardAboard = false
+      location = lamp = collecting = gearDown = echoAt = undefined
+      nextDetail = nextMix = 0
+      burning = false
+    }
+    if (location !== here) {
+      if (v && location) {
+        if (here === 'shore') event({ type: 'disembark' }, s)
+        else if (location === 'shore') event({ type: 'board' }, s)
+        else if (here === 'station') event({ type: 'dock' }, s)
+        else if (location === 'station') event({ type: 'undock' }, s)
+        else event({ type: s.landed ? 'land' : 'launch' }, s)
+      }
+      location = here
+      lamp = undefined
+      nextMix = nextDetail = 0
+    }
+    // Evidence clears the final reading on the boarding tick.
+    echoAt = v?.outside && s.evidence?.echoAt
+    if (v?.outside && s.shore && ctx.currentTime >= nextMix) fieldwork(s)
+    // Match the undercarriage crossing in the landscape's ground track.
+    const kind = s.approach?.active && s.approach.kind
+    if (kind === 'launch' || kind === 'land') {
+      const height = kind === 'launch' ? s.approach.progress : 1 - s.approach.progress
+      const down = height < .72 * .53
+      if (gearDown !== undefined && down !== gearDown && ready('gear', 1.1)) {
+        burst(down ? 824 : 308, down ? 301 : 843, .56, .39, { attack: .072, q: 1.9 })
+        latch(.41, -.34, .34)
+        latch(.34, .34, .412)
+      }
+      gearDown = down
+    } else gearDown = undefined
+    const scoop = here === 'flight' && !s.approach?.active && !!s.scoop?.active
+    if (collecting !== undefined && collecting !== scoop) {
+      if (scoop) {
+        latch(.43, -.47)
+        burst(265, 880, .69, .42, { pan: -.43, endPan: .48, attack: .1 })
+      } else {
+        burst(1560, 315, .72, .5, { pan: .44, endPan: 0, attack: .049 })
+        // Campaign saves keep 'complete' when a repeat pass is abandoned.
+        if (s.scoop?.complete && (s.scoop.progress ?? 1) >= 1) latch(.61, -.34, .29)
+      }
+      nextMix = 0
+    }
+    collecting = scoop
+  }
+
+  function suit(s, now) {
+    const moon = lunar(s), inside = inOutpost(s)
+    const near = s.shore?.near
+    const cycle = Math.sin(now * 1.49 + .35 * Math.sin(now * .57))
+    const draw = Math.max(0, cycle) ** 2, release = Math.max(0, -cycle) ** 2
+    const gust = .5 + .31 * Math.sin(now * .81) + .18 * Math.sin(now * 1.87)
+    const bearing = shorePan(s, outpostCentre)
+    // No exterior wind in vacuum. The regulator is just behind the right
+    // ear. Inside Nacre, vibration reaches the helmet through the deck.
+    keel(58, inside ? .083 + .027 * gust : moon ? 0 : .049)
+    pump(159 + 14 * draw, .042 + .018 * release, .11)
+    duct(485 + 127 * draw, .037 + .07 * draw, .19)
+    if (inside) {
+      const wall = near === 'quarters' ? .026 : near === 'lab' ? .088 : .072
+      torch((near === 'lab' ? 331 : 181) + 21 * gust, wall, bearing)
+    } else if (!moon && near === 'mast') {
+      torch(726 + 203 * gust, .082 * gust, -.38)
+    } else {
+      torch(181, 0)
+    }
+    wash(497 + 335 * gust, moon ? 0 : .067 + .116 * gust, Math.sin(now * .36 - (s.shore?.yaw ?? 0)) * .49)
+    leak(1060 - 225 * release, .012 + .046 * release, .12)
+    slew(walls.gain, inside ? .119 : .003)
+  }
+
+  // Reuse the three propulsion bands for manoeuvres that own the flight
+  // controls. A stale flight speed or throttle must not drive these sounds.
+  function approach(s, drive) {
+    const { kind, progress } = s.approach
+    const t = clamp(progress ?? 0, 0, 1)
+    if (kind === 'dock' || kind === 'undock') {
+      const line = kind === 'dock' ? t : 1 - t
+      keel(61 + 16 * line, drive * (.23 + .12 * line))
+      torch(211 + 273 * line, drive * (.06 + .23 * line), -.43 + .81 * line)
+      wash(1370 - 609 * line, drive * (.04 + .17 * Math.sin(t * Math.PI)))
+    } else {
+      const height = kind === 'launch' ? t : 1 - t
+      const flare = Math.sin(Math.PI * Math.sqrt(height))
+      keel(57 + 18 * flare, drive * (.27 + .43 * flare + .16 * height))
+      torch(245 + 296 * flare, drive * (.13 + .26 * flare), -.32)
+      wash(805 + 576 * height, lunar(s) ? 0 : drive * (.1 + .22 * height))
+    }
+  }
+
+  function skim(s, drive, now) {
+    const q = s.scoop, t = clamp(q.progress ?? 0, 0, 1)
+    const density = Math.sin(t * Math.PI)
+    const ripple = Math.sin(3.1 * now + .8 * Math.sin(now * 1.44))
+    const swirl = Math.sin(7 * t + .57 * Math.sin(now * .79))
+    // A clean hold loads the separators. Listen for the stream on the
+    // side of the correction, and the sharper bypass when pressure rises.
+    const open = clamp(q.open ?? 1, 0, 1)
+    const flow = q.flow == null ? density : clamp(q.flow / 11440, 0, 1) // 8800 kg/s + 30% steady hold
+    const bypass = clamp(((q.pressure ?? 32) - (q.high ?? 39)) / 9, 0, 1)
+    const side = clamp(((q.targetX ?? 0) - (q.x ?? 0)) / 44, -1, 1)
+    keel(56 + 25 * density + 4 * ripple, drive * (.22 + .16 * open + .3 * density * open + .22 * flow))
+    torch(231 + 362 * t + 48 * ripple, drive * (.12 + .12 * open + .24 * flow), -.48 * swirl)
+    wash(763 + 806 * density + 145 * ripple + 850 * bypass,
+      drive * (.12 + (.06 + .27 * density + .049 * ripple) * open + .14 * bypass), .24 * swirl + .57 * side)
+  }
+
+  // Only one distant activity at a time. Schedule the next one relative to
+  // the actual audio clock so a stalled frame cannot cause a pile-up.
+  function detail(s, space, now) {
+    if (now < nextDetail || now < quietUntil || voices.size >= 8) return
+    const first = !nextDetail
+    const damage = s.damage ?? {}
+    const servicing = damage.bot || (damage.repair > 0 && damage.repair < 1)
+    nextDetail = now + (servicing ? 3.8 : 8) + random() * 8
+    if (first) return
+    const side = (random() < .5 ? -1 : 1) * (.37 + .38 * random())
+    if (s.voyage?.outside && space !== concourse) {
+      if (inOutpost(s)) groan(shorePan(s, outpostCentre) || side, .77)
+      else if (!lunar(s)) burst(730, 224, 1.87, .18, { pan: side, endPan: -side, attack: .57 })
+      else burst(810, 397, .24, .13, { pan: .18, attack: .034 })
+    } else if (servicing) {
+      burst(870, 405, .48, .39, { pan: side, attack: .05, q: 3.7 })
+      latch(.33, side, .32)
+    } else if (s.voyage?.docked && (space === concourse || s.view !== 'walk' || random() < .4)) {
+      burst(264, 111, 2.12, .27, { pan: side, endPan: -side, attack: .61 })
+      latch(.22, -side, 1.36)
+    } else if (space === quarters) {
+      if (!heardAboard && s.evidence?.vesper && !s.stats?.rescued) {
+        heardAboard = signal(side, true)
+      } else {
+        // Two muffled heels in the passage behind the cabin wall.
+        burst(294, 103, .19, .21, { pan: side })
+        burst(272, 93, .22, .16, { pan: side * .52, delay: .437 })
+      }
+    } else if (space === bay) {
+      groan(side, .58)
+      latch(.19, side, 1.51)
+    } else if (space === plant || s.landed) {
+      burst(870, 254, 1.23, .17, { pan: side, attack: .23 })
+      if (space === plant) burst(352, 119, .396, .27, { pan: side, delay: .72 })
+    } else if (space === racks) {
+      burst(1610, 814, .62, .14, { pan: side, attack: .18, q: 2.2 })
+      latch(.21, side, .36)
+    } else if (s.place === 'rings' || s.place === 'belt') {
+      burst(2850, 640, .089, .26, { pan: side })
+      burst(1760, 470, .067, .16, { pan: side * .7, delay: random() * .14 })
+    } else if (random() < .38) groan(side, .35)
+    else latch(.18, side)
+  }
+
   function update(s, dt) {
     const space = compartment(s)
+    voyage(s)
     walk(s, dt, space)
     const now = ctx.currentTime
     if (now < nextMix) return
     nextMix = now + .045
+    if (quietUntil && now >= quietUntil) clearSignal()
+    if (s.voyage?.outside && space !== concourse) {
+      suit(s, now)
+      detail(s, space, now)
+      return
+    }
     const f = s.flight ?? {}, damage = s.damage ?? {}
     const { hull } = space
-    const docked = s.landed || s.place === 'berth'
+    const docked = !!s.voyage?.docked, landed = s.landed || s.place === 'berth'
+    const guided = s.approach?.active || collecting
     const jump = s.nav?.jumping || s.place === 'warp'
     const progress = s.nav?.jumping ? clamp(s.nav.progress ?? 0, 0, 1) : jump ? .45 + .27 * Math.sin(now * .55) : 0
     const field = jump ? .54 + .46 * Math.sin(progress * Math.PI) : 0
     const dust = s.place === 'rings' || s.place === 'belt'
     const traffic = s.place === 'orbit' || s.place === 'earth'
-    const intake = /^(atmosphere|jovian|rocky)$/.test(s.place)
+    const intake = !landed && !docked && /^(atmosphere|jovian|rocky)$/.test(s.place)
     const dynamic = intake ? clamp((f.speed ?? 0) / 470, 0, 1) : 0
-    const turn = f.omega && !docked && !jump ? clamp(len(f.omega) * 1.7, 0, 1) : 0
-    const thrust = docked || jump ? 0 : Math.sqrt(clamp(f.thrust ?? 0, 0, 1))
+    const flying = !docked && !landed && !guided && !jump
+    const turn = f.omega && flying ? clamp(len(f.omega) * 1.7, 0, 1) : 0
+    const thrust = flying ? Math.sqrt(clamp(f.thrust ?? 0, 0, 1)) : 0
     const stress = 1 - clamp(damage.drive ?? 1, 0, 1)
-    const airflow = docked ? .092 : intake ? .14 + dynamic * (s.place === 'jovian' ? .43 : .29) : 0
+    const airflow = landed && !lunar(s) ? .092 : intake ? .14 + dynamic * (s.place === 'jovian' ? .43 : .29) : 0
     const finished = s.mission?.result === 'won' || s.mission?.result === 'lost'
     // Fade to the silence just before translation. The arrival shock is dry
     // and immediate while the machinery spins back up underneath it.
@@ -383,14 +784,23 @@ function createMixer(ctx) {
     const survey = s.survey?.progress ?? 0
     const scanning = survey > 0 && survey < 1
     const receiver = dust ? .043 + .016 * drift : traffic ? .022 : 0
-    keel(52 + 31 * thrust + 19 * field, drive * (.19 + 1.25 * thrust + field + .18 * dynamic) * (1 + flutter))
     pump((space === plant ? 151 : 185) + 44 * thrust + 8 * drift,
       bedLevel * (space.pump + .21 * stress + .13 * thrust))
     duct(space.ventHz + 23 * drift, bedLevel * space.fan)
-    torch(jump ? 260 + progress * 1630 : 287 + 355 * thrust,
-      drive * (.64 * thrust + .23 * turn + .62 * field), jump ? .82 * Math.sin(8 * progress) : -.26)
-    wash(jump ? 1870 - 1320 * progress : 1020 + 780 * dynamic + turn * 730,
-      drive * (airflow + .23 * thrust + .24 * turn + .31 * field), jump ? -.78 * Math.sin(8 * progress) : airPan)
+    if (s.approach?.active) approach(s, drive)
+    else if (collecting) skim(s, drive, now)
+    else if (docked) {
+      // Shore power through the umbilical. No atmosphere at the anchorage.
+      keel(67 + 3 * drift, drive * .21)
+      torch(219 + 26 * drift, drive * (.169 + .03 * drift), .43)
+      wash(680, 0)
+    } else {
+      keel(52 + 31 * thrust + 19 * field, drive * (.19 + 1.25 * thrust + field + .18 * dynamic) * (1 + flutter))
+      torch(jump ? 260 + progress * 1630 : 287 + 355 * thrust,
+        drive * (.64 * thrust + .23 * turn + .62 * field), jump ? .82 * Math.sin(8 * progress) : -.26)
+      wash(jump ? 1870 - 1320 * progress : 1020 + 780 * dynamic + turn * 730,
+        drive * (airflow + .23 * thrust + .24 * turn + .31 * field), jump ? -.78 * Math.sin(8 * progress) : airPan)
+    }
     leak(damage.breach ? 2570 + 180 * drift : scanning ? 1180 + 1960 * survey : 1460,
       bedLevel * (damage.breach ? .234 + .04 * drift : scanning ? .139 : receiver + .089 * (s.combat?.heat ?? 0)))
     slew(walls.gain, space.echo)
@@ -405,7 +815,7 @@ function createMixer(ctx) {
       }
     } else if (burning && thrust < .15) {
       burning = false
-      if (!jump && !docked && ready('vent', 1.6)) burst(1540, 326, .47, .48 * hull, { attack: .031 })
+      if (flying && ready('vent', 1.6)) burst(1540, 326, .47, .48 * hull, { attack: .031 })
     }
     if (breached === false && damage.breach) {
       burst(3500, 970, 1.28, .85, { pan: -.45, attack: .022, q: .7 })
@@ -417,56 +827,60 @@ function createMixer(ctx) {
       event({ type: 'alarm' }, s)
     }
 
-    // Brief irregular sounds of other systems at work, driven by the
-    // audio clock so stalled frames can never queue up a backlog.
-    if (now >= nextDetail && !jump && voices.size < 12) {
-      const side = random() * 1.5 - .75
-      if (nextDetail) {
-        if (damage.bot || (damage.repair > 0 && damage.repair < 1)) {
-          burst(870, 405, .48, .39, { pan: side, attack: .05, q: 3.7 })
-          latch(.33, side, .32)
-        } else if (dust && !docked) {
-          burst(2850, 640, .089, .26, { pan: side })
-          burst(1760, 470, .067, .16, { pan: side * .7, delay: random() * .14 })
-        } else if (space === plant || docked || random() < .38) {
-          burst(870, 254, 1.23, space === quarters ? .066 : .165, { pan: side, attack: .23 })
-        } else if (space !== quarters) latch(.18, side)
-      }
-      nextDetail = now + (damage.bot || dust ? 2.7 : 5) + random() * 6
-    }
+    if (!jump && !guided) detail(s, space, now)
   }
 
-  function silence() {
-    slew(master.gain, 0, .006)
+  function silence(keepPanel) {
+    const tail = keepPanel && panelVoices.size > 0
+    slew(world.gain, 0, .006)
+    if (!tail) slew(master.gain, 0, .006)
     const stop = ctx.currentTime + (ctx.state === 'running' ? .04 : 0)
-    for (const source of voices) source.stop(stop)
+    for (const source of voices) if (!tail || !panelVoices.has(source)) source.stop(stop)
     due.clear()
-    view = lastX = breached = undefined
-    nextDetail = nextMix = duckUntil = 0
+    taps.length = 0
+    if (!keepPanel) readings = new WeakMap()
+    view = lastX = breached = place = location = lamp = collecting = gearDown = echoAt = undefined
+    nextDetail = nextMix = duckUntil = quietUntil = 0
+    return tail
+  }
+  function fadeIn() {
+    slew(master.gain, .84, .022)
+    slew(world.gain, 1, .012)
   }
   function dispose() {
     for (const source of [...loops, ...voices]) source.stop()
     voices.clear()
+    panelVoices.clear()
     master.disconnect()
   }
-  return { update, event, silence, dispose, fadeIn: () => slew(master.gain, .84, .022) }
+  return { update, event, panelCue, silence, dispose, fadeIn }
 }
 
 // Only the shell handles gestures, visibility and the sound preference.
 // Pause and mute are independent. No node, timer or context before unlock.
 export function createAudio() {
-  let ctx, mixer, timer, muted = false, paused = false, active = false, disposed = false
+  let ctx, mixer, timer, muted = false, paused = false, active = false, panel = false, disposed = false
 
   async function suspend() {
     try { await ctx.suspend() } catch { return }
     // The device can still report 'running' during an in-flight suspend.
     // Honour a resume or unmute that arrived in that window.
-    if (active && ctx?.state === 'suspended') wake()
+    if ((active || panel) && ctx?.state === 'suspended') ctx.resume().catch(() => {})
+  }
+
+  function rest(afterPanel) {
+    clearTimeout(timer)
+    panel = afterPanel
+    timer = setTimeout(() => {
+      panel = false
+      suspend()
+    }, afterPanel ? 420 : 75)
   }
 
   function wake() {
     if (!ctx || muted || paused) return
     clearTimeout(timer)
+    panel = false
     try {
       if (ctx.state !== 'running') ctx.resume().catch(() => {})
       if (active) return
@@ -480,10 +894,38 @@ export function createAudio() {
   }
 
   function hush() {
-    if (!active) return
+    // Muting an already paused reader must also forget unplayed clues.
+    const awake = active || panel
     active = false
-    mixer.silence()
-    timer = setTimeout(suspend, 75)
+    const tail = mixer?.silence(!muted)
+    if (awake) rest(!!tail)
+  }
+
+  async function panelCue(key, long) {
+    if (!ctx || muted) return
+    const duringPause = !active
+    // The simulation remains paused throughout a transaction. Resume only
+    // long enough to play the UI response, without reopening the world mix.
+    if (ctx.state !== 'running') {
+      if (duringPause) {
+        clearTimeout(timer)
+        panel = true
+      }
+      try { await ctx.resume() } catch {
+        if (panel && ctx?.state !== 'running') rest(false)
+        return
+      }
+      if (ctx?.state !== 'running') return
+      // A device may acknowledge a wake after the user has already muted.
+      if (!active && !panel) return rest(false)
+      if (muted || (duringPause ? !panel : !active)) return
+    }
+    // Start the sleep timer on the audible side of device wake-up.
+    if (duringPause) rest(true)
+    try {
+      mixer ??= createMixer(ctx)
+      mixer.panelCue(key, long)
+    } catch { dispose() }
   }
 
   function unlock() {
@@ -507,6 +949,16 @@ export function createAudio() {
   }
 
   function event(e, s = {}) {
+    // Successful exchange receipts can also arrive via the normal log bus.
+    const key = e.type === 'log' && e.speaker === 'Exchange' ? 'trade' : e.type
+    if (key === 'market' || key === 'trade' || key === 'tap') {
+      if (e.ok === false || e.success === false || e.tone === 'warn') return
+      if (s.paused && !paused) {
+        paused = true
+        hush()
+      }
+      return panelCue(key, e.long)
+    }
     if (active && !s.paused && ctx.state === 'running') mixer.event(e, s)
   }
 
@@ -520,7 +972,7 @@ export function createAudio() {
   function dispose() {
     if (disposed) return
     disposed = true
-    active = false
+    active = panel = false
     clearTimeout(timer)
     mixer?.dispose()
     ctx?.close().catch(() => {})

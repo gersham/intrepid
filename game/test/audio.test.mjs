@@ -92,6 +92,7 @@ class Context {
     }
   }
   get master() { return this.gains.find(n => n.outputs.includes(this.destination)).gain }
+  get world() { return this.gains.find(n => n.outputs[0]?.curve).gain }
   get beds() { return this.sources.filter(source => source.loop).map(voice) }
   get shots() { return this.sources.filter(source => !source.loop && !source.ended) }
 }
@@ -505,4 +506,567 @@ test('a burst of simultaneous hits cannot drown out the alarm or create unbounde
   ctx.advance(5)
   audio.update(s, .016)
   assert.ok(ctx.shots.length > 0 && ctx.shots.length <= 4)
+})
+
+function expedition(t, place, outside = false) {
+  const { audio, s, contexts } = setup(t)
+  Object.assign(s, {
+    place, landed: outside, view: outside ? 'walk' : 'cockpit',
+    voyage: { outside, landedAt: outside ? place : '', docked: false },
+    shore: { p: [0, 1.68, -48], yaw: 0, near: '' },
+    approach: { active: false, progress: 0, kind: '' },
+    scoop: { active: false, progress: 0, complete: false },
+    evidence: { found: {}, vesper: false, nacre: false }
+  })
+  audio.unlock()
+  const [ctx] = contexts
+  function tick(dt = .1) {
+    ctx.advance(dt)
+    audio.update(s, dt)
+    return ctx.beds.map(band => band.gain.value)
+  }
+  return { audio, s, ctx, tick }
+}
+
+test('market and accepted trades play during a panel pause without waking flight or bypassing mute', async t => {
+  const { audio, s, contexts } = setup(t)
+  s.voyage = { docked: true }
+  await audio.event({ type: 'market' }, s)
+  assert.equal(contexts.length, 0)
+  audio.unlock()
+  const [ctx] = contexts
+  audio.update(s)
+  audio.event({ type: 'fire' }, s)
+  await audio.event({ type: 'market' }, s)
+  s.paused = true
+  audio.update(s)
+  ctx.advance(.07)
+  assert.ok(ctx.shots.length > 0 && ctx.shots.every(source => source.buffer))
+  assert.equal(ctx.world.value, 0)
+  ctx.advance(.4)
+  t.mock.timers.tick(480)
+  assert.equal(ctx.state, 'suspended')
+  await audio.event({ type: 'trade', ok: false }, s)
+  assert.equal(ctx.state, 'suspended')
+  // The shell takes one temporarily unpaused simulation tick for a purchase.
+  await audio.event({ type: 'trade', id: 'cell' }, { ...s, paused: false })
+  assert.equal(ctx.state, 'running')
+  assert.equal(ctx.world.value, 0)
+  assert.ok(ctx.master.value > 0 && ctx.shots.length >= 2)
+  const count = ctx.shots.length
+  audio.event({ type: 'fire' }, s)
+  assert.equal(ctx.shots.length, count)
+  audio.mute(true)
+  ctx.advance(.1)
+  t.mock.timers.tick(100)
+  await audio.event({ type: 'market' }, s)
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.state, 'suspended')
+  audio.mute(false)
+  s.paused = false
+  audio.update(s)
+  t.mock.timers.tick(500)
+  assert.equal(ctx.state, 'running')
+  assert.ok(ctx.world.value > 0)
+})
+
+test('opening the market after suspension uses one short UI response and leaves the device asleep', async t => {
+  const { audio, s, ctx, tick } = expedition(t, 'orbit')
+  s.voyage.docked = true
+  tick()
+  s.paused = true
+  tick()
+  t.mock.timers.tick(100)
+  await audio.event({ type: 'market' }, s)
+  assert.equal(ctx.world.value, 0)
+  assert.ok(ctx.shots.length > 0)
+  ctx.advance(.5)
+  t.mock.timers.tick(500)
+  assert.equal(ctx.state, 'suspended')
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.buffers.length, 1)
+})
+
+test('exchange receipts acknowledge a sale once, even if the shell also confirms the trade', async t => {
+  const { audio, s, ctx, tick } = expedition(t, 'orbit')
+  s.paused = s.voyage.docked = true
+  tick()
+  t.mock.timers.tick(100)
+  const receipt = { type: 'log', speaker: 'Exchange', tone: 'warn' }
+  await audio.event(receipt, s)
+  assert.equal(ctx.state, 'suspended')
+  await audio.event({ ...receipt, tone: 'info' }, s)
+  const count = ctx.shots.length
+  assert.ok(count > 0)
+  assert.equal(ctx.world.value, 0)
+  await audio.event({ type: 'trade' }, s)
+  assert.equal(ctx.shots.length, count)
+})
+
+test('a slow device resume still leaves time for the complete field key', async t => {
+  const { audio, s, ctx, tick } = expedition(t, 'moon', true)
+  s.paused = true
+  tick()
+  t.mock.timers.tick(100)
+  ctx.resume = () => new Promise(resolve => setTimeout(() => {
+    ctx.state = 'running'
+    resolve()
+  }, 600))
+  const key = audio.event({ type: 'tap', long: true }, s)
+  t.mock.timers.tick(600)
+  await key
+  assert.equal(ctx.shots.length, 1)
+  ctx.advance(.33)
+  t.mock.timers.tick(330)
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.state, 'running')
+  t.mock.timers.tick(100)
+  assert.equal(ctx.state, 'suspended')
+  const stale = audio.event({ type: 'tap', long: false }, s)
+  audio.mute(true)
+  t.mock.timers.tick(600)
+  await stale
+  t.mock.timers.tick(100)
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.state, 'suspended')
+})
+
+test('voyage transitions and explicit events agree without doubling clamps, struts or suit seals', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'orbit')
+  tick()
+  function transition(type, apply) {
+    ctx.advance(2)
+    apply()
+    audio.event({ type }, s)
+    const count = ctx.shots.length
+    assert.ok(count > 0 && count < 9, type)
+    tick(.01)
+    assert.equal(ctx.shots.length, count, type)
+  }
+  transition('dock', () => { s.voyage.docked = true })
+  transition('undock', () => { s.voyage.docked = false })
+  s.place = 'rocky'
+  tick()
+  transition('land', () => { s.landed = true; s.voyage.landedAt = 'rocky' })
+  transition('disembark', () => { s.voyage.outside = true; s.view = 'walk' })
+  transition('board', () => { s.voyage.outside = false; s.view = 'cockpit' })
+  transition('launch', () => { s.landed = false; s.voyage.landedAt = '' })
+  ctx.advance(2)
+  s.landed = true
+  tick()
+  assert.ok(ctx.shots.length > 0)
+  ctx.advance(2)
+  tick()
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the last docking clamps seat across the same-tick debrief pause and then suspend', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'earth')
+  tick()
+  s.voyage.docked = true
+  s.mission.result = 'won'
+  audio.event({ type: 'dock' }, s)
+  audio.event({ type: 'win' }, s)
+  s.paused = true
+  audio.update(s, 0)
+  ctx.advance(.08)
+  assert.equal(ctx.world.value, 0)
+  assert.ok(ctx.shots.some(src => src.startAt > ctx.currentTime))
+  ctx.advance(.39)
+  t.mock.timers.tick(480)
+  assert.equal(ctx.state, 'suspended')
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the approach director uses dock for touchdown and takeoff for the later handoff', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'moon')
+  tick()
+  s.landed = true
+  s.voyage.landedAt = s.place
+  s.approach = { phase: 'complete', place: s.place, kind: 'land', outbound: false }
+  audio.event({ type: 'dock', p: s.flight.p }, s)
+  const touchdown = ctx.shots.length
+  assert.ok(ctx.shots.some(src => src.endAt - src.startAt > .8))
+  tick(.01)
+  assert.equal(ctx.shots.length, touchdown)
+  ctx.advance(2)
+  s.landed = false
+  s.voyage.landedAt = ''
+  s.approach = { active: true, phase: 'depart', place: s.place, kind: 'launch', outbound: true }
+  tick()
+  assert.ok(ctx.shots.some(src => !src.buffer))
+  ctx.advance(7)
+  Object.assign(s.approach, { active: false, phase: 'complete', progress: 1 })
+  audio.event({ type: 'takeoff', p: s.flight.p }, s)
+  assert.ok(ctx.shots.length > 0 && ctx.shots.every(src => src.buffer && src.endAt - src.startAt < .2))
+})
+
+test('station power, guided capture, landing jets and a gas skim reuse the six flight layers', t => {
+  const { s, ctx, tick } = expedition(t, 'jovian')
+  s.flight.speed = 470
+  s.flight.thrust = 1
+  s.voyage.docked = true
+  const moored = tick()
+  assert.equal(ctx.shots.length, 0)
+  s.flight.speed = s.flight.thrust = 0
+  // The umbilical drifts slightly even while the ship is at rest.
+  assert.ok(tick().every((level, i) => Math.abs(level - moored[i]) < .003))
+  s.approach.active = true
+  for (const kind of ['dock', 'undock', 'land', 'launch']) {
+    s.approach.kind = kind
+    s.approach.progress = 0
+    const start = tick()
+    s.approach.progress = .67
+    assert.notDeepEqual(tick(), start, kind)
+  }
+  s.approach.active = s.voyage.docked = false
+  s.flight.speed = 470
+  const air = tick()
+  assert.ok(Math.max(...air) > Math.max(...moored))
+  ctx.advance(1)
+  s.scoop.active = true
+  const entry = tick()
+  const count = ctx.sources.length
+  assert.ok(ctx.shots.length > 0)
+  s.scoop.progress = .5
+  const middle = tick()
+  s.scoop.progress = 1
+  const exit = tick()
+  assert.ok(Math.max(...middle) > 1.7 * Math.max(...entry))
+  assert.ok(Math.max(...middle) > 1.7 * Math.max(...exit))
+  assert.equal(ctx.sources.length, count)
+  ctx.advance(1)
+  s.scoop.active = false
+  s.scoop.complete = true
+  tick()
+  assert.ok(ctx.shots.some(src => src.startAt >= ctx.currentTime + .25))
+  assert.equal(ctx.beds.length, 6)
+  assert.equal(ctx.buffers.length, 1)
+})
+
+test('Pelagos pressure, collection rate and steering error are audible at fixed progress', t => {
+  const { s, ctx, tick } = expedition(t, 'jovian')
+  Object.assign(s.scoop, { active: true, progress: .4, open: 1, pressure: 32, high: 39,
+    flow: 11440, x: 0, targetX: 44 })
+  const loaded = tick()
+  const wash = ctx.beds[4]
+  assert.ok(wash.pan.value > .3)
+  const frequency = wash.frequency.value
+  Object.assign(s.scoop, { open: .18, pressure: 51, flow: 0, targetX: -44 })
+  const bypass = tick()
+  assert.ok(wash.pan.value < -.3 && wash.frequency.value > frequency + 600)
+  assert.ok(bypass[0] < loaded[0] / 2 && bypass[3] < loaded[3] / 2)
+  assert.equal(ctx.shots.length, 0)
+  // The first survey remains complete even if the repeat is aborted.
+  s.scoop.active = false
+  s.scoop.complete = true
+  tick()
+  assert.equal(ctx.shots.length, 1)
+  assert.equal(ctx.shots[0].startAt, ctx.currentTime)
+})
+
+test('the gear locks at the landscape threshold once, including after a mid-approach restore', t => {
+  const { s, ctx, tick } = expedition(t, 'rocky')
+  s.approach = { active: true, kind: 'land', progress: .60 }
+  tick()
+  assert.equal(ctx.shots.length, 0)
+  s.approach.progress = .62
+  tick()
+  const count = ctx.sources.length
+  assert.ok(ctx.shots.some(source => source.startAt > ctx.currentTime + .3))
+  s.approach.progress = .81
+  tick()
+  assert.equal(ctx.sources.length, count)
+  s.paused = true
+  tick()
+  s.paused = false
+  tick()
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('steady environmental levels leave headroom and the suit falls quiet in vacuum', t => {
+  const { s, ctx, tick } = expedition(t, 'rocky', true)
+  function level() {
+    tick()
+    const power = ctx.sources.filter(src => src.loop).reduce((sum, src) => sum + bandEnergy(src), 0)
+    return ctx.master.value * Math.sqrt(power / 2)
+  }
+  const wind = level()
+  s.voyage.landedAt = s.place = 'moon'
+  const vacuum = level()
+  s.shore.p[2] = -91
+  const outpost = level()
+  s.place = 'jovian'
+  s.voyage.docked = true
+  s.landed = s.voyage.outside = false
+  s.voyage.landedAt = ''
+  s.view = 'chase'
+  const port = level()
+  s.voyage.docked = false
+  s.scoop.active = true
+  s.scoop.progress = .5
+  const skim = level()
+  assert.ok(vacuum > .0005 && vacuum < outpost && vacuum < wind)
+  assert.ok(Math.max(wind, outpost, port) < .02 && skim > port && skim < .07)
+})
+
+test('suited steps follow the local shore pose, stay muffled and ignore stale interior eye movement', t => {
+  const { s, ctx, tick } = expedition(t, 'rocky', true)
+  s.walkEye = [2, 1.64, 36]
+  tick()
+  for (let i = 0; i < 6; i++) {
+    s.walkEye[0] += .25
+    s.shore.p[1] += .02
+    tick()
+  }
+  assert.equal(ctx.shots.length, 0)
+  const step = () => {
+    for (let i = 0; i < 5; i++) { s.shore.p[2] -= .25; tick() }
+    assert.ok(ctx.shots.length > 0)
+    for (const shot of ctx.shots) {
+      const { gain, frequency } = voice(shot)
+      assert.ok(frequency.calls[0].value < 950)
+      if (!shot.buffer) assert.ok(gain.calls[1].value < .04)
+    }
+    return voice(ctx.shots[0]).pan.value
+  }
+  assert.ok(step() * step() < 0)
+  s.shore.p[2] = -124
+  ctx.advance(.4)
+  tick()
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('wind falls away in lunar vacuum and distant structure moves with the heading inside Nacre', t => {
+  const { s, ctx, tick } = expedition(t, 'rocky', true)
+  const wind = tick()
+  s.place = s.voyage.landedAt = 'moon'
+  s.shore.p[2] = -68
+  const vacuum = tick()
+  const energy = gains => gains.reduce((total, x) => total + x * x, 0)
+  assert.ok(energy(wind) > energy(vacuum))
+  assert.ok(vacuum.filter(x => x === 0).length >= 3)
+  s.shore.p[2] = -84
+  s.shore.yaw = -Math.PI / 2
+  const inside = tick()
+  assert.ok(energy(inside) > energy(vacuum))
+  const pans = ctx.beds.map(b => b.pan.value)
+  s.shore.yaw = Math.PI / 2
+  tick()
+  assert.ok(ctx.beds.some((bed, i) => bed.pan.value < -.55 && pans[i] > .55))
+  tick(17)
+  assert.ok(ctx.shots.some(src => src.endAt - src.startAt > 2))
+  assert.ok(ctx.shots.every(src => src.buffer && voice(src).gain.calls[1].value < .5))
+})
+
+test('a resonator inspection leaves space for exactly five taps and holds silence after the last', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'rocky', true)
+  s.shore.near = 'resonator'
+  tick()
+  audio.event({ type: 'inspect', p: [3, 1, -48] }, s)
+  s.evidence.found.resonator = true
+  audio.event({ type: 'log', speaker: 'Mara' }, s)
+  audio.event({ type: 'objective' }, s)
+  tick()
+  assert.equal(ctx.world.value, 0)
+  const taps = ctx.shots
+  assert.equal(taps.length, 5)
+  assert.ok(taps.every(src => src.buffer && voice(src).pan.value > 0))
+  assert.ok(taps[0].startAt - ctx.currentTime > .35)
+  assert.deepEqual(taps.map(src => src.endAt - src.startAt > .2), [false, false, false, true, true])
+  for (let i = 1; i < taps.length; ++i) assert.ok(taps[i].startAt > taps[i - 1].endAt)
+  tick(2.3)
+  assert.equal(ctx.world.value, 0)
+  assert.equal(ctx.shots.length, 0)
+  tick(.6)
+  assert.equal(ctx.world.value, 0)
+  tick(.7)
+  assert.equal(ctx.world.value, 1)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the manual field key and the reply use matching short and long contacts across a console pause', async t => {
+  const { audio, s, ctx, tick } = expedition(t, 'rocky', true)
+  s.shore.near = 'resonator'
+  tick()
+  s.paused = true
+  tick()
+  t.mock.timers.tick(100)
+  const marks = []
+  for (const long of [false, false, false, true, true]) {
+    await audio.event({ type: 'tap', long }, s)
+    assert.equal(ctx.world.value, 0)
+    const key = ctx.shots.at(-1)
+    marks.push(Math.round((key.endAt - key.startAt) * 1000))
+    ctx.advance(.38)
+    t.mock.timers.tick(380)
+  }
+  assert.ok(marks[3] > 2.5 * marks[2])
+  s.evidence.found.resonator = true
+  s.paused = false
+  tick()
+  assert.deepEqual(ctx.shots.map(src => Math.round((src.endAt - src.startAt) * 1000)), marks)
+  t.mock.timers.tick(500)
+  assert.equal(ctx.state, 'running')
+  assert.equal(ctx.buffers.length, 1)
+})
+
+test('muting the open reader discards its pending evidence response', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'rocky', true)
+  tick()
+  s.paused = true
+  tick()
+  audio.mute(true)
+  s.evidence.found.resonator = true
+  audio.mute(false)
+  s.paused = false
+  tick()
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.world.value, 1)
+})
+
+test('the contact feed bypasses the dimmed room, including any groan still decaying in the walls', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'moon', true)
+  s.shore.p[2] = -121
+  tick()
+  tick(17)
+  const groan = ctx.shots[0]
+  const output = source => source.outputs[0].outputs[0].outputs.find(n => n.pan).outputs[0]
+  assert.equal(output(groan).gain, ctx.world)
+  audio.event({ type: 'inspect', id: 'recorder' }, s)
+  const signal = ctx.shots.filter(src => src.startAt > ctx.currentTime + .5)
+  assert.equal(signal.length, 5)
+  assert.ok(signal.every(src => output(src).curve))
+  assert.equal(ctx.world.value, 0)
+  assert.ok(ctx.master.value > 0)
+  tick(4)
+  assert.equal(ctx.world.value, 1)
+})
+
+test('a save on the moon never replays evidence, and boarding or pausing cancels pending taps', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'moon', true)
+  s.shore.p[2] = -130
+  s.evidence.found = { airlock: true, lab: true, quarters: true }
+  tick()
+  assert.equal(ctx.shots.length, 0)
+  s.evidence.found.recorder = true
+  tick()
+  const taps = ctx.shots
+  assert.equal(taps.length, 5)
+  s.voyage.outside = false
+  s.view = 'cockpit'
+  tick()
+  assert.ok(taps.every(src => src.endAt < src.startAt))
+  ctx.advance(11)
+  s.voyage.outside = true
+  s.view = 'walk'
+  tick()
+  ctx.advance(1)
+  audio.event({ type: 'inspect', id: 'recorder' }, s)
+  assert.equal(ctx.shots.length, 5)
+  s.paused = true
+  tick()
+  s.paused = false
+  assert.ok(tick().some(v => v > 0))
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('only the last evidence return leaves receding footsteps beyond the sealed lift', t => {
+  const { s, ctx, tick } = expedition(t, 'moon', true)
+  s.evidence.echoAt = 'lab'
+  tick()
+  // Evidence consumes the reading while delivering Orr’s boarding line.
+  s.evidence.echoAt = ''
+  s.voyage.outside = false
+  s.view = 'cockpit'
+  tick()
+  const steps = ctx.shots.filter(src => src.startAt > ctx.currentTime + 1)
+  assert.equal(steps.length, 4)
+  for (let i = 1; i < steps.length; i++) {
+    assert.ok(steps[i].startAt > steps[i - 1].endAt)
+    assert.ok(voice(steps[i]).gain.calls[1].value < voice(steps[i - 1]).gain.calls[1].value)
+  }
+  s.voyage.outside = true
+  tick(3)
+  s.voyage.outside = false
+  tick(2)
+  assert.ok(ctx.shots.every(src => src.startAt < ctx.currentTime + 1))
+})
+
+test('the echo aboard is rare and returns to ordinary compartment activity', t => {
+  const { s, ctx, tick } = expedition(t, 'rings')
+  s.view = 'walk'
+  s.room = 'lounge'
+  s.walkEye = [0, 1.54, 13]
+  s.evidence.vesper = true
+  tick()
+  tick(17)
+  assert.equal(ctx.shots.length, 5)
+  tick(20)
+  assert.equal(ctx.shots.length, 2)
+  tick(1)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the orbital concourse has ventilation, ordinary boots and local records instead of open-air wind', t => {
+  const { audio, s, ctx, tick } = expedition(t, 'jovian', true)
+  s.landed = false
+  Object.assign(s.voyage, { docked: true, landedAt: '', records: {} })
+  s.shore.torch = true
+  s.flight.speed = 540
+  const port = tick()
+  assert.ok(port.some(level => level === 0))
+  assert.ok(ctx.beds.some(band => band.frequency.value > 360 && band.frequency.value < 410 && band.gain.value > .15))
+  for (let i = 0; i < 4; i++) { s.shore.p[2] -= .25; tick() }
+  assert.ok(ctx.shots.some(src => !src.buffer && voice(src).gain.calls[1].value > .04))
+  ctx.advance(.4)
+  s.shore.torch = false
+  audio.event({ type: 'select' }, s)
+  tick()
+  assert.equal(ctx.shots.length, 1)
+  s.voyage.records['jovian-notice'] = true
+  tick()
+  assert.ok(ctx.shots.length >= 2)
+  tick(1)
+  assert.equal(ctx.shots.length, 0)
+  s.voyage.records['jovian-scope'] = true
+  tick()
+  assert.equal(ctx.shots.length, 5)
+  // The fifth trace crosses the telescope's scan in the other direction.
+  assert.deepEqual(ctx.shots.map(src => Math.sign(voice(src).pan.value)), [-1, -1, -1, -1, 1])
+})
+
+test('shore cadence tracks the same traversed distance at 30 and 120 Hz', t => {
+  const { s, ctx, tick } = expedition(t, 'rocky', true)
+  tick()
+  for (const hz of [30, 120]) {
+    s.shore.p[2] = -48
+    tick(.5)
+    const first = ctx.sources.length
+    for (let i = 0; i < 4 * hz; i++) {
+      s.shore.p[2] -= 3.3 / hz
+      tick(1 / hz)
+    }
+    assert.equal(ctx.sources.slice(first).filter(source => !source.buffer).length, 10)
+  }
+})
+
+test('all clue sites produce finite, short mechanical responses with no player state writes', t => {
+  const { audio, s, ctx } = expedition(t, 'rocky', true)
+  for (const id of ['mast', 'fossil', 'resonator', 'airlock', 'quarters', 'lab', 'recorder', 'notice', 'scope']) {
+    s.shore.near = s.shore.next = id
+    s.shore.bearing = -Math.PI / 3
+    const before = structuredClone(s)
+    audio.event({ type: 'inspect', id }, s)
+    assert.deepEqual(s, before)
+    assert.ok(ctx.shots.length > 0 && ctx.shots.length <= 5, id)
+    for (const source of ctx.shots) {
+      assert.ok(source.buffer && source.endAt < ctx.currentTime + 3)
+      const { gain, pan } = voice(source)
+      assert.ok(gain.calls[1].value <= 1 && Math.abs(pan.value) <= 1)
+    }
+    ctx.advance(12)
+    audio.update(s, .1)
+    ctx.advance(3)
+  }
 })
