@@ -105,7 +105,7 @@ function verify(href,from=base){
   const path=rel.endsWith('/')||!rel?rel+'index.html':rel
   file(path)
   links.add(path)
-  if(url.searchParams.has('v') || path==='viewer/index.html' || path==='plans.html' || /^(?:photos|diagrams)\//.test(path))
+  if(url.searchParams.has('v') || path==='game/index.html' || path==='viewer/index.html' || path==='plans.html' || /^(?:photos|diagrams)\//.test(path))
     assert.equal(url.searchParams.get('v'),version(path),'Stale or unversioned link to '+path)
   if(!url.hash)return
   const fragment=url.hash.slice(1)
@@ -164,6 +164,14 @@ for(const name of ['payload/Intrepid.glb','../plans.html','../#briefing','../#ga
 for(const p of presets)assert.equal(viewRoute('#'+p.id).preset,p)
 const glb=readFileSync(local('viewer/payload/Intrepid.glb'))
 assert(viewer.includes(fingerprint(glb).slice(0,16)), 'Viewer cache key must match the release')
+const game=text('game/index.html')
+assert.equal(all('a[href="game/?v='+version('game/index.html')+'"]').length,2)
+assert(game.includes('name="ship-revision" content="'+fingerprint(glb).slice(0,16)+'"'))
+assert(game.includes('../viewer/payload/Intrepid.glb?v='))
+assert(game.includes('Dead Reckoning') && game.includes('id="scene"') && game.includes('id="orders"'))
+assert(!game.includes('@CODE@') && !game.includes('@CSS@') && !game.includes('@TITLE@'))
+assert(!game.includes('<script src=') && !game.includes('node-gles-webgl2'))
+new Function(game.slice(game.indexOf('<script>')+8,game.lastIndexOf('</script>')))
 assert.equal(glb.readUInt32LE(8),glb.length)
 assert.equal(glb.toString('utf8',0,4),'glTF')
 const model=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
@@ -315,7 +323,7 @@ if (process.argv.includes('--live')) {
   // Also check bookmarks that go straight to the plan or the ship, and
   // the return trip from the viewer to the same plan.
   const requests = publicFiles.map(file => [file, versions.get(file)])
-  requests.push(['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
+  requests.push(['game/index.html'], ['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
   const pending = requests.values()
   const failures = []
   async function verifyPublishedFiles() {

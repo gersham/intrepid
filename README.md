@@ -4,7 +4,13 @@
 
 An 88.20 m deep-survey scout with three permanent crew, two folding guest berths and an armoured survey carrier. The bridge sits inside the pressure hull. Two side passages run aft past the jump drive and power plants to the workshop above the vehicle bay.
 
-[Mission briefing](https://gersham.github.io/intrepid/) · [Live ship](https://gersham.github.io/intrepid/viewer/#orbit) · [Deck plans](https://gersham.github.io/intrepid/plans.html#main) · [Gallery](https://gersham.github.io/intrepid/#gallery)
+[Mission briefing](https://gersham.github.io/intrepid/) · [Play Dead Reckoning](https://gersham.github.io/intrepid/game/) · [Live ship](https://gersham.github.io/intrepid/viewer/#orbit) · [Deck plans](https://gersham.github.io/intrepid/plans.html#main) · [Gallery](https://gersham.github.io/intrepid/#gallery)
+
+## Flight order 42 · Dead Reckoning
+
+Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos. Take command at [Caldera 09](https://gersham.github.io/intrepid/game/), pick up a survey cell at the Exchange, skim the upper atmosphere and follow her trail on foot. The ship carries the APC and space for eight TEU of trade goods.
+
+Press **Enter** for the highlighted action. **N** opens the chart, **G** engages flight guidance, **V** changes cameras and **C** leaves the chair. Use **I** to inspect a find and **L** to review transmissions. The flight recorder keeps a local checkpoint. Free flight leaves that record intact.
 
 ## Field guides
 
