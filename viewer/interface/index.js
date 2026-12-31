@@ -236,11 +236,8 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
         action('seat')
         focus(canvas)
       } else if (state.mode === mode) togglePanel(picker)
-      else if (mode === 'walk' && state.mode === 'cutaway' && byId.has(active?.walkTo)) select(byId.get(active.walkTo))
-      else if (mode === 'walk' && state.landed && byId.has('ride')) {
-        const entry = state.id === 'hatches' ? 'receiving' : state.id === 'apron' ? 'walkout' : 'ride'
-        select(byId.get(entry) || byId.get('ride'))
-      }
+      else if (mode === 'walk' && byId.has(active?.walkTo)) select(byId.get(active.walkTo))
+      else if (mode === 'walk' && state.landed && byId.has('ride')) select(byId.get('ride'))
       else select(visits.get(mode))
     })
   }

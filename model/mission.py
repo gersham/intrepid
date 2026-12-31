@@ -14,6 +14,10 @@ DECK='Airframe / Overhaul deck'
 TRAY='Airframe / Atmospheric rack'
 ACCESS=SHIP['overhauls']
 CROWN=SHIP['overhaulDeck']
+# Both mission packs sit in one level deck. The only slope lies ahead of
+# them, in the clear run behind the reactor hatches.
+LEVEL=5.512+SHIP['freight']['crownRise']
+FOOT,HEAD=(SHIP['missionBays'][0]['station']-d for d in (4.05,2.65))
 
 def contour(x,y,w,d,c):
     return [(u+x,v+y) for u,v in cut(w,d,c)]
@@ -40,16 +44,23 @@ def traced(w,d,c,z,mat='rim',width=.018):
 
 def machinery():
     part(DECK)
-    # The access deck continues aft from the reactor pair to the far
-    # edge of the forward cartridge. The step up to B starts beyond it.
+    # The access deck runs aft past the reactor pair to the foot of the slope.
     plate([(-4,43.45,5.59),(4,43.45,5.59),(4,44.04,CROWN),(-4,44.04,CROWN)],'tile',.097,.005,Z)
+    # Underlap between the last nose panel and the toe of the deck ramp.
+    box((0,43.45,5.461),(7.95,.29,.081),'iron',.01)
     for i in (-1,1):
         bar((i*3.696,43.45,5.592),(i*3.696,44.04,CROWN+.002),.043,.007,'mustard')
-    for y0,y1,ids in ((44.04,48.394,[0]),(48.394,55.4,[1,2])):
+    for y0,y1,ids in ((44.04,48.394,[0]),(48.394,FOOT,[1,2])):
         holes=[]
         for idx in ids:
             p=ACCESS[idx]
-            holes.append(contour(p['x'],p['station'],p['width'],p['length'],.245))
+            hole=sh.Polygon(contour(p['x'],p['station'],p['width'],p['length'],.245))
+            # Notch the deck round each hinge so the barrels turn freely.
+            side=-1 if p['x']<=0 else 1
+            for j in (-1,1):
+                u=p['x']+side*(p['width']/2+.015);v=p['station']+j*p['length']*.3
+                hole=hole.union(sh.box(u-.035,v-.19,u+.035,v+.19))
+            holes.append(list(hole.exterior.coords)[:-1])
         sheet([(-4.,y0),(4.,y0),(4.,y1),(-4.,y1)],holes,CROWN,CROWN-.144,'shell')
         for idx in ids:
             p=ACCESS[idx];x,y,w,d=[p[k] for k in ('x','station','width','length')]
@@ -81,79 +92,41 @@ def machinery():
     label('SC    07',(0,51.584,CROWN+.005),.178,'stencil',-Y,-X,1,.14,1.07)
 
 def shoulders():
-    """Two independent sockets in the continuous backbone above the vehicle deck."""
+    """One flat deck from rail to rail, with both cartridges let in flush."""
     part('Airframe / Mission sills')
     m=SHIP['magazine']
     a,b=(slot['station'] for slot in SHIP['missionBays'])
     fore,stern=55.4,SHIP['stations'][-1]
     # The small trial cassette uses one shorter hole and an aft blank.
-    compact=m['perDoor']==4
-    centres=[m['station']] if compact else [a,b]
-    holes=[contour(0,y,m['width']+.09,m['length']+.09,0) for y in centres]
-    step=a+2.62
-    rise=SHIP['missionBays'][1]['rise']
-    slope=step+1.52
-    width=2.794
-    def crown(y):return lerp(CROWN,5.512+rise,min(1,max(0,(y-step)/(slope-step))))
-    # The upper reveal clears the barrels as the covers tip past vertical.
-    # Underneath, the coaming still bears on all four sides of the socket.
+    centres=[m['station']] if m['perDoor']==4 else [a,b]
+    # The coaming bears on a hidden bed. The upper reveal clears the barrels
+    # as the covers tip past vertical.
+    width,bed=2.794,5.512+SHIP['missionBays'][0]['rise']
+    sheet([(-width,fore),(width,fore),(width,stern),(-width,stern)],
+          [contour(0,y,m['width']+.09,m['length']+.09,0) for y in centres],bed,bed-.221,'iron')
     w,d=m['width']+.20,m['length']+.07
-    y=centres[0]
-    bed=5.512+SHIP['missionBays'][0]['rise']
-    sheet([(-width,fore),(width,fore),(width,step),(-width,step)],holes[:1],bed,bed-.221,'iron')
-    sheet([(-4,fore),(4,fore),(4,step),(-4,step)],[contour(0,y,w,d,.082)],CROWN,CROWN-.067)
-    with frame((0,y,CROWN)):
-        traced(w+.069,d+.069,.104,.001,'iron',.028)
+    # The edges tuck under the inboard face of each side rail.
+    edge=4.05
+    sheet([(-edge,HEAD),(edge,HEAD),(edge,stern),(-edge,stern)],
+          [contour(0,y,w,d,.082) for y in centres],LEVEL,LEVEL-.067)
+    for y in centres:
+        with frame((0,y,LEVEL)):traced(w+.069,d+.069,.104,.001,'iron',.028)
+    plate([(-edge,FOOT,CROWN),(edge,FOOT,CROWN),(edge,HEAD,LEVEL),(-edge,HEAD,LEVEL)],'tile',.14,.006,Z)
+    for y,z in ((FOOT,CROWN),(HEAD,LEVEL)):box((0,y,z-.125),(7.95,.189,.107),'iron',.006)
+    # Two edge lines and one shut line are the only marks on the deck.
     for s in (-1,1):
-        for x,breadth,mat in [(3.694,.045,'mustard'),(3.83,.016,'iron'),(2.413,.031,'iron')]:
-            box((s*x,(fore+step)*.5,CROWN+.001),(breadth,step-fore,.002),mat)
-        for t in np.arange(fore+.27,step,.606):
-            cyl((s*3.887,t,CROWN+.001),.021,.003,'metal',Z,10)
-    sheet([(-width,slope),(width,slope),(width,stern),(-width,stern)],holes[1:],crown(stern),crown(stern)-.221,'iron')
-    plate([(-width,step,crown(step)),(width,step,crown(step)),(width,slope,crown(slope)),
-           (-width,slope,crown(slope))],'tile',.14,.009,Z)
+        for x,breadth,mat in ((3.694,.045,'mustard'),(3.83,.016,'iron')):
+            box((s*x,(HEAD+stern)*.5,LEVEL+.001),(breadth,stern-HEAD,.002),mat)
+    box((0,(a+b)*.5,LEVEL+.001),(7.3,.018,.002),'iron')
+    for y,code in zip(centres,'AB'):
+        label(code,(0,y-m['length']*.5-.29,LEVEL+.002),.24,'stencil',X,-Y,1)
     # Box girders carry the sockets without moving the workshop ceiling.
-    for i in (-1,1):
-        x=i*2.083
-        for lo,hi,bottom in [(fore,step,2.956),(step,slope,4.35),(slope,stern,4.35)]:
-            v=[(u,y,z) for u in (x-.041,x+.041) for y,z in
-               [(lo,bottom),(hi,bottom),(hi,crown(hi)-.16),(lo,crown(lo)-.16)]]
-            geom(v,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(2,3,7,6),(3,0,4,7),(1,2,6,5)],'steel',.011)
-            if lo>=step:
-                bar((i*2.413,lo,crown(lo)+(.002 if lo==step else .033)),(i*2.413,hi,crown(hi)+.033),.091,.061,'iron',.012)
-        for j in range(4):
-            y=step+.211+j*.354
-            bar((i*1.96,y,crown(y)+.014),(i*2.12,y,crown(y)+.014),.058,.014,'mustard')
+    hold=SHIP['stations'][-2]
+    for x in (-2.083,2.083):
+        for lo,hi,bottom in ((fore,hold,2.956),(hold,stern,4.35)):
+            box((x,(lo+hi)*.5,(bottom+LEVEL-.16)*.5),(.082,hi-lo,LEVEL-.16-bottom),'steel',.011)
     for y in (fore+.102,a+2.434,b-2.434,stern-.124):
-        h=crown(y)-.14
-        box((0,y,h-1.236),(5.471,.092,2.471),'iron',.016)
-    first,last=slope+.024,b-2.625
-    mid=(first+last)/2
-    for s in (-1,1):
-        with frame((0,mid,crown(mid)),mirror=s):
-            for start,stop,mat in [(first-mid,-.019,'shell'),(.019,last-mid,'tile')]:
-                span=stop-start
-                with frame((1.496,(start+stop)*.5,0)):
-                    plate([(x,y,.072) for x,y in cut(1.683,span,.17)],mat,.091,.012,Z)
-                    for sign in (-1,1):
-                        for edge in (-1,1):fastener((sign*.604,edge*(span*.5-.21),.076),Z,.024)
-                    box((.658,0,.076),(.031,span-.84,.009),'iron',.002)
-            for y in (first-mid+.461,last-mid-.461):
-                for k in range(3):
-                    x=1.206+.199*k
-                    bar((x,y-.145,.08),(x+.116,y+.146,.08),.068,.009,'mustard',.002)
-    for y,code in [(first+.78,'A'),(last-.78,'B')]:
-        with frame((0,y,crown(y))):
-            plate([(u,v,.104) for u,v in cut(1.207,1.541,.125)],'silt',.139,.009,Z)
-            traced(1.04,1.336,.071,.11,'iron',.017)
-            label(code,(0,0,.111),.359,'primer',X,-Y,1)
-            for s in (-1,1):box((s*.422,0,.111),(.035,.547,.012),'mustard',.002)
-    with frame((0,mid,crown(mid))):
-        run=last-first-3.162
-        plate([(x,y,.063) for x,y in cut(1.212,run,.091)],'shell',.089,.012,Z)
-        for s in (-1,1):
-            box((s*.43,0,.069),(.024,run-.27,.009),'mustard',.002)
-            box((0,s*(run*.5-.314),.069),(.497,.021,.009),'silt',.002)
+        box((0,y,LEVEL-1.376),(5.471,.092,2.471),'iron',.016)
 
 def photograph(name):
     pose={'podHatch':float(name=='rescueopen'),'separate':float(name in ('eject','capsule'))}

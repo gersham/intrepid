@@ -70,6 +70,31 @@ def door_check():
    parts.append(tree)
  print('Sweep clashes',len(misses),misses.most_common(6))
  return not misses
+def check_deck():
+ # Both packs, the deck between them and all eight leaves share one plane.
+ # Allow the thin stencils to stand proud.
+ import outfitting as o
+ from mission import LEVEL as top
+ def high(path,mat=None):
+  return max(z for (p,m,*_),(v,_,_) in data.items() if p==path and (not mat or m==mat) for x,y,z in v)
+ assert abs(high('Airframe / Overhaul deck','shell')-SHIP['overhaulDeck'])<.00001
+ deck=high('Airframe / Mission sills','shell')
+ assert abs(deck-top)<.00001,('Deck level',deck)
+ assert high('Airframe / Mission sills')<top+.004
+ for index,(bay,choice) in enumerate(zip(o.BAYS,o.loadout())):
+  slot=bay['id']
+  if choice=='blank':continue
+  assert high('Airframe / Magazine / Coaming '+slot)<=top
+  if choice=='survey':
+   assert top-.002<high('Airframe / Survey '+slot)<=top
+   continue
+  for i in range(index*4+1,index*4+5):
+   key=f'Airframe / Magazine / Lid {i:02d}'
+   assert abs(high(key,'tile')-top)<.00001,key
+   assert high(key)<top+.003,key
+   assert abs(o.HINGES[key][1][2]+.056-top)<.00001,key
+ print('Both packs and the deck between them lie on one plane',round(top,3),'m')
+
 def report(flight):
  from render import exterior,interiors
  from outfitting import HINGES
@@ -101,6 +126,7 @@ def report(flight):
   assert pos[:,2].min()>m['base']+rise and pos[:,2].max()<m['roof']+rise
   assert np.abs(pos[:,0]).max()<w and np.abs(pos[:,1]+y).max()<d
  print('Total',len(rounds),'rounds;',len(HINGES),'doors')
+ check_deck()
  assert door_check()
 if __name__=='__main__':
  for flight in [True,False]:report(flight)

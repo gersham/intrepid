@@ -70,7 +70,7 @@ function armament(){
   out+=font(cx,355,unit.host==='eng'?'Above engineering':'Above the vehicle bay',13,paper)
  }
  out+=font(360,385,(lidsOpen?'Covers open':'Covers closed')+'    /    '+m.width.toFixed(2)+' × '+m.length.toFixed(2)+' m per pack',13,muted)
- const end=s.stations.at(-1),start=54
+ const end=s.stations.at(-1),start=53
  out+=rule('M24 408H696')+subTitle(360,435,'LONGITUDINAL SECTION     /     STATIONS '+start+'–'+end)
  const k=510/(end-start),base=642,X=u=>105+(u-start)*k,Y=z=>base-z*k
  let cut=fillPath(trace([[start,0],[start,-s.overhaulDeck],...freightCrown(),[end,0]],true),'#172939','#7595a6',.051)

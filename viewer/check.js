@@ -234,7 +234,7 @@ async function test(){
    assert.ok(bank,id+' is missing '+group)
    assert.ok(meta.bounds[bank.node.name][1][1]<=state.section,id+' clips '+group)
   }
-  if(id.endsWith('-closed')&&!['hatches','receiving','loadingplan'].includes(p.id))action(['boarding','sleeves'].includes(p.id)?'lift':p.id==='apron'?'ramp':'doors',false)
+  if(id.endsWith('-closed')&&!['hatches','receiving','loadingplan'].includes(p.id))action(['boarding','sleeves'].includes(p.id)?'lift':p.walkTo==='walkout'?'ramp':'doors',false)
   for(let i=0;i<(state.landed?148:state.gates.some(g=>g.kind==='mission'&&(g.open||g.time))?98:40);i++) {
    controls.update(.05,state)
    Object.assign(state,controls.read())

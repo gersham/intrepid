@@ -41,7 +41,7 @@ def mantle(side):
   ('rcs',3.98,3.99,.367,.918),
   ('door',4.13,15.0,.38,.9,{'mat':'silt'}),
   ('door',3.975,22.2,.55,1.2,{'mat':'silt'}),
-  ('door',3.99,29.4,.5,1.0),('lines',2.848,33.4,.62,2.3),('door',4.14,38.2,.45,1.2,{'mat':'silt'}),
+  ('door',3.99,29.4,.5,1.0),('door',2.848,33.4,.62,2.3,{'mat':'shell'}),('door',4.14,38.2,.45,1.2,{'mat':'silt'}),
   ('door',5.42,24.0,.4,.9),('door',5.42,16.6,.4,.95),('door',5.42,36.6,.5,1.1)]
  def coat(u,v,i):
   if u>4.86:return 'tile' if v<34 else 'shell'
@@ -55,11 +55,13 @@ def mantle(side):
  A=Skin(S,fore,seams,coat,features,lambda u,v,i:.0 if u>3 else .03,name='shoulder',corner=.09)
  # The deck and shoulder have independent roll-offs. Lap their backing
  # sheets under the shut line, including the widening aft end of the deck.
- backing(S,.92,FORE_EDGE,5.98,a,-.12)
+ # Lap the end seals under the fixed cheeks of each probe rack. Both
+ # short returns stay clear of the pressure trays and shutter guides.
+ backing(S,.92,FORE_EDGE,5.98,a+.075,-.12)
  backing(S,.92,a,probe_bays.CREASE,b,-.12)
- backing(S,.92,b,5.98,30.9,-.12)
+ backing(S,.92,b-.075,5.98,30.9,-.12)
  backing(S,1.57,30.9,5.98,40.58,-.12)
- # Wing upper, with the torch root left as a dark working channel.
+ # The longitudinal breaks bound the removable covers over the coolant lines.
  aft=Poly([(1.55,40.6),(6,40.6),(6,69.4),(1.55,69.4)])
  seams=[[(2.92,40),(2.92,50.6),(3.02,51.4),(3.02,70)],[(3.6,40),(3.6,47.3),(3.42,49)],[(3.13,51.4),(3.13,70)],[(3.02,51.4),(3.13,51.4)],
   [(4.86,40),(4.86,54.6),(5.04,55.56),(5.04,70)],step(1.5,2.92,46.2,1.2,.75),step(2.92,6,44.6,2.3,.42),step(3.13,6,51.4,1.4,.62),
@@ -71,13 +73,12 @@ def mantle(side):
   ('door',5.41,55.24,.71,1.29,{'mat':'silt'})]
  import watchposts
  guard=watchposts.aperture(S,1)
- B=Skin(S,aft.difference(guard),seams,lambda u,v,i:None if 3.02<u<3.13 and v>51 else 'tile' if u>4.86 else 'shell' if u>3.05 else 'silt',features,
+ B=Skin(S,aft.difference(guard),seams,lambda u,v,i:'tile' if u>4.86 or (3.02<u<3.13 and v>51) else 'shell' if u>3.05 else 'silt',features,
   lambda u,v,i:.0 if u>3 else .03,name='wing',corner=.1)
  backing(S,1.57,40.6,5.98,51.4,-.12)
- backing(S,1.57,51.4,3.02,69.38,-.12)
- backing(S,3.13,51.4,5.,69.38,-.12,holes=(guard,))
+ backing(S,1.57,51.4,5.,S.v1,-.12,holes=(guard,))
  B.fitted.append(guard.buffer(.13))
- backing(S,5.0,51.4,5.98,69.38,-.12)
+ backing(S,5.0,51.4,5.98,S.v1,-.12)
  # Quiet service lettering and scribed inspection fields, concentrated around the access points.
  A.scribe([(2.45,17.4),(2.45,21.5),(2.62,22.3)]);A.scribe([(4.45,20.2),(4.45,25.2),(4.25,26.1)]);A.scribe([(3.75,12.9),(3.75,14.1)])
  A.scribe([(2.42,24.9),(2.8,25.3)]);A.scribe([(4.2,30.2),(4.6,30.7),(4.6,32.2)]);A.scribe([(3.55,34.4),(4.55,34.4),(4.7,35.0),(4.7,39.8)])
@@ -98,7 +99,7 @@ def longeron(side):
   step(1,5,5.4,1.6,.55),step(0,5,13.2,1.5,.5),step(1,5,21.8,1.9,.5),step(0,3.45,29.4,1.6,.6),step(3.4,5,27,-.9,.5),
   step(1,5,37.0,1.8,.55),step(0,5,45.2,1.9,.5),step(1,5,52.8,-1.7,.55),step(0,5,59.6,1.7,.5),step(1,5,67.2,1.5,.5),step(0,5,72.6,1.2,.5),step(3.45,5,41.2,-1.1,.5)]
  features=[('door',2.5,10.4,.3,1.05),
-  ('door',2.5,26.4,.6,1.35,{'mat':'silt'}),('door',3.68,43.4,.55,1.2),('lines',4.46,64.4,.6,2.7),
+  ('door',2.5,26.4,.6,1.35,{'mat':'silt'}),('door',3.68,43.4,.55,1.2),('door',4.46,64.4,.6,2.7,{'mat':'tile'}),
   ('door',2.5,49.6,.8,1.5,{'mat':'silt'}),('door',4.37,70.9,.6,1.1)]
  def coat(u,v,i):
   if u<1:return 'iron'
@@ -120,7 +121,7 @@ def bonnet(side):
   step(1,6,49.6,.0),step(1,2.6,54.6,1.4,.5),step(2.55,4.55,53.4,0),step(4.5,6,55.6,-1.3,.5),step(0,2.6,61.0,1.2,.5),step(2.55,4.85,60,0),
   step(4.8,7,62.6,-1.2,.5)]
  features=[('door',3.55,57.2,1.2,1.9,{'mat':'silt'}),('door',5.5,58.9,.62,1.3),
-  ('door',1.5,64.8,.6,1.4),('lines',5.5,52.6,.44,1.9)]
+  ('door',1.5,64.8,.6,1.4),('door',5.5,52.6,.44,1.9,{'mat':'shell'})]
  def coat(u,v,i):
   if u<1 or u>6:return 'iron'
   return 'tile' if 2.5<u<4.8 else 'shell'
@@ -134,7 +135,7 @@ def trough(side):
  part('Airframe / Dorsal shoulders')
  S=TROUGH;end=71+TAIL
  features=[('door',1.5,36.0,.52,1.3,{'mat':'silt'})]
- region=rect(0,30.4,3,end).difference(rect(-.1,39.45,2,module_station(SHIP['missionBays'][0]['station']+2.62)))
+ region=rect(0,30.4,3,end).difference(rect(-.1,39.45,2,SPEC['stations'][-1]))
  A=Skin(S,region,[[(1,30),(1,end+1)]]+[step(0,3,v,d,.55) for v,d in ((34,.8),(40.4,-1.1),(47.6,1.1),(52.6,-.7),(58.4,1.),(65,-1.),(70.4,1.))],
   lambda u,v,i:'steel' if u<1 else 'tile',features,name='trough',th=.1)
  film(S,region,-.115,'black');close(S,end,depth=.1)
@@ -147,7 +148,7 @@ def flank(side):
  part('Airframe / Flanks')
  S=FLANK
  # One small purge outlet per atmosphere processor, just aft of the inlet.
- features=[('lines',2.5,24.6,.44,3.0,{'n':3}),('door',1.55,DOCK_FORE-1.5,.62,.9,{'mat':'silt'}),
+ features=[('door',2.5,24.6,.44,3.0,{'mat':'shell'}),('door',1.55,DOCK_FORE-1.5,.62,.9,{'mat':'silt'}),
   ('door',2.5,38.8,.6,1.15),('rcs',2.5,14.1,.5,1.1),
   ('door',2.5,51.0,.5,1.1),('vent',2.5,49.0,.31,1.12,{'n':5})]
  cutters=[[(1.12,12),(1.12,57)],[(3.1,12),(3.1,57)]]+[step(1.1,3.1,v,d,.5) for v,d in ((15.7,.9),(21.9,.9),(37.1,-.8),(49.6,.6),(52.5,.6))]+\
@@ -232,16 +233,14 @@ def stern():
   with frame(mirror=side):
    part('Airframe / Dorsal shoulders');zone=rect(0,y,3,e)
    Skin(W,zone,[],'tile',name='run-out',th=.09,corner=0.);film(W,zone,-.10,'black')
-def crownless(side):
- """Dress the open torch root channel with a consolidated coolant tray."""
+def coolant_lines():
+ """Three insulated lines under the wing-root covers, following each change of slope."""
  part('Airframe / Coolant trays')
- q=[(3.075,51.9),(3.075,69.0)]
- for v0,v1 in ((51.75,57.3),(57.5,63.2),(63.4,69.0)):
-  p=[V(MANTLE.lift([(3.075,v)],-.1)[0]) for v in (v0,v1)]
-  bar(p[0],p[1],.74,.05,'iron',.01)
-  for x,m in ((-.22,'titanium'),(0,'cu'),(.2,'tungsten')):tube(p[0]+X*x+Z*.075,p[1]+X*x+Z*.075,.062,m,10)
-  for t in (.06,.35,.65,.94):
-   c=lerp(p[0],p[1],t);box((c.x,c.y,c.z+.1),(.72,.1,.12),'metal',.014)
+ stations=[51.9,*[v for v in MANTLE.vlines if 51.9<v<69.],69.]
+ for u,mat in ((3.045,'titanium'),(3.075,'cu'),(3.105,'tungsten')):
+  run=MANTLE.lift([(u,v) for v in stations],-.272)
+  for a,b in zip(run,run[1:]):
+   tube(a,b,.049,mat,10)
 def clear():
  """Remove the earlier blocky deck plates now covered by the lofts; structure stays in place."""
  from hull import section
@@ -267,5 +266,5 @@ def clear():
   return abs(x)>beam(y)+.03 and -.1<z<2.6
  return n+under({'Airframe / Pressure shell'},lambda k,c,h:False,None,flanked)
 def paired(side):
- mantle(side);longeron(side);bonnet(side);trough(side);flank(side);crownless(side);settle()
+ mantle(side);longeron(side);bonnet(side);trough(side);flank(side);coolant_lines();settle()
 def central():deck();stern();settle()

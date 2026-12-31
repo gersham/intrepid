@@ -372,6 +372,12 @@ saved.name='Wayfarer'
 saved.rooms.mess='Crew lounge'
 saved.passage=1.7
 saved.bayWidth=11.2
+const preRefit=structuredClone(saved)
+delete preRefit.overhaulDeck
+delete preRefit.missionBays[0].rise
+preRefit.engine.nozzle=5.5
+await loadPlan(preRefit)
+assert.deepEqual(currentPlan(),saved)
 const legacy=structuredClone(saved)
 delete legacy.roofLift
 delete legacy.reactantPorts

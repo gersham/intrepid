@@ -33,6 +33,7 @@ def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,slope=0):
         # Two knuckles of each hinge belong to the rim, the middle one to the lid.
         hinge=side*(w/2+.018)
         for j in (-1,1):
+            box((hinge+side*.0225,j*d*.3,-.072),(.105,.42,.03),'black',.002)
             for e in (-1,1):
                 cyl((hinge,j*d*.3+e*.131,0),.026,.1,'steel',Y,20,.002)
                 box((hinge,j*d*.3+e*.131,-.03),(.036,.1,.044),'iron',.002)
@@ -84,7 +85,7 @@ def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,slope=0):
 def throat(w,d):
     """Finished return round an overhaul opening, drawn at the deck surface."""
     from mission import sheet,traced
-    traced(w+.087,d+.087,.273,.001,'steel',.02)
+    traced(w+.15,d+.15,.3,.001,'steel',.02)
     sheet(cut(w+.042,d+.042,.265),[cut(w-.091,d-.091,.202)],-.169,-.398,'titanium')
     a=cut(w-.091,d-.091,.202)
     # A dark seal land, then a machined kick strip round the bore.

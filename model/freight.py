@@ -81,7 +81,9 @@ def deck(bay,x0,x1,a,b):
  cells=list(slots(bay))
  holes=[contour(x+u,y+v,.3,.313,.042) for _,x,y in cells for u,v in CORNERS]
  outline=[(x0,a),(x1,a),(x1,b),(x0,b)]
- flatdeck(outline,Z0,ROOF,grated=True)
+ flatdeck(outline,Z0,None,grated=True)
+ # A thin ceiling skin. The tubs of both mission packs hang just above it.
+ prism(outline,ROOF,ROOF+(.034 if bay=='C' else .117),'iron',.006)
  # The vehicle lane falls away over the ramp hinge. See ramp_crest.
  lane=None
  if bay=='C':

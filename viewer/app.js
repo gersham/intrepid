@@ -89,7 +89,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     state.load=preset.load||(shared?'apc':state.load)
     state.dockArrival=grounded && preset.mode==='walk'
     if(grounded!==state.landed)instant=true
-    if(grounded!==state.landed || id==='apron'||id==='loadingplan'||state.dockArrival)state.ramp=grounded
+    if(grounded!==state.landed || preset.walkTo==='walkout'||id==='loadingplan'||state.dockArrival)state.ramp=grounded
     setBank(state,'cargo',id==='hatches'||id==='receiving'||id==='loadingplan')
     state.landed=grounded
     state.lift=id==='boarding'||id==='sleeves'

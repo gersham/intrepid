@@ -13,16 +13,16 @@ const sheets=new Map([
   ['clinic','med lab'],
   ['lift','lift ride liftbutton sleeves boarding bow keel apronkeel'],
   ['workshop','shopplan workshop auxseat workbench overlook stairs crossstairs hydraulics compressor baylockP baylockS'],
-  ['vehicle-bay','bayplan hold restraints ramp crest walkout freightentry stowage'],
+  ['vehicle-bay','bayplan hold restraints ramp crest rampfoot walkout freightentry stowage'],
   ['loading','apron loadingplan hatches receiving freight hoists gantry'],
   ['machinery','plant jump core service grating containment drivefore jumpstatus plantstatus'],
-  ['engines','stern torchP torchS torchplan'],
+  ['engines','stern exhaust wingroot torchP torchS torchplan'],
   ['tankage','tankage tailtanks attictanks keeltanks wingtanks water'],
   ['refuel','refuel canisters'],
   ['tubes','overhead bilge ladderp ladderpa ladders laddersa tubeplan crossover tailtrunk bowtrunk supplyp supplys'],
   ['scoops','intake'],
   ['dorsal-open','magazine'],
-  ['dorsal-closed','bays payload'],
+  ['dorsal-closed','bays baya payload'],
   ['launch-deck','probeplan overhaul overhaulopen orbitalout orbitalprobe orbitalpair probeclose orbitalrack quadout quadflight quadrack guardclosed guardlow guardtop'],
   ['escape-pod','rescuedeck rescueopen lifeboat eject capsule bellyseal'],
   ['gear','surface ventral gear nosepad gearrock noserock'],
@@ -43,7 +43,7 @@ function sheetHash(state){
   if((sheet==='quarters'||sheet==='guest') && state.bunks)return '#'+sheet+'-night'
   if(sheet==='loading'||sheet==='vehicle-bay'){
     const doors=state.cargo??['hatches','receiving','loadingplan'].includes(state.id)
-    const ramp=state.ramp??['hatches','receiving','loadingplan','apron','crest','walkout'].includes(state.id)
+    const ramp=state.ramp??['hatches','receiving','loadingplan','apron','crest','rampfoot','walkout'].includes(state.id)
     return '#'+sheet+(doors ? (ramp?'':'?shut=1') : (ramp?'?hatches=0':'-closed'))
   }
   if(sheet==='lift' && !(state.lift??state.id==='boarding'))return '#lift-stowed'

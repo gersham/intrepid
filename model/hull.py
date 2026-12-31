@@ -190,6 +190,11 @@ def skin(flight):
        q=[p-Z*s*d[j] for p,j in zip(q,(0,1,1,0))]
        plate(q,'iron',.1,.008,Z*s)
        continue
+      if s>0 and k in (2,3) and 55<=a<67:
+       # The mantle carries the armour over the freight shoulder. A second set
+       # of plates here showed at the bottom of its shut lines.
+       plate([p-Z*.08 for p in q],'iron',.1,.008,Z)
+       continue
       plate(q,'carbon' if k in (0,2,4) else 'iron',.1,.008,Z*s)
       if b-a<.3:continue
       w=(q[1]-q[0]).length

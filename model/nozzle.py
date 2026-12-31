@@ -2,7 +2,7 @@
 from kit import *
 # The coils stay on the engine axis. The outlet gives up its inboard half metre
 # for room beside the freight hatch. Its outboard edge does not move.
-INSET=.5
+INSET=SPEC['engine']['exitInset']
 SHIFT_OUT=INSET/2
 WIDTH=SPEC['engine']['exitWidth']-INSET
 def slot(flight):

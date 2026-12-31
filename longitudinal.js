@@ -18,11 +18,11 @@ function bowProfile(){
  }
  return roomGroup('dome',out)
 }
-// The aft cartridge sits above the taller hoist deck, on the flat beyond
-// the ramp in the centre plate. Both sections take their cut on this line.
+// Both cartridges sit in one level deck. It rises from the access deck
+// ahead of the forward pack. Both sections take their cut on this line.
 function freightCrown(){
- const step=s.missionBays[0].station+2.62,h=5.512+s.freight.crownRise
- return [[55.4,-s.overhaulDeck],[step,-s.overhaulDeck],[step+1.52,-h],[s.stations.at(-1),-h]]
+ const {station}=s.missionBays[0],h=5.512+s.freight.crownRise
+ return [[station-4.05,-s.overhaulDeck],[station-2.65,-h],[s.stations.at(-1),-h]]
 }
 function hullSection(){
  const [bow,fore,lab,mess,cabin,junctionFore,junction,bridge,core,drive,plants,workshop,hinge]=s.stations
