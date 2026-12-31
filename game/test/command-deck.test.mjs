@@ -191,7 +191,7 @@ test('operations separates dispatched power from the breaker limits and shows th
 })
 
 test('a paused alarm repaints the bus and overhead without waking unrelated glass',()=>{
-  const s=createGame(), context=new Proxy({},{get:(o,k)=>o[k]||(()=>{})})
+  const s=createGame(), context=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})
   const maps=['console0','console3','console4','overhead','console1','limits','9','panorama'].map(key=>({name:'lcd.'+key,map:{}}))
   const stills=maps.map(m=>m.map)
   const T={CanvasTexture:class{version=0;set needsUpdate(v){if(v)this.version++}dispose(){}},Raycaster:class{},Vector2:class{}}
@@ -199,7 +199,7 @@ test('a paused alarm repaints the bus and overhead without waking unrelated glas
   const deck=createCommandDeck(T,{traverse(f){f({isMesh:true,material:maps})}},doc,()=>{})
   const rev=()=>maps.map(m=>m.map.version??0)
   deck.update(s,true)
-  assert.deepEqual(rev(),[1,1,1,1,0,0,0,0])
+  assert.deepEqual(rev(),[1,1,1,1,1,0,0,0])
   s.time=.204
   deck.update(s,true)
   assert.equal(rev()[3],1)
@@ -211,6 +211,10 @@ test('a paused alarm repaints the bus and overhead without waking unrelated glas
   s.damage.isolated=true
   deck.update(s,true)
   assert.equal(rev()[3],3)
+  assert.equal(rev()[4],1)
+  s.mission.jumpTo='moon'
+  deck.update(s,true)
+  assert.equal(rev()[4],2)
   deck.update(s,false)
   assert.ok(maps.every((m,i)=>m.map===stills[i]))
   deck.dispose()
@@ -234,4 +238,23 @@ test('a moored plot sleeps between manifest changes, including trades at the sam
   deck.update(s,true)
   assert.equal(mat.map.version,3)
   deck.dispose()
+})
+
+test('the hand chart distinguishes a preview from an assigned destination and an active crossing',()=>{
+  const s=createGame()
+  s.mission.jumpTo=''
+  s.nav.destination='earth'
+  assert.deepEqual(readings(s).leg,{from:'CALDERA',to:'',crossing:false,linked:true})
+  s.mission.jumpTo='jovian'
+  assert.equal(readings(s).leg.to,'PELAGOS')
+  s.view='walk'
+  assert.equal(readings(s).leg.linked,false)
+  s.mode='sandbox'
+  assert.equal(readings(s).leg.to,'')
+  s.nav.jumping=true
+  assert.deepEqual(readings(s).leg,{from:'CALDERA',to:'EARTH',crossing:true,linked:false})
+  s.place='earth'
+  s.nav.jumping=false
+  assert.equal(readings(s).leg.from,'EARTH')
+  assert.equal(readings(s).leg.to,'')
 })

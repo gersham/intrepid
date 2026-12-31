@@ -36,7 +36,7 @@
   "model/assets/lcd.plantS.png": "41d99fa66316f9e9eed3963394e6b18f5b4d4a467a2113c54ca2b0cf49f29977",
   "model/assets/lcd.torchP.png": "5533639b4e81f95885ec3b9aab76240a7c141da2dd07243710252bd69d244014",
   "model/assets/lcd.torchS.png": "18df2b38c3bcad4749e990a064439b90fa6c37c3fa28de43f2a3438ef72ab8d5",
-  "model/assets/lcd.track.png": "60b2055b74fbc291a22f5c69c656632342c2e14ca4cf303a1840861dc2bad29e",
+  "model/assets/lcd.track.png": "668225778f29bee64c0a48b92fed5ae4d9722dabe653a74ccdac8acb708f4af8",
   "model/assets/lcd.trim.png": "bcbd34a6eccaad59c7f9cd69c538f6a78e7ac6a44cc71f86d7be7977da45cd1b",
   "model/atelier.py": "a1962185da0fb232d801a1be2cc43a5558e941e2008d4e1ad305ae53f7739ab3",
   "model/atelier_bridge.py": "fbf504ebbe8a3b766cefb929dcd7e0b9bf2fd9914ab06db49f65168ae20bc779",
@@ -169,7 +169,7 @@
   "viewer/control/deck.json": "5686146e47916fe92543a52682f38f6903d0a4a78aa9f4c73cb4661b9f6871ba",
   "viewer/control/hull.json": "02cbfb7210962f73dfab13635cbe3cbabc6d9782d9d2bda0a8f0a6f6d84128e7",
   "viewer/payload/Berth.glb": "8cd9c1758f0cb8461469fb099fa7c594e4ba717021ac02347cceb0904151d546",
-  "viewer/payload/Intrepid.glb": "be8aed7ddaf2328d1d6ed0d20926c6858fedc021ac3d8c46ba24acce1b57c90d",
+  "viewer/payload/Intrepid.glb": "8b060d88d7181995e06baea70e35463a03cb644c873324019e56cfeb12f84a19",
   "viewer/payload/manifest.json": "34809ac38ac3cdcc9df989445b600419b423ad0315cb24a4f0e52fd14827a6f2",
   "viewer/payload/visibility.json": "3b3d90f76e6aa41fc759bf9d7a773a3c2f000a5b5531536e06b9e160c2f337ed"
 }

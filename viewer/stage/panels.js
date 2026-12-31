@@ -1,16 +1,19 @@
 import {faces, paintFace} from './avionics.js'
+import {surveyRoute} from './itinerary.js'
 
 // Keep the glTF sampler (including the meshopt UV transform) on the glass
 // until an observer enters the room. Shared materials, e.g. the paired
 // ceiling displays, get exactly one canvas and one upload per change.
-export function makePanels(T,root,doc,copySampler,includeWorkshop=false){
-  const screens=new Map()
+export function makePanels(T,root,doc,copySampler,simulation=false){
+  const screens=new Map(),charts=[]
   root.traverse(mesh=>{
     if(!mesh.isMesh)return
     for(const mat of [].concat(mesh.material||[])){
-      if(!mat?.map||screens.has(mat))continue
+      if(!mat?.map)continue
       const key=/^lcd\.(\w+)(?:\.\d+)?$/.exec(mat.name)?.[1]
-      const size=key==='10'&&includeWorkshop?[1024,576]:Object.hasOwn(faces,key)&&faces[key]
+      if(simulation&&key==='console1')charts.push({mat,mesh})
+      if(screens.has(mat))continue
+      const size=simulation&&(key==='10'||key==='console1')?[1024,576]:Object.hasOwn(faces,key)&&faces[key]
       if(!size)continue
       screens.set(mat,{key,mesh,mat,size,still:mat.map})
     }
@@ -42,6 +45,7 @@ export function makePanels(T,root,doc,copySampler,includeWorkshop=false){
       const stamp=token(key)
       if(stamp!==screen.stamp||mat.map===still){
         if(key==='10')workshop(c)
+        else if(key==='console1')surveyRoute(c,r.leg)
         else paintFace(c,key,r)
         mat.map=image
         image.needsUpdate=true
@@ -51,7 +55,8 @@ export function makePanels(T,root,doc,copySampler,includeWorkshop=false){
   }
   function dispose(){
     for(const {mat,still,image} of screens.values()){mat.map=still;image?.dispose()}
+    charts.length=0
     screens.clear()
   }
-  return {update,dispose,command:[...screens.values()].find(s=>s.key==='console4')}
+  return {update,dispose,charts,command:[...screens.values()].find(s=>s.key==='console4')}
 }

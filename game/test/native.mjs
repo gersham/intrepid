@@ -386,6 +386,8 @@ async function test(){
   if(gl&&shouldCapture('bridge')&&Math.abs(W/H-16/9)<.01){
     const {deck,camera}=app.read().graphics
     assert.equal(deck.pick(camera,-.44,-.52),'nav')
+    assert.equal(deck.pick(camera,.17,-.69),'nav','captain’s hand chart')
+    assert.equal(deck.pick(camera,-.17,-.69),undefined,'keyboard beside the hand chart')
     assert.equal(deck.pick(camera,.44,-.52),'engineering')
     assert.equal(deck.pick(camera,0,-.38),undefined)
     assert.equal(deck.pick(camera,0,.62),undefined)

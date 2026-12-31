@@ -56,6 +56,13 @@ export function readings(s,surfaceFrame=false){
   const rel=active&&sub(active.p,f.p),range=rel?len(rel):0
   const auto=a.active?a.guided||a.phase==='settle'||a.outbound:q.active?q.guided||q.outbound:f.assist
   const name=names[s.place]||'Transit'
+  const home=s.place==='berth'?'orbit':s.place
+  // The navigation screen may be previewing a destination. Only pin a
+  // cleared leg or an active passage on the physical ship.
+  const destination=n.jumping?n.destination:s.mode==='campaign'?s.mission.jumpTo:''
+  const leg={from:names[home]?.toUpperCase()||'TRANSIT',
+    to:destination!==home?names[destination]?.toUpperCase()||'':'',
+    crossing:n.jumping,linked:s.view==='cockpit'}
   let course=active?.name?.split(' · ')[0]||'Open space'
   let state=auto?'Guided':'Manual'
   let value=active?distance(range):'No fix',unit='Range'
@@ -101,7 +108,7 @@ export function readings(s,surfaceFrame=false){
   const sealed=d.isolated||d.repair>=.5
   const seal=d.breach?(sealed?'ISOLATED':'AIR LOSS'):d.bot||d.manual?'REPAIR':'SEALED'
   return {name,course,range,closing,state,auto,unit,value,thrust,speed,mode,...detail,...attitude(s,surfaceFrame),
-    linked:s.view==='cockpit',valid:!!active||a.active,fuel:p.propellant/rating.propellant,
+    leg,linked:leg.linked,valid:!!active||a.active,fuel:p.propellant/rating.propellant,
     shield:d.shield/100,hull:d.hull/100,pressure:d.pressure,seal,breach:d.breach,
     watts:p.draw,flow:q.active?q.flow:p.flow,driveLimit:p.drive,jump:p.jump,diamond:p.diamond,
     routed:(p.jump||p.drive)+p.shields+p.weapons+p.services,
@@ -222,7 +229,7 @@ export function createCommandDeck(T,root,doc,copySampler){
     const freight=s.landed||s.voyage.docked?hold(s.trade):null
     const stamp=[now,s.target,s.place,s.view,s.landed,s.voyage.docked,s.approach.active,s.scoop.active,
       surfaceFrame,freight?.free,freight?.sealed,p.propellant<=rating.propellant*.2,
-      s.nav.jumping,s.nav.destination,d.breach,d.isolated,d.bot,d.manual,d.repair>=.5,p.draw,p.drive,
+      s.nav.jumping,s.nav.destination,s.mission.jumpTo,d.breach,d.isolated,d.bot,d.manual,d.repair>=.5,p.draw,p.drive,
       p.shields,p.weapons,p.services,s.flight.assist,s.approach.guided,s.scoop.guided].join('/')
     if(previous===s&&last===stamp)return
     last=stamp;previous=s
@@ -230,6 +237,7 @@ export function createCommandDeck(T,root,doc,copySampler){
     panels.update(room,r,key=>{
       // No radar sweep on the systems glass, no attitude tick on the
       // annunciators. Avoid texture uploads if the printed values agree.
+      if(key==='console1')return [r.leg.from,r.leg.to,r.leg.crossing,r.linked].join('/')
       if(key==='console4'&&(r.mode==='land'||r.mode==='dock'))
         return [r.mode,r.linked,r.course,r.name,r.manifest.free,r.manifest.sealed,r.breach,
           pct(r.fuel),pct(r.hull),pct(r.shield),Math.round(r.watts)].join('/')
@@ -248,8 +256,18 @@ export function createCommandDeck(T,root,doc,copySampler){
     if(room!=='bridge'||!panel?.image)return
     pointer.set(x,y)
     ray.setFromCamera(pointer,camera)
-    const hit=ray.intersectObject(panel.mesh,false)[0]
-    if(!hit?.uv||hit.face&&Array.isArray(panel.mesh.material)&&panel.mesh.material[hit.face.materialIndex]!==panel.mat)return
+    const hit=intersect(panel)
+    function intersect({mesh,mat}){
+      const contact=ray.intersectObject(mesh,false)[0]
+      if(contact?.face&&Array.isArray(mesh.material)&&mesh.material[contact.face.materialIndex]!==mat)return
+      return contact
+    }
+    // The same chart material is also on the far port wall. Only a
+    // touch on the little glass within reach of the chair opens it.
+    if(!hit?.uv){
+      for(const chart of panels.charts)if(intersect(chart)?.distance<1.5)return 'nav'
+      return
+    }
     const uv=panel.image.transformUv(hit.uv)
     if(uv.x<.26)return 'nav'
     if(uv.x>.74)return 'engineering'

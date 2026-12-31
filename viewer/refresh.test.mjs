@@ -152,6 +152,7 @@ for (const [section, key] of [
   ['Crew deck / Command', 'lcd.console1'],
   ['Crew deck / Command', 'lcd.console2'],
   ['Crew deck / Command', 'lcd.overhead'],
+  ['Crew deck / Command', 'lcd.track'],
   ['Crew deck / Command / Helm / Flight console', 'lcd.console0'],
   ['Crew deck / Command / Helm / Flight console', 'lcd.trim'],
   ['Crew deck / Command / Operations / Flight console', 'lcd.console3'],

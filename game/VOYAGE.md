@@ -44,7 +44,7 @@ With a signed Tern Basin report, choose **L → Hearing** aboard ship while dock
 
 ## The command console
 
-Touch **N** on the left side of the captain’s desk for the chart or **P** on the right for ship systems. The bow points up on the centre plot. The diamond marks your selected contact. A short vertical line shows how far it lies above or below the flight plane.
+Touch **N** on the left side of the captain’s desk for the chart or **P** on the right for ship systems. The small route chart beneath the desk display also opens navigation. A green ring marks your sector and amber brackets mark the assigned destination. The bow points up on the centre plot. The diamond marks your selected contact. A short vertical line shows how far it lies above or below the flight plane.
 
 On final approach the amber chevron is your ship. Ease it inside the centre ring and hold steady until the green arc closes. Up means higher at a docking collar and forward over a landing pad. During a Pelagos skim, fly towards the diamond to follow the stream.
 
