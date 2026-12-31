@@ -26,19 +26,24 @@ function checkRoutes({sites,colliders}){
 }
 
 test('four distinct ports have clear, enclosed routes and a bounded geometry cost',()=>{
-  const names=new Set(),counts=new Set()
+  const names=new Set(),planets=new Set()
   for(const place of ['orbit','jovian','earth','deep']){
     const group=new T.Group(),hall=createConcourse(T,group,place,7)
     names.add(group.children[0].name)
+    const planet=group.getObjectByName('Armillary / fittings').geometry.attributes.color
+    planets.add(new T.Color().fromBufferAttribute(planet,0).getHex())
     checkRoutes(hall)
-    let triangles=0,draws=0
+    let triangles=0,draws=0,bytes=0
     const v=new T.Vector3()
     group.updateMatrixWorld(true)
     group.traverse(m=>{
       if(!m.geometry)return
       draws++
+      for(const attr of Object.values(m.geometry.attributes))bytes+=attr.array.byteLength
       if(!m.isMesh)return
       const g=m.geometry,pos=g.attributes.position
+      assert.ok(g.index.array instanceof Uint16Array,m.name)
+      bytes+=g.index.array.byteLength
       triangles+=g.index.count/3
       assert.ok(pos.array.every(Number.isFinite))
       // No solid fixtures intersect a player's torso outside the collision
@@ -50,12 +55,12 @@ test('four distinct ports have clear, enclosed routes and a bounded geometry cos
       }
     })
     assert.ok(draws<=12,place+' batches '+draws)
-    assert.ok(triangles<90000,place+' triangles '+triangles)
-    counts.add(triangles)
+    assert.ok(triangles<72000,place+' triangles '+triangles)
+    assert.ok(bytes<4*1024**2,place+' buffer bytes '+bytes)
     hall.dispose()
   }
   assert.equal(names.size,4)
-  assert.equal(counts.size,4)
+  assert.equal(planets.size,4)
 })
 
 test('the lift approach, shopkeeper, board and telescope are visible at eye level',()=>{
@@ -71,14 +76,24 @@ test('the lift approach, shopkeeper, board and telescope are visible at eye leve
   }
   for(const [eye,sign] of [
     [[0,1.68,-48],[6.04,3.21,-58.96]],
+    [[0,1.68,-65.6],[8.75,6.26,-73.92]],
     [[0,1.68,-67],[4.59,2.77,-76.316]],
     [[0,1.68,-94],[-1.12,3.54,-98.893]],
+    [[0,1.68,-94.4],[8.75,6.26,-102.92]],
+    [[-5.5,1.68,-84.18],[-7.543,.528,-84.18]],
+    [[0,1.68,-98],[8.6,2.83,-90.927]],
+    [[0,1.68,-86],[4.59,2.46,-76.894]],
+    [[0,1.68,-71.5],[6.04,2.83,-65.157]],
     [[0,1.68,-48],[0,3.15,-42.32]],
   ]){
     const {range,hits}=cast(eye,sign)
-    assert.ok(Math.abs(hits[0].distance-range)<.1)
+    assert.ok(Math.abs(hits[0]?.distance-range)<.1,'Sign at '+sign+' blocked from '+eye)
   }
   const eye=i=>[hall.sites[i].p[0],1.68,hall.sites[i].p[2]]
+  assert.equal(cast([0,1.68,-43],[0,1.68,-124]).hits.length,0)
+  for(const [i,site] of hall.sites.entries()){
+    assert.equal(cast([0,1.68,site.p[2]],eye(i)).hits.length,0,site.name)
+  }
   assert.match(cast(eye(0),[4.43,1.63,-61.47]).hits[0].object.name,/Exchange clerk/)
   assert.match(cast(eye(2),[-5.3,1.537,-108.59]).hits[0].object.name,/Five taps/)
   const beacon=cast([-7.354,2.3924,-109.9356],[-107.21,43.978,-175.158])
@@ -107,6 +122,28 @@ test('the tilted docking seal meets the measured starboard hatch in ship coordin
     if(Math.abs(v.dot(normal))<.11 && Math.abs(v.length()-1.02)<.11)ring++
   }
   assert.ok(ring>180)
+  hall.dispose()
+})
+
+test('the clerk turns toward visitors and the sun catches the gallery from the same world and local views',()=>{
+  const group=new T.Group(),hall=createConcourse(T,group,'orbit')
+  group.position.set(49,0,126.08)
+  const head=group.getObjectByName('Exchange clerk')
+  hall.update({shore:{p:[2.51,1.68,-58.64]}},0)
+  assert.ok(head.rotation.y<-.4)
+  hall.update({shore:{p:[6.22,1.68,-58.64]}},0)
+  assert.ok(head.rotation.y>.4)
+  const {position,color}=group.getObjectByName('Sun glints and work lamps').geometry.attributes
+  const post=new T.Vector3().fromBufferAttribute(position,2)
+  const view=post.clone().addScaledVector(new T.Vector3(80,-48,55),(post.y-1.68)/48)
+  hall.update({shore:{p:view.toArray()}},0)
+  const bright=color.getX(2)
+  hall.update({shore:{p:[0,1.68,-84]}},0)
+  assert.ok(bright>20*color.getX(2))
+  const camera=new T.PerspectiveCamera()
+  camera.position.copy(group.localToWorld(view))
+  hall.update({},0,camera)
+  assert.ok(Math.abs(color.getX(2)-bright)<1e-4)
   hall.dispose()
 })
 

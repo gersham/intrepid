@@ -75,11 +75,30 @@ function finishes(T){
   return {metal,deck,lit,pane,grain,plate}
 }
 
+// Project the metal grain after assembly. That lets us share the UV seams
+// and cap centres of repeated parts, retaining the normals at hard edges.
+function template(g){
+  const {position,normal}=g.attributes,points=[],slots=[],seen=new Map()
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    const key=[x,y,z,normal.getX(i),normal.getY(i),normal.getZ(i)].map(n=>Math.round(n*1e6)).join()
+    if(!seen.has(key)){
+      seen.set(key,points.length/3)
+      points.push(x,y,z)
+    }
+    slots.push(seen.get(key))
+  }
+  const indices=Array.from(g.index.array,i=>slots[i])
+  g.dispose()
+  return {points,indices}
+}
+
 // Merge the whole static building by finish. The few moving assemblies
 // use this same set of templates and own only their final vertex buffers.
 function workshop(T,paint){
   const templates=new Map(),colours=new Map()
-  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,8)
+  const cube=template(new T.BoxGeometry()),sphere=template(new T.SphereGeometry(1,12,8))
+  const detail=template(new T.SphereGeometry(1,8,5)),globe=template(new T.SphereGeometry(1,24,16))
   const v=new T.Vector3(),up=new T.Vector3(0,1,0),q=new T.Quaternion()
   const euler=new T.Euler(),matrix=new T.Matrix4()
   function build(parent,name,draw){
@@ -97,19 +116,21 @@ function workshop(T,paint){
     function batch(c){
       const m=c===glass?paint.pane:Array.isArray(c)?paint.lit:paint.metal
       if(!batches.has(m))batches.set(m,{xyz:[],rgb:[],faces:[]})
-      if(!colours.has(c) && c!==glass)colours.set(c,Array.isArray(c)?c:new T.Color(c).toArray())
+      // Compress linear paint colours, but retain the full radiance of lamps.
+      if(!colours.has(c) && c!==glass)
+        colours.set(c,Array.isArray(c)?c:new T.Color(c).toArray().map(v=>Math.round(65535*v)))
       return batches.get(m)
     }
     function stamp(c,shape,x,y,z,w,h,d){
       const {xyz,rgb,faces}=batch(c),base=xyz.length/3
-      const pos=shape.attributes.position,rgb3=colours.get(c)
+      const {points,indices}=shape,rgb3=colours.get(c)
       matrix.makeRotationFromQuaternion(q).scale(v.set(w,h,d)).setPosition(x,y,z).premultiply(frame)
-      for(let i=0;i<pos.count;i++){
-        v.fromBufferAttribute(pos,i).applyMatrix4(matrix)
+      for(let i=0;i<points.length;i+=3){
+        v.fromArray(points,i).applyMatrix4(matrix)
         xyz.push(v.x,v.y,v.z)
         rgb.push(...rgb3)
       }
-      for(const i of shape.index.array)faces.push(base+i)
+      for(const i of indices)faces.push(base+i)
     }
     function box(c,x,y,z,w,h,d,pitch=0,yaw=0,roll=0){
       q.setFromEuler(euler.set(pitch,yaw,roll,'YXZ'))
@@ -117,7 +138,8 @@ function workshop(T,paint){
     }
     function ball(c,x,y,z,rx,ry=rx,rz=rx){
       q.identity()
-      stamp(c,sphere,x,y,z,rx,ry,rz)
+      const size=Math.max(rx,ry,rz)
+      stamp(c,size<.1?detail:size>.9?globe:sphere,x,y,z,rx,ry,rz)
     }
     function span(c,shape,a,b,w,d){
       v.set(b[0]-a[0],b[1]-a[1],b[2]-a[2])
@@ -126,14 +148,16 @@ function workshop(T,paint){
       stamp(c,shape,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,h,d)
     }
     function beam(c,a,b,w,d=w){ span(c,cube,a,b,w,d) }
-    function rod(c,a,b,r,end=r,n=8){
-      const k=n+'/'+end/r
-      if(!templates.has(k))templates.set(k,new T.CylinderGeometry(end/r,1,1,n))
+    function rod(c,a,b,r,end=r,n=8,open=false){
+      const k=n+'/'+end/r+'/'+open
+      if(!templates.has(k))templates.set(k,template(new T.CylinderGeometry(end/r,1,1,n,1,open)))
       span(c,templates.get(k),a,b,r,r)
     }
+    // No end caps at internal joints or under the next section of a fitting.
+    function tube(c,a,b,r,end=r,n=8){ rod(c,a,b,r,end,n,true) }
     function ring(c,x,y,z,r,t,pitch=0,yaw=0,roll=0){
       const k='ring/'+t/r
-      if(!templates.has(k))templates.set(k,new T.TorusGeometry(1,t/r,5,36))
+      if(!templates.has(k))templates.set(k,template(new T.TorusGeometry(1,t/r,5,36)))
       q.setFromEuler(euler.set(pitch,yaw,roll,'YXZ'))
       stamp(c,templates.get(k),x,y,z,r,r,r)
     }
@@ -164,11 +188,12 @@ function workshop(T,paint){
         }
       }
     }
-    draw({at,box,beam,ball,rod,ring,quad,text})
+    draw({at,box,beam,ball,rod,tube,ring,quad,text})
     for(const [material,{xyz,rgb,faces}] of batches){
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-      if(rgb.length)g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+      if(rgb.length)g.setAttribute('color',material===paint.metal?
+        new T.Uint16BufferAttribute(rgb,3,true):new T.Float32BufferAttribute(rgb,3))
       g.setIndex(faces)
       if(material!==paint.lit)g.computeVertexNormals()
       if(material===paint.metal){
@@ -186,9 +211,8 @@ function workshop(T,paint){
     return node
   }
   function close(){
-    cube.dispose()
-    sphere.dispose()
-    for(const g of templates.values())g.dispose()
+    templates.clear()
+    colours.clear()
   }
   return {build,close}
 }
@@ -204,9 +228,10 @@ const pools=[
 // Bake occlusion below furniture, tungsten light pools and sunlight crossing
 // the starboard roof lights. No shadow maps or per-stall light lists.
 function floor(T,root,paint,colliders,port){
-  const g=new T.PlaneGeometry(27,83,54,166)
+  const g=new T.PlaneGeometry(27,83,42,124)
   g.rotateX(-half).translate(5.5,0,-83.5)
   const {position,uv}=g.attributes,colors=new Float32Array(position.count*3)
+  const paintRGB=[.081,.113,.143],tungsten=[.35,.21,.103],sunlight=[.32,.22,.125],sill=[.02,.079,.13]
   for(let i=0;i<position.count;i++){
     const x=position.getX(i),z=position.getZ(i)
     uv.setXY(i,(x+1.5)/3,(z+42)/3)
@@ -219,12 +244,11 @@ function floor(T,root,paint,colliders,port){
     for(const frame of bays)bar=Math.min(bar,abs(z-10+.33*x-frame))
     const sun=Math.max(0,Math.min(1,bar*2-.2,(x+6.5)*2,(1.2-x)*2))
     const edge=Math.exp(-(((x+6.9)/1.6)**2))
-    const tint=abs(x)<1.5?.59:x>12?.77:1
+    const tint=abs(x)<1.5 ? .59 : x>12 ? .77 : 1
     const ao=1-.72*Math.exp(-d2*2.65)
     for(let k=0;k<3;k++){
-      const base=[.081,.113,.143][k]*tint
-      colors[i*3+k]=ao*(base+light*[.35,.21,.103][k]+sun*[.32,.22,.125][k]+
-        edge*[.02,.079,.13][k]+Math.max(0,light-.35)*port.light[k]*.036)
+      colors[i*3+k]=ao*(paintRGB[k]*tint+light*tungsten[k]+sun*sunlight[k]+
+        edge*sill[k]+Math.max(0,light-.35)*port.light[k]*.036)
     }
   }
   g.setAttribute('color',new T.BufferAttribute(colors,3))
@@ -256,7 +280,7 @@ function highlights(T,root,points){
       const [x,y,z,rgb,specular]=points[i]
       // A fastener lights only where it reflects the sun into the eye.
       const cosine=specular?ray.set(x,y,z).sub(eye).normalize().negate().dot(reflected):0
-      const strength=specular?.02+2.7*Math.max(0,cosine)**112:.24
+      const strength=specular ? .02+2.7*Math.max(0,cosine)**112 : .24
       c.setXYZ(i,rgb[0]*strength,rgb[1]*strength,rgb[2]*strength)
     }
     c.needsUpdate=true
@@ -301,6 +325,51 @@ function markings(b,p){
   for(let z=-50;z>-119;z-=12){
     for(const side of [-1,1])strip(bone,0,z,side*.36,z+.31,.08)
   }
+}
+
+// Paired guild banners make the station identifiable from either end of
+// the hall. Keep the tall silhouettes on the freight side of the aisle.
+function banner(b,p,z){
+  b.at(8.75,5.84,z,0,()=>{
+    for(const side of [-1,1]){
+      const x=side*1.04
+      b.rod(bronze,[x,1.99,0],[x,2.96,0],.037)
+      b.box(p.paint,side*1.23,0,0,.18,4.02,.092)
+    }
+    b.box(p.cloth,0,0,0,2.28,4.02,.078)
+    for(const y of [-2,2])b.rod(brass,[-1.41,y,0],[1.41,y,0],.053)
+    b.ring(chalk,0,.42,.079,.88,.035)
+    const stroke=(x,y,u,v)=>b.beam(chalk,[x,y,.08],[u,v,.08],.065,.027)
+    if(p===ports.orbit){
+      stroke(-.72,-.07,-.19,.58)
+      stroke(-.19,.58,.27,.07)
+      stroke(.11,.24,.39,.49)
+      stroke(.39,.49,.74,-.06)
+      b.ball(p.light,.26,.89,.08,.172,.172,.043)
+    }else if(p===ports.jovian){
+      for(const y of [.08,.41,.74]){
+        stroke(-.68,y-.05,-.22,y+.104)
+        stroke(-.22,y+.104,.22,y-.104)
+        stroke(.22,y-.104,.68,y+.05)
+      }
+    }else if(p===ports.earth){
+      for(const s of [-1,1]){
+        stroke(0,-.46,.36*s,.42)
+        stroke(.36*s,.42,0,1.3)
+        stroke(-.8,.42+.33*s,.8,.42+.33*s)
+      }
+      stroke(-.88,.42,.88,.42)
+    }else{
+      for(let i=-2;i<=2;i++)b.ball(p.light,i*.27,.42+sin(i*1.86)*.33,.08,.082)
+    }
+    b.text(chalk,p.code,0,-.98,.07,.48)
+    b.text(p.light,p.name,0,-1.61,.07,.19,2.03)
+    b.at(0,0,0,pi,()=>{
+      b.text(chalk,p.code,0,.56,.062,.61)
+      b.text(p.light,p.suffix,0,-.24,.062,.22,2.03)
+      for(let i=-2;i<=2;i++)b.box(brass,.33*i,-1.38,.06,.106,.54,.029,0,0,-.32)
+    })
+  })
 }
 
 function shell(b,p,lights,rng){
@@ -355,7 +424,7 @@ function shell(b,p,lights,rng){
     b.box(recess,17.62,7.43,z,2.48,.22,w)
     if(w<4)continue
     // Small engraved dashes at the sight rail, well below the panorama.
-    for(let j=0;j<9;j++)b.box(j===4?chalk:pewter,-8.01,.56,z+(j-4)*.19,.025,j===4?.15:.063,.022)
+    for(let j=0;j<9;j++)b.box(j===4?chalk:pewter,-8.01,.56,z+(j-4)*.19,.025,j===4 ? .15 : .063,.022)
     b.at(18.37,0,z,-half,()=>{
       b.box(steel,0,1.91,0,w-.6,3.82,.45)
       b.box(ink,0,1.66,.255,w-1.22,3.32,.17)
@@ -402,6 +471,7 @@ function shell(b,p,lights,rng){
   for(const x of [-2.7,5.1])b.rod(pewter,[x,6.1,-124.5],[x,8.8,-124.5],.055)
   plaque(b,1.2,5.71,-124.5,0,11.9,1.36,p.name+' '+p.suffix,p.light)
   plaque(b,14.92,3.65,-69,-half,8.75,.99,p.cargo+' / 04',chalk)
+  for(const z of [-74,-103])banner(b,p,z)
 }
 
 function gangway(b,p){
@@ -459,10 +529,10 @@ function casework(b,c,x,y,z,w,h,d){
 }
 
 function bottle(b,c,x,y,z,r,h){
-  b.rod(c,[x,y,z],[x,y+.8*h,z],r)
-  b.rod(c,[x,y+.8*h,z],[x,y+.91*h,z],r,r*.49)
-  b.rod(steel,[x,y+.91*h,z],[x,y+h,z],r*.49)
-  b.rod(enamel,[x,y+.58*h,z],[x,y+.68*h,z],r*1.03)
+  b.tube(c,[x,y,z],[x,y+.8*h,z],r,r,6)
+  b.tube(c,[x,y+.8*h,z],[x,y+.91*h,z],r,r*.49,6)
+  b.rod(steel,[x,y+.91*h,z],[x,y+h,z],r*.49,r*.49,6)
+  b.tube(enamel,[x,y+.58*h,z],[x,y+.68*h,z],r*1.03,r*1.03,6)
 }
 
 function booth(b,p,market,rng,block){
@@ -471,8 +541,13 @@ function booth(b,p,market,rng,block){
   b.at(x,0,z,0,()=>{
     b.box(recess,0,1.9,-4.24,w,3.8,.33)
     b.box(p.paint,0,1.55,-4.025,w-.22,2.7,.13)
+    // Reverse wayfinding for the walk back from the telescope.
+    plaque(b,0,2.83,-4.47,pi,w-.63,.88,market?'^ LIFT  22 M':'^ EXCHANGE  32 M',p.light)
     for(const side of [-1,1]){
       const u=side*(w*.5-.105)
+      b.box(steel,u,1.9,-4.43,.162,3.8,.086)
+      b.box(ink,u*.47,1.19,-4.42,w*.41,1.34,.063)
+      for(let i=0;i<6;i++)b.box(steel,u*.47,.69+.19*i,-4.47,w*.39,.088,.09,.29)
       b.box(ink,u,1.69,.04,.2,3.38,.26)
       b.box(pewter,u,1.34,.18,.136,2.62,.055)
       b.box(p.light,u,2.35,.224,.095,.59,.035)
@@ -560,7 +635,8 @@ function board(b,p,block){
     b.box(ink,0,1.84,0,5.47,2.53,.34)
     b.box(p.paint,0,2.77,.19,5.3,.53,.066)
     b.text(chalk,'PORT NOTICES',0,2.77,.235,.308)
-    const routes=[['SC-07','DOCKED'],['VESPER','05.10'],['NACRE','LATE'],['PELAGOS','07.35']]
+    const next=p===ports.jovian?'CALDERA':'PELAGOS'
+    const routes=[['SC-07','DOCKED'],['VESPER','05.10'],['NACRE','LATE'],[next,'07.35']]
     for(let i=0;i<routes.length;i++){
       const y=2.22-i*.406,[ship,status]=routes[i]
       b.box(recess,-.91,y,.182,3.47,.366,.046)
@@ -571,7 +647,7 @@ function board(b,p,block){
     b.box(wood,1.73,1.63,.21,1.65,1.7,.079)
     for(let i=0;i<6;i++){
       const x=1.38+(i%2)*.68,y=2.14-Math.floor(i/2)*.512
-      b.box(i%3?enamel:brass,x,y,.266,.537,.461,.022,0,0,i%2?.07:-.045)
+      b.box(i%3?enamel:brass,x,y,.266,.537,.461,.022,0,0,i%2 ? .07 : -.045)
       b.box(p.paint,x,y+.127,.286,.325,.053,.009)
       for(let j=0;j<3;j++)b.box(steel,x,y+.023-j*.058,.288,.33-j*.048,.017,.009)
     }
@@ -581,25 +657,24 @@ function board(b,p,block){
   })
 }
 
-// Local +Z is forward. Change stance, clothing and what the hands are doing
-// rather than lining up identical figures along the walk.
+// Local +Z is forward. The stance sets the hip height and the reach of the hands.
 function traveller(b,coat,pose,helmet=false,skin=0xb27050){
-  const seated=pose==='sit',hips=seated?.56:.925
+  const seated=pose==='sit',hips=seated ? .56 : .925
   for(const side of [-1,1]){
-    const x=side*.104,knee=[x,.484,seated?.393:side*.075+.054]
-    const foot=[x*1.26,.12,seated?.48:side*.096]
+    const x=side*.104,knee=[x,.484,seated ? .393 : side*.075+.054]
+    const foot=[x*1.26,.12,seated ? .48 : side*.096]
     b.rod(recess,[x,hips,0],knee,.099,.073)
     b.rod(steel,knee,foot,.079,.061)
     b.box(rubber,foot[0],.072,foot[2]+.035,.146,.142,.243)
     const shoulder=[side*.202,hips+.435,0]
-    const elbow=[side*.247,hips+.173,pose==='read'?.15:.044]
+    const elbow=[side*.247,hips+.173,pose==='read' ? .15 : .044]
     const hand=pose==='read'?[side*.141,hips+.326,.334]:
-      pose==='sell'?[side*.24,hips+.228,.343]:seated?[side*.165,hips+.033,.28]:
+      pose==='sell'||pose==='clerk'?[side*.24,hips+.228,.343]:seated?[side*.165,hips+.033,.28]:
         [side*.266,hips-.039,.13]
     b.rod(coat,shoulder,elbow,.087,.063)
     b.rod(coat,elbow,hand,.071,.047)
     b.ball(rubber,...hand,.055,.068,.061)
-    b.rod(enamel,[side*.218,hips+.349,.013],[side*.225,hips+.307,.024],.087)
+    b.tube(enamel,[side*.218,hips+.349,.013],[side*.225,hips+.307,.024],.087)
   }
   b.rod(coat,[0,hips-.06,0],[0,hips+.472,0],.163,.207,10)
   b.rod(rubber,[0,hips+.015,0],[0,hips+.088,0],.183)
@@ -607,19 +682,26 @@ function traveller(b,coat,pose,helmet=false,skin=0xb27050){
   b.box(enamel,-.075,hips+.357,.19,.129,.042,.025)
   b.rod(ink,[0,hips+.45,0],[0,hips+.595,0],.106)
   if(pose==='read')b.box(ink,0,hips+.343,.333,.297,.197,.034,-.5)
+  if(pose!=='clerk')b.at(0,hips+.55,0,0,()=>portrait(b,coat,helmet,skin))
+}
+
+function portrait(b,coat,helmet,skin){
   if(helmet){
-    b.ball(enamel,0,hips+.7,0,.155,.182,.168)
-    b.ball(ink,0,hips+.709,.077,.15,.102,.126)
-    b.box(blue,0,hips+.736,.192,.103,.011,.009)
+    b.ball(enamel,0,.15,0,.155,.182,.168)
+    b.ball(ink,0,.159,.077,.15,.102,.126)
+    b.box(blue,0,.186,.192,.103,.011,.009)
   }else{
-    b.ball(skin,0,hips+.703,.022,.118,.15,.123)
-    b.ball(rubber,0,hips+.792,-.008,.13,.083,.139)
-    b.ball(coat,0,hips+.8,.09,.135,.019,.13)
-    b.box(skin,0,hips+.692,.144,.037,.049,.034)
+    b.ball(skin,0,.153,.022,.118,.15,.123)
+    b.ball(rubber,0,.242,-.008,.13,.083,.139)
+    b.ball(coat,0,.25,.09,.135,.019,.13)
+    b.box(skin,0,.142,.144,.037,.049,.034)
+    b.box(0x4b2e23,0,.093,.132,.052,.008,.008)
     for(const side of [-1,1]){
-      b.box(ink,side*.044,hips+.725,.136,.029,.011,.008)
-      b.rod(steel,[side*.114,hips+.709,0],[side*.136,hips+.709,0],.046)
+      b.box(ink,side*.044,.175,.136,.029,.011,.008)
+      b.rod(steel,[side*.114,.159,0],[side*.136,.159,0],.046)
     }
+    b.rod(steel,[.128,.15,0],[.071,.099,.134],.006)
+    b.ball(ink,.071,.099,.134,.015,.012,.013)
   }
 }
 
@@ -631,8 +713,8 @@ function planter(b,rng,x,z,block){
   for(let i=0;i<12;i++){
     const a=i*2.4,d=.28+.39*rng(),y=.84+rng()*.76
     const stem=[x+cos(a)*d*.55,y,z+sin(a)*d*.55]
-    b.rod(leaf,[x+cos(a)*.12,.71,z+sin(a)*.12],stem,.04,.092,5)
-    b.rod(i%3?leaf:0x8aa452,stem,[x+cos(a)*d,y+.24-d*.44,z+sin(a)*d],.092,.006,5)
+    b.tube(leaf,[x+cos(a)*.12,.71,z+sin(a)*.12],stem,.04,.092,5)
+    b.rod(i%3?leaf:0x8aa452,stem,[x+cos(a)*d,y+.24-d*.44,z+sin(a)*d],.092,0,5)
   }
 }
 
@@ -668,6 +750,7 @@ function bazaar(b,p,rng,block,lights){
   booth(b,p,true,rng,block)
   booth(b,p,false,rng,block)
   board(b,p,block)
+  b.at(4.43,0,-61.47,-.28,()=>traveller(b,p.paint,'clerk'))
   const quiet=p===ports.deep
   const person=(x,z,yaw,c,pose,helmet)=>{
     block(x,z,.78,.81)
@@ -710,7 +793,7 @@ function telescope(b,p,block){
   b.ring(brass,x,.097,z,.91,.032,half)
   for(let i=0;i<24;i++){
     const a=i*turn/24
-    b.box(i%6?enamel:blue,x+.812*sin(a),.099,z+.812*cos(a),.028,.019,i%6?.092:.18,0,a)
+    b.box(i%6?enamel:blue,x+.812*sin(a),.099,z+.812*cos(a),.028,.019,i%6 ? .092 : .18,0,a)
   }
   for(let i=0;i<3;i++){
     const a=i*turn/3
@@ -723,7 +806,7 @@ function telescope(b,p,block){
   b.rod(ink,sight(1.07),sight(1.5),.292,.314,16)
   b.rod(blue,sight(1.505),sight(1.515),.255,.255,16)
   for(const t of [-.91,-.48,.05,.71,1.05,1.4]){
-    const r=t<-.5?.112:t<0?.195:t<.6?.226:t<1?.267:.319
+    const r=t<-.5 ? .112 : t<0 ? .195 : t<.6 ? .226 : t<1 ? .267 : .319
     b.rod(bronze,sight(t),sight(t+.066),r,r,16)
   }
   b.at(x,0,z,.993,()=>{
@@ -819,7 +902,7 @@ function harbour(b,p,rng){
 }
 
 export function createConcourse(T,group,place,seed=7){
-  const p=ports[place]??ports.orbit,rng=seedRandom(seed^0x47cab)
+  const p=Object.hasOwn(ports,place)?ports[place]:ports.orbit,rng=seedRandom(seed^0x47cab)
   const root=new T.Group(),paint=finishes(T),kit=workshop(T,paint),lights=[]
   root.name=p.name+' / '+p.suffix
   group.add(root)
@@ -848,8 +931,8 @@ export function createConcourse(T,group,place,seed=7){
   const planets=kit.build(root,'Armillary',b=>armillary(b,p))
   planets.position.set(-.64,5.53,-64)
   const freight=kit.build(root,'Overhead freight',b=>carrier(b,p))
-  const merchant=kit.build(root,'Exchange clerk',b=>traveller(b,p.paint,'sell',false,0xbd7958))
-  merchant.position.set(4.43,0,-61.47)
+  const merchant=kit.build(root,'Exchange clerk',b=>portrait(b,p.paint,false,0xbd7958))
+  merchant.position.set(4.43,1.475,-61.47)
   const signal=kit.build(root,'Five taps',b=>{
     b.ball(blue,...sight(128),.72)
     b.rod(blue,sight(-1.01),sight(-.978),.068)
@@ -867,7 +950,13 @@ export function createConcourse(T,group,place,seed=7){
     if(Number.isFinite(dt) && dt>0)t+=Math.min(.25,dt)
     planets.rotation.y=-.34+.093*t
     freight.position.set(12.1,6.73,-83.6+34.3*sin(.061*t+.35))
-    merchant.rotation.y=-.28+.16*sin(t*.82)+.055*sin(t*2)
+    // The clerk looks up from the till when a visitor joins the queue.
+    const visitor=s?.shore?.p
+    const dx=visitor?visitor[0]-merchant.position.x:0,dz=visitor?visitor[2]-merchant.position.z:0
+    const attention=Math.max(0,Math.min(1,dz,(7-Math.hypot(dx,dz))/3))
+    const turnTo=Math.max(-1,Math.min(.7,Math.atan2(dx,dz)))
+    merchant.rotation.y=attention*turnTo+(1-attention)*(.08+.18*sin(t*.82))
+    merchant.rotation.x=.16*(1-attention)+.027*sin(t*2)
     const beat=t%8.5
     let brightness=.08
     for(const tap of [0,.38,.76,1.69,2.31])if(beat>=tap)brightness+=1.82*Math.exp(-10*(beat-tap))
@@ -879,6 +968,7 @@ export function createConcourse(T,group,place,seed=7){
     disposed=true
     root.removeFromParent()
     root.traverse(o=>o.geometry?.dispose())
+    root.clear()
     for(const part of Object.values(paint))part.dispose()
     pulse.dispose()
     shine.map.dispose()
