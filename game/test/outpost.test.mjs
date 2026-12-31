@@ -65,6 +65,11 @@ check('the marked instruments are visible from their approaches and the windows 
   for (const s of [-1,1]) {
     assert.equal(sight([s*4.55,1.68,-105.52], [s*19,2.1,-105.52]), Infinity)
   }
+  // Nacre's giant lies along (-.175,.267,-1). It must clear the dishes
+  // at the lift and the port observation frame above the watch desk.
+  for (const [x,z] of [[0,-48],[-3.62,-104.28]]) {
+    assert.equal(sight([x,1.68,z], [x-17.5,28.38,z-100]), Infinity)
+  }
 })
 
 check('five taps answer across the station and the selected route follows the field map', ({part,update}) => {
@@ -76,16 +81,19 @@ check('five taps answer across the station and the selected route follows the fi
   s.evidence.found.airlock = true
   s.evidence.next = 'quarters'
   s.shore.mark = 'lab'
-  let peaks = 0, high = false
-  for (let i=0;i<400;i++) {
+  const peaks = []
+  let high = false
+  for (let i=0;i<430;i++) {
     s.time = i/50
     update(s,.02)
     const next = lamp('echo').r > .75
-    if (!high && next) peaks++
+    if (!high && next) peaks.push(0)
+    if (next) peaks[peaks.length-1]++
     high = next
     assert.equal(lamp('echo').r, part('response').material.opacity)
   }
-  assert.equal(peaks,5)
+  assert.equal(peaks.length,5)
+  assert.ok(Math.min(...peaks.slice(3)) > 1.75*Math.max(...peaks.slice(0,3)))
   assert.ok(lamp('airlock').g > lamp('airlock').r)
   assert.ok(lamp('lab').r > lamp('quarters').r)
   const y = sample.position.y
@@ -95,19 +103,68 @@ check('five taps answer across the station and the selected route follows the fi
   assert.notEqual(sample.position.y,y)
 })
 
-check('batches fit the surface budget, admit the helmet spot and release only their own resources', ({parent,root,part,dispose}) => {
+check('reserve lamps and their pools sag together as the air return stalls', ({part,update}) => {
+  const {vertexShader,fragmentShader} = THREE.ShaderLib.lambert
+  const shader = {vertexShader,fragmentShader,uniforms:{}}
+  const cabin = part('cabin')
+  cabin.material.onBeforeCompile(shader)
+  assert.match(shader.fragmentShader, /NUM_SPOT_LIGHTS/)
+  assert.doesNotMatch(shader.fragmentShader, /NUM_DIR_LIGHTS/)
+  assert.match(shader.fragmentShader, /indirectDiffuse = diffuseColor.rgb \* vNacreLight/)
+  assert.match(shader.vertexShader, /nacrePower\*nacreFailing/)
+  const {nacreFixed,nacreFailing} = cabin.geometry.attributes
+  assert.ok(nacreFixed.normalized && nacreFailing.normalized)
+  assert.ok(nacreFailing.array.some(v=>v>0) && nacreFailing.array.some(v=>v===0))
+  const rotation = part('impeller').rotation
+  function travel(time) {
+    update({time},0)
+    const start = rotation.x
+    update({time:time+.16},.16)
+    const light = shader.uniforms.nacrePower.value
+    assert.equal(light, part('fault').material.color.r)
+    assert.equal(light, part('flutter').material.opacity)
+    return {light, angle: Math.abs(rotation.x-start)}
+  }
+  const normal = travel(0), sag = travel(4.82)
+  assert.ok(sag.angle < normal.angle/5)
+  assert.ok(sag.light < normal.light/2)
+})
+
+check('the projected shell shades the ground to port without covering the landing strip', ({part}) => {
+  const shadow = part('penumbra')
+  const {width,height,data} = shadow.material.map.image
+  function opacity(x,z) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x,1,z), new THREE.Vector3(0,-1,0))
+    const [{uv}] = ray.intersectObject(shadow)
+    return data[4*(Math.floor(uv.y*height)*width+Math.floor(uv.x*width))+3]
+  }
+  assert.equal(opacity(-21,-81),255)
+  assert.equal(opacity(19,-81),0)
+  assert.equal(opacity(0,-55),0)
+})
+
+check('batches fit the surface budget and release only their own resources', ({parent,root,dispose}) => {
   const sibling = new THREE.Group()
   parent.add(sibling)
   const objects = new Map()
-  let triangles = 0
+  let triangles = 0, bytes = 0
+  const n = new THREE.Vector3()
   assert.ok(root.children.length <= 22)
   for (const mesh of root.children) {
     assert.ok(mesh.isMesh && !Array.isArray(mesh.material))
     const {geometry,material} = mesh
     const {attributes,index} = geometry
+    bytes += index.array.byteLength
     for (const a of Object.values(attributes)) {
       assert.equal(a.count,attributes.position.count)
       assert.ok(a.array.every(Number.isFinite))
+      bytes += a.array.byteLength
+    }
+    if (attributes.normal) {
+      for (let i=0;i<attributes.normal.count;i++) {
+        const length = n.fromBufferAttribute(attributes.normal,i).length()
+        assert.ok(Math.abs(length-1)<.001)
+      }
     }
     assert.ok(index.array.every(i => i < attributes.position.count))
     triangles += index.count / 3
@@ -118,12 +175,8 @@ check('batches fit the surface budget, admit the helmet spot and release only th
       }
     }
   }
-  assert.ok(triangles < 115000)
-  const shader = {fragmentShader: THREE.ShaderLib.lambert.fragmentShader}
-  part('cabin').material.onBeforeCompile(shader)
-  assert.match(shader.fragmentShader, /NUM_SPOT_LIGHTS/)
-  assert.doesNotMatch(shader.fragmentShader, /NUM_DIR_LIGHTS/)
-  assert.match(shader.fragmentShader, /indirectDiffuse = diffuseColor.rgb/)
+  assert.ok(triangles < 100000)
+  assert.ok(bytes < 8*1024*1024)
   dispose()
   dispose()
   assert.deepEqual(parent.children, [sibling])
