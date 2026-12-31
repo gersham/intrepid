@@ -1,8 +1,27 @@
+import {portFile,readingsAt} from './low-water.mjs'
 import {clamp} from './math.mjs'
 
 // These sources are legible without sound. Reference traces come from the
 // survey cell. The third and fourth channels are common to both expeditions.
 const readings={
+  skiff:{
+    title:'Survey skiff',instrument:'Estuary · wreck 12',
+    text:'The bilge is dry. A trail of wet sand runs up the inside of the windscreen and along the cabin roof. The compass needle is set in a lump of glass.',
+    instruction:'Rotate the compass. Find the bearing where all three range rings meet.',
+    kind:'direction',label:'Bearing',centre:17,value:4,units:'°'
+  },
+  hydrophone:{
+    title:'Flood line',instrument:'Estuary · deep hydrophone',
+    text:'Someone has been lowering this microphone every day for six years. It should be three kilometres down. Yet we can hear a small boat knocking against a jetty.',
+    instruction:'Move the time marker to the one tide peak shared by the sea and the borehole.',
+    kind:'tides',label:'High water',centre:9,value:16,units:'h'
+  },
+  orchard:{
+    title:'The listening trees',instrument:'Estuary · root chamber',
+    text:'The branches turn to follow the sound of our boots. A stem grows into an empty diving helmet. Air bubbles well out of the earpiece, one at a time.',
+    instruction:'Give the orchard the reflection of the five knocks. Two long, then three short.',
+    kind:'tap',pattern:'--...'
+  },
   mast: {
     title:'Recorder mast', instrument:'Vesper · weather station 06',
     text:'The dish motor is seized. The signal cable still jumps against the mast every few seconds. Someone has stripped the insulation back to bare copper.',
@@ -59,7 +78,7 @@ const readings={
   }
 }
 
-const label=(p,n)=>p.kind==='pressure'?'03:'+String(n).padStart(2,'0'):n+' '+p.units
+const label=(p,n)=>p.kind==='direction'?String((n*15)%360).padStart(3,'0')+'°':p.kind==='pressure'?'03:'+String(n).padStart(2,'0'):n+' '+p.units
 const number=n=>Number(n.toFixed(2))
 function wave(id,x){
   const narrow=id==='mast',double=id==='fossil'
@@ -86,6 +105,30 @@ const graphHead=`<svg class="trace" aria-hidden="true" viewBox="0 0 576 230" fil
   <rect width="576" height="220" fill="url(#graduation)"/>`
 function scope(id,p,n,matched){
   const color=matched?'#acffcd':'#ffc068'
+  if(p.kind==='direction'){
+    const pt=(angle,r)=>[288+Math.sin(angle)*r,115-Math.cos(angle)*r].map(number)
+    const spin=n*Math.PI/12,target=p.centre*Math.PI/12
+    const [tx,ty]=pt(target,69),[x,y]=pt(spin,69)
+    const rings=[.17,2.67,4.58].map(a=>{
+      const [cx,cy]=pt(a,94)
+      const d=Math.hypot(tx-cx,ty-cy)
+      return '<circle cx="'+cx+'" cy="'+cy+'" r="'+number(d)+'" stroke="#84ece6" stroke-width="1.6"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="#84ece6"/>'
+    }).join('')
+    return graphHead+'<circle cx="288" cy="115" r="99" stroke="#7590a0" stroke-dasharray="4 9"/>'+rings+
+      '<path d="M288 115L'+x+' '+y+'" stroke="'+color+'" stroke-width="3"/>'+
+      '<circle cx="'+x+'" cy="'+y+'" r="9" stroke="'+color+'" stroke-width="2"/>'+
+      '<text x="300" y="19" font-family="monospace" font-size="14" fill="#fbe9c6">N</text></svg>'
+  }
+  if(p.kind==='tides'){
+    const rise=(t,cycle)=>(.5+.5*Math.cos((t*24-p.centre)*2*Math.PI/cycle))**2
+    return graphHead+'<path stroke="#86dcd5" stroke-width="3" d="'+path(t=>92-74*rise(t,12))+'"/>'+
+      '<path stroke="#c5d9ed" stroke-width="3" d="'+path(t=>190-74*rise(t,7.5))+'"/>'+
+      '<path stroke="'+color+'" stroke-width="2" d="M'+n*24+' 0v195"/>'+
+      '<g fill="#bedbeb" font-size="14" font-family="monospace">'+
+      [0,6,12,18,24].map(h=>'<text x="'+clamp(h*24-8,5,554)+'" y="218">'+h+'</text>').join('')+
+      '<text x="7" y="17">SEA</text><text x="7" y="113">WELL</text></g></svg>'
+  }
   if(p.kind==='pressure'){
     const pressure=t=>Math.min(1,Math.max(0,(17-t)/4))*(.992+.008*Math.sin(t*9))
     const x=n*24
@@ -121,7 +164,7 @@ export function createReader(root,dispatch){
     const ready=matched()
     const plot=get('.sample')
     if(p.kind==='tap'){
-      plot.innerHTML=`<div class="knocks" aria-label="Three short, two long">${marks(p.pattern,typed)}</div>`
+      plot.innerHTML=`<div class="knocks" aria-label="${p.pattern==='...--'?'Three short, two long':'Two long, three short'}">${marks(p.pattern,typed)}</div>`
       get('output').textContent=typed.length===5&&!ready?'Sequence rejected':typed.length+' / 5'
     }else if(p.kind!=='read'){
       plot.innerHTML=scope(id,p,n,ready)
@@ -174,9 +217,9 @@ export function createReader(root,dispatch){
   function open(s,site){
     if(!Object.hasOwn(readings,site))return false
     id=site
-    p=readings[id]
+    p=id==='notice'||id==='scope'?portFile(s,id,readings[id]):readings[id]
     folded=false
-    review=!!(s.evidence.found[id]||s.voyage.records?.[s.place+'-'+site])
+    review=readingsAt(s,id)
     n=review?p.centre:p.value
     typed=review?p.pattern:''
     const button=(op,name)=>`<button data-reader="${op}" type="button">${name}</button>`
@@ -193,7 +236,7 @@ export function createReader(root,dispatch){
       <p class="tips">${review?'Your survey cell has a copy of this reading.':p.instruction}</p>
       <div class="match" role="status"></div>
       <footer class="glass-controls">${button('close','Back <kbd>Esc</kbd>')}${review||p.kind==='read'?'':button('guide','Assist <kbd>G</kbd>')}
-        <button class="main" type="button" data-reader="accept">${review?'Return':'Record'} <kbd>Enter</kbd></button>
+        <button class="main" type="button" data-reader="accept">${review?'Return':p.submit||'Record'} <kbd>Enter</kbd></button>
       </footer>
     </section>`
     draw()

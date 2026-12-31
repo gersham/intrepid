@@ -244,7 +244,7 @@ const worlds = {
     </g><circle r="3" fill="white"/>`
   },
   atmosphere: {
-    note: 'Cloud survey site · Surface access',
+    note: 'Estuary tide station · Surface access',
     size: .92, color: '#838dc2',
     face: `<path d="M-22-10Q-5 0 24-13M-22 1Q-10 8 24-1M-22 12Q0 17 21 9" stroke="#d0bdde" stroke-width="6" fill="none"/>`
   }
@@ -413,7 +413,7 @@ function mapSystem(ui, s, id, focus) {
     button.setAttribute('aria-label',[SECTORS[key],free ? '' : `Stop ${i+1}`,marker].filter(Boolean).join(' · '))
     if (key === here) button.setAttribute('aria-current','location')
     else button.removeAttribute('aria-current')
-    const short = key === 'atmosphere' ? 'Atmosphere' : key === 'belt' ? 'Belt' : SECTORS[key]
+    const short = key === 'atmosphere' ? 'Estuary' : key === 'belt' ? 'Belt' : SECTORS[key]
     write(button.firstElementChild,compact ? short : SECTORS[key])
     write(button.lastElementChild, [free ? '' : twoDigits(i+1),marker].filter(Boolean).join(' · '))
   }

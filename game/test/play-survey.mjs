@@ -70,7 +70,8 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   }
   function approach(name){
     const dest=s().place
-    mainPress(name)
+    if(name==='undock'&&main()!=='undock')click('#actions [data-do=undock]')
+    else mainPress(name)
     assert.ok(s().approach.active,diagnostic())
     if(!s().approach.guided)press('KeyG')
     if(['dock','land'].includes(name)){
@@ -83,6 +84,11 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     wait(()=>!s().approach.active)
     frame()
     if(name==='land'||name==='dock')shot(dest+'-secured')
+    if(name==='dock'&&dest==='orbit'){
+      press('KeyV')
+      shot('dock-feed')
+      press('KeyV')
+    }
   }
   function jump(to){
     rendezvous('gate')
@@ -127,12 +133,12 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     press('KeyI')
     assert.equal(page(),'reader',diagnostic())
     shot('read-'+id)
-    if(id==='resonator'){
-      for(const code of [1,1,1,2,2])press('Digit'+code)
+    if(id==='resonator'||id==='orchard'){
+      for(const code of id==='orchard'?'22111':'11122')press('Digit'+code)
     }else if(id!=='notice')press('KeyG')
     press()
     assert.equal(page(),'')
-    assert.ok(s().evidence.found[id]||s().voyage.records[s().place+'-'+id])
+    assert.ok(s().evidence.found[id]||s().voyage.records[id]||s().voyage.records[s().place+'-'+id])
   }
   function board(){
     walkTo('lift')
@@ -217,6 +223,12 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   scan('wreck')
   assert.ok(s().damage.breach)
   shot('breach')
+  press('KeyL')
+  click('#logbook [data-file="1"]')
+  shot('casebook')
+  click('#logbook [data-file="2"]')
+  shot('manifest')
+  press('Escape')
   press('KeyY')
   click('#actions [data-do=station-engineering]')
   assert.equal(s().view,'walk')
@@ -250,6 +262,47 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   reload()
   assert.equal(s().mode,'sandbox')
   assert.ok(s().charter&&s().place==='earth')
+  press('KeyL')
+  click('#logbook [data-file="1"]')
+  shot('charter')
+  press('Escape')
+  // Continue from the returned ship with the original crew and hold.
+  approach('undock')
+  jump('belt')
+  scan('cache')
+  assert.ok(s().voyage.records.sounding)
+  surface('atmosphere',['skiff','hydrophone','orchard'])
+  assert.equal(s().mission.jumpTo,'')
+  rendezvous('gate')
+  press('KeyN')
+  assert.equal(page(),'nav')
+  const sector=doc.querySelector('#nav [data-ui="sector"]')
+  sector.value='deep'
+  sector.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}))
+  shot('lantern-course')
+  click('#nav [data-cmd="depart"]')
+  wait(()=>!s().nav.jumping)
+  assert.equal(s().place,'deep')
+  rendezvous('station')
+  approach('dock')
+  mainPress('market')
+  click('#market [data-cmd=buy][data-id=seeds]')
+  press('Escape')
+  assert.ok(s().trade.cargo.seeds)
+  const balance=s().trade.credits
+  away()
+  read('scope')
+  assert.ok(s().voyage.records.refuge)
+  board()
+  reload()
+  assert.equal(s().trade.credits,balance+1260)
+  assert.ok(s().voyage.records.refuge&&s().charter)
+  assert.equal(s().stats.kills,0)
+  press('KeyL')
+  click('#logbook [data-file="1"]')
+  shot('resolved')
+  press('Escape')
+  console.log('Low Water complete',s().time.toFixed(1),'s · sanctuary',s().trade.credits,'cr')
   press('Escape')
   click('#menus [data-action=title]')
   click('#menus [data-action=start]')

@@ -199,6 +199,7 @@ def main():
         run('node', 'site/build.mjs', '--new-mesh')
     elif opts.task == 'check':
         run('node', 'build.mjs', '--check')
+        run('node', 'game/build.mjs', '--check')
         run('node', 'site/check.mjs')
         run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs', 'viewer/control/handling.test.mjs', 'viewer/sound/test.mjs')
         run(PY, '-B', '-m', 'unittest', 'viewer.test_refresh')

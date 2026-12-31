@@ -495,7 +495,34 @@ const styles = `
   .dr-market aside button { margin-top:6px }
   .dr-market footer { padding-block:5px; min-height:42px }
 }
-@container drmarket (max-width:920px) {
+@container drmarket (min-width:780px) and (max-width:985px) {
+  .dr-market .mx-main { grid-template-columns:minmax(0,1fr) clamp(215px,28cqw,260px) }
+  .dr-market .mx-desk { --px:10px }
+  .dr-market .mx-row { gap:4px;grid-template-columns:minmax(0,1fr) 39px 29px 74px 74px 86px }
+  .dr-market .mx-tools { gap:5px }
+  .dr-market .mx-tools .mx-label { display:none }
+  .dr-market .mx-orbit { width:85px }
+  .dr-market .mx-quote { gap:3px }
+  .dr-market .mx-quote, .dr-market .mx-row button, .dr-market .mx-row button b { font-size:12px }
+  .dr-market .mx-key { font-size:11px;gap:4px }
+  .dr-market .mx-cell { width:28px }
+}
+@container drmarket (min-width:780px) and (max-height:550px) {
+  .dr-market .mx-desk { --py:5px; --row:37px }
+  .dr-market .mx-good { font-size:13px }
+  .dr-market .mx-tools { padding:4px 0 }
+  .dr-market .mx-bulletin { min-height:45px; padding-block:5px }
+  .dr-market button { min-height:30px }
+  .dr-market .mx-bays { height:35px;margin-block:3px }
+  .dr-market .mx-head { min-height:45px; padding-block:4px }
+  .dr-market aside p { margin-block:3px; font-size:12px }
+  .dr-market .mx-estimate p { display:none }
+  .dr-market .mx-job h3 { font-size:15px }
+  .dr-market .mx-heading { min-height:20px }
+  .dr-market h3 { font-size:16px }
+  .dr-market footer { min-height:36px; padding-block:3px }
+}
+@container drmarket (max-width:779px) {
   .dr-market .mx-main { grid-template-columns:minmax(0,1fr) }
   .dr-market aside { border:0; border-top:1px solid var(--line); grid-template-columns:1fr 1.1fr .8fr; grid-template-rows:auto }
   .dr-market .mx-job { border-block:0; border-inline:1px solid var(--line) }

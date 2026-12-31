@@ -118,7 +118,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   const layers=[]
   const cached=new WeakSet()
   const sight=sightlines(ship,meta,state,world,ground.parent)
-  let display=null
+  let display=null,berthLens=0
   // The ship's two feeds normally only see things a few ship lengths away.
   // Extend those two frusta for this scene without altering the viewer.
   stage.scene.onBeforeRender=(_renderer,_scene,cam)=>{
@@ -126,7 +126,14 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     sight.before(cam)
     if(cam.layers.mask===(1<<exteriorLayer)){
       if(cam.far<FAR){cam.far=FAR;cam.updateProjectionMatrix()}
-      if(cam.aspect===4)display=cam
+      if(cam.aspect===4){
+        // The receiver closes around the bow lens. Hand the panorama to
+        // the dorsal camera for the seal and the first metres of release.
+        // Reapply the nose position when the same feed returns to flight.
+        display=cam
+        cam.position.set(0,3.81+14*berthLens,-2.35+65*berthLens)
+        cam.updateMatrixWorld(true)
+      }
     }
   }
   stage.scene.onAfterRender=()=>{
@@ -175,6 +182,9 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     const walk=!title&&s.view==='walk', bridge=!title&&s.view==='cockpit'
     const landed=!title&&(s.landed||surface)
     const view=title?'title':s.view
+    const pickup=s.approach?.active&&!s.approach.surface
+    const handoff=s.voyage?.docked?1:pickup?clamp((20-s.approach.clearance)/18,0,1):0
+    berthLens=handoff*handoff*(3-2*handoff)
     state.landed=surface?track.gear:landed
     state.environment=title?'rings':landed?'berth':s.nav.jumping?'warp':s.place==='orbit'?'earth':s.place
     state.attitude.fromArray(s.flight.q)

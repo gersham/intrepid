@@ -12,6 +12,7 @@ import {createReader} from './field-console.mjs'
 import {plotSite} from './field-map.mjs'
 import {createShore} from './shore.mjs'
 import {createTerrain} from './terrain.mjs'
+import {createEstuary} from './estuary.mjs'
 import {createFieldsite} from './fieldsite.mjs'
 import {createOutpost} from './outpost.mjs'
 import {createConcourse} from './concourse.mjs'
@@ -24,7 +25,7 @@ import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
 const PANELS=['nav','engineering','logbook','reader','market','fieldmap']
-const builders={terrain:createTerrain,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
+const builders={terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
 const stations=new Set(['bridge','engineering','lounge','bay'])

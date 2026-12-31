@@ -1,0 +1,461 @@
+"""Smoke-test the shipped game in an isolated Chromium context.
+
+Install Python Playwright and its Chromium, then run python game/test/browser.py.
+The fixture intercepts just the two local release files without a web server.
+"""
+
+import argparse
+import json
+from math import radians
+import re
+from pathlib import Path
+import sys
+from time import monotonic
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "renders/work/game"
+HOME = "https://flight.test/intrepid/game/"
+FILES = {
+    "/intrepid/game/": ("game/index.html", "text/html; charset=utf-8"),
+    "/intrepid/viewer/payload/Intrepid.glb": ("viewer/payload/Intrepid.glb", "model/gltf-binary"),
+}
+
+
+def run(options, browser):
+    context = browser.new_context(
+        viewport={"width": options.width, "height": round(options.width * 9 / 16)},
+        device_scale_factor=1,
+        service_workers="block",
+        storage_state=(OUT / (options.resume[0] + "-" + options.resume[1] + ".json")) if options.resume else None,
+    )
+    errors, requests = [], []
+    started = monotonic()
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    def respond(route):
+        url = urlsplit(route.request.url)
+        if url.netloc != "flight.test" or url.path not in FILES:
+            errors.append("Unexpected request " + url.path[:120])
+            return route.abort()
+        name, mime = FILES[url.path]
+        requests.append(name)
+        route.fulfill(path=ROOT / "docs" / name, content_type=mime)
+
+    context.route("**/*", respond)
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    page.on("pageerror", lambda error: errors.append(str(error)[:400]))
+    page.on("console", lambda msg: errors.append(msg.text[:400]) if msg.type == "error" else None)
+    press = page.keyboard.press
+
+    def shown(selector, timeout=12000):
+        page.locator(selector).first.wait_for(state="visible", timeout=timeout)
+
+    def click(selector):
+        page.locator(selector).first.click()
+
+    def shot(name):
+        if errors:
+            raise AssertionError(errors[:4])
+        # Give the game one frame for its new view and the adjacent HUD.
+        page.wait_for_timeout(370)
+        if options.capture:
+            page.screenshot(path=OUT / (options.capture + "-" + name + ".png"), timeout=15000)
+        print(f"{monotonic()-started:5.1f}s  {name}", page.locator("#directive").inner_text()[:80])
+
+    def check():
+        assert not errors, errors[:4]
+        assert set(requests) == {item[0] for item in FILES.values()}, requests
+        assert not page.locator("#fault").inner_text()
+        assert page.evaluate("!document.querySelector('#scene').getContext('webgl2').isContextLost()")
+
+    def wait_title():
+        page.wait_for_function("document.querySelector('#loader').hidden || document.querySelector('#fault').textContent.length", timeout=65000)
+        check()
+        shown("#menus button[data-action=start]")
+
+    def resume_slot():
+        record = page.evaluate("localStorage.getItem('intrepid.dead-reckoning.v1.resume')")
+        assert record, "No voyage in the recorder"
+        return json.loads(json.loads(record)["state"])
+
+    def run_voyage(first):
+        """The test reads the same orders and map bearings a player sees.
+
+        Each leg can be repeated from a prior recording without granting the
+        script access to the simulator. Only the browser's own saves travel.
+        """
+        bar = "#actions "
+        ordinary = bar + "[data-do=walk]"
+        assist = bar + "[data-do=assist]"
+        main = bar + "button.main[data-do={}]"
+
+        def gone(selector, timeout=25000):
+            page.locator(selector).first.wait_for(state="hidden", timeout=timeout)
+
+        def course():
+            shown(ordinary, 40000)
+            shown(assist)
+            press("t")
+            page.wait_for_timeout(160)
+            if not page.locator(assist + "[aria-pressed=true]").count():
+                press("g")
+            shown(assist + "[aria-pressed=true]")
+
+        def go(action):
+            shown(main.format(action), 130000)
+            press("Enter")
+
+        def guide():
+            gone(ordinary)
+            shown(assist + "[aria-pressed=false]")
+            press("g")
+            shown(assist + "[aria-pressed=true]")
+
+        def release(action):
+            click(bar + "[data-do=" + action + "]")
+            gone(ordinary)
+            shown(ordinary, 40000)
+
+        def jump():
+            course()
+            go("jump")
+            gone(ordinary)
+            shown(ordinary, 30000)
+
+        def walk(site):
+            press("n")
+            point = page.locator("#fieldmap [data-site=" + site + "]")
+            name = point.locator("span").inner_text()
+            point.click()
+            gone("#fieldmap")
+            page.wait_for_timeout(240)
+            # Follow the local collision-aware route. Retarget with the suit
+            # map at each destination, never by injecting player coordinates.
+            deadline = monotonic() + 150
+            walking = False
+            try:
+                while monotonic() < deadline:
+                    hint, prompt = page.evaluate("""() => [
+                        document.querySelector('#instruction').textContent,
+                        document.querySelector('#station:not([hidden])')?.textContent || ''
+                    ]""")
+                    if (site == "lift" and "Board" in prompt) or (site != "lift" and name in prompt):
+                        break
+                    if not hint.startswith(name):
+                        raise AssertionError((site, name, hint, prompt))
+                    m = re.search(r"(\d+)° (left|right)", hint)
+                    turn = int(m[1]) * (-1 if m[2] == "left" else 1) if m else 110 if "turn around" in hint else 0
+                    if abs(turn) >= 15:
+                        if walking:
+                            page.keyboard.up("w")
+                            walking = False
+                        width, height = page.viewport_size["width"], page.viewport_size["height"]
+                        delta = radians(max(-107, min(107, turn))) * max(320, height) / 2.65
+                        page.mouse.move(width / 2, height / 2)
+                        page.mouse.down()
+                        page.mouse.move(width / 2 + delta, height / 2)
+                        page.mouse.up()
+                        page.wait_for_timeout(140)
+                    else:
+                        if not walking:
+                            page.keyboard.down("w")
+                            walking = True
+                        page.wait_for_timeout(90)
+                else:
+                    raise AssertionError((site, "timeout", hint, prompt))
+            finally:
+                page.keyboard.up("w")
+            page.wait_for_timeout(250)
+
+        def inspect(site):
+            walk(site)
+            shot(site)
+            press("i")
+            shown("#reader [data-reader=accept]")
+            if site in ("resonator", "orchard"):
+                for key in ("11122" if site == "resonator" else "22111"):
+                    press(key)
+            elif page.locator("#reader [data-reader=guide]").is_visible():
+                press("g")
+            shown("#reader [data-reader=accept]:enabled")
+            if site in ("resonator", "lab", "hydrophone", "scope"):
+                shot("console-" + site)
+            press("Enter")
+            gone("#reader")
+
+        def step_out():
+            click(bar + "[data-do=disembark]")
+            shown(bar + "[data-do=torch]")
+
+        def board():
+            walk("lift")
+            press("i")
+            shown(ordinary)
+
+        def field(name, sites):
+            course()
+            go("land")
+            guide()
+            page.wait_for_timeout(4700)
+            shot(name + "-approach")
+            shown(main.format("disembark"), 68000)
+            shot(name + "-down")
+            step_out()
+            shot(name + "-walk")
+            for site in sites:
+                inspect(site)
+            board()
+            release("launch")
+
+        def scan():
+            course()
+            go("scan")
+            gone(bar + "[data-do=scan]", 35000)
+            page.wait_for_timeout(400)
+
+        def leave_caldera():
+            press("v")
+            release("undock")
+            jump()
+
+        def pelagos():
+            course()
+            go("scoop")
+            guide()
+            page.wait_for_timeout(5900)
+            shot("pelagos")
+            press("v")
+            shot("pelagos-bridge")
+            press("v")
+            shown(ordinary, 60000)
+            # Take the optional side trip. Docking unloads the contract,
+            # while selling speculative cargo is the captain's call.
+            press("n")
+            click("#nav [data-cmd=local]")
+            click("#nav button[data-contact=station]")
+            click("#nav [data-cmd=assist]")
+            gone("#nav")
+            go("dock")
+            guide()
+            shown(main.format("market"), 65000)
+            shot("anchorage")
+            press("Enter")
+            click("#market [data-cmd=sell][data-id=filters]")
+            shot("market-pelagos")
+            press("Escape")
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            trade = resume_slot()["trade"]
+            assert trade["deliveries"] == 1 and not trade["contract"]
+            assert not trade["cargo"]["filters"] and trade["credits"] > 730
+            press("Escape")
+            release("undock")
+            jump()
+
+        def vesper():
+            field("vesper", ("mast", "fossil", "resonator"))
+            jump()
+
+        def nacre():
+            field("nacre", ("airlock", "quarters", "lab", "recorder"))
+            jump()
+
+        def ring():
+            scan()
+            shot("relay")
+            scan()
+            shown(bar + "[data-do=isolate]")
+            shot("wreck")
+            press("y")
+            click(bar + "[data-do=station-engineering]")
+            shown(bar + "[data-do=station-bay]")
+            shot("workshop")
+            press("i")
+            shown("#caution")
+            gone("#caution", 45000)
+            press("c")
+            shown(ordinary)
+            press("v")
+            course()
+            shown(main.format("interact"), 120000)
+            shot("rescue")
+            press("Enter")
+            jump()
+
+        def meridian():
+            course()
+            go("dock")
+            guide()
+            shown("#menus [data-action=charter]", 62000)
+            shot("returned")
+            click("#menus [data-action=charter]")
+            shown(ordinary)
+            press("l")
+            click("#logbook [data-file='1']")
+            shot("case-file")
+            press("Escape")
+            release("undock")
+            jump()
+
+        def belt():
+            scan()
+            shot("cache")
+            jump()
+
+        def estuary():
+            field("estuary", ("skiff", "hydrophone", "orchard"))
+            course()
+            # The course selector remains usable while the ship approaches.
+            # Wait for the range and alignment gate instead of using Travel.
+            deadline = monotonic() + 112
+            while True:
+                press("n")
+                shown("#nav [data-ui=sector]")
+                page.select_option("#nav [data-ui=sector]", "deep")
+                launch = page.locator("#nav [data-cmd=depart][data-operation=jump]:enabled")
+                if launch.count():
+                    launch.click()
+                    break
+                assert monotonic() < deadline
+                press("Escape")
+                page.wait_for_timeout(5500)
+            gone(ordinary)
+            shown(ordinary, 30000)
+
+        def lantern():
+            course()
+            go("dock")
+            guide()
+            shown(main.format("market"), 65000)
+            press("Enter")
+            click("#market [data-cmd=buy][data-id=seeds]")
+            press("Escape")
+            step_out()
+            inspect("scope")
+            board()
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            record = resume_slot()
+            assert record["charter"] and record["voyage"]["records"]["refuge"]
+            assert record["stats"]["rescued"] == 1 and record["stats"]["kills"] == 0
+            assert len(record["evidence"]["found"]) == 7 and not record["trade"]["cargo"]["seeds"]
+            print("Charter complete", record["time"], "s", record["trade"]["credits"], "cr")
+            press("Escape")
+            press("l")
+            click("#logbook [data-file='1']")
+            shot("sanctuary")
+
+        legs = [leave_caldera, pelagos, vesper, nacre, ring, meridian, belt, estuary, lantern]
+        start = [leg.__name__ for leg in legs].index(first)
+        for leg in legs[start:]:
+            shown(ordinary)
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            record = resume_slot()
+            print(f'{monotonic()-started:.1f}s  {leg.__name__}', record["place"], record["mission"]["phase"])
+            if options.capture:
+                context.storage_state(path=OUT / (options.capture + "-" + leg.__name__ + ".json"))
+            press("Escape")
+            shown(ordinary)
+            leg()
+        print("Both expeditions complete.")
+
+    try:
+        page.goto(HOME, wait_until="domcontentloaded", timeout=45000)
+        wait_title()
+        print(page.evaluate("""() => {
+          const gl = document.querySelector('#scene').getContext('webgl2')
+          const ext = gl.getExtension('WEBGL_debug_renderer_info')
+          return [navigator.userAgent, ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)]
+        }"""))
+        if options.resume:
+            click("#menus [data-action=continue]")
+            run_voyage(options.resume[1])
+            check()
+            return
+        shot("title")
+        click("#menus [data-action=start]")
+        shown("#actions [data-do=takeoff]")
+        shot("bridge")
+        press("Enter")
+        shown("#actions [data-do=assist]")
+        press("g")
+        shown("#actions [data-do=assist][aria-pressed=true]")
+        shot("departure")
+        press("n")
+        shown("#nav .dr-chart")
+        shot("nav")
+        press("Escape")
+        press("p")
+        shown("#engineering:not([hidden])")
+        shot("power")
+        press("Escape")
+        shown("#actions [data-do=dock]", 75000)
+        shot("approach")
+        press("Enter")
+        shown("#actions [data-do=assist][aria-pressed=false]")
+        press("g")
+        shown("#actions [data-do=market]", 65000)
+        shot("dock")
+        press("Enter")
+        shown("#market [data-cmd=cell]")
+        click("#market [data-cmd=cell]")
+        click("#market [data-cmd=buy][data-id=filters]")
+        click("#market [data-cmd=haul]")
+        shot("market")
+        press("Escape")
+        shown("#actions [data-do=undock]")
+        press("Escape")
+        shown("#menus [data-action=resume]")
+        saved = resume_slot()
+        assert saved["trade"]["cell"] and saved["trade"]["cargo"]["filters"] == 1
+        assert saved["trade"]["contract"]["to"] == "jovian"
+        assert saved["voyage"]["docked"] and saved["place"] == "orbit"
+        page.reload(wait_until="domcontentloaded", timeout=45000)
+        wait_title()
+        click("#menus [data-action=continue]")
+        shown("#actions [data-do=undock]")
+        press("l")
+        shown("#logbook [data-do=station-lounge]")
+        shot("restored")
+        click("#logbook [data-do=station-lounge]")
+        shown("#actions [data-do=station-bay]")
+        shot("lounge")
+        click("#actions [data-do=station-bay]")
+        shot("hold")
+        press("c")
+        shown("#actions [data-do=undock]")
+        shot("chair")
+        check()
+        print("Passed launch, chart, engineering, dock, freight, reload, walk and return.")
+        if options.voyage:
+            run_voyage("leave_caldera")
+            check()
+    except Exception:
+        print("Browser errors", errors[:5], file=sys.stderr)
+        if not page.is_closed():
+            print(page.evaluate("document.body.innerText.slice(0,950)"), file=sys.stderr)
+            if options.capture:
+                page.screenshot(path=OUT / (options.capture + "-failed.png"))
+        raise
+    finally:
+        context.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--width", type=int, default=1280)
+    parser.add_argument("--capture", help="Save inspection frames with this prefix")
+    parser.add_argument("--voyage", action="store_true", help="Play both expeditions at normal speed")
+    parser.add_argument("--resume", nargs=2, metavar=("CAPTURE", "LEG"), help="Start at a previously recorded leg")
+    args = parser.parse_args()
+    with sync_playwright() as p:
+        chromium = p.chromium.launch(headless=True, chromium_sandbox=True, args=["--num-raster-threads=1"])
+        try:
+            run(args, chromium)
+        finally:
+            chromium.close()

@@ -78,7 +78,7 @@ function population(place, seed) {
       rocks(8)
       break
     case 'atmosphere':
-      site('Cloud survey site', [150,-340,-3200])
+      site('Estuary tide station', [150,-340,-3200])
       gate('Atmospheric jump beacon', [1890,110,-5400])
       break
   }

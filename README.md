@@ -12,6 +12,8 @@ Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos.
 
 Press **Enter** for the highlighted action. **N** opens the chart, **G** engages flight guidance, **V** changes cameras and **C** leaves the chair. Use **I** to inspect a find and **L** to review transmissions. The flight recorder keeps a local checkpoint. Free flight leaves that record intact.
 
+After debriefing, **Keep flying** carries your ship, cargo and crew into *Low Water*. A missing skiff is still filing tide reports from a dry riverbed. See the [captain’s field guide](game/VOYAGE.md) for flight controls and charter procedures.
+
 ## Field guides
 
 - [Download the 38-page refit guide](https://gersham.github.io/intrepid/Intrepid-refit.pdf). The A3 landscape edition pairs 21 vector drawings with 109 photographs. Select any interior photograph to open the matching station in the ship simulator.
@@ -63,6 +65,8 @@ npm ci --prefix viewer
 node site/build.mjs
 node site/check.mjs
 ```
+
+The game ships at [its own mount point](docs/game/index.html) and shares the hull with the viewer. See the [flight software notes](game/CONTRACT.md) for the test pilot, WebGL checks and full browser playthrough.
 
 After publication, run `node site/check.mjs --live` on the release checkout. It checks each 3D group and the two alternate payloads, then downloads every public file from GitHub Pages for a byte comparison. The normal check stays offline.
 

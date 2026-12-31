@@ -46,7 +46,7 @@ async function testRig(canvas,{builders}){
   return {
     camera:new PerspectiveCamera(),viewerState:v,
     landscape:{camera:new PerspectiveCamera(),load(s){
-      const factory=s.voyage.docked?builders.concourse:s.place==='moon'?builders.outpost:builders.fieldsite
+      const factory=s.voyage.docked?builders.concourse:s.place==='moon'?builders.outpost:s.place==='atmosphere'?builders.estuary:builders.fieldsite
       const layout=factory(THREE,new Group(),s.place,s.seed)
       const {sites,colliders}=layout
       layout.dispose()

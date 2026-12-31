@@ -98,7 +98,7 @@ export function createLandscape(stage,apron,builders){
       place=s.place
       seed=s.seed
       if(!port)terrain=layer(builders.terrain,s)
-      site=layer(port?builders.concourse:place==='moon'?builders.outpost:builders.fieldsite,s)
+      site=layer(port?builders.concourse:place==='moon'?builders.outpost:place==='atmosphere'?builders.estuary:builders.fieldsite,s)
       layout=excursion(site,port)
       renderer.shadowMap.needsUpdate=true
     }

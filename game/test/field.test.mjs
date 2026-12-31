@@ -62,6 +62,25 @@ test('assisted recovery, field review and unknown sources',t=>{
   assert.equal(reader.open(s,'constructor'),false)
 })
 
+test('Estuary bearings, paired tides and reversed knocks work without automatic tuning',t=>{
+  const {s,reader,actions,find,press}=setup(t)
+  s.place='atmosphere'
+  for(const [id,count,key] of [['skiff',13,'ArrowRight'],['hydrophone',7,'ArrowLeft']]){
+    assert.ok(reader.open(s,id))
+    assert.ok(find('[data-reader="accept"]').disabled)
+    for(let i=0;i<count;i++)press(key)
+    const graph=find('.sample').innerHTML
+    assert.ok(graph.includes('<svg')&&!/NaN|undefined/.test(graph))
+    assert.equal(find('output').textContent,id==='skiff'?'255°':'9 h')
+    press('Enter')
+    assert.deepEqual(actions.at(-1),{type:'record',id})
+  }
+  reader.open(s,'orchard')
+  for(const k of '22111')press('Digit'+k)
+  press('Enter')
+  assert.deepEqual(actions.at(-1),{type:'record',id:'orchard'})
+})
+
 test('map marks a destination without resetting the survey trail',t=>{
   const {s,root,dispatch,actions,find}=setup(t)
   plotSite(root,s,{colliders:[[-5,-67,1,-60]],sites:[

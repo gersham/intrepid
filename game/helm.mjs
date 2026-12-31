@@ -1,5 +1,6 @@
 // Enter always invokes the same command as the gold button. Keep the
 // current order reachable even when the pilot inspects a side contact.
+import {fieldDone,reception} from './low-water.mjs'
 import {dist,targetOf} from './math.mjs'
 const common=[['view','V','Camera'],['walk','C','Leave seat'],['logbook','L','Log']]
 const seat=['walk','C','Take seat']
@@ -53,7 +54,7 @@ export function controls(s){
   if(s.landed){
     if(s.place==='berth')return [['takeoff','Enter','Takeoff'],...common]
     const launch=['launch','','Lift off']
-    const done=m.phase==='vesperLaunch'||m.phase==='nacreLaunch'
+    const done=m.phase==='vesperLaunch'||m.phase==='nacreLaunch'||(s.place==='atmosphere'&&fieldDone(v?.records))
     return [...(done?[launch,outside]:[outside,launch]),...common]
   }
   const e=targetOf(s)
@@ -107,6 +108,18 @@ export function helmHint(s){
   if(s.nav.jumping)return 'Transit under way. Hold present course.'
   if(a?.active||q?.active)return (a?.active?a:q).hint
   if(s.mode!=='sandbox')return m.hint
+  if(m.title==='Low Water'){
+    if(v?.docked){
+      if(reception(s))return s.place==='deep'&&!s.trade.cargo.seeds
+        ?'Pick up 1 TEU of seed cultures. Visit the signal telescope.'
+        :'Visit the station. Review the offer at the signal telescope.'
+      return 'Undock and approach the jump beacon. L opens the case file.'
+    }
+    if(s.landed&&s.place==='atmosphere')return fieldDone(v.records)
+      ?'Lift off to continue. L opens the case file.':'Go outside and follow the markers. N shows the field map.'
+    if(s.target==='gate'&&m.targetId==='gate')return m.jumpTo
+      ?'G guides to the jump beacon. J engages the drive.':'N plots a course to Earth or deep space. L shows the two offers.'
+  }
   if(v?.docked)return 'Open the exchange or take the transfer lift to the concourse.'
   if(s.landed&&s.place!=='berth')return 'Go outside to explore the site. Return by the forward lift.'
   const e=targetOf(s)

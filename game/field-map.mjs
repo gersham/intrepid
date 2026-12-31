@@ -1,4 +1,5 @@
-const destinations={orbit:'Caldera Exchange',jovian:'Pelagos Anchorage',rocky:'Vesper field station',moon:'Nacre outpost',atmosphere:'Lowlands',earth:'Meridian Station',deep:'Lantern Depot'}
+import {readingsAt} from './low-water.mjs'
+const destinations={orbit:'Caldera Exchange',jovian:'Pelagos Anchorage',rocky:'Vesper field station',moon:'Nacre outpost',atmosphere:'Estuary · tide station',earth:'Meridian Station',deep:'Lantern Depot'}
 const ns='http://www.w3.org/2000/svg'
 
 function svg(owner,name,props) {
@@ -44,7 +45,7 @@ export function plotSite(root,s,layout,dispatch){
   const auto=shore.mark||shore.next
   const list=get('.sites')
   for(const [index,site] of points.entries()){
-    const active=site.id===auto,known=site.id==='lift'||s.evidence.found[site.id]||s.voyage.records?.[s.place+'-'+site.id]
+    const active=site.id===auto,known=site.id==='lift'||readingsAt(s,site.id)
     const [px,,pz]=site.p
     const distance=Math.round(Math.hypot(x-px,z-pz))
     const number=String(index+1).padStart(2,'0')

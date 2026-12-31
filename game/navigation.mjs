@@ -9,7 +9,7 @@ export const ITINERARY = Object.freeze(['orbit', 'jovian', 'rocky', 'moon', 'rin
 export const SECTORS = Object.freeze({
   orbit: 'Caldera', jovian: 'Pelagos', rocky: 'Vesper', moon: 'Nacre',
   rings: 'Rings', earth: 'Earth', belt: 'Asteroid belt', deep: 'Deep space',
-  atmosphere: 'Upper atmosphere'
+  atmosphere: 'Estuary'
 })
 
 export function initNavigation(s) {

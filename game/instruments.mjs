@@ -1,4 +1,5 @@
 import {clamp} from './math.mjs'
+import {bindCasebook} from './casebook.mjs'
 import {controls,helmHint} from './helm.mjs'
 import {paintApproach} from './approach.mjs'
 import {paintScoop} from './scoop.mjs'
@@ -37,7 +38,7 @@ function populateLog(el,s,records) {
   }
   if(!messages.childElementCount)messages.append(element('li','entry','No transmissions.'))
   const deck=element('section')
-  deck.append(element('h3','',s.voyage.outside?'Field party':'Crew stations'),element('p','lead',s.mission.objective+'. '+s.mission.hint))
+  deck.append(element('h3','',s.voyage.outside?'Field party':'Crew stations'),element('p','lead',s.mission.title==='Low Water'?s.voyage.outside?'Choose a waypoint to set a walking route.':'Enter any station to take a closer look. C returns you to the helm.':s.mission.objective+'. '+s.mission.hint))
   const stations=element('div','deck glass-controls')
   if(s.voyage.outside){
     stations.append(button('fieldmap','N','Open site map'))
@@ -47,7 +48,9 @@ function populateLog(el,s,records) {
     stations.append(b)
   }
   deck.append(stations)
-  columns.append(messages,deck);wrap.append(columns)
+  const files=element('section','documents')
+  bindCasebook(files,s,messages,element)
+  columns.append(files,deck);wrap.append(columns)
   el.replaceChildren(wrap)
   box.firstChild.focus()
 }
@@ -117,7 +120,7 @@ export function instruments(doc){
     for(const b of bar.children){
       const id=b.dataset.do
       if(id==='assist'||id==='scan'){
-        const state=id==='assist'?s.flight.assist:scanHeld
+        const state=id==='assist'?(s.scoop.active?s.scoop.guided:s.approach.active?s.approach.guided:s.flight.assist):scanHeld
         if(b.getAttribute('aria-pressed')!==String(!!state))b.setAttribute('aria-pressed',!!state)
       }
     }
@@ -133,9 +136,9 @@ export function instruments(doc){
       nav.firstChild.textContent=outside?'Site map ':'Chart '
       el('utility').querySelector('[data-do="engineering"]').hidden=outside
     }
-    const label=foot?title(s.room):free?'Free flight':m.title
+    const label=foot?title(s.room):free&&m.title!=='Low Water'?'Free flight':m.title
     text(el('mission-code'),label)
-    text(el('stage-index'),foot?'SC–07':free?title(s.place):pad(m.stage+1)+'  /  06')
+    text(el('stage-index'),foot?'SC–07':free?(s.place==='atmosphere'?'Estuary':title(s.place)):pad(m.stage+1)+'  /  06')
     text(el('directive'),m.objective)
     text(el('instruction'),helmHint(s))
     const caution=d.breach?(d.manual||d.bot?(d.manual?'Workshop':'Patch')+'  /  Repair '+Math.floor(d.repair*100)+'%':d.isolated?'Hull breach · Section isolated':'Pressure loss · Isolate section'):

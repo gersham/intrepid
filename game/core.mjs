@@ -11,6 +11,7 @@ import {initApproach,tickApproach} from './approach.mjs'
 import {initScoop,tickScoop} from './scoop.mjs'
 import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
 import {initEvidence,tickEvidence} from './evidence.mjs'
+import {ESTUARY,readPort,fileSurvey,sounding} from './low-water.mjs'
 import {initCampaign,tickCampaign,stageOf} from './campaign.mjs'
 
 const TICK=1/60
@@ -59,6 +60,8 @@ export function createGame(mode='campaign',seed=7){
 export function signCharter(s){
   if(s.mission.result!=='won'||s.mode!=='campaign'||!s.voyage.docked||s.place!=='earth')return false
   s.charter=true
+  s.voyage.records.lowWater=true
+  for(const id of ['cache','buoy','reply'])if(s.mission[id])s.voyage.records[id]=true
   s.mode='sandbox'
   initCampaign(s)
   s.mission.title='Independent charter'
@@ -119,12 +122,9 @@ function inspect(s,id,frame){
   if(!s.voyage.outside||!text(id))return
   if(s.voyage.docked){
     if(!portSites.includes(id))return
-    const key=s.place+'-'+id
-    if(s.voyage.records[key])return
-    s.voyage.records[key]=true
-    s.events.push({type:'log',speaker:PORTS[s.place].short,text:id==='scope'
-      ? 'Recorded five pulses from a patch of empty sky. Their timing matches Intrepid’s transponder.'
-      : 'Found a request for passage signed K. Vale. There is no issue date.'})
+    readPort(s,id)
+  }else if(s.place==='atmosphere'&&s.voyage.landedAt==='atmosphere'&&ESTUARY.includes(id)){
+    fileSurvey(s,id)
   }else if(sites[s.place]?.includes(id))frame.actions.push({type:'inspect',id})
   else return
   s.events.push({type:'inspect',id})
@@ -216,6 +216,7 @@ export function step(s,dt=TICK,input){
       tickSurvey(s,dt,frame)
       tickTrade(s,dt,frame)
       tickEvidence(s,dt,frame)
+      if(s.mode==='sandbox')sounding(s)
       const place=s.place
       tickCampaign(s,dt,frame)
       if(s.place!==place)loadSector(s,s.place)
@@ -254,6 +255,8 @@ function checkVoyage(s){
     (!v.docked||(validPort(s.place)&&!s.landed))&&
     (v.landedAt===''?(!s.landed||s.place==='berth'):s.landed&&v.landedAt===s.place&&surface.includes(s.place))&&
     (!v.outside||((v.docked||v.landedAt)&&s.view==='walk')),'voyage')
+  check(Object.values(v.records).every(flag)&&!(v.records.archive&&v.records.refuge)&&
+    (!(v.records.archive||v.records.refuge)||v.records.sounding&&ESTUARY.every(id=>v.records[id])),'survey record')
   check(shore===null||v.outside&&record(shore)&&shore.place===s.place&&
     vector(shore.p)&&numbers(shore,'yaw','pitch')&&flag(shore.torch)&&text(shore.mark),'shore')
   check(record(e)&&flags(e,'vesper','nacre')&&record(e.found)&&

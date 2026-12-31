@@ -1,3 +1,4 @@
+import {heard,readingsAt,reception} from './low-water.mjs'
 import {clamp} from './math.mjs'
 
 const eye = 1.68, radius = .3, skin = .00001
@@ -158,10 +159,12 @@ function wayfinder(walls, sites) {
       a.mark = ''
       if (s.voyage.docked) {
         const done = s.place === 'orbit' && s.mode === 'campaign' ? s.trade?.cell : a.visitedExchange
-        goal = done ? lift : exchange ?? lift
+        const delivery = reception(s)
+        goal = delivery ? sites.find(point=>point.id===(s.place==='deep'&&!s.trade.cargo.seeds?'exchange':'scope')) : done ? lift : exchange ?? lift
+        goal ??= lift
       } else {
         goal = sites.find(site => site.id === evidence?.next) ??
-          sites.find(site => site.id !== 'lift' && !evidence?.found?.[site.id]) ?? lift
+          sites.find(site => site.id !== 'lift' && !heard(s,site.id)) ?? lift
       }
     }
     a.near = near?.id ?? ''
@@ -366,7 +369,7 @@ export function createShore({camera, canvas, dispatch}) {
     if (!site) return ''
     if (site.id === 'lift') return 'I  Board Intrepid'
     if (site.id === 'exchange') return 'I  Open exchange'
-    return (s.evidence?.found?.[site.id] ? 'I  Review ' : 'I  Inspect ') + site.name
+    return (readingsAt(s,site.id) ? 'I  Review ' : 'I  Inspect ') + site.name
   }
 
   function interact(s) {
