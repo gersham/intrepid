@@ -73,7 +73,7 @@ function armament(){
  const end=s.stations.at(-1),start=54
  out+=rule('M24 408H696')+subTitle(360,435,'LONGITUDINAL SECTION     /     STATIONS '+start+'–'+end)
  const k=510/(end-start),base=642,X=u=>105+(u-start)*k,Y=z=>base-z*k
- let cut=fillPath(trace([[start,0],[start,-s.overhaulDeck],...freightCrown(),[end,0]],true),'#172939','#7595a6',.051)
+ let cut=fillPath(trace([[start,0],[start,-deckAt(start)],...freightCrown().slice(1),[end,0]],true),'#172939','#7595a6',.051)
  cut+=fillPath(box(54.8,-s.crewHeight,4.8,s.crewHeight),'#163b41',aqua,.053)
  cut+=fillPath(box(54,-5.5,.8,5.5),'#364557','#60778b',.07)
  const lid=s.bayHeight+s.bayElevation

@@ -11,6 +11,9 @@ const [[start,tip],[end,shoulder]]=orbital.shoulder
 const rake=(shoulder-tip)/(end-start)
 export const probeSkin=(y,h=orbital.height)=>tip+(y-start)*rake-(h-orbital.lip)*Math.tan(ship.stabilizers.cant*Math.PI/180)
 
+const [[deckFore,deckLow],[deckAft,deckHigh]]=ship.overhaulDeck
+export const deckHeight=z=>deckLow+(deckHigh-deckLow)*Math.min(1,Math.max(0,(z-deckFore)/(deckAft-deckFore)))
+
 export const covers=missionBays.flatMap(({id:bay,station,rise},i)=>
   Array.from({length:magazine.doors},(_,k)=>({
     id:'lid'+(i*magazine.doors+k+1),bay,
@@ -25,7 +28,7 @@ const plate=(id,title,group,x,y,z,width,duration,deploy=false)=>({
 export const equipment=[
   plate('podHatch','Bridge escape hatch','Rescue capsule',0,0,escapePod.station,escapePod.hatch,1.74),
   plate('separate','Pod separation','Rescue capsule',0,escapePod.base,escapePod.station,escapePod.width,3.8,true),
-  ...ship.overhauls.map(d=>plate(d.id,d.title+' access','Engineering access',d.x,ship.overhaulDeck,d.station,d.width,2.17)),
+  ...ship.overhauls.map(d=>plate(d.id,d.title+' access','Engineering access',d.x,deckHeight(d.station),d.station,d.width,2.17)),
   ...orbits.map((key,i)=>{
     const z=orbital.stations[i>>1], side=i%2?1:-1
     const title=(side<0?'Port':'Starboard')+' · Probe '+String(i+1).padStart(2,'0')

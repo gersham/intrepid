@@ -156,23 +156,28 @@ def relieve(row, amount):
     return row
 
 
+LANDING=(84.0,4.72,.62)  # Station, offset and half-width where the ridge meets the roof.
+
+
 def longeron():
     # A flat cap and opposite chamfers. Two straight climbs, one level run
     # into the fin shoes, then one descending return past the trailing spar.
+    from hull import roof_height
     rows=[]
     for y,x,w,low,high in (
             (1.,1.12,.14,3.20,3.44),
             (6.2,1.65,.44,3.96,4.40),
             (19.6,2.41,.75,4.39,4.98),
             (43.8,5.31,1.40,4.9,6.65),
-            (53.95,5.51,1.57,4.66,6.65),
-            (59.6,5.62,1.68,4.55,6.65),
-            (70.5,5.62,1.68,4.32,6.65),
-            (77.4,5.62,1.68,4.32-.02*6.9/11.9,6.65-1.39*6.9/11.9),
-            (82.4,5.34,1.11,4.30,5.26)):
-        if y>=59.6:
-            low+=RISE
-            high+=RISE
+            # Climb parallel to the raked deck, up to the freight shoulder.
+            (53.95,5.51,1.57,4.66,6.65+RISE*10.15/12.51),
+            (56.31,5.556,1.616,5.282,6.65+RISE),
+            (59.6,5.62,1.68,4.55+RISE,6.65+RISE),
+            (70.5,5.62,1.68,4.32+RISE,6.65+RISE),
+            (77.4,5.62,1.68,4.32+RISE-.02*6.9/11.9,6.65+RISE-1.39*6.9/11.9),
+            # Behind the fin the ridge runs down into the roof and vanishes.
+            (*LANDING,roof_height(LANDING[1],local(LANDING[0]))-.45,
+             roof_height(LANDING[1],local(LANDING[0]))+.05)):
         # Leave a flat landing for the after access lid between fin shoe and ramp.
         cap=.51+.13*max(0.,min(1.,(y-60.)/10.5))
         rows.append((y,[(x-w,low),(x-.92*w,high-.42*w*STEEP),
@@ -202,9 +207,10 @@ def bonnet():
 
 def heat_shield():
     rows=[]
-    # The stern shield rises behind the aft pack, starting on the ramp frame.
+    # A low spine carries the bay deck level to the break in the roof, then
+    # follows the roof down to the transom.
     aft=SHIP['stations'][-1]
-    for y,w,lo,hi in [(aft,2.51,5.05+RISE,5.512+RISE),(aft+2.4,2.60,5.+RISE,6.54+RISE),
+    for y,w,lo,hi in [(aft,2.51,5.05+RISE,5.512+RISE),(81.24,2.42,4.75+RISE,5.512+RISE),
                       (86.,1.86,4.93,5.695)]:
         cut=(hi-lo)*.79*CHAMFER
         rows.append((y,[(-w,lo),(-.93*w,hi-.79*(hi-lo)),(-.93*w+cut,hi),
@@ -245,22 +251,19 @@ def deck(S, end):
 
 def trough(tail):
     """Support the overhaul deck and clear the two mission cartridge coamings."""
-    top=SHIP['overhaulDeck']
-    step=local(SHIP['missionBays'][0]['station']+2.62)
+    # One raked plane, then a level deck to the fixed stern.
+    (foot,low),(head,_)=SHIP['overhaulDeck'];foot,head=local(foot),local(head)
     sections=[
         (30.4,[(1.9,5.05),(2.0,5.2),(2.7,5.26),(3.1,5.05)]),(34,[(2.05,5.15),(2.2,5.75),(3.45,5.84),(4.0,5.2)]),
-        (39.45,[(2.05,5.22),(2.25,5.6),(4.,5.6),(4.58,5.35)]),
-        (40.04,[(2.05,5.25),(2.25,top),(4.,top),(4.6,5.3)]),
-        (49.95,[(2.15,5.25),(2.42,top),(4.,top),(4.68,5.21)]),
-        (step,[(2.62,5.15),(2.794,top),(4.,top),(4.6,5.2)]),
-        (step+1.52,[(2.68,5.15),(2.794,5.512),(3.91,5.512),(4.5,5.2)]),
-        (63,[(2.2,5.15),(2.45,5.66),(3.7,5.7),(4.3,5.2)]),(69,[(2.3,5.1),(2.6,5.6),(3.8,5.62),(4.4,5.2)]),
-        (71+tail,[(2.3,4.9),(2.6,5.4),(3.9,5.42),(4.5,5.0)])
+        (foot,[(2.05,5.22),(2.25,low),(4.,low),(4.58,5.35)]),
+        (head,[(2.2,5.15),(2.45,5.512),(4.,5.512),(4.6,5.2)]),
+        (71,[(2.3,5.1),(2.6,5.512),(4.,5.512),(4.6,5.2)]),
+        (71+tail,[(2.3,4.9),(2.6,5.512),(3.9,5.512),(4.5,5.0)])
     ]
     rows=[]
     for station,points in sections:
         p=np.array(points,dtype=float)
-        if station>step:
+        if station>=head:
             p[:,1]+=RISE
         p[1:3,1]=max(p[1:3,1])
         rows.append((physical(station),p))

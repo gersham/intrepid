@@ -71,23 +71,37 @@ def door_check():
  print('Sweep clashes',len(misses),misses.most_common(6))
  return not misses
 def check_deck():
- # Test the fabricated face, including all four moving leaves, in the same
- # coordinates as the reactor covers. Allow the thin stencils to stand proud.
- top=SHIP['overhaulDeck']
+ # Both packs, the deck between them and all eight leaves share one plane.
+ # Allow the thin stencils to stand proud.
+ import outfitting as o
+ from mission import LEVEL as top,slope,DECK
  def high(path,mat=None):
   return max(z for (p,m,*_),(v,_,_) in data.items() if p==path and (not mat or m==mat) for x,y,z in v)
- assert abs(high('Airframe / Overhaul deck','shell')-top)<.00001
- assert high('Airframe / Magazine / Coaming A')<=top
- import outfitting as o
- if o.loadout()[0]=='survey':
-  assert top-.002<high('Airframe / Survey A')<=top
-  return
- for i in range(1,5):
-  key=f'Airframe / Magazine / Lid {i:02d}'
-  assert abs(high(key,'tile')-top)<.00001,key
-  assert high(key)<top+.003,key
-  assert abs(o.HINGES[key][1][2]+.056-top)<.00001,key
- print('Bay A cover faces on overhaul plane',top,'m')
+ # One raked plane carries the three access lids. Nothing stands off it but
+ # the hinge straps and stencils.
+ def proud(path,mat=None):
+  return max(z-slope(-y) for (p,m,*_),(v,_,_) in data.items() if p==path and (not mat or m==mat) for x,y,z in v)
+ assert abs(proud(DECK,'shell'))<.00001,proud(DECK,'shell')
+ assert proud(DECK)<.03,proud(DECK)
+ for code,coat in (('JD','shell'),('R1','tile'),('R2','tile')):
+  assert abs(proud(DECK+' / '+code,coat))<.002,(code,proud(DECK+' / '+code,coat))
+  assert proud(DECK+' / '+code)<.03,code
+ deck=high('Airframe / Mission sills','shell')
+ assert abs(deck-top)<.00001,('Deck level',deck)
+ assert high('Airframe / Mission sills')<top+.004
+ for index,(bay,choice) in enumerate(zip(o.BAYS,o.loadout())):
+  slot=bay['id']
+  if choice=='blank':continue
+  assert high('Airframe / Magazine / Coaming '+slot)<=top
+  if choice=='survey':
+   assert top-.002<high('Airframe / Survey '+slot)<=top
+   continue
+  for i in range(index*4+1,index*4+5):
+   key=f'Airframe / Magazine / Lid {i:02d}'
+   assert abs(high(key,'tile')-top)<.00001,key
+   assert high(key)<top+.003,key
+   assert abs(o.HINGES[key][1][2]+.056-top)<.00001,key
+ print('All three access lids lie on the raked plane. Both packs and the deck between them lie on one plane',round(top,3),'m')
 
 def report(flight):
  from render import exterior,interiors

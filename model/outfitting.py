@@ -118,7 +118,7 @@ def cover(side,row,i,station):
  w,d=M['doorSpan'];pivot=(side*w,station+d*row*.5,5.763)
  group='Airframe / Magazine / Lid '+str(i).zfill(2)
  bay=BAYS[(i-1)//4]
- pin=.034 if bay['id']=='A' else .056
+ pin=.034
  HINGES[group]=(side,((w+.096)*side,pivot[1],pivot[2]+pin+bay['rise']))
  part(group)
  with frame(pivot,mirror=side):
@@ -202,10 +202,10 @@ def magazine():
     from survey_payload import survey
     part('Airframe / Survey '+slot)
     with frame((0,y,0)):
-     # Retract the optical head on the flush foredeck, leaving the
+     # Retract the optical head on the flush deck, leaving the
      # electronics on the same mounting points as the standard cartridge.
-     inset=.054 if slot=='A' else 0.
-     shared('Survey instrument '+slot,lambda:survey(inset))
+     inset=.054
+     shared('Survey instrument',lambda:survey(inset))
      label(slot,(.412,1.475,5.817-inset),.141,'mustard',X,-Y,1,.128,.145)
 
 def missiles(slot,index,y):
@@ -272,4 +272,4 @@ def coaming(slot,y):
      for off in [-.16,.16]:
       yy=k*sl*.5+m*(sl*.341+off)
       box(((sw+.107)*s,yy,.227),(.098,.097,.24),'iron',.013,.016)
-      cyl(((sw+.096)*s,yy,.322 if slot=="A" else .344),.054,.107,'tungsten',Y,24,.005)
+      cyl(((sw+.096)*s,yy,.322),.054,.107,'tungsten',Y,24,.005)

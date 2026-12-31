@@ -10,21 +10,23 @@ TAIL=SPEC.get('tailShift',4.0)
 def plan(z,i=0.):
  r=.045*z
  return (-z,[(WEB-.032,75.32),(CHEEK+.3*i,76.92+r-i),(8.99-.5*i,76.92+r-i),
-             (9.20-.8*i,76.58+r*.8-.75*i),(9.14-i,73.07),(8.91-i,72.46)])
-WRAP=Loft([plan(4.44),plan(3.42),plan(1.0),plan(-.6),plan(-2.3),plan(-2.62,.14),plan(-2.84,.46)],roll=.1,rolls={1:.05,2:.07,3:.16,4:.2},pitch=1.2,out=(0,0,1))
+             (9.20-.8*i,76.58+r*.8-.75*i),(9.14-.4*i,73.07),(8.99-.1*i,69.35)])
+WRAP=Loft([plan(4.44),plan(3.42),plan(1.0),plan(-.6),plan(-2.3),plan(-2.62,.14),plan(-2.84,.46)],roll=.1,rolls={1:.05,2:.07,3:.16,4:.04},pitch=1.2,out=(0,0,1))
 def flare(y,r,h,k,low):
  e=min(1.24,(h-k)*.42)
  return (y,[(.83*r,h-.5*e+.33),(r+.1,h-e+.29),(r+.18,lerp(h-e,low,.5)),(r+.1,low+.04),(.83*r,low-.13)])
-FLARE=Loft([flare(*a) for a in ((71.1,9.02,6.85,4.4,4.63),(73.4,9.14,6.8,4.4,4.63),
- (75.5,9.14,6.8,4.4,4.63),(77.25,9.14,6.8,4.4,4.63),
- (79.15,7.04,6.15,4.38,4.63),(82,4.29,5.1,3.8,3.9))],roll=.11,rolls={2:.07},pitch=1.5,out=(1,0,0))
+# The strake grows out of the freight shoulder, runs level over the hatch and
+# turns once towards the transom. Its nose lies on the shoulder and in the upper buttress.
+from atelier_hull_facets import Folded
+FLARE=Folded([(69.5,[(7.3,6.46),(8.95,6.12),(8.98,5.4),(8.95,4.54),(7.3,4.37)]),
+ *(flare(*a) for a in ((71.2,8.86,6.85,4.4,4.5),(73.4,9.14,6.823,4.4,4.5),
+ (77.25,9.14,6.8,4.4,4.5),(79.15,7.04,6.15,4.38,4.63),(82,4.29,5.1,3.8,3.9)))],station=False,edge=.03)
 AFT=basis(X,-Z,Y)
 def cheek(side):
  S=WRAP;tag='P' if side<0 else 'S'
  region=rect(0,-4.41,5,2.84).difference(hatches.opening())
  seams=[[(1.113,-3),(1.113,3)],[(3.45,-3),(3.45,3)],step(1.14,3.45,-1.0,0),step(1.6,3.45,1.42,-.42,.62,.12),step(3.45,5,1.0,.42,.5,.1),step(0,1.14,-.55,0)]
- features=[('door',1.062,.6,.269,.9,{'mat':'silt'}),('lamp',1.062,-.45,.287,.09,{'mat':'redL'}),
-  ('door',4.18,1.95,.37,.55)]
+ features=[('door',1.062,.6,.269,.9,{'mat':'silt'}),('lamp',1.062,-.45,.287,.09,{'mat':'redL'})]
  with frame(m=AFT):
   A=Skin(S,region,seams,lambda u,v,i:'iron' if u<1.14 else 'shell' if u<1.4 or v<-1 else 'tile' if u<3.45 else 'shell',features,
    lambda u,v,i:.035 if 2.28<u<3.45 and v>-1 else 0.,name='cheek',th=.13,lip=.02,corner=.1)
@@ -34,14 +36,13 @@ def cheek(side):
   A.paint(rect(1.186,-4.04,1.216,2.2),'mustard')
   A.studs(.55,.085,lambda p,i:p.face.area>.4,.02);A.tool(31,.8,side=side);settle()
 def fairing(side):
- S=FLARE;end=81.85
- A=Skin(S,rect(0,71.2,4,end),[[(1.14,71),(1.14,81.6)],step(0,1.14,76.1,.4),step(1.14,4,75.6,.7,.4,.12),step(1.14,4,79.3,.6,.4,.12),step(0,4,81.6,0)],
-  lambda u,v,i:'shell' if u<1.14 or v>81.6 else 'tile' if v<79 else 'shell',
-  [('door',2.45,78.3,.62,1.2,{'mat':'silt'}),('rcs',2.5,80.75,.36,.85)],
-  lambda u,v,i:.035 if 1.14<u and v<81.6 else 0.,name='flare',th=.12,lip=.02,corner=.12)
- film(S,rect(0,71.2,4,end),-.13,'black')
- for v in (71.2,end):returns(S,v)
- A.studs(.66,.1,lambda p,i:p.face.area>.8,.024);A.tool(43,.8,side=side)
+ S=FLARE;start,end=69.55,81.85;zone=rect(0,start,4,end)
+ A=Skin(S,zone,[[(1,69),(1,82)],step(0,4,73.4,0),step(0,4,77.25,0),step(0,4,81.6,0)],
+  lambda u,v,i:'shell' if u<1 or v>81.6 else 'tile',[('rcs',1.5,80.4,.36,.85)],
+  0.,name='flare',th=.12,lip=.02,corner=.05)
+ film(S,zone,-.13,'black')
+ for v in (start,end):returns(S,v)
+ A.studs(.66,.1,lambda p,i:p.face.area>.8,.024)
  settle()
 def jamb():
  """Ramp actuator in the reveal between the freight wall and the cheek."""
