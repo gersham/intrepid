@@ -852,6 +852,7 @@ test('landed close-ups stop outside deployed gear, the ramp, the lift and the mo
 
 test('landed camera paths clear the freight lights, crew, containers and perimeter buildings', () => {
   for (const v of [[-5.494, -3.34, 77.116], [5.494, -3.34, 77.116], [-7.52, -3.46, 13.12],
+    [3.418, -3.767, 83.671], // close zoom at the load inspector’s glove
     [10.62, -4.35, 83.83], [-45.99, -3.286, 23.955], [45, 17, 86], [34.4, 1, 22.16],
     [12, -4.35, 112.5], [-56, 6, 68], [32, 5, 70], [0, 3, -37]]) {
     const p = new Vector3(...v);

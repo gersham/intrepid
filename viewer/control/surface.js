@@ -23,8 +23,15 @@ const carRadius = lift.radius-.66
 const deckHeight = travel+ground+.36
 // Bound the walking area at the raised perimeter drains and approach lamps.
 const worldBounds = {left:-25.15,right:25.15,fore:-28.16,aft:111.66}
-// The forward marshaller's raised hand reaches past the shoulder cylinder.
-const crew = [[-3.786,hinge+5.952],[4.068,hinge+8.69],[-8.25,13.24],[-7.89,13.15]]
+// Walking height clears the gloves. Lower orbits need the full reach of
+// the ramp watch, the load inspector's terminal and the raised signal hand.
+// Each row gives the centre and half-span in the two deck axes.
+const crew = [
+  [-3.786,hinge+5.952,.50,.47],
+  [4.068,hinge+8.69,.55,.40],
+  [-8.25,13.24,.36,.45],
+  [-7.89,13.15,.36,.42]
+]
 const pallets = [[10.62,hinge+8.83,21],[-10.52,hinge+8.87,-16],[-9.67,14.43,12]].map(([x,z,deg])=>{
   const a=deg*Math.PI/180
   return {x,z,c:Math.cos(a),s:Math.sin(a)}
@@ -32,7 +39,7 @@ const pallets = [[10.62,hinge+8.83,21],[-10.52,hinge+8.87,-16],[-9.67,14.43,12]]
 // The surface party and freight are asymmetric. Keep their actual positions
 // for low camera orbits as well as for walking between them.
 export const apronObjects = [
-  ...crew.map(([x,z])=>({x,z,c:1,s:0,halfX:.43,halfZ:.43,height:2})),
+  ...crew.map(([x,z,halfX,halfZ])=>({x,z,c:1,s:0,halfX,halfZ,height:2})),
   ...pallets.map(p=>({...p,halfX:.85,halfZ:.58,height:p.x<0?1.52:.96}))
 ]
 const clamp = (x,l,h)=>Math.min(h,Math.max(l,x))
