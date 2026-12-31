@@ -9,11 +9,11 @@ export const inspectionStations = tail => [
   {label:'Bridge', title:'Command below the armour', x:41, y:48, photo:'deck', drawing:'bridge', camera:'command', primary:true,
    text:'A 6.72 m display wraps around helm and operations. Their footwells sit 18 cm below the centre aisle, giving the captain a clear view from the raised seat aft. A hatch in the aisle leads down to a six-seat escape pod.'},
   {label:'Machinery', title:'A passage between the plants', x:57.5, y:47, photo:'grating', drawing:'machinery', camera:'grating',
-   text:'The jump drive and two power plants fill the height of the machinery space. Steel grating carries the crew over the service lines. Three flush hatches give separate access to the drive and each plant from above.'},
+   text:'Follow the grating between the two power plants to the jump drive. All three units run from keel to roof. On the weather deck, the incline begins just forward of the jump hatch, passes both reactor hatches and ends level with Bay A.'},
   {label:'Gear', title:'A foothold on broken rock', x:66.6, y:75, photo:'strut-fault', drawing:'gear', camera:'gearrock',
    text:'Each main shoe distributes the load through fifteen articulated blocks. The forward shoe has sixteen. A rocker follows the grade, and each block takes up a smaller change in height beneath it.'},
   {label:'Vehicle bay', title:'A direct route to the ground', x:78, y:62, photo:'hold', drawing:'vehicle-bay', camera:'hold?env=berth',
-   text:'Take either stair down to the carrier. Check the fold-out plate at the foot of the ramp. Drive the carrier clear before extending the side cranes. The third crane serves the centre hold. With two tiers under the 6.60 m overhead, the centre bay takes 12 TEU and each side hold takes six.'},
+   text:'Take either stair down to the carrier. Four containers ride in each side hold, leaving both rear entrances clear. For a full freight run, leave the carrier ashore. Stacked two high, six containers fit each side and twelve fit in the centre, for 24 TEU in all.'},
   {label:'Tail', title:'Storage above the ramp', x:89.5, y:35, photo:'tailcut', drawing:'tankage', camera:'tailtanks',
    text:`The ramp swings down beneath a fixed overhang. Its trusses carry ${tail.count} tanks with a combined internal volume of ${tail.cells.reduce((v,c)=>v+c.volume,0).toFixed(3)} m³. The freight hoists run below them.`}
 ]
