@@ -28,6 +28,19 @@ Captain, the signal came in at 03:17. I had to turn down the receiver to be sure
 3. Buy a **survey cell** at Caldera Exchange. You can trade from the ship or visit the counter on foot. Before you depart, look at the notices and take a look through the signal telescope.
 4. **Undock** and wait until the clamps clear. Use **T** and **G** to close on the jump beacon. **J** engages the drive once the ship is slow enough and inside the beacon envelope.
 
+## Caldera Maritime · Docket 41-C
+
+*Captain, the council has asked for our flight recorder. They have also asked for me. I’d like the minutes to show that there’s a difference.*
+
+— Intrepid
+
+With a signed Tern Basin report, choose **L → Hearing** aboard ship while docked. If the clamps have already opened, another station can hear the matter under reciprocity. You can leave with **Esc** and pick up proceedings later. The hearing is optional.
+
+1. Spend two practice points on signal forensics or witness protection. Four points buy both. Your training and the evidence you brought home affect the testimony.
+2. Claim standing under Article VII or waive your costs for a sure mark. Check the courier times yourself before you challenge a receipt.
+3. The first side to four marks carries the vote. You may call each witness once. The case file keeps the statements and the score. Even a compromise leaves the rescue order in force.
+4. Settle now or carry the sealed original. A different station will pay the award and a 120 cr delivery fee. The document pouch leaves all eight freight locks available.
+
 ## The command console
 
 Touch the left wing of the console for the chart and the right for ship systems. The centre plot looks ahead. The amber diamond marks your selected contact. As the clamps take over, keep the diamond in the green ring. Over Pelagos it follows the densest part of the stream.

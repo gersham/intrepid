@@ -368,6 +368,31 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   press('Escape')
   reload()
   board()
+  if(process.env.BASIN){
+    const call=id=>click('#court [data-do=argue-'+id+']')
+    const balance=s().trade.credits
+    press('KeyL')
+    click('#logbook [data-do=court]')
+    call('both')
+    assert.match(doc.querySelector('#court').textContent,/expired writ/)
+    call('law')
+    press('Escape')
+    assert.equal(page(),'logbook')
+    press('Escape')
+    reload()
+    press('KeyL')
+    click('#logbook [data-do=court]')
+    call('office')
+    for(let i=0;i<6&&!doc.querySelector('#court [data-do=argue-cash]');i++)press('Digit1')
+    call('cash')
+    assert.ok([60,180].includes(s().trade.credits-balance))
+    assert.equal(s().voyage.hearing.history.at(-1),'cash')
+    press('Escape')
+    assert.match(doc.querySelector('#logbook .minutes').textContent,/eleven minutes/)
+    assert.ok(doc.querySelectorAll('#logbook .minutes .finding').length>=3)
+    press('Escape')
+    console.log('Caldera · docket 41-C settled',s().trade.credits-balance,'cr')
+  }
   // Follow physical evidence on the ship while the helm is idle. Resolve
   // the locker only with the two printed references from the other rooms.
   let references=''

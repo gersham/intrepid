@@ -210,5 +210,5 @@ export function validSignals(r){
   return (!r.breath||r.bearing)&&(!r.thread||r.breath)&&(!whisperClosed(r)||r.thread)&&
     !(r.tallyPublic&&r.tallySealed)&&(!r.tallyHeard||r.tallyPublic||r.tallySealed)&&
     (!r.tallyPublic&&!r.tallySealed||r.secondWatch)&&!(r.knocked&&r.listened)&&(!r.secondWatch||whisperClosed(r))&&
-    (!r.directive14&&!r.ternCore&&!r.ternLog&&!r.ternWarm&&!r.ternCavity&&!r.ternTruce||r.tern)
+    (!r.directive14&&!r.ternCore&&!r.ternLog&&!r.ternWarm&&!r.ternCavity&&!r.ternWrit&&!r.ternTruce&&!r.summons||r.tern)
 }

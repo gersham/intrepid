@@ -12,6 +12,10 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 Choose two specialists for the carrier. You have six hours of daylight to reach the ledge, find out who was at Camp East and bring the surveyors back. What you tell the Compact will follow you to Caldera. **L** opens your field notes. The recorder holds your place after each order.
 
+### The second claimant
+
+Vanguard has a recording of Intrepid signing away eleven minutes of her memory. Intrepid wants to hear the part where she said yes. With a signed Tern Basin record aboard, dock at a station and open **L → Hearing**. Train Captain Lin, put your evidence before the bench and decide who carries the original.
+
 ## Flight order 42 · Dead Reckoning
 
 Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos. Take command at [Caldera 09](https://gersham.github.io/intrepid/game/), pick up a survey cell at the Exchange, skim the upper atmosphere and follow her trail on foot. The ship carries the APC and space for eight TEU of trade goods.

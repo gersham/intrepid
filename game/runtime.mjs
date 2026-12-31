@@ -8,6 +8,8 @@ import {createChart} from './chart.mjs'
 import {createEngineering} from './engineering.mjs'
 import {nextQuality,sceneRatio} from './quality.mjs'
 import {createBasin} from './basin-board.mjs'
+import {drawHearing,hearingKeys} from './hearing.mjs'
+import {canHear} from './court.mjs'
 import {carryReport} from './tern.mjs'
 import {createMenus} from './menus.mjs'
 import {createMarket} from './market.mjs'
@@ -31,7 +33,7 @@ import {makeInput} from './input.mjs'
 import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
-const PANELS=['basin','nav','engineering','logbook','reader','market','fieldmap','photo']
+const PANELS=['basin','court','nav','engineering','logbook','reader','market','fieldmap','photo']
 const builders={mailroom:createMailroom,terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
@@ -141,6 +143,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next==='nav')chart.update(s)
     if(next==='engineering')engineering.update(s)
     if(next==='logbook')hud.log(s,file)
+    if(next==='court')drawHearing(el('court'),s)
     if(next==='market')market.update(s)
     if(next==='photo')photo.open(s,fromLens)
     if(next==='fieldmap')plotSite(el('fieldmap'),s,graphics.landscape.load(s),dispatch)
@@ -252,6 +255,18 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(page==='loading'||page==='fault')return
     if(page==='photo')return
     if(page==='basin')return
+    if(page==='court'){
+      if(type==='courtReturn')pageTo('logbook',1)
+      else if(type.startsWith('argue-')){
+        command({type:'argue',id:type.slice(6)})
+        if(page==='court')drawHearing(el('court'),s)
+      }
+      return
+    }
+    if(type==='court'){
+      if(page==='logbook'&&canHear(s))pageTo('court')
+      return
+    }
     if(type==='basin'){
       if(page==='title'||page==='logbook'&&!freeSlot(s))pageTo('basin')
       return
@@ -329,7 +344,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       let id=type==='panel'?action.id:type
       if(id==='nav'&&s.voyage.outside)id='fieldmap'
       if(id==='market'&&(!s.voyage.docked||(s.voyage.outside&&s.shore?.near!=='exchange')))return
-      if(id==='photo'||id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
+      if(id==='court'||id==='basin'||id==='photo'||id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
       if(PANELS.includes(id))pageTo(page===id?'':id,action.file)
       return
     }
@@ -555,6 +570,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       })
       input=makeInput({doc,canvas,read,dispatch,unlock:()=>sounds.unlock(),pick})
       on(win,'resize',resize)
+      on(win,'keydown',e=>{if(page==='court')hearingKeys(el('court'),e)})
       on(doc,'visibilitychange',()=>{
         prev=null
         if(doc.hidden&&!page)pageTo('pause')

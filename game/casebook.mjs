@@ -1,4 +1,5 @@
 import {activeMail,mailNext,mailBrief,mailNotes} from './dead-letter.mjs'
+import {caseFor,docketNote,canHear,ruling} from './court.mjs'
 import {fourNotes} from './four.mjs'
 import {tallyNote,fieldLead,skyCount,notices,ports,witnessNotes} from './whispers.mjs'
 import {watchLead,watchNotes} from './shipboard.mjs'
@@ -78,6 +79,29 @@ export function bindCasebook(root,s,radio,make,file=0){
   if(task){
     label(observations,task.done?'Closed file  /  Low Water':'Open file  /  Low Water')
     observations.append(make('strong','',task.title),make('p','',task.detail))
+  }
+  if(r.tern){
+    label(observations,'Caldera Maritime   /   41–C')
+    const docket=caseFor(s)
+    observations.append(make('strong','','The second claimant'),make('p','',docketNote(s,docket)))
+    if(docket.rounds.length){
+      const minutes=make('details','minutes')
+      minutes.append(make('summary','','Hearing record · Intrepid '+docket.ship+' / Vanguard '+docket.rival))
+      for(const round of docket.rounds){
+        const row=make('div','finding filed')
+        row.append(make('b','',round.name),make('span','',round.text+' '+(round.good?'Intrepid':'Vanguard')+' +'+round.points))
+        minutes.append(row)
+      }
+      if(docket.closed)minutes.append(make('p','',ruling(docket)))
+      observations.append(minutes)
+    }
+    if(canHear(s)){
+      const bar=make('div','glass-controls'),button=make('button','','Open the docket')
+      button.type='button'
+      button.dataset.do='court'
+      bar.append(button)
+      observations.append(bar)
+    }
   }
   if(s.mode==='sandbox'&&r.secondWatch){
     label(observations,'Article VI   /   '+(r.tallyHeard?'Decision':'Crew petition'))

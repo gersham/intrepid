@@ -358,7 +358,21 @@ async function test(){
       }
     }
   }
-  doc.querySelector('#menus [data-action="start"]').click()
+  if(process.env.BASIN){
+    doc.querySelector('#menus [data-action="basin"]').click()
+    const take=id=>{
+      const button=doc.querySelector('#basin [data-tern="'+id+'"]')
+      assert.ok(button&&!button.disabled,'Order 41 · '+id)
+      button.click()
+    }
+    // A lawful stand-down and a filed report complement the browser's
+    // contested recovery and private trace.
+    for(const id of 'lin tomas launch west camp writ fan writLaw splint return file bridge'.split(' ')){
+      if(doc.querySelector('#basin [data-tern=continue]'))take('continue')
+      take(id)
+    }
+    assert.ok(get().voyage.records.ternWrit&&get().voyage.records.directive14)
+  }else doc.querySelector('#menus [data-action="start"]').click()
   frame()
   assert.equal(app.read().page,'')
   assert.equal(get().place,'berth')

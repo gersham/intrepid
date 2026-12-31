@@ -2,6 +2,7 @@ import {clamp} from './math.mjs'
 import {wreckOrder} from './dead-letter.mjs'
 import {leadSignal} from './whispers.mjs'
 import {watchLead} from './shipboard.mjs'
+import {canHear} from './court.mjs'
 import {bindCasebook} from './casebook.mjs'
 import {controls,helmHint} from './helm.mjs'
 import {paintApproach} from './approach.mjs'
@@ -29,6 +30,7 @@ function button(action,key,label,main){
 function populateLog(el,s,records,file) {
   const wrap=element('section','log')
   const header=element('header'),box=element('div','glass-controls')
+  if(canHear(s))box.append(button('court','','Hearing',!s.voyage.hearing))
   box.append(button('close','Esc','Close'))
   header.append(element('div','kicker','SC–07   /   '+clock(s.time)),box)
   wrap.append(header,element('h2','',s.mode==='sandbox'?'Flight recorder':'Mission record'))
@@ -69,7 +71,7 @@ function populateLog(el,s,records,file) {
   bindCasebook(files,s,messages,element,file)
   columns.append(files,deck);wrap.append(columns)
   el.replaceChildren(wrap)
-  box.firstChild.focus()
+  box.lastChild.focus()
 }
 
 export function instruments(doc){

@@ -314,7 +314,7 @@ export function carryReport(q,s){
   // Preserve any instruments already solved on an older watch.
   if(!r.bearing)s.voyage.signalSeed=q.seed
   Object.assign(r,{tern:true,directive14:m.filed,ternLog:!!m.proof,ternCore:!!m.cylinder,
-    ternCavity:!!m.cavity,ternWarm:m.warm,ternTruce:m.truce})
+    ternCavity:!!m.cavity,ternWrit:!!m.writ,ternWarm:m.warm,ternTruce:m.truce})
   return true
 }
 

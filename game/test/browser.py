@@ -354,6 +354,48 @@ def run(options, browser):
         press("Escape")
         shown("#actions [data-do=station-bay]")
 
+    def arbitration():
+        press("l")
+        shown("#logbook [data-do=court]")
+        click("#logbook [data-do=court]")
+        button = "#court .ct-actions button"
+        shown(button)
+        shot("summons")
+        if options.width >= 900:
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert page.locator("#court").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            shot("court-phone")
+            page.set_viewport_size({"width": options.width, "height": round(options.width * 9 / 16)})
+        press("1")
+        shown("#court [data-do=argue-law]")
+        press("Escape")
+        shown("#logbook [data-do=court]")
+        assert resume_slot()["voyage"]["hearing"]["history"] == ["forensics"]
+        click("#logbook [data-do=court]")
+        click("#court [data-do=argue-law]")
+        shown("#court [data-do=argue-office]")
+        shot("objection")
+        page.locator(button).filter(has_text="11 minutes after signature").click()
+        for i in range(6):
+            if page.locator("#court [data-do=argue-carry]").count():
+                break
+            if not i:
+                shot("inquest")
+            click(button)
+        shown("#court [data-do=argue-carry]")
+        shot("verdict")
+        before = resume_slot()["trade"]
+        click("#court [data-do=argue-carry]")
+        shown("#court .ct-actions [data-do=courtReturn]")
+        after = resume_slot()
+        assert after["voyage"]["hearing"]["origin"] == "orbit"
+        assert after["trade"]["credits"] == before["credits"] and after["trade"]["cargo"] == before["cargo"]
+        press("Escape")
+        shown("#logbook .journal")
+        press("Escape")
+        shown("#actions [data-do=undock]")
+        print("Order 41-C sealed", after["voyage"]["hearing"]["history"])
+
     def run_voyage(first):
         """The test reads the same orders and map bearings a player sees.
 
@@ -507,6 +549,8 @@ def run(options, browser):
             page.wait_for_timeout(400)
 
         def leave_caldera():
+            if options.basin and not resume_slot()["voyage"].get("hearing"):
+                arbitration()
             press("v")
             release("undock")
             jump()
@@ -532,6 +576,15 @@ def run(options, browser):
             guide()
             shown(main.format("market"), 65000)
             shot("anchorage")
+            if resume_slot()["voyage"].get("hearing", {}).get("origin") == "orbit":
+                docket = resume_slot()["voyage"]["hearing"]
+                assert docket["received"] == "jovian", docket
+                press("l")
+                click("#logbook [data-file='1']")
+                assert "eleven minutes earlier" in page.locator("#logbook .journal").first.inner_text()
+                shot("court-receipt")
+                press("Escape")
+                shown(main.format("market"))
             press("Enter")
             click("#market [data-cmd=sell][data-id=filters]")
             shot("market-pelagos")
@@ -642,7 +695,7 @@ def run(options, browser):
             shot("returned")
             if options.basin:
                 assert "inside of my skin" in page.locator("#menus .drm-objective").inner_text()
-                assert "Four listening" in page.locator("#menus .drm-leg").inner_text()
+                assert "four listening" in page.locator("#menus .drm-leg").inner_text().casefold()
             click("#menus [data-action=charter]")
             shown(ordinary)
             press("l")
@@ -787,6 +840,10 @@ def run(options, browser):
             press("Escape")
             shown(ordinary)
             leg()
+            if options.hearing and leg == pelagos:
+                assert resume_slot()["voyage"]["hearing"]["received"] == "jovian"
+                print("The sealed docket reached Pelagos.")
+                return
         print("Both expeditions complete.")
 
     try:
@@ -925,7 +982,10 @@ if __name__ == "__main__":
     parser.add_argument("--voyage", action="store_true", help="Play both expeditions at normal speed")
     parser.add_argument("--post", action="store_true", help="Board Sable and carry Route 17 after Low Water")
     parser.add_argument("--resume", nargs=2, metavar=("CAPTURE", "LEG"), help="Start at a previously recorded leg")
+    parser.add_argument("--hearing", action="store_true", help="Fly Tern Basin through the court delivery to Pelagos")
     args = parser.parse_args()
+    if args.hearing:
+        args.basin = args.voyage = True
     if args.post:
         args.voyage = True
     with sync_playwright() as p:

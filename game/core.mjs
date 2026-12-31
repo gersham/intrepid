@@ -14,6 +14,7 @@ import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
 import {initEvidence,tickEvidence} from './evidence.mjs'
 import {ESTUARY,readPort,fileSurvey,sounding} from './low-water.mjs'
 import {boardSable,inspectSable,validMail,mailOrders,mailNext} from './dead-letter.mjs'
+import {hear,tickCourt,validHearing} from './court.mjs'
 import {tickFour,handleFour,validFour} from './four.mjs'
 import {tickSignals,validSignals} from './whispers.mjs'
 import {fileAboard} from './shipboard.mjs'
@@ -168,6 +169,7 @@ function controls(s,input){
       case 'board': crossHatch(s,false); break
       case 'inspect': inspect(s,action.id,frame,action.answer); break
       case 'tether': boardSable(s); break
+      case 'argue': hear(s,action.id); break
       case 'watchFour': case 'recoverFour': handleFour(s,action.type); break
       case 'trackRoute': {
         const r=s.voyage.records
@@ -239,6 +241,7 @@ export function step(s,dt=TICK,input){
       tickTrade(s,dt,frame)
       tickEvidence(s,dt,frame)
       tickFour(s)
+      tickCourt(s)
       tickSignals(s)
       if(s.mode==='sandbox')sounding(s)
       const place=s.place
@@ -286,6 +289,7 @@ function checkVoyage(s){
   check(validSignals(v.records),'ship memory')
   check(v.signalSeed===undefined||(v.records.tern&&v.signalSeed===(v.signalSeed>>>0)),'signal seed')
   check(validFour(v.records),'storm recorder')
+  check(validHearing(s),'salvage hearing')
   check((!v.records.locker||v.records.ticket)&&(!v.records.ceramic||v.records.locker),'shipboard record')
   check(Object.values(v.records).every(flag)&&!(v.records.archive&&v.records.refuge)&&
     (!(v.records.archive||v.records.refuge)||v.records.sounding&&ESTUARY.every(id=>v.records[id])),'survey record')
