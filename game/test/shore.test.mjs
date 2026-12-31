@@ -226,6 +226,62 @@ test('secondary concourses remember an exchange visit across saves', () => {
   assert.equal(b.s.shore.next,'lift')
 })
 
+test('a map mark and a dark torch survive a checkpoint until arrival restores the story route', () => {
+  const sites = [lift,mast,{id:'fossil',name:'Trace fossil',p:[-6,1,-58],range:3}]
+  const a = outside({sites,next:'mast'})
+  assert.equal(a.s.shore.torch,true)
+  assert.equal(a.s.shore.mark,'')
+  assert.ok(a.key('KeyF'))
+  a.s.shore.torch = false
+  a.s.shore.mark = 'fossil'
+  a.shore.update(a.s,0)
+  assert.equal(a.s.shore.next,'fossil')
+  assert.ok(a.s.shore.bearing<0)
+  assert.match(a.s.shore.hint,/Trace fossil/)
+  const saved = JSON.parse(JSON.stringify(a.s.shore))
+  const b = outside({sites,next:'mast',saved})
+  assert.equal(b.s.shore.mark,'fossil')
+  assert.equal(b.s.shore.torch,false)
+  assert.equal(b.s.shore.next,'fossil')
+  follow(b,'fossil',6)
+  assert.equal(b.s.shore.mark,'')
+  assert.equal(b.s.shore.next,'mast')
+  assert.equal(b.s.evidence.next,'mast')
+  assert.equal(b.s.shore.torch,false)
+  assert.match(b.shore.prompt(b.s),/Inspect Trace fossil/)
+})
+
+test('the map can clear a mark, and invalid or stale destinations fall back to the current site', () => {
+  const {s,shore} = outside({next:'mast'})
+  s.shore.mark = 'lift'
+  shore.update(s,0)
+  assert.equal(s.shore.next,'lift')
+  for (const mark of ['', 'recorder', 17]) {
+    s.shore.mark = mark
+    shore.update(s,0)
+    assert.equal(s.shore.mark,'')
+    assert.equal(s.shore.next,'mast')
+  }
+  const other = outside({saved:{...s.shore,place:'moon',mark:'lift'}})
+  assert.equal(other.s.shore.mark,'')
+  assert.equal(other.s.shore.next,'mast')
+})
+
+test('concourse marks override the exchange and clear on a successful interaction', () => {
+  const sites = [lift,{id:'exchange',name:'Exchange',p:[0,1,-63],range:3},
+    {id:'scope',name:'View scope',p:[6,1,-56],range:3},
+    {id:'notice',name:'Notice board',p:[-2,1,-48],range:3}]
+  const {s,shore,actions} = outside({sites,docked:true,place:'orbit'})
+  s.shore.mark = 'scope'
+  shore.update(s,0)
+  assert.equal(s.shore.next,'scope')
+  assert.equal(s.shore.near,'notice')
+  shore.interact(s)
+  assert.deepEqual(actions,[{type:'inspect',id:'notice'}])
+  assert.equal(s.shore.mark,'')
+  assert.equal(s.shore.next,'exchange')
+})
+
 test('keyboard, drag and existing pointer lock share the same local camera axes', () => {
   const {s,canvas,camera,shore,key,pointer,advance,emit} = outside()
   key('ArrowRight')

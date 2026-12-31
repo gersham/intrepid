@@ -152,13 +152,17 @@ function wayfinder(walls, sites) {
   const exchange = sites.find(site => site.id === 'exchange')
   return (s, near) => {
     const a = s.shore, evidence = s.evidence
-    let goal
-    if (s.voyage.docked) {
-      const done = s.place === 'orbit' && s.mode === 'campaign' ? s.trade?.cell : a.visitedExchange
-      goal = done ? lift : exchange ?? lift
-    } else {
-      goal = sites.find(site => site.id === evidence?.next) ??
-        sites.find(site => site.id !== 'lift' && !evidence?.found?.[site.id]) ?? lift
+    // A map mark redirects the walk without changing the story objective.
+    let goal = a.mark && sites.find(site => site.id === a.mark)
+    if (!goal || near === goal) {
+      a.mark = ''
+      if (s.voyage.docked) {
+        const done = s.place === 'orbit' && s.mode === 'campaign' ? s.trade?.cell : a.visitedExchange
+        goal = done ? lift : exchange ?? lift
+      } else {
+        goal = sites.find(site => site.id === evidence?.next) ??
+          sites.find(site => site.id !== 'lift' && !evidence?.found?.[site.id]) ?? lift
+      }
     }
     a.near = near?.id ?? ''
     a.next = goal?.id ?? ''
@@ -299,12 +303,15 @@ export function createShore({camera, canvas, dispatch}) {
     sites = layout.sites
     guide = wayfinder(walls, sites)
     const saved = s.shore, p = saved?.p
-    const resume = (!saved?.place || saved.place === s.place) &&
+    const local = !saved?.place || saved.place === s.place
+    const resume = local &&
       Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) && clear(walls, p[0], p[2])
     s.shore = {
       place:s.place, p:resume ? [p[0],eye,p[2]] : [0,eye,-48],
       yaw:resume && Number.isFinite(saved.yaw) ? angle(saved.yaw) : 0,
       pitch:resume && Number.isFinite(saved.pitch) ? clamp(saved.pitch,-pitchLimit,pitchLimit) : 0,
+      mark:local && typeof saved?.mark === 'string' ? saved.mark : '',
+      torch:saved?.torch !== false,
       visitedExchange:resume && saved.visitedExchange === true
     }
     phase = 0
@@ -366,7 +373,9 @@ export function createShore({camera, canvas, dispatch}) {
     const site = context(s)
     if (!site) return
     stop()
+    s.shore.mark = ''
     if (site.id === 'exchange') s.shore.visitedExchange = true
+    guide(s, site)
     dispatch(site.id === 'lift' ? {type:'board'} : {type:'inspect',id:site.id})
   }
 
