@@ -183,6 +183,13 @@ def skin(flight):
        part('Airframe / Landing covers')
        plate(q,'carbon',.028,.006,-Z)
        continue # The matching exterior plate follows the belly loft.
+      if k>=3 and (a==67 or s<0 and a in (64.7,66.8)):
+       # The mantle and the belly armour are the outer skins here. These wide flat
+       # plates cut across the hollow of the wing, so hold them well inside.
+       d=(.35,.35,.3)[k-3],(.35,.3,.12)[k-3]
+       q=[p-Z*s*d[j] for p,j in zip(q,(0,1,1,0))]
+       plate(q,'iron',.1,.008,Z*s)
+       continue
       plate(q,'carbon' if k in (0,2,4) else 'iron',.1,.008,Z*s)
       if b-a<.3:continue
       w=(q[1]-q[0]).length
@@ -224,8 +231,6 @@ def skin(flight):
       if k in (1,4) and w>2.2 and b-a>2.7:
        with local(q,.2,.18,.124):
         for h in range(3):box((0,h*.086,0),(.45-h*.086,.043,.022),'ink',.003)
-   from nozzle import fairing
-   fairing(section,armour)
    # The two inlet wells and their guide vanes are built with the wing
    # leading edge in scoops.py.
    part('Airframe / Pressure shell')
@@ -240,6 +245,13 @@ def skin(flight):
       r=[a[k],a[k+1],V((a[k+1].x,y,4.24)),V((a[k].x,y,4.24))]
       for panel in tube_returns(r) if k==1 else [r]:plate(panel,'iron',.1,.012,Y)
      else:plate([a[k],a[k+1],b[k+1],b[k]],'iron',.12,.015,Y if y else -Y)
+# Fixed roof over the hatches: local station, half-width, crown and underside.
+# It leaves the freight shoulder at its own width and spreads over the hatches.
+ROOF=[(71,8.86,6.85,2.5),(73.4,9.26,6.823,1.7),(75.5,9.26,6.8,1.),(77.24,9.24,6.8,1.75),
+      (79.15,7.11,6.15,2.573),(82,4.29,5.1,3.8)]
+def roof_height(x,y):
+ r,h=[sample([(a[0],a[k]) for a in ROOF],y) for k in (1,2)]
+ return sample([(0,h),(.38*r,h-.04),(.83*r,h-.308),(r,h-.718)],abs(x))
 def tail():
  part('Airframe / Upswept stern')
  # Insert pressure skins between the former after bulkhead and the new sill.
@@ -287,22 +299,22 @@ def tail():
     u=.44+j*.786
     box((u,70.937,3.298),(.704,.106,1.445),'steel',.017,.064)
     box((u,70.872,3.273),(.557,.035,.956),'iron',.007,.061)
-   roof_rows=[(71,9.26,6.85,2.5),(75.5,9.26,6.8,1.),(77.24,9.24,6.8,1.75),
-              (79.15,7.11,6.15,2.573),(82,4.29,5.1,3.8)]
    def contour(y,r,h,z):
     # High outer shelf over each hatch. It closes back to the existing
     # transom without lowering the fixed ramp brow into the loading path.
-    lip=min(5.43,r*.948)
+    # Keep this backing inside the shoulder strake on every side.
+    lip=min(5.43,r*.948);edge=r-.13
     return [V(p) for p in [(0,y,h),(.38*r,y,h-.04),(.83*r,y,h-.308),
-            (r,y,h-.718),(r,y,max(4.425,z+.3)),(lip,y,max(4.416,z+.24)),(lip,y,z),(0,y,z)]]
-   for left,right in zip(roof_rows,roof_rows[1:]):
+            (edge,y,h-.8),(edge,y,max(4.425,z+.3)),(lip,y,max(4.416,z+.24)),(lip,y,z),(0,y,z)]]
+   for left,right in zip(ROOF,ROOF[1:]):
     l=contour(*left);r=contour(*right)
     for k in range(7):
-     if k>=5 and left[0]==71:continue
+     if k>=5 and left[0]<75.5:continue
      q=[l[k],l[k+1],r[k+1],r[k]]
      face=Z if k<3 else X if k in (3,5) else -Z
      plate(q,'iron',.112,.018,face)
-     if k<=3:armour(q,('navy','tile','shell','iron')[k],.094,.037,.126)
+     # The shoulder strake in atelier_hull_tail is the only skin outboard of the second flat.
+     if k<=1:armour(q,('navy','tile')[k],.094,.037,.126)
    # Angled cheek closes the high shoulder to the legacy actuator land.
    plate([(RAMP_WEB,71,2.5),(RAMP_WEB,75.5,1.),(RAMP_WEB,75.5,4.45),(RAMP_WEB,71,4.45)],'metal',.081,.012,X)
 
@@ -344,7 +356,7 @@ def nacelles(flight):
      tube((x,54.48,1.078-k*.157),(x,64.23,1.078-k*.157),.091,'metal' if k else 'brass',12)
    part('Airframe / Plasma torches')
    # Dorsal nacelle fairing around the coil spine
-   covers=[(47.6,1.05,1.53),(50.4,1.84,2.37),(54,2.16,2.85),(62,2.31,2.93),(65,2.27,2.76),(67,2.2,2.38),(70.3,2.71,1.77),(72.38,2.87,1.4)]
+   covers=[(47.6,1.05,1.53),(50.4,1.84,2.37),(54,2.16,2.85),(62,2.31,2.93),(65,2.27,2.76),(67,2.2,2.38),(70.3,2.5,1.77),(72.38,2.55,1.2)]
    def arch(y,w,h):
     return [V((u*w,y,v*h)) for u,v in [(-1,0),(-.98,.65),(-.66,.93),(-.48,1),(.48,1),(.66,.93),(.98,.65),(1,0)]]
    # Both overwing covers are continuous on the outside. Interrupt only the

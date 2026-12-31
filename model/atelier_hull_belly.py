@@ -22,6 +22,9 @@ def lower(y):
   out.append((x+n[0]*h if i else 0.,z+n[1]*h))
  return (y,out)
 BELLY=Loft([lower(y) for y in SPANS],roll=.08,rolls={1:.1,5:.06},pitch=2.2,out=(0,0,-1))
+# The outboard airfoil bends these last facets. Follow it closely so that
+# no long triangle cuts across the hollow ahead of the engine.
+BELLY.ulines=np.unique(np.r_[BELLY.ulines,np.linspace(3.5,5.95,50)]);BELLY.pitch=.45
 def nose_rail(y):
  x=BELLY.f(y)[:,0]
  return np.interp(SPEC['noseGear']['wellEdge']+.145,x,range(len(x)))
@@ -100,54 +103,108 @@ def overhang():
  film(S,region,-.13,'black');returns(S,75.72,depth=.3);returns(S,81.95,depth=.2)
  A.studs(.7,.1,lambda p,i:p.face.area>.8);A.tool(19,.8)
 E=SPEC['engine'];AFT=E['throat']+E['nozzle']
-def exhaust_shell():
- # Start at the last removable engine cover. Carry the same two chines
- # down to the slot in a single plane. The wing ends part way along it.
+BAND=AFT-.45  # Fore edge of the refractory band.
+LEAVE=72.6     # The inboard side parts from the freight wall here.
+def _casing():
+ """Straight-sided engine tail. Fore of LEAVE its inboard side is buried in the freight wall."""
  from atelier_hull_facets import Folded
  from atelier_hull_skins import BONNET
+ from nozzle import INSET
  rim=BONNET.p[-1]-[E['offset'],1.25]
- w,hi=rim[-1,0],rim[-1,1]
- def section(y,x,z,corner,edge,low):
-  return (y,[(-x,0),(-edge,z-corner),(-edge+corner,z),(edge-corner,z),
-             (edge,z-corner),(x,0),(x,low+.37),(x-.37,low),
-             (-x+.37,low),(-x,low+.37),(-x,0)])
- start=BONNET.v1
- end=AFT+.42
- first=[(-w,0),*rim[[1,2,5,6]],(w,0),(w,-1.55),(w-.47,-2.02),
-        (-w+.47,-2.02),(-w,-1.55),(-w,0)]
- # The straight outer shoulder runs inboard to meet the trailing edge.
- u=(SPEC['hullHalfWidths'][6][0]-start)/(end-start)
- last=section(end,3.02,1.4,.34,3.02,-1.4)
- root=np.array(first)*(1-u)+np.array(last[1])*u
- root[:,0]+=np.sign(root[:,0])*.217
- return Folded([(start,first),(SPEC['hullHalfWidths'][6][0],root),last],station=False,edge=.026)
-COLLAR=exhaust_shell()
+ start,end=BONNET.v1,AFT+.42;c=.36
+ first=np.array([rim[5],rim[6],(rim[-1,0],0)])
+ last=np.array([(2.68,1.4),(3.02,1.06),(3.02,0)])
+ def section(y):
+  # Outboard, crown and sole are single planes from the bonnet to the slot.
+  t=(y-start)/(end-start);p=first+(last-first)*t
+  top=p[0,1];x=p[2,0];z=sample([(start,-1.4),(END,-1.79),(end,-1.4)],y)
+  if y==start:inner=[tuple(rim[1]-[.16,rim[1,1]]),tuple(rim[1]),tuple(rim[2])]
+  else:
+   s=sample([(END,8.6-E['offset']),(LEAVE,8.6-E['offset']),(BAND,INSET-3.02)],y)
+   inner=[(s,0),(s,top-.34),(s+.34,top)]
+  s=inner[0][0]
+  return (y,[*inner,*map(tuple,p),(x,z+c),(x-c,z),(s+c,z),(s,z+c),(s,0)])
+ return Folded([section(y) for y in (start,END,LEAVE,BAND,end)],station=False,edge=.026)
+COLLAR=_casing()
+def buttresses():
+ """One flat face above and one below each casing, at about thirty-five degrees."""
+ from atelier_hull_facets import Folded
+ from atelier_hull_skins import MANTLE
+ y=69.42
+ def top(v):return COLLAR.f(v)[2,1]+1.25
+ a,b=MANTLE.f(y)[3:5]
+ slope=(b[1]-a[1])/(b[0]-a[0])
+ x=a[0]+(top(y)-a[1])/slope
+ inner=8.6;v=73.
+ upper=Folded([(y,[(inner,a[1]+slope*(inner-a[0])),(x,top(y))]),
+               (v,[(inner,top(v)+slope*(inner-9.)),(9.,top(v))])],station=False,edge=.02)
+ # Pick up the belly at its last seam and meet the sole of the casing.
+ q=BELLY.f(END)[3:6];base=COLLAR.f(END)[8,1]+1.25
+ x=np.interp(base,q[1:,1],q[1:,0]);v=73.;z=COLLAR.f(v)[8,1]+1.25
+ k=(q[1,1]-q[0,1])/(q[1,0]-q[0,0])
+ lower=Folded([(END,[(inner,q[0,1]+k*(inner-q[0,0])),tuple(q[1]),(x,base)]),
+               (v,[(inner,z+k*(inner-9.)),(9.,z),(9.1,z)])],sign=-1,station=False,edge=.02)
+ return upper,lower
+def roots():
+ """Wing skins between the casing, the last mantle seam and the swept hinge line."""
+ from atelier_hull_facets import Folded
+ from atelier_hull_skins import MANTLE
+ tip=SPEC['hullHalfWidths'][6][0];edge=beam(tip)
+ out=[]
+ for sign,y,p in ((1,69.42,MANTLE.f(69.42)[4:7]),(-1,END,BELLY.f(END)[4:7])):
+  a=14.2 if sign>0 else 14.95;inner=(a,np.interp(a,p[:,0],p[:,1]))
+  lip=p[2,1]
+  rows=[(y,[inner,tuple(p[1]),tuple(p[2])]),
+        (tip,[(14.8,lerp(lip,inner[1],.5)),(15.2,lerp(lip,p[1,1],.45)),(edge-.02,lip)])]
+  S=Folded(rows,sign=sign,station=False,edge=.022,pitch=.3)
+  S.airfoil=True;S.ulines=np.unique(np.r_[S.ulines,np.linspace(.05,1.95,39)])
+  out.append(S)
+ return out
+def surround():
+ """Fixed hull round each engine tail: four plain skins on common seam lines."""
+ for S,m,name in zip(buttresses(),('tile','tile'),('Upper','Lower')):
+  part('Airframe / Exhaust heat shields')
+  zone=rect(0,S.v0,S.n-1,S.v1)
+  A=Skin(S,zone,[],m,name=name+' buttress',corner=0.,th=.097,lip=.016,gap=.014)
+  film(S,zone,-.10,'black')
+  A.studs(.8,.09,r=.019)
+ for S,m in zip(roots(),('shell','tile')):
+  part('Airframe / Wing roots')
+  zone=rect(0,S.v0,2,S.v1)
+  Skin(S,zone,[],m,name='wing root',corner=0.,th=.09,lip=.016,gap=.018)
+  film(S,zone,-.10,'black')
+ # Close the short return between the elevon spar and the casing.
+ a,b=[S.f(S.v1) for S in roots()]
+ y=SPEC['hullHalfWidths'][6][0]-.03
+ pts=[(x,y,z) for x,z in (*a,*b[::-1])]
+ plate(pts,'tungsten',.05,.006,Y)
 def collar(side):
  """One removable casing and one continuous refractory band at the slot."""
+ from nozzle import SHIFT_OUT
+ surround()
  part('Airframe / Exhaust heat shields')
- S=COLLAR;a,b=S.v0,S.v1
  with frame((E['offset'],0,1.25)):
-  zone=rect(0,a,10,b)
-  seams=[[(u,a-.1),(u,b+.1)] for u in (1.,4.,6.,9.)]+[step(0,10,AFT-.45)]
-  def enamel(u,v,i):
-   if v>AFT-.45:return 'tungsten'
-   return 'tile' if 1<u<4 else 'shell' if u<1 or 4<u<6 else 'iron'
-  A=Skin(S,zone,seams,enamel,name='collar',corner=.043,th=.097,lip=.016,gap=.019)
+  S=COLLAR;b=S.v1;zone=rect(0,S.v0,10,b)
+  seams=[[(u,S.v0-.1),(u,b+.1)] for u in (1,4,6,9)]+[step(-.1,10.1,LEAVE,0),step(-.1,10.1,BAND,0)]
+  def coat(u,v,i):
+   if v>BAND:return 'tungsten'
+   return 'tile' if 1<u<4 else 'iron' if 6<u<9 else 'shell'
+  A=Skin(S,zone,seams,coat,name='collar',corner=.043,th=.097,lip=.016,gap=.019)
   film(S,zone,-.10,'black')
-  A.paint(rect(1.01,AFT-.71,3.99,AFT-.609),'mustard')
-  A.studs(.68,.086,lambda p,i:p.face.centroid.y>AFT-.45,.019)
+  A.paint(rect(1.01,BAND-.26,3.99,BAND-.159),'mustard')
+  A.studs(.68,.086,lambda p,i:p.face.centroid.y>BAND,.019)
   # Each ring inherits the chamfers of the outer return so the corners
   # remain parallel right round the aperture.
   us=S.keys[:-1];params=np.column_stack([us,np.full(len(us),b)])
   shape=S.at(params)
   def ring_(w,h,y):
-   q=shape*[w/3.02,0,h/1.4];q[:,1]=y;return q
+   q=shape*[1,0,h/1.4];q[:,0]=SHIFT_OUT+(q[:,0]-SHIFT_OUT)*(w-SHIFT_OUT)/(3.02-SHIFT_OUT);q[:,1]=y;return q
   rows=[S.lift(params,-.026),ring_(2.94,1.32,b+.03),ring_(2.86,1.22,b+.01),ring_(2.82,1.17,b-.14),ring_(2.79,1.12,b-.17),ring_(2.76,1.09,AFT-.06)]
   for p,q,m in zip(rows,rows[1:],('tungsten','titanium','titanium','steel','patinated')):
    n=len(us);geom([tuple(x) for x in np.r_[p,q]],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m)
   for s in (-1,1):
    for z in (-.95,-.32,.32,.95):
-    cyl((s*2.79,b,z*.92),.055,.1,'steel',Y,16,.008);fastener((s*2.79,b+.05,z*.92),Y,.03)
+    x=SHIFT_OUT+s*(2.79-SHIFT_OUT);cyl((x,b,z*.92),.055,.1,'steel',Y,16,.008);fastener((x,b+.05,z*.92),Y,.03)
 
 def clear():
  def skinplate(x,y,z):
@@ -162,10 +219,10 @@ def clear():
  never=lambda *a:False
  n=under({'Airframe / Pressure shell'},never,None,skinplate)
  n+=under({'Airframe / Stern returns'},never,None,lambda x,y,z:y>75.85 and z>.8)
+ from nozzle import SHIFT_OUT
  c=E['offset']
- around=lambda x,y,z:y>AFT-1.4 and 7.7<abs(x)<14.75 and (abs(z-1.25)>1.16 or abs(abs(x)-c)>2.71)
+ around=lambda x,y,z:y>AFT-1.4 and 7.7<abs(x)<14.75 and (abs(z-1.25)>1.16 or abs(abs(x)-c-SHIFT_OUT)>2.71-SHIFT_OUT)
  n+=under({k[0] for k in data if k[0]=='Airframe / Plasma torches'},never,None,around)
- n+=under({'Airframe / Pressure shell'},never,None,lambda x,y,z:y>SPEC['hullHalfWidths'][6][0]-.4 and 7.7<abs(x)<14.3)
  return n
 def systems(flight):
  """Working lamps set flush in the belly skin."""

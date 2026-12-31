@@ -156,9 +156,13 @@ def relieve(row, amount):
     return row
 
 
+LANDING=(84.0,4.72,.62)  # Station, offset and half-width where the ridge meets the roof.
+
+
 def longeron():
     # A flat cap and opposite chamfers. Two straight climbs, one level run
     # into the fin shoes, then one descending return past the trailing spar.
+    from hull import roof_height
     rows=[]
     for y,x,w,low,high in (
             (1.,1.12,.14,3.20,3.44),
@@ -169,7 +173,9 @@ def longeron():
             (59.6,5.62,1.68,4.55,6.65),
             (70.5,5.62,1.68,4.32,6.65),
             (77.4,5.62,1.68,4.32-.02*6.9/11.9,6.65-1.39*6.9/11.9),
-            (82.4,5.34,1.11,4.30,5.26)):
+            # Behind the fin the ridge runs down into the roof and vanishes.
+            (*LANDING,roof_height(LANDING[1],local(LANDING[0]))-RISE-.45,
+             roof_height(LANDING[1],local(LANDING[0]))-RISE+.05)):
         if y>=59.6:
             low+=RISE
             high+=RISE
@@ -202,9 +208,10 @@ def bonnet():
 
 def heat_shield():
     rows=[]
-    # The stern shield rises behind the aft pack, starting on the ramp frame.
+    # A low spine carries the bay deck level to the break in the roof, then
+    # follows the roof down to the transom.
     aft=SHIP['stations'][-1]
-    for y,w,lo,hi in [(aft,2.51,5.05+RISE,5.512+RISE),(aft+2.4,2.60,5.+RISE,6.54+RISE),
+    for y,w,lo,hi in [(aft,2.51,5.05+RISE,5.512+RISE),(81.24,2.42,4.75+RISE,5.512+RISE),
                       (86.,1.86,4.93,5.695)]:
         cut=(hi-lo)*.79*CHAMFER
         rows.append((y,[(-w,lo),(-.93*w,hi-.79*(hi-lo)),(-.93*w+cut,hi),

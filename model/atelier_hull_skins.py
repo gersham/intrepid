@@ -92,7 +92,7 @@ def mantle(side):
  watchposts.leaves(S,side,1)
 def longeron(side):
  part('Airframe / Longerons')
- S=LONGERON;end=74.4+TAIL
+ S=LONGERON;end=S.v1
  region=rect(0,1.0,5,end)
  seams=[[(1.0,0),(1.0,end+1)],[(3.55,8),(3.55,30.5),(3.35,32),(3.35,46),(3.6,47.5),(3.6,68)],
   step(1,5,5.4,1.6,.55),step(0,5,13.2,1.5,.5),step(1,5,21.8,1.9,.5),step(0,3.45,29.4,1.6,.6),step(3.4,5,27,-.9,.5),
@@ -217,13 +217,21 @@ def stern():
  part('Airframe / Stern heat shields')
  S=STERN;end=77.88+TAIL;t=TAIL;start=SPEC['stations'][-1]
  features=[('rcs',3.5,76.86+t,.62,1.0)]
- seams=[[(1,start-1),(1,end+1)],[(6,start-1),(6,end+1)],[(2,73.4),(2,end+1)],[(5,73.4),(5,end+1)],
-  [(3.5,start-1),(3.5,73.4)],[(-.1,72.83),(2.6,73.4),(4.4,73.4),(7.1,72.83)],step(0,7,76.2+t,0)]
- A=Skin(S,rect(0,start,7,end),seams,lambda u,v,i:'iron' if u<1 or u>6 else 'shell' if v>73.4 else 'tile',features,name='stern',th=.13,lip=.02,corner=.12)
+ seams=[[(1,start-1),(1,end+1)],[(6,start-1),(6,end+1)],step(0,7,73.2,0),step(0,7,77.24,0),step(0,7,76.2+t,0)]
+ A=Skin(S,rect(0,start,7,end),seams,lambda u,v,i:'iron' if u<1 or u>6 else 'shell',features,name='stern',th=.13,lip=.02,corner=.12)
  backing(S,0,start,7,end,-.145);close(S,end)
- A.scribe([(2.4,73.4),(2.4,76)]);A.studs(.7,.1,lambda p,i:p.face.area>1.2);A.tool(17,.9)
+ A.studs(.7,.1,lambda p,i:p.face.area>1.2)
  A.text(3.5,74.7,'INTREPID',.68,'sign',1,tracking=.18)
  for u in (2.12,4.88):A.paint(rect(u-.03,73.2,u+.03,79.6),'mustard')
+ # Let each dorsal shoulder down onto the roof with one straight end facet.
+ from hull import roof_height
+ y=TROUGH.v1;p=TROUGH.p[-1];q=p.copy();e=y+1.3
+ for j,(x,z) in enumerate(p):q[j,1]=roof_height(x,e)+(.04 if j in (1,2) else -.25)
+ W=facets.Folded([(y,p),(e,q)],station=False,edge=.016)
+ for side in (-1,1):
+  with frame(mirror=side):
+   part('Airframe / Dorsal shoulders');zone=rect(0,y,3,e)
+   Skin(W,zone,[],'tile',name='run-out',th=.09,corner=0.);film(W,zone,-.10,'black')
 def crownless(side):
  """Dress the open torch root channel with a consolidated coolant tray."""
  part('Airframe / Coolant trays')

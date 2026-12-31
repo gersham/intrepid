@@ -1,12 +1,18 @@
 """Diverging magnetic duct, split lip and four full-width vectoring blades."""
 from kit import *
+# The coils stay on the engine axis. The outlet gives up its inboard half metre
+# for room beside the freight hatch. Its outboard edge does not move.
+INSET=.5
+SHIFT_OUT=INSET/2
+WIDTH=SPEC['engine']['exitWidth']-INSET
 def slot(flight):
- e=SPEC['engine'];ww=e['exitWidth'];h=e['exitHeight']
+ e=SPEC['engine'];ww=WIDTH;h=e['exitHeight'];k0=WIDTH/e['exitWidth']
  throat=e['throat'];aft=throat+e['nozzle']
  # Round-to-flat transition is divided into facets under the engine cowling.
  rows=[(throat,.94,.94,.52),(throat+.45,1.13,1.13,.55),(aft-1.38,ww/2,h/2,.25),(aft,ww/2,h/2,.24)]
  def contour(y,w,h,c):
-  return [(x,y,z) for x,z in cut(2*w,2*h,c)[::-1]]
+  cx=SHIFT_OUT*min(1,max(0,(y-throat-.45)/(e['nozzle']-1.83)))
+  return [(x+cx,y,z) for x,z in cut(2*w,2*h,c)[::-1]]
  for a,b in zip(rows,rows[1:]):
   loft(contour(*a),contour(*b),'ceramic',.026,False)
  def lip(y,w,h,r,thick,mat):
@@ -18,6 +24,8 @@ def slot(flight):
  lip(aft,ww,h,.24,.19,'titanium')
  lip(aft-.102,ww-.3,h-.3,.18,.16,'patinated')
  lip(aft-.194,ww-.54,h-.54,.12,.065,'tungsten')
+ with frame((SHIFT_OUT,0,0)):outlet(flight,ww,h,aft,k0,e)
+def outlet(flight,ww,h,aft,k0,e):
  # Recessed plasma manifold. The blades are solid in front of the luminous throat.
  box((0,aft-.73,0),(ww-.41,.11,h-.46),'black',.028)
  if not flight:
@@ -33,8 +41,8 @@ def slot(flight):
    box((0,.282,0),(ww-.62,.141,.167),'patinated',.012,.028)
    box((0,.366,.01),(ww-.68,.039,.126),'void',.006)
    for s in [-1,1]:
-    bar((s*.046,.388,.036),(s*2.37,.388,.036),.017,.023,'patinated')
-    for l in [.65,1.925,2.18]:box((s*l,.392,.012),(.019,.023,.103),'tungsten',.004)
+    bar((s*.046,.388,.036),(s*2.37*k0,.388,.036),.017,.023,'patinated')
+    for l in [.65,1.925,2.18]:box((s*l*k0,.392,.012),(.019,.023,.103),'tungsten',.004)
    for i in [-1,1]:
     cyl((i*(ww/2-.29),0,0),.094,.32,'rim',X,12)
   if not flight:
@@ -42,7 +50,7 @@ def slot(flight):
  for s in [-1,1]:
   for j in range(13):
    x=(j-6)*(ww-.71)/12
-   box((x,aft-.76,s*(h*.5+.048)),(.348,1.45,.124),'iron' if j%3 else 'metal',.02,.06)
+   box((x,aft-.76,s*(h*.5+.048)),(.348*k0,1.45,.124),'iron' if j%3 else 'metal',.02,.06)
    box((x,aft-.63,s*(h*.5+.12)),(.089,.93,.043),'void',.009)
   box((s*(ww/2-.076),aft-.8,0),(.24,1.64,1.39),'iron',.05,.075)
   for k in range(3):
@@ -51,49 +59,14 @@ def slot(flight):
  if flight:
   # The glowing throat is a continuous band of hot gas, not visible light bulbs.
   plane((0,aft-.227,0),X,Z,ww-.554,h-.604,'arc')
-  for x in [-1.7,0,1.7]:point((x,aft+.59,0),24,(.066,.344,1),.71)
-
-def root_panel(q,sign,finish):
- # Carry the swept root plate underneath the last mantle panel. The width
- # changes rapidly here, so resolve both the leading overlap and the taper
- # before applying the assembled airfoil to the outer edge.
- from hull import uv
- cols,rows=12,12
- def surface(a,b,c,d,h,m):
-  points=[];faces=[]
-  for i in range(rows+1):
-   for j in range(cols+1):
-    points.append(uv(q,lerp(a,b,j/cols),lerp(c,d,i/rows))+Z*(h*sign))
-    if i*j:
-     k=len(points)-1
-     face=(k-cols-2,k-cols-1,k,k-1)
-     faces.append(face if sign>0 else face[::-1])
-  geom(points,faces,m,smooth=True)
- surface(-.015,1.01,-.117,1.,0,'steel')
- surface(.029,.971,-.043,.982,.062,finish)
-
-def fairing(section,armour):
- # Transition from the outer wing into a reinforced, continuous rectangular slot.
- e=SPEC['engine'];cx=e['offset'];w=e['exitWidth']*.5;h=e['exitHeight']*.5
- x0=cx-w;x1=cx+w;end=SPEC['hullHalfWidths'][6][0]
- for sign in (-1,1):
-  a=section(69.5,sign)[3:];aft=section(end,sign)
-  b=[V((x,end-.146,1.25+sign*z)) for x,z in [(SPEC['cargoEdge']+.30,4.06 if sign>0 else 4.02),(x0-.166,1.7),(x0,1.475),(cx-w*.565,1.392),(cx+w*.565,1.392),(x1,1.412),(x1+.151,1.263),(aft[-1].x,.61)]]
-  f=[a[0],lerp(a[0],a[1],.26),lerp(a[0],a[1],.4),lerp(a[0],a[1],.71),a[1],lerp(a[1],a[2],.64),a[2],a[3]]
-  for i in range(len(b)-1):
-   q=[f[i],f[i+1],b[i+1],b[i]]
-   m='iron' if i in (1,5) else 'tile' if i in (2,4) else 'metal'
-   if i>=5:root_panel(q,sign,m)
-   else:
-    plate(q,'steel',.142,.012,Z*sign)
-    armour(q,m,.074,.036,.091,sign,.085,.014)
+  for x in [-1.5,0,1.5]:point((x,aft+.59,0),24,(.066,.344,1),.71)
 
 def plume(sign):
  part('Effects / Torch plume')
  # One bounded volume per engine, with five jets in the spaces around the four vanes.
  length=11.7
  e=SPEC['engine']
- box((0,e['throat']+e['nozzle']+.024+length/2,0),(6.48,length,2.86),'plume' if sign<0 else 'plume2')
+ box((SHIFT_OUT,e['throat']+e['nozzle']+.024+length/2,0),(6.48-INSET,length,2.86),'plume' if sign<0 else 'plume2')
 def flux(key,g,surface):
  tc=g.node('TexCoord',output='Generated')
  x,y,z=[g.node('SeparateXYZ',{0:tc},output=i) for i in range(3)]
