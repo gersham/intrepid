@@ -149,10 +149,11 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     state.snapGates=true
     pulse.clear()
     previous=null
+    berthView=0
   }
   const pulse=new Map()
   const aim=new Vector3()
-  let time=0,previous=null,shake=0
+  let time=0,previous=null,shake=0,berthView=0
   function event(e,s){
     if((e.type==='damage'||e.type==='shield')&&!e.enemy)shake=Math.min(.32,shake+.1)
     if(!e.enemy&&e.type==='probe')pulse.set('orb'+(6-(s.survey?.probes??5)%6),3.8)
@@ -205,18 +206,27 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
         camera.fov=Math.min(100,68*Math.max(1,1.15*h/w))
         camera.rotation.set(-.045,0,0,'YXZ')
       }else{
-        const yaw=orbit?.yaw??0
+        // A pilot aligning the latch needs an axial view. Once the pilot
+        // hands over, follow the port side so the prow stays in frame
+        // as the receiver and service arms pass alongside.
+        const a=s.approach
+        const follow=a?.active&&!a.surface&&(a.guided||a.phase==='settle')
+        const u=s.voyage?.docked?1:follow?clamp((a.blend-.18)/.82,0,1):0
+        const desired=reduce?0:u*u*(3-2*u)
+        berthView=previous!==view||reduce?desired:
+          berthView+(desired-berthView)*(1-Math.exp(-dt*(follow?3.1:5)))
+        const yaw=(orbit?.yaw??0)-.66*berthView
         const pitch=orbit?.pitch??0
         const av=s.flight.omega??[0,0,0]
         const rot=reduce?0:clamp(av[2]||0,-1,1)
         const dist=(orbit?.zoom??1)*Math.max(1,1.06*h/w)
-        const radius=(landed?117:108)*dist
-        const elevation=(surface?.21+track.tilt*.34:landed?.29:.238)+pitch
+        const radius=(landed?117:108+9*berthView)*dist
+        const elevation=(surface?.21+track.tilt*.34:landed?.29:.238+.148*berthView)+pitch
         const scale=Math.cos(elevation)*radius
         const motion=reduce?0:shake+(skimming?.033:0)
         camera.position.set(Math.sin(yaw)*scale+motion*Math.sin(time*58),1.1+Math.sin(elevation)*radius+motion*Math.cos(time*47),hullCentre+Math.cos(yaw)*scale)
         camera.up.set(rot*.145+(skimming?s.scoop.bank*.51:0),1,0).normalize()
-        aim.set(0,surface?8:landed?2:18.7,hullCentre)
+        aim.set(0,surface?8:landed?2:18.7-10*berthView,hullCentre-5*berthView)
         camera.lookAt(aim)
         const f=landed?43:50+clamp(s.flight.speed/100,0,5)
         camera.fov=previous!==view||reduce?f:camera.fov+(f-camera.fov)*(1-Math.exp(-dt*4))
@@ -249,7 +259,13 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
       if(left<=0)pulse.delete(id)
       else pulse.set(id,left-dt)
     }
+    // Orbiting Pelagos leaves the intakes stowed. The gas pass drives
+    // their existing wing kinematics, with the renderer still using the
+    // same Jovian sky as the approach.
+    const environment=state.environment
+    if(environment==='jovian'&&(!s.scoop?.active||s.scoop.outbound||s.scoop.exit>0))state.environment='earth'
     model.update(dt,state)
+    state.environment=environment
     refreshGates(state)
     // Keep the exterior lenses looking straight ahead on surface approach.
     // The berth uses a fixed hangar camera and has a static refresh policy.

@@ -45,7 +45,7 @@ test('title offers only available actions and links to the ship file and viewer'
   assert.match(button('sandbox').textContent, /Free play/)
   assert.doesNotMatch(get('.drm-frame').textContent, /missile|skirmish|drone/i)
   assert.equal(get('kbd'), null)
-  assert.deepEqual(all('a').map(a => a.getAttribute('href')), ['../', '../viewer/'])
+  assert.deepEqual(all('a').map(a => a.getAttribute('href')), ['https://gersham.github.io/intrepid/', '../viewer/'])
   assert.equal(button('continue'), null)
   assert.equal(doc.activeElement, button('start'))
   button('start').querySelector('span').click()

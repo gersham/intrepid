@@ -43,7 +43,7 @@ const settings = `<div class="drm-settings">
   <button type="button" data-action="quality">${quality}Quality <b></b></button>
 </div>`
 const credits = `<nav class="drm-links" aria-label="About Intrepid">
-  <a href="../">Ship file &amp; credits ${external}</a>
+  <a href="https://gersham.github.io/intrepid/">Ship file &amp; credits ${external}</a>
   <a href="../viewer/">3D viewer ${external}</a>
 </nav>`
 
