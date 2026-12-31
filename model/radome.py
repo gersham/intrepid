@@ -46,9 +46,10 @@ def face():
  bezel(0,(h+low)*.5,W*2,h-low,.336,.245,.118,'iron',.019)
  # Recess the centre of the frame behind the optical stack.
  for i in (-1,1):
-  bezel(i*(W-.116),1.382,.232,4.732,.092,0,.184,'shell',.017)
+  # Rebate the guard behind the face datum for the wear strip and ticks.
+  bezel(i*(W-.116),1.382,.232,4.732,.092,.007,.177,'shell',.017)
   bezel(i*(W-.174),1.346,.041,4.174,.015,.001,.028,'titanium',.004)
-  for z in (-.671,-.12,.86,1.883,2.846,3.447):fastener((i*(W-.084),FACE-.0001+.006,z),-Y,.023)
+  for z in (-.671,-.12,.86,1.883,2.646,3.447):fastener((i*(W-.084),FACE+.0085,z),-Y,.023)
   for z,l in ((-.502,.112),(2.873,.214),(3.064,.064)):
    bezel(i*(W-.085),z,.124,l,.011,.001,.016,'mustard',.003)
  # Chamfered top and chin guards keep the length datum vertical.

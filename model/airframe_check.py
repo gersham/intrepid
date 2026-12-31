@@ -35,6 +35,22 @@ def check_outline():
   assert deviation<.035,('stern slope change',x,deviation)
  print('Length including bow (m)',round(stern-fore,3),'single upsweep',lip,'to',end)
 
+def check_sensor_face():
+ # Read both guard strips on the assembled nose, with the cheek cladding in place.
+ bow=SHIP['bow']
+ face=-bow['projection']
+ skin=boxes(lambda k:k.startswith('Airframe /'),[-1.,face-.03,-1.2],[1.,face+.25,4.2])
+ tree=bvh(skin)
+ for s in (-1,1):
+  def guard(inset,z,finish):
+   x=s*(bow['faceWidth']/2-inset)
+   hit,_,index,_=tree.ray_cast((x,face-.3,z),(0.,1.,0.))
+   assert hit is not None and skin[2][index][1]==finish,(s,z,finish,skin[2][index] if hit else None)
+   assert face<=hit.y<=face+.003
+  for h in (-.502,2.873,3.064):guard(.085,h,'mustard')
+  for h in (-.55,.7,1.5,2.9,3.29):guard(.174,h,'titanium')
+ print('Both optical guards and all six registration marks clear the nose plating')
+
 def check_forward_skin():
  # Include both sloping frames and skin thickness. From below, every
  # ray across the socket return must see the hull before any services.
@@ -259,6 +275,7 @@ if __name__=='__main__':
   for s in (-1,1):
    with frame(mirror=s):structure.intake(s)
  check_outline()
+ check_sensor_face()
  check_forward_skin()
  check_topside()
  check_wings()
