@@ -27,7 +27,7 @@ TRIALS = 'rake foredeck forebeam'
 FLIGHT = 'orbit glide burn trailing rear dorsal patrol belly quarter radome wing aperture scoop exhaust hatches wells battery stabilizers wingline winghead intakeside intakeopen sensorface chine foreline sideaft transom tailbelly elevons sternmark rescuelid roofdeck apronkeel'
 LANDED = 'parked jetty apronbow low pier sunrise skids nosepad undercarriage groundcrew cargoclosed cargoopen cargoarc cargolane cargoback shield sole sleeves descent foothold sealaft sealbay refuel refuelmid refuelopen refuelprofile'
 OPTICS = 'probeclose orbitalpair'
-MODULES = 'bays baydoors overhaul orbitalrack orbitalmid orbitalout orbitalprobe eject capsule bellyseal'
+MODULES = 'bays baya wingroot baydoors overhaul orbitalrack orbitalmid orbitalout orbitalprobe eject capsule bellyseal'
 POSTS = 'guardtop guarddetail guardlow guardclosed quadrack quadout quadflight'
 RESCUE = 'rescuedeck rescueopen lifeboat'
 COMMAND = 'deck flightdeck watch command jumpclosed jumpopen jumppair bridge stations helm panoramic portdoor crossing spine'
@@ -56,6 +56,7 @@ OPERATION_FRAMES = {
     'hydraulics': 'hydraulics',
     'compressor': 'compressor',
     'crest': 'rampsill',
+    'rampfoot': 'rampfoot',
     'supplys': 'pickaisle',
     'apron-cargo': 'sternlift',
     'cargo-complete': 'tierlocks',
@@ -65,7 +66,7 @@ OPERATION_FRAMES = {
     'lock-roof': 'roofwalk',
     'canistersopen': 'plantfeed',
 }
-LOCATION_VIEWS = ('orbit', 'docking', 'stores', 'crawlers', 'apronkeel', 'hydraulics', 'compressor', 'crest', 'supplys', 'bowtrunk', 'tailtrunk')
+LOCATION_VIEWS = ('orbit', 'docking', 'stores', 'crawlers', 'apronkeel', 'hydraulics', 'compressor', 'crest', 'rampfoot', 'supplys', 'bowtrunk', 'tailtrunk')
 LOCATION_OPTIONS = dict(WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1',
                         FOREDECK='1', REFUEL='1', HANDLING='1', PREFIX='loc-')
 

@@ -181,7 +181,6 @@ cams={**inside,**sections.views,
  'foreline':((-.22,-11.73,12.41),(0,.16,1.8),36.3,0),
  'quarter':((-33.582,4.592,11.29),(-3.647,25.874,2.163),41.318,-6),
  'bow':((-14,-15,13),(-.2,7,2),39,-5),
- 'exhaust':((-20.8,84.5,4.32),(-11.3,72,1.42),57,0),
  'ventral':((-17.92,89,-6.3),(-11.2,71.1,1),56,-8),
  'astern':((-18,123,-10),(0,53.2,1.6),36,-6),
  'apron':((32,-42,-2.4),(0,24,.32),44,0),
@@ -206,7 +205,7 @@ cams={**inside,**sections.views,
 for _angle in ('march','pier','approachramp','groundcrew','boarding','ramp','rampdeck','jetty','departure'):
  cams[_angle]=translated(cams[_angle])
 cams['shutramp']=cams['midramp']=cams['loadramp']=((-6.25,86.9,-3.633),(.19,73.94,-1.972),28.397,0)
-for _name in ('vista','vista2','vista3','vista4','vista5','wing','aperture','wells','hatches','battery','array','rear','burn','pursuit','trailing','scoop','outbound','drift','ring','quarter','exhaust','ventral','astern','march','pier','approachramp','groundcrew','boarding','ramp','rampdeck','jetty','departure','undercarriage','skids','shutramp','midramp','loadramp'):
+for _name in ('vista','vista2','vista3','vista4','vista5','wing','aperture','wells','hatches','battery','array','rear','burn','pursuit','trailing','scoop','outbound','drift','ring','quarter','ventral','astern','march','pier','approachramp','groundcrew','boarding','ramp','rampdeck','jetty','departure','undercarriage','skids','shutramp','midramp','loadramp'):
  cams[_name]=translated(cams[_name])
 for _name in ('orbit','patrol','glide','survey','dorsal','landed','belly','apron','port','parked','sunrise','low'):
  cams[_name]=translated(cams[_name],SHIFT/2,.954)
@@ -327,6 +326,9 @@ cams.update({
  'bays':((16.618,70.453,22.944),(0,65.008,5.25),34.17,2),
  'baydoors':((-13.176,70.513,25.972),(0.,64.713,5.917),33.17,-6),
  'payload':((4.157,78.384,13.198),(0,72.378,5.54),45.,-13),
+ 'baya':((2.74,44.09,9.92),(.15,55.64,6.07),39.5,-1.),
+ 'wingroot':((-12.06,53.52,12.27),(-8.24,60.76,4.39),37.,-4.),
+ 'exhaust':((-23.9,87.4,8.59),(-12.1,79.,1.75),34.,0),
  'overhaul':((6.51,56.3,12.353),(.025,49.51,5.794),35.,-4),
  'overhaulopen':((4.635,54.491,14.39),(.15,49.028,6.432),23.5,7.),
  'rescuedeck':((-.493,35.768,1.788),(0,34.454,.014),27.3,0),
@@ -351,7 +353,7 @@ inside.update({key:cams[key] for key in ('supplies','drones','tailtrunk','bowtru
 cams['guardclosed']=cams['guardtop']
 inside.update({key:cams[key] for key in ('rescuedeck','rescueopen','lifeboat')})
 space_shots.update(('probeclose','orbitalrack','orbitalout','orbitalmid','orbitalprobe','orbitalpair'))
-space_shots.update(('eject','capsule','bellyseal','bays','baydoors','payload','overhaul','overhaulopen'))
+space_shots.update(('eject','capsule','bellyseal','bays','baya','wingroot','baydoors','payload','overhaul','overhaulopen'))
 
 def interiors():
  passages.forepass();living.mess();quarters.quarters();quarters.wash()

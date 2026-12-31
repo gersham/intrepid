@@ -721,6 +721,17 @@ test('both charts follow the asymmetric crew deck, five doorways and three priva
   assert.equal(compartment(6, 1.5, 34), 'Starboard airlock')
 })
 
+test('the exterior inspection views are searchable by fitting', t => {
+  const f = fixture(t)
+  for (const [text, id] of [['coolant pipes','wingroot'], ['Bay A covers','baya'], ['exhaust vanes','exhaust']]) {
+    f.key('/')
+    const input = enterQuery(f, text)
+    assert.equal(f.find('.iv-candidate')?.dataset.id, id, text)
+    f.key('Enter', input)
+    assert.deepEqual(f.events.at(-1), ['id', id])
+  }
+})
+
 test('the six cabin cameras are searchable by room, familiar names and retained IDs', t => {
   const f = fixture(t, { id: 'crew', mode: 'walk' }, cabinPresets)
   const { find, key, state, events } = f
@@ -1019,7 +1030,7 @@ test('loading plan offers independent cargo and ramp controls with a route to th
 
 test('landed Walk enters by the nearest freight door, ramp or boarding lift', t => {
   const { update, click, events } = fixture(t)
-  for (const [id, next] of [['hatches', 'receiving'], ['apron', 'walkout'], ['surface', 'ride'], ['boarding', 'ride']]) {
+  for (const [id, next] of [['hatches', 'receiving'], ['apron', 'walkout'], ['rampfoot', 'walkout'], ['surface', 'ride'], ['boarding', 'ride']]) {
     update({ id, mode: 'orbit', landed: true })
     click('[data-mode=walk]')
     assert.deepEqual(events.at(-1), ['id', next])
