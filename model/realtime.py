@@ -73,6 +73,7 @@ def group(part):
  if part.startswith('Vehicle deck / '):return 'Vehicle deck / Hold'
  return part
 def gather(style,berth=False):
+ atelier_suit.WEB=True
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
  if berth:
   import outpost
@@ -81,7 +82,7 @@ def gather(style,berth=False):
   with frame((0,SHIP['stations'][-1]-67,0)):ramp_lamps()
  else:
   # Repeated fittings are stored once (see share.py). Suits also use their lighter mesh.
-  share.reset();share.WEB=atelier_suit.WEB=True
+  share.reset();share.WEB=True
   render.exterior(True,exchange=True);render.interiors()
  lamps=[dict(group=grp,name=name,position=xyz(p),target=xyz(t),color=list(c),power=w,size=size,sy=sy,kind=kind,spot=spot)
         for grp,name,p,t,w,c,size,sy,kind,spot in lights if kind in ('AREA','POINT','SPOT')]
@@ -115,7 +116,7 @@ def attr(seq,key,dim,dtype):
 def collect(objs,mat,origin,depsgraph):
  # Per-corner data preserves face weighted edge breaks and UV boundaries.
  pieces=[];refs=[];count=0
- lcd=mat.startswith('lcd.')
+ textured=mat.startswith('lcd.') or mat==atelier_suit.FABRIC
  for obj in objs:
   m=obj.evaluated_get(depsgraph).data if len(obj.modifiers) else obj.data
   m.calc_loop_triangles()
@@ -133,7 +134,7 @@ def collect(objs,mat,origin,depsgraph):
   normals[mag<.01]=[0.,1.,0.]
   normals/=np.maximum(np.linalg.norm(normals,axis=1),1e-5)[:,None]
   channels=[verts,normals]
-  if lcd:
+  if textured:
    uv=attr(m.uv_layers[0].data,'uv',2,'<f4');uv[:,1]=1.-uv[:,1]
    channels.append(uv)
   pieces.append(np.concatenate(channels,axis=1))
@@ -232,7 +233,18 @@ def export(style,berth=False):
  def material(key):
   paint=dict(baseColorFactor=[1.,1.,1.,1.],metallicFactor=0.,roughnessFactor=.55)
   entry=dict(name=key,doubleSided=True,pbrMetallicRoughness=paint)
-  if key in finish.EMIT or key=='arc' or key.startswith('lcd.'):
+  if key==atelier_suit.FABRIC:
+   textures={}
+   for name in atelier_suit.MAPS:
+    raw=(atelier_suit.ASSET/(name+'.jpg')).read_bytes()
+    idx=len(data['images'])
+    data['images'].append(dict(name=key+'.'+name,mimeType='image/jpeg',bufferView=view(raw)))
+    data['textures'].append(dict(source=idx))
+    textures[name]=dict(index=len(data['textures'])-1)
+   paint.update(baseColorTexture=textures['base'],metallicRoughnessTexture=textures['metalrough'],
+                metallicFactor=1.,roughnessFactor=1.)
+   entry['normalTexture']=dict(**textures['normal'],scale=.85)
+  elif key in finish.EMIT or key=='arc' or key.startswith('lcd.'):
    if key.startswith('lcd.'):
     idx=len(data['images'])
     data['images'].append(dict(name=key,mimeType='image/png',bufferView=view((ASSETS/(key+'.png')).read_bytes())))

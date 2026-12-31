@@ -42,6 +42,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     load:'apc',handling:false,handlingAt:0,loadingRun:false,roofUp:false,roofProgress:0,
     doors:false,turret:true,landed:false,lift:false,ramp:false,cargo:false,fitting:'',bunks:false,bridgeSeats:false,shopSeats:false,pose:{},section:1.75,spin:false,locked:false,ghost:false,fps:0,position:first.eye,yaw:0,fullscreen:false}
   initializeGates(state)
+  const suitMaps=new Map()
   let stage,ui,controls,model,feeds,raf=0,disposed=false,hidden=false
   let prev,doorTime,stamp,frames=0,refresh=0,lastRatio=0
   const handlers=[]
@@ -456,7 +457,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       await next()
       const apronBytes=apronMesh.byteLength===apronMesh.buffer.byteLength ?
           apronMesh.buffer : apronMesh.slice().buffer
-      const [ship,ground]=await Promise.all([parseShip(buffer),parseShip(apronBytes)])
+      const [ship,ground]=await Promise.all([parseShip(buffer,suitMaps),parseShip(apronBytes,suitMaps)])
       buffer=null
       await cartography
       progress(.80)
@@ -489,6 +490,11 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     controls?.dispose()
     ui?.dispose()
     stage?.dispose()
+    for(const pending of suitMaps.values()) pending.then(texture=>{
+      texture?.dispose()
+      texture?.image?.close?.()
+    },()=>{})
+    suitMaps.clear()
   }
   return {ready,dispose}
 }

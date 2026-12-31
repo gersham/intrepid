@@ -59,9 +59,30 @@ export async function loadBinary(progress) {
   globalThis.SC07_DATA=null
   return bytes.buffer
 }
-export async function parseShip(binary) {
+export async function parseShip(binary,suitMaps) {
   await MeshoptDecoder.ready
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  // Both files must work alone, but the apron crew and shipboard racks use
+  // the same three full-size images. Share their decode and GPU upload for
+  // this viewer only. The release test checks byte identity in both GLBs.
+  if (suitMaps) loader.register(parser=>{
+    const suit=parser.json.materials?.find(m=>m.name==='surfaceSuit')
+    const pbr=suit?.pbrMetallicRoughness
+    const keys=new Map([
+      [pbr?.baseColorTexture?.index,'base'],
+      [pbr?.metallicRoughnessTexture?.index,'metalrough'],
+      [suit?.normalTexture?.index,'normal']
+    ])
+    return {
+      name:'IntrepidSuitMaps',
+      loadTexture(index) {
+        const key=keys.get(index)
+        if (!key) return null
+        if (!suitMaps.has(key)) suitMaps.set(key,parser.loadTexture(index))
+        return suitMaps.get(key)
+      }
+    }
+  })
   const {scene,scenes}=await loader.parseAsync(binary, '')
   // Keep the default glTF scene usable in external viewers. Fittings from
   // the alternate scene join the same coordinate system for live swaps.

@@ -33,6 +33,7 @@ OUTPUTS = MESH[:-1] + (
     'viewer/payload/scout.js', 'viewer/payload/Intrepid.glb', 'viewer/index.html',
 )
 MODEL_INPUTS = ('ship.json', 'model/plan.json', 'model/*.py', 'model/assets/*.ttf',
+                'model/assets/crew/*.jpg', 'model/assets/crew/*.npz',
                 'model/assets/lcd.*.png', 'viewer/control/bake.py', 'viewer/visibility.py',
                 'viewer/occlusion.py', 'viewer/simplify.mjs', 'viewer/instances.py', 'viewer/package-lock.json')
 PAGE_INPUTS = ('viewer/*.js', 'viewer/*.mjs', 'viewer/package.json',

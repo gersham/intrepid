@@ -2,6 +2,10 @@
 
 The vessel, interior fittings, vehicle, instruments, plans, mission narrative and images were created for Intrepid SC-07. No licence is granted here for original project material. Third-party components retain their own terms.
 
+## Surface party
+
+- The ground crew and EVA lockers share a field adaptation of Grab3D’s [Astronaut in Spacesuit](https://grab3d.com/models/characters/astronaut-in-spacesuit/), released under [CC0](https://grab3d.com/license/). The [rigged original](https://grab3d.com/dl/astronaut-in-spacesuit-rigged/astronaut-in-spacesuit-rigged.glb) was remeshed at two resolutions by [the suit converter](cinema/fit_crew.py). The poses, wearable identification plates, loading terminal and charging cradles were fitted for SC-07.
+
 ## Cartography and materials
 
 - [Earth Day Map and Earth Clouds, Solar System Scope](https://www.solarsystemscope.com/textures/) are used under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The Earth shader adapts their colour, relief, lighting, atmosphere and cloud layers. The viewer uses resampled maps. The two silent onboard display loops and orbital illustrations show these adaptations.

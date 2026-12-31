@@ -106,6 +106,42 @@ function primitives(node) {
   return own.concat((node.children ?? []).flatMap(i => primitives(gltf.nodes[i])))
 }
 
+test('EVA banks and surface party carry the same survey suit maps', () => {
+  const pad = read('payload/Berth.glb')
+  for (const [bytes, locker] of [[binary, true], [pad, false]]) {
+    const start = 20 + bytes.readUInt32LE(12)
+    const doc = locker ? gltf : JSON.parse(bytes.subarray(20, start))
+    const suit = doc.materials.findIndex(m => m.name === 'surfaceSuit')
+    assert.ok(suit >= 0)
+    const material = doc.materials[suit]
+    const pbr = material.pbrMetallicRoughness
+    for (const [key, map] of [['base', pbr.baseColorTexture], ['metalrough', pbr.metallicRoughnessTexture], ['normal', material.normalTexture]]) {
+      const image = doc.images[doc.textures[map.index].source]
+      assert.equal(image.mimeType, 'image/jpeg')
+      const view = doc.bufferViews[image.bufferView]
+      const offset = start + 8 + (view.byteOffset ?? 0)
+      assert.ok(bytes.subarray(offset, offset + view.byteLength).equals(read('../model/assets/crew/' + key + '.jpg')), key)
+    }
+    const meshes = new Set()
+    let copies = 0
+    for (const node of doc.nodes) {
+      const surfaces = doc.meshes[node.mesh]?.primitives.filter(p => p.material === suit)
+      if (!surfaces?.length) continue
+      meshes.add(node.mesh)
+      for (const p of surfaces) assert.ok(p.attributes.TEXCOORD_0 != null)
+      if (locker) {
+        const instance = node.extensions.EXT_mesh_gpu_instancing.attributes
+        copies += doc.accessors[instance.TRANSLATION].count
+      }
+    }
+    assert.ok(meshes.size)
+    if (locker) {
+      assert.equal(meshes.size, 1)
+      assert.equal(copies, 8)
+    }
+  }
+})
+
 for (const [section, key] of [
   ['Crew deck / Command', 'lcd.panorama'],
   ['Crew deck / Accommodation / Lounge', 'lcd.horizon']

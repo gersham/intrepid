@@ -41,6 +41,8 @@ const aliases = new Map([
   ['store', 'P1 port H6 humanoids repair robots Patch Tally'],
   ['stores', 'S1 starboard H6 humanoids repair robots Grease Lefty'],
   ['crawlers', 'D8 mini spider bots robot drone maintenance damage control charger rack S1'],
+  ['groundcrew', 'apron ground crew human EVA astronaut lunar geologist inspector pressure spacesuit tablet'],
+  ['suits', 'EVA pressure spacesuit locker crew geologist helmet purge'],
   ['rampfoot', 'apron folding fold-out plate lip toe ramp extension tread threshold exit APC'],
   ['apronkeel', 'underside belly hull skin behind forward lift seal plating underbody'],
   ['keeltanks', 'lower hull belly underside bilge'],

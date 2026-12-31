@@ -9,7 +9,7 @@ const painted = new Set('mustard primer ochre oxide flake safety orange stencil'
 const textile = new Set('aniline bedding cloth cushion moss strap tan leather bolster strapwelt'.split(' '));
 const tread = new Set(['nonslip', 'grip', 'basaltMat']);
 const floorPaint = new Set(['walk', 'deck', 'slate']);
-const smooth = new Set('visor panelglass sensor mirror glass canopy paint ink void'.split(' '));
+const smooth = new Set('visor panelglass sensor mirror glass canopy paint ink void surfaceSuit'.split(' '));
 
 function projectPoint(shader) {
   // Use the already transformed view position. This includes parent pivots,

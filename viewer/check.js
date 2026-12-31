@@ -166,6 +166,17 @@ async function test(){
    screen++
   }
  }})
+ // The two self-contained files must share one set of decoded maps.
+ const suits=[]
+ stage.scene.traverse(o=>{if(o.isMesh&&o.material.name==='surfaceSuit')suits.push(o)})
+ assert.equal(suits.filter(o=>o.isInstancedMesh).reduce((n,o)=>n+o.count,0),8)
+ assert.ok(suits.some(o=>!o.isInstancedMesh),'apron duty')
+ for(const key of ['map','metalnessMap','roughnessMap','normalMap']) {
+   const textures=new Set(suits.map(o=>o.material[key]))
+   assert.equal(textures.size,1,key)
+   assert.equal([...textures][0]?.image?.width,2048,key)
+ }
+ assert.equal(suits[0].material.roughnessMap,suits[0].material.metalnessMap)
  assert.ok(screen>=14)
  console.log('Loaded in',Math.round(performance.now()-t),'ms',tri,'source triangles',primitive,'meshes',screen,'mapped displays',batchTriangles,'triangles in draw batches')
  assert.equal(tri,total)

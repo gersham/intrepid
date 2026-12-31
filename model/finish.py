@@ -144,6 +144,10 @@ def material(key):
  surface=g.make('OutputMaterial')
  def emit(c,strength):
   g.set(surface,0,g.node('Emission',{0:c,1:strength}))
+ if key=='surfaceSuit':
+  import atelier_suit
+  atelier_suit.material(g,surface)
+  return m
  if key.startswith('hull.'):
   from alloys import finish
   return finish(key[5:],g,surface,m)

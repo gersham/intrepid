@@ -1,7 +1,7 @@
 """Pressure suits, docking trunks, and the two banks of stores."""
 from living import *
 
-from atelier_suit import helmet,suit
+from atelier_suit import suit
 def partition(x,a,b,holes,look=1,utility=False):
  """Finish the reverse of a corridor wall without adding a second sliding leaf."""
  pos=a
@@ -147,22 +147,27 @@ def ready(i):
   grab(0,.094,.96,1.621,'rim',False)
  for j in range(4):
   y=b+3.19+j*.69;x=edge-.571
+  number=j+1+(4 if i>0 else 0)
   with frame((x*i,y,0),turn=90*i):
-   box((0,-.303,1.223),(.691,.146,2.24),'black',.031,.038)
+   box((0,-.345,1.223),(.686,.085,2.24),'black',.031,.038)
    box((0,-.02,.015),(.606,.719,.030),'steel',.004,.025)
    for z in [.11,2.182]:
     box((0,-.02,z),(.689,.778,.204),'iron',.023,.041)
     box((0,.355,z),(.609,.063,.117),'steel',.013,.041)
     if z<1:indicator(0,.387,z,'tealL',.10)
-    else:label(side[0]+'   /   0'+str(j+1),(0,.393,z),.061,'paint',X,Z,1)
+    else:label(side[0]+'   /   0'+str(number),(0,.393,z),.061,'paint',X,Z,1)
    for s in [-1,1]:
-    box((s*.327,-.066,1.184),(.032,.532,2.03),'resin',.012,.01)
+    box((s*.332,-.066,1.184),(.020,.532,2.03),'resin',.012,.01)
     box((s*.312,.2,1.156),(.007,.008,1.825),'softL')
-   for z in [.521,1.078,1.562]:
-    box((0,-.189,z),(.642,.086,.044),'rim',.005)
+   for z in [.521,1.078,1.43,1.609]:
+    box((0,-.280,z),(.650,.049,.044),'rim',.005)
+   # Two saddles lock the life-support unit onto the service bus.
+   for s in (-1,1):
+    box((.127*s,-.247,1.493),(.053,.041,.274),'steel',.006)
+    box((.107*s,.104,.218),(.141,.227,.012),'rubber',.004)
    strip(0,.194,2.053,.495,'whiteL',False,.012)
    light('Locker',(0,.294,2.019),(0,.065,1.115),7.5,WW if j==1 else CW,.333,.183)
-   suit((0,.037,.212),0,j+1+(4 if i>0 else 0),paint='ember' if j==1 else 'chalk')
+   suit((0,.032,.224),0,number,paint='ember' if j==1 else 'chalk')
  with frame((i*6.23,d-.227,0),turn=180):
   sbox((0,0,1.37),1.015,1.951,.11,'metal',.081,.008)
   for h in (.622,1.121,1.619):
