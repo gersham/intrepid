@@ -43,6 +43,10 @@ function pair(material, { clipped = false, reverse = false, hdr = true, spots = 
     envMap: !!material.isMeshStandardMaterial && hdr, envMapMaxLod: 5, envMapSize: 256,
     envMapPMREM: !!material.isMeshStandardMaterial && hdr, doubleSided: material.side === DoubleSide,
     map: !!material.map, mapUv: material.map ? 'uv' : false,
+    normalMap: !!material.normalMap, normalMapTangentSpace: !!material.normalMap,
+    normalMapUv: material.normalMap ? 'uv' : false,
+    metalnessMap: !!material.metalnessMap, metalnessMapUv: material.metalnessMap ? 'uv' : false,
+    roughnessMap: !!material.roughnessMap, roughnessMapUv: material.roughnessMap ? 'uv' : false,
     vertexColors: material.vertexColors, vertexAlphas: material.vertexColors,
     reversedDepthBuffer: reverse, toneMapping: hdr ? NoToneMapping : AgXToneMapping,
     outputColorSpace: hdr ? LinearSRGBColorSpace : SRGBColorSpace,
@@ -321,12 +325,16 @@ const occluded = new Set(doc.meshes.flatMap(m => m.primitives)
   .filter(p => p.attributes.COLOR_0 !== undefined).map(p => doc.materials[p.material].name));
 const sources = [];
 for (const m of doc.materials) {
-  const spec = m.pbrMetallicRoughness;
+  // glTF omits factors equal to one, especially for textured surfaces.
+  const spec = m.pbrMetallicRoughness ?? {};
   const mat = new MeshStandardMaterial({
     name: m.name, side: DoubleSide, vertexColors: occluded.has(m.name),
-    metalness: spec.metallicFactor, roughness: spec.roughnessFactor,
-    color: new Color().fromArray(spec.baseColorFactor),
+    metalness: spec.metallicFactor ?? 1, roughness: spec.roughnessFactor ?? 1,
+    color: new Color().fromArray(spec.baseColorFactor ?? [1, 1, 1]),
   });
+  if (spec.baseColorTexture) mat.map = new Texture();
+  if (spec.metallicRoughnessTexture) mat.roughnessMap = mat.metalnessMap = new Texture();
+  if (m.normalTexture) mat.normalMap = new Texture();
   if (m.emissiveFactor) mat.emissive.fromArray(m.emissiveFactor);
   mat.emissiveIntensity = m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1;
   if (m.emissiveTexture) mat.emissiveMap = new Texture();
@@ -349,6 +357,10 @@ for (const name of ['hull.shell', 'hull.mustard', 'metal', 'glass', 'arc', 'lcd.
 }
 // A shared fitting is drawn with the instance matrix applied before the
 // fragment shader receives its world-space point and normal.
+const suit = materialByName.get('surfaceSuit');
+assert(suit.map && suit.normalMap && suit.roughnessMap && suit.metalnessMap);
+link(suit, { instancing: true, spots });
+link(suit, { clipped: true, reverse: true });
 link(materialByName.get('metal'), { instancing: true, spots });
 link(materialByName.get('metal'), { instancing: true, clipped: true, reverse: true });
 assert.match(pair(materialByName.get('metal'), { spots }).frag, /if \(directLight\.visible\) \{\s+RE_Direct/);
