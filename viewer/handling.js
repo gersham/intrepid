@@ -60,7 +60,8 @@ export function bindHandling(meta,ship,mount) {
       n.rotation.x=pos.angle??0
       if(r.heads&&pos.turn!==r.turn){
         for(const {mesh,i,x,z,local} of r.heads){
-          mat.makeRotationY(pos.turn).multiply(local)
+          // The four occupied patrol stations start with their cams turned.
+          mat.makeRotationY(pos.turn-(r.locked?Math.PI/2:0)).multiply(local)
           mat.elements[12]+=x
           mat.elements[14]+=z
           mesh.setMatrixAt(i,mat)

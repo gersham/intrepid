@@ -1224,8 +1224,8 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
 .iv-in-tube.iv-in-bilge .iv-upper, .iv-in-tube:not(.iv-in-bilge) .iv-lower { display: none }
 .iv-in-tube.iv-in-bilge .iv-lower { stroke: var(--gold) }
 
-.iv-load-grid { display: none; stroke: #7192a5; stroke-width: .10; fill: none }
-.iv[data-load=freight] .iv-load-grid { display: inline; fill: #4e615e; stroke: var(--gold) }
+.iv-load-grid, .iv-side-stacks { display: none; stroke: #7192a5; stroke-width: .10; fill: none }
+.iv[data-load=freight] .iv-load-grid, .iv[data-load=apc] .iv-side-stacks { display: inline; fill: #4e615e; stroke: var(--gold) }
 .iv[data-load=empty] .iv-load-grid { display: inline; stroke-dasharray: .36 .19 }
 .iv:is([data-load=empty],[data-load=freight]) .iv-vehicle { display: none }
 .iv .iv-transfer {

@@ -5,8 +5,8 @@ import argparse,sections,drop,rooflift,cargo_hatches,folding,gates,scoops,fuel_h
 import hull,armour,undercarriage,trim,fairings
 import places,outfitting,command,passages,tubes,living,quarters,science,eva,systems,workshop,hangar,structure
 aft_cameras={
- 'freight':((-7.185,65.673,-1.011),(-6.94,59.413,-.362),16.3,0),
- 'freightaft':((7.241,63.679,-1.033),(6.981,76.76,-.521),17.2,0),
+ 'freight':((-7.515,73.91,-1.011),(-7.055,68.639,.105),16.3,0),
+ 'freightaft':((7.241,69.52,-1.033),(6.981,76.76,-.521),17.2,0),
  'gallery':((-3.57,69.96,-1.021),(-2.781,59.09,-.813),21,0),
  'aftwalk':((3.361,58.419,-.962),(1.121,66.083,-.851),21,0),
  'stairs':((4.772,56.247,1.571),(.256,56.47,-1.191),15.43,0),

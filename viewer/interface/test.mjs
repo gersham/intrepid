@@ -614,6 +614,8 @@ test('updated vehicle bay, stair landings, outboard hold extensions and lift mat
   assert(find('.iv-floor').getAttribute('d').includes(String(ship.cargoEnd)))
   assert(find('.iv-lift').getAttribute('d').includes(String(ship.lift.radius)))
   assert(find('.iv-vehicle').getAttribute('d').includes(String(ship.apcStation - ship.apc[1] / 2)))
+  assert.equal(find('.iv-side-stacks').getAttribute('d').match(/M/g).length, 4)
+  assert.equal(find('.iv-load-grid').getAttribute('d').match(/M/g).length, 12)
 })
 
 test('the two twelve-rise flights share the 2.76 m landing on both charts', t => {

@@ -12,6 +12,7 @@ import { createControls } from './index.js';
 import { floorHeight, inside } from './deck.js';
 import { clearPad, standingHeight } from './surface.js';
 import { rampFoot } from './ramp.js';
+import { manifest, transform } from './freight.js';
 import data from './deck.json' with { type: 'json' };
 import { presets, forAspect } from '../presets.js';
 import { bindShip, meta } from '../model.js';
@@ -276,9 +277,10 @@ function checkGeometry(mesh, matrix) {
     }
   }
 }
-// Alternate containers and loader are exported in their own scene. The
-// default walk ring is for the carrier. Check the cargo layouts separately.
-for(const r of meta.loadRig)if(['loader','bogie','rod','upper','lower'].includes(r.role))scene.getObjectByName(r.name).visible=false;
+// The default walk ring includes the carrier and both forward stacks in
+// each side hold. Hide the alternative payloads merged in by geometry().
+const patrol = manifest();
+for (const r of meta.loadRig) scene.getObjectByName(r.name).visible = !!transform(r, patrol);
 scene.traverseVisible(checkMesh);
 const closedTriangles = triangles;
 // Bunks, seats, magazine covers and cargo doors must clear the walker

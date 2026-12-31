@@ -279,7 +279,7 @@ function generalSheet(rooms){
   label('store'+p+4,i,9.53,56.55,59.52,242,'Torch access',undefined,amber)
   label('tip'+p,i,21.24,62.52,62.52,263,i>0?'Stbd beam':'Port beam','',amber)
   label('tank'+p+2,i,16.39,66.21,66.21,263,'Tanks '+p+'2')
-  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo',fixed(s.cargoEnd-s.cargoFore,2)+' m  /  6 TEU')
+  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo',fixed(s.cargoEnd-s.cargoFore,2)+' m  /  4 TEU')
  }
  label('bridge',1,3.44,36.57,36.29,150,undefined,'3 stations  /  4 jump seats',glass)
  label('core',-1,2.81,40.2,37.27,150,'Avionics')

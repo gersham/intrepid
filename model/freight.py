@@ -164,6 +164,17 @@ def container():
  """One 1CC load, including both ends and the eight pierced castings."""
  # Inner liner and folded steel sheeting stay inside the ISO envelope.
  box((0,0,BH/2),(BW-.19,BL-.527,BH-.18),'iron',.019,.081)
+ # A single pressed roof is captured by all four rails. The flat centre
+ # carries the slot code where a loadmaster can read it from above.
+ edge=BL/2-.112
+ roof=[(-edge,.046)]
+ for j in (-3,-2,-1,1,2,3):
+  roof.extend((.80*j+d,r) for d,r in ((-.121,.046),(-.083,.013),(.083,.013),(.121,.046)))
+ roof.append((edge,.046))
+ n=len(roof)
+ geom([(s*(BW/2-.11),y,BH-r) for s in (-1,1) for y,r in roof],
+      [(i,i+n,i+n+1,i+1) for i in range(n-1)],'metal')
+ box((0,0,BH-.028),(1.728,.885,.041),'navy',.006,.065)
  for side in (-1,1):
   with frame(mirror=side):
    for t in (-1,1):
@@ -181,9 +192,9 @@ def container():
     box((BW/2-.011,0,z),(.015,BL-.44,.025),'rim',.002)
    # Folded wall ridges in one indexed strip, avoiding intersecting sticks.
    span=BL-.38
-   edge=[]
+   edge=[(BW/2-.066,-span*.5)]
    for j in range(20):
-    for u,r in ((0,.066),(.18,.066),(.34,.018),(.66,.018),(.82,.066)):
+    for u,r in ((.18,.066),(.34,.018),(.66,.018),(.82,.066)):
      edge.append((BW/2-r,span*((j+u)/20-.5)))
    edge.append((BW/2-.066,span*.5))
    n=len(edge)
@@ -193,25 +204,23 @@ def container():
     box((BW/2-.011,y,1.727),(.019,1.028,.588),'silt',.006)
     box((BW/2-.003,y,1.944),(.004,.957,.046),'safety')
     for k in range(4):box((BW/2-.003,y-.34+k*.116,1.628),(.006,.076,.234),'tile',.001)
-   if side==1:
-    for j in range(7):
-     box((0,-2.40+.80*j,BH-.027),(BW-.278,.081,.041),'metal',.005,.016)
    # Twin gasketed doors, rods, cam ends, catches and inspection plate.
    x=.525
    box((x,DOOR_Y+.011,BH/2),(1.042,.084,BH-.232),'rubber',.014,.024)
    fbox((x,DOOR_Y+.058,BH/2),.974,BH-.325,.039,'tile',.009,.04)
    for z in (.466,1.09,1.727,2.22):fbox((x,DOOR_Y+.074,z),.894,.289,.023,'navy',.006,.024)
    for u in (.145,.886):
-    cyl((u,DOOR_Y+.13,BH/2),.022,BH-.265,'titanium',Z,12,.003)
+    cyl((u,DOOR_Y+.13,BH/2),.022,BH-.165,'titanium',Z,12,.003)
+    for z in (.076,BH-.076):box((u,DOOR_Y+.13,z),(.108,.088,.086),'iron',.005)
     for z in (.199,.75,1.69,2.392):
      box((u,DOOR_Y+.108,z),(.095,.073,.067),'steel',.009,.012)
-     cyl((u,DOOR_Y+.128,z),.035,.051,'rim',Z,12,.003)
+     cyl((u,DOOR_Y+.128,z),.035,.051,'rim',Z,8,.003)
     bar((u,DOOR_Y+.146,.862),(lerp(u,x,.68),DOOR_Y+.169,.837),.041,.034,'titanium',.004)
    box((x,DOOR_Y+.09,.602),(.276,.017,.169),'hull.ochre',.002)
    for j in range(3):box((x,DOOR_Y+.101,.576+j*.031),(.198,.004,.012),'iron')
    for z in (.378,1.315,2.235):
     cyl((1.032,DOOR_Y+.148,z),.024,.148,'steel',Z,12)
-    box((.99,DOOR_Y+.124,z),(.116,.056,.082),'titanium',.007)
+    box((1.008,DOOR_Y+.106,z),(.161,.082,.082),'titanium',.007)
  # Front end is blind. Its skin has the same reinforced returns as the doors.
  box((0,-HY-.029,BH/2),(2.09,.092,BH-.253),'navy',.012,.032)
  for j in range(7):box(((j-3)*.287,-HY-.081,BH/2),(.176,.029,BH-.363),'tile',.008,.013)
@@ -234,30 +243,37 @@ def lower_cone():
 
 
 def payload(bay):
- loaded=loadout()=='freight' and not share.WEB
+ # The web rig exports every unit, parked in the same pose as the native
+ # patrol fit. Both stacks forward of each cross-door ride with the APC.
+ layout='apc' if share.WEB else loadout()
  for slot,x,y in slots(bay):
+  loaded=layout=='freight' or (layout=='apc' and bay!='C' and y+BL/2<ACCESS)
+  # Fabrication Z becomes viewer Y with the two other axes exchanged.
+  # A negative quarter turn here gives the rig its positive locked angle.
+  angle=-90 if loaded else 0
   z=Z0 if loaded else Z0-RECESS
-  section(bay,'seat',(x,y,z),slot=slot,rise=RECESS)
+  section(bay,'seat',(x,y,z),slot=slot,rise=RECESS,locked=loaded)
   with frame((x,y,z)):
    for u,v in CORNERS:
     with frame((u,v,0)):
      spindle()
-     with frame(turn=90 if loaded else 0):shared('ISO turn',head)
+     with frame(turn=angle):shared('ISO turn',head)
   if not (share.WEB or loaded):continue
   for tier in range(CFG['tiers']):
    z=Z0+SEAT+tier*(BH+SEAT)
-   section(bay,'upper' if tier else 'lower',(x,y,z),slot=slot)
+   section(bay,'upper' if tier else 'lower',(x,y,z),slot=slot,locked=loaded)
    with frame((x,y,z)):
     shared('20 ft unit',container)
     if tier:
      for u,v in CORNERS:
       with frame((u,v,0)):
        shared('Tier lock',stack_lock)
-       with frame(turn=90 if loaded else 0):shared('Tier turn',lower_cone)
-    # Non-instanced serial and load stripe make each unit identifiable.
+       with frame(turn=angle):shared('Tier turn',lower_cone)
+    # The top stencil matches the slot shown on the cargo plan.
+    label(slot,(0,0,BH-.005),.462,'paint',X,-Y,1,.115,1.44)
     for s in (-1,1):
-     box((s*.537,DOOR_Y+.097,1.86),(.553,.014,.097),'hull.ochre' if tier else 'teal',.003)
-    label('ITP  '+slot+'  '+str(tier+1),(.516,DOOR_Y+.108,1.682),.082,'paint',X,Z,1,.094,.61)
+     box((s*.537,DOOR_Y+.087,1.816),(.553,.008,.092),'hull.ochre' if tier else 'teal',.002)
+    label('ITP  '+slot+'  '+str(tier+1),(.516,DOOR_Y+.088,1.682),.082,'paint',X,Z,1,.094,.61)
     for s in (-1,1):
      label('ITP  '+slot+'  '+str(tier+1),(s*(BW/2-.001),1.862,1.736),.087,'paint',-s*Y,Z,1,.094,.768)
 

@@ -573,8 +573,12 @@ assert.equal(sheets.bridge.split('class="jump-seat"').length-1,people.jumpSeats)
 assert.equal(sheets.workshop.split('class="crash-seat"').length-1,people.workshopSeats)
 const pockets=s.freight.side.stations.length*2+s.freight.centre.stations.length*s.freight.centre.lanes.length
 assert.equal(pockets*s.freight.tiers,24)
-assert.equal(sheets['vehicle-bay'].split('class="freight-pocket"').length-1,pockets)
-assert.equal(sheets['vehicle-bay'].split('class="deck-lock"').length-1,pockets*4)
+for(const sheet of [sheets.main,sheets['vehicle-bay']]){
+ const stacks=[...sheet.matchAll(/class="freight-stack" data-slot="(\w+)" data-tiers="2"/g)]
+ assert.deepEqual(stacks.map(m=>m[1]).sort(),['P1','P2','S1','S2'])
+ assert.equal(sheet.split('class="freight-pocket"').length-1,pockets-stacks.length)
+ assert.equal(sheet.split('class="deck-lock"').length-1,(pockets-stacks.length)*4)
+}
 assert.equal(sheets.loading.split('class="freight-stack"').length-1,pockets)
 assert.equal(s.cargoEnd-s.cargoFore,20.25)
 assert.equal(s.stations.at(-1)-F.aft,14)

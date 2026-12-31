@@ -91,9 +91,8 @@ function parkedAPC(){
  }
  return `<g id="survey-apc" transform="translate(0 ${s.apcStation})">${out}</g>`
 }
-// Local station register shared by the clear deck and the freight plan.
-// Each cell is a pair of ISO units in the freight fit, or four closed
-// shutters in the vehicle fit. Port remains on the left looking forward.
+// The carrier shares the forward side stacks with the full freight fit.
+// Show the closed deck sockets only where no ISO unit is seated.
 function freightCells(){
  const {centre,side}=s.freight,mid=(s.bayWidth/2+s.cargoEdge)/2
  const cells=[]
@@ -101,7 +100,7 @@ function freightCells(){
   const main=bay==='C',lanes=main?centre.lanes:[bay==='P'?-mid:mid]
   const rows=(main?centre:side).stations
   for(const [j,y] of rows.entries())for(const [i,x] of lanes.entries())
-   cells.push({bay,x,y,slot:bay+(j+1)+(main?'LMR'[i]:'')})
+   cells.push({bay,x,y,slot:bay+(j+1)+(main?'LMR'[i]:''),patrol:!main&&y+s.freight.box[1]/2<s.cargoAccess})
  }
  return cells
 }
@@ -175,7 +174,7 @@ function bayLevel(){
  for(const bay of ['P','C','S']){
   let floor=freightSole(bay,loaded)
   for(const cell of cells)if(cell.bay===bay)
-   floor+=loaded?freightStackPlan(cell):freightPocket(cell)
+   floor+=loaded||cell.patrol?freightStackPlan(cell):freightPocket(cell)
   out+=roomGroup(bay==='C'?'bay':'cargo'+bay,floor)
  }
  out+=stairPlan()+observationWindows()+cargoLeaves()
@@ -275,7 +274,7 @@ function baySheet(rooms){
  const {side,centre,fittings}=s.freight,h=s.cargoHatches,f=stairFlight()
  const ids=['bay','cargoP','cargoS','ramp','eng','port','stbd','baylockP','baylockS']
  let out=outlineGrid(k,X(0),Y(0),sheetViews.bay[3])
- out+=subTitle(23,99,'01    /    SURVEY APC','start')
+ out+=subTitle(23,99,'01    /    SURVEY APC + 8 TEU','start')
  out+=micro(697,99,'ALTERNATE FREIGHT FIT    /    24 TEU',amber,'end')
  // Include the full 100° leaf sweep in this crop, even at the header.
  out+='<clipPath id="hold"><rect x="151" y="116" width="418" height="572"/></clipPath><g clip-path="url(#hold)">'
@@ -296,7 +295,7 @@ function baySheet(rooms){
  mark(1,f.bottom*.47,step,190,'Shared landing',f.landing.toFixed(2)+' m clear','bay',aqua)
  mark(-1,m+.56,side.stations[0],243,idText('cargoP','Port freight'),(s.cargoEnd-s.cargoFore).toFixed(2)+' m long','cargoP')
  mark(1,.78,s.apcStation-4.33,243,'Crossed chains','Both ends','bay',amber)
- mark(-1,m+fittings[0]/2,side.stations[1]-fittings[1]/2,298,'Flush deck locks','4 per pocket','cargoP',amber)
+ mark(-1,m+fittings[0]/2,side.stations[1]-fittings[1]/2,298,'20 ft containers','Two stacks of two','cargoP',amber)
  mark(1,1.60,s.apcStation-1.90,298,'Side clamps','Recessed anchors','bay',amber)
  mark(-1,s.apc[0]/2+s.walkClearance,s.apcStation,350,'Walkaround',s.walkClearance.toFixed(2)+' m clear','bay',aqua)
  mark(1,1.15,s.apcStation,350,'Survey APC',s.apc.map(d=>d.toFixed(2)).join(' × ')+' m','bay')
