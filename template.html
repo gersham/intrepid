@@ -155,8 +155,14 @@ const rampDrop=()=>s.bayElevation-s.groundElevation
 const rampRun=()=>Math.sqrt(s.ramp[1]**2-rampDrop()**2)
 const rampEnd=()=>s.stations.at(-1)+rampRun()
 const stern=()=>s.hullHalfWidths.at(-1)[0]
+// Keep the tank and spar boundary at the fixed wing. Only the replaceable
+// exhaust assemblies project beyond its trailing edge.
+function outerProfile(){
+ const points=s.hullHalfWidths,lip=s.engine.throat+s.engine.nozzle+.42
+ return [...points.slice(0,7),[lip,s.engine.offset+s.engine.exitWidth/2+.22],[lip,points[7][1]],...points.slice(8)]
+}
 function hull(){
- const right=s.hullHalfWidths.map(([y,x])=>[x,y])
+ const right=outerProfile().map(([y,x])=>[x,y])
  return 'M'+right.concat(right.toReversed().map(([x,y])=>[-x,y])).map(p=>p.join(' ')).join('L')+'Z'
 }
 const box=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h-${w}Z`
@@ -184,7 +190,7 @@ function wingCells(){
  const flare=s.engine.exitWidth/2+c,throat=s.engine.throat
  const tip=Math.min(19.2,s.tip.offset+Math.min(...s.tip.outline.map(p=>p[0]))-c)
  const inner=Math.max(s.storeEdges.at(-1),s.cargoEdge)+c
- const exit=throat+s.engine.nozzle,aft=exit-c,flareEnd=exit-1.38,drain=exit-1.1
+ const wingEnd=s.hullHalfWidths[6][0],aft=wingEnd-c,flareEnd=wingEnd-1.38,drain=wingEnd-1.1
  const root=a-2,step=s.storeStations[2]+c
  const f=s.torchAccess.fore-c,r=s.torchAccess.aft+c
  // Follow the stores, leading-edge duct, nacelle and exhaust channel.
@@ -853,7 +859,7 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
   if(file.ramp?.[0]===4.4)file.ramp[0]=defaults.ramp[0]
  }
  if(file.groundElevation===undefined){file.ramp=defaults.ramp;file.groundElevation=defaults.groundElevation;file.landingGear=defaults.landingGear}
- file.engine.nozzle??=defaults.engine.nozzle
+ if(file.engine.nozzle==null||file.engine.nozzle===5.5)file.engine.nozzle=defaults.engine.nozzle
  if(!file.engine.exitWidth)file.engine=defaults.engine
  file.systems??=structuredClone(defaults.systems)
  // The first plans reserved these two fields with null values.
@@ -896,7 +902,8 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
  file.rooms.magazineB??=defaults.rooms.magazineB
  for(const id of ['probeP','probeS'])file.rooms[id]??=defaults.rooms[id]
  if(file.orbital?.roof===5.93||file.orbital?.slide===1.577)file.orbital=structuredClone(defaults.orbital)
- for(const key of ['missionBays','escapePod','sentries','overhauls','orbital','atmospheric'])file[key]??=defaults[key]
+ for(const key of ['missionBays','escapePod','sentries','overhaulDeck','overhauls','orbital','atmospheric'])file[key]??=defaults[key]
+ if(file.missionBays?.[0]?.id==='A')file.missionBays[0].rise??=defaults.missionBays[0].rise
  if(!file.tip?.outline)file.tip=defaults.tip
  file.fuelPorts??=structuredClone(defaults.fuelPorts)
  file.torchAccess??=structuredClone(defaults.torchAccess)

@@ -56,11 +56,15 @@ def along(a,b):
  d=V(b)-V(a)
  with frame(a,turn=math.degrees(atan2(d.y,d.x))):yield d.length
 lofting=False
+# These assemblies bolt to the engine axis. The wing taper must stop at
+# their mounting faces, especially on the outboard end of each louvre.
+RIGID_TORCH={'Airframe / Torch bonnets','Airframe / Exhaust heat shields',
+              'Airframe / Plasma torches','Effects / Torch plume'}
 def world_point(p):
  """For consumers intercepting geom(), before final skin lofting."""
  if lofting:
   p.y=physical(p.y)
-  if abs(p.x)>wing.ROOT:p.z=wing.profile(p.x,p.y,p.z)
+  if abs(p.x)>wing.ROOT and PART not in RIGID_TORCH:p.z=wing.profile(p.x,p.y,p.z)
  return p
 @contextlib.contextmanager
 def loft_section():
@@ -81,7 +85,7 @@ def loft_section():
   for i,(x,y,z) in enumerate(verts):
    if -y>SHIP['extension']['fore']:
     station=physical(-y)
-    verts[i]=(x,-station,wing.profile(x,station,z) if abs(x)>wing.ROOT else z)
+    verts[i]=(x,-station,wing.profile(x,station,z) if abs(x)>wing.ROOT and key[0] not in RIGID_TORCH else z)
  for _,_,m in share.INSTANCES[first_copy:]:
   # Prototypes stay at the origin. Shift the rigid placements once.
   assert m.translation.y>=SHIP['extension']['aft']-SHIFT

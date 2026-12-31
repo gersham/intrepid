@@ -100,36 +100,55 @@ def overhang():
  film(S,region,-.13,'black');returns(S,75.72,depth=.3);returns(S,81.95,depth=.2)
  A.studs(.7,.1,lambda p,i:p.face.area>.8);A.tool(19,.8)
 E=SPEC['engine'];AFT=E['throat']+E['nozzle']
-def duct(y,w,h,c=.34):
- return (y,[(-w,0),(-w,h-c),(-w+c,h),(w-c,h),(w,h-c),(w,-h+c),(w-c,-h),(-w+c,-h),(-w,-h+c),(-w,0)])
-COLLAR=Loft([duct(AFT-2.5,3.3,1.86),duct(AFT-1.2,3.24,1.74),duct(AFT-.2,3.14,1.56),duct(AFT+.42,3.02,1.4)],roll=.2,pitch=1.0,out=(0,0,1))
+def exhaust_shell():
+ # Start at the last removable engine cover. Carry the same two chines
+ # down to the slot in a single plane. The wing ends part way along it.
+ from atelier_hull_facets import Folded
+ from atelier_hull_skins import BONNET
+ rim=BONNET.p[-1]-[E['offset'],1.25]
+ w,hi=rim[-1,0],rim[-1,1]
+ def section(y,x,z,corner,edge,low):
+  return (y,[(-x,0),(-edge,z-corner),(-edge+corner,z),(edge-corner,z),
+             (edge,z-corner),(x,0),(x,low+.37),(x-.37,low),
+             (-x+.37,low),(-x,low+.37),(-x,0)])
+ start=BONNET.v1
+ end=AFT+.42
+ first=[(-w,0),*rim[[1,2,5,6]],(w,0),(w,-1.55),(w-.47,-2.02),
+        (-w+.47,-2.02),(-w,-1.55),(-w,0)]
+ # The straight outer shoulder runs inboard to meet the trailing edge.
+ u=(SPEC['hullHalfWidths'][6][0]-start)/(end-start)
+ last=section(end,3.02,1.4,.34,3.02,-1.4)
+ root=np.array(first)*(1-u)+np.array(last[1])*u
+ root[:,0]+=np.sign(root[:,0])*.217
+ return Folded([(start,first),(SPEC['hullHalfWidths'][6][0],root),last],station=False,edge=.026)
+COLLAR=exhaust_shell()
 def collar(side):
- """Segmented heat-shield ring around the vectoring slot, with a machined lip inside it."""
+ """One removable casing and one continuous refractory band at the slot."""
  part('Airframe / Exhaust heat shields')
- S=COLLAR;a,b=AFT-2.45,AFT+.42
+ S=COLLAR;a,b=S.v0,S.v1
  with frame((E['offset'],0,1.25)):
-  seams=[[(u,a-1),(u,b+1)] for u in (1.5,2.36,2.64,3.5,5.5,6.36,6.64,7.5)]+[step(0,9,AFT-.55,0)]
-  A=Skin(S,rect(0,a,9,b),seams,lambda u,v,i:'tungsten' if v>AFT-.55 else 'iron' if 2.36<u%4<2.64 else 'tile',lift=lambda u,v,i:.02 if v<AFT-.55 else 0.,name='collar',corner=.07,th=.12,lip=.02)
-  film(S,rect(0,a,9,b),-.125,'black')
-  A.studs(.42,.075,lambda p,i:p.face.centroid.y<AFT-.55 and p.face.area>.3,.02)
-  us=np.linspace(0,9,109)[:-1];shape=S.at(np.column_stack([us,np.full(len(us),b)]))
+  zone=rect(0,a,10,b)
+  seams=[[(u,a-.1),(u,b+.1)] for u in (1.,4.,6.,9.)]+[step(0,10,AFT-.45)]
+  def enamel(u,v,i):
+   if v>AFT-.45:return 'tungsten'
+   return 'tile' if 1<u<4 else 'shell' if u<1 or 4<u<6 else 'iron'
+  A=Skin(S,zone,seams,enamel,name='collar',corner=.043,th=.097,lip=.016,gap=.019)
+  film(S,zone,-.10,'black')
+  A.paint(rect(1.01,AFT-.71,3.99,AFT-.609),'mustard')
+  A.studs(.68,.086,lambda p,i:p.face.centroid.y>AFT-.45,.019)
+  # Each ring inherits the chamfers of the outer return so the corners
+  # remain parallel right round the aperture.
+  us=S.keys[:-1];params=np.column_stack([us,np.full(len(us),b)])
+  shape=S.at(params)
   def ring_(w,h,y):
    q=shape*[w/3.02,0,h/1.4];q[:,1]=y;return q
-  rows=[S.lift(np.column_stack([us,np.full(len(us),b)]),-.03),ring_(2.94,1.32,b+.03),ring_(2.86,1.22,b+.01),ring_(2.82,1.17,b-.14),ring_(2.79,1.12,b-.17),ring_(2.76,1.09,AFT-.06)]
+  rows=[S.lift(params,-.026),ring_(2.94,1.32,b+.03),ring_(2.86,1.22,b+.01),ring_(2.82,1.17,b-.14),ring_(2.79,1.12,b-.17),ring_(2.76,1.09,AFT-.06)]
   for p,q,m in zip(rows,rows[1:],('tungsten','titanium','titanium','steel','patinated')):
-   n=len(us);geom([tuple(x) for x in np.r_[p,q]],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m,smooth=False)
-  # Four vane actuators in one guarded rack at each side.
+   n=len(us);geom([tuple(x) for x in np.r_[p,q]],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m)
   for s in (-1,1):
    for z in (-.95,-.32,.32,.95):
-    cyl((s*2.79,b+.0,z*.92),.055,.1,'steel',Y,16,.008);fastener((s*2.79,b+.05,z*.92),Y,.03)
- # Close the cowl with a solid ceramic header. The four vectoring
- # louvres below this lip belong to the plasma duct in nozzle.slot().
- with frame((E['offset']+.1,72.06,3.0)):
-  box((0,0,.05),(4.3,.08,.62),'black',.02)
-  for t in (-1,1):box((0,.03,.05+t*.33),(4.5,.16,.07),'steel',.014)
-  for t in (-1,1):
-   box((t*1.069,.06,.05),(2.094,.11,.553),'ceramic2',.017,.048)
-   for x in (.146,1.98):fastener((t*x,.117,.05),Y,.033)
+    cyl((s*2.79,b,z*.92),.055,.1,'steel',Y,16,.008);fastener((s*2.79,b+.05,z*.92),Y,.03)
+
 def clear():
  def skinplate(x,y,z):
   if not 6.05<y<69.6 or z>.95:return False
@@ -146,7 +165,7 @@ def clear():
  c=E['offset']
  around=lambda x,y,z:y>AFT-1.4 and 7.7<abs(x)<14.75 and (abs(z-1.25)>1.16 or abs(abs(x)-c)>2.71)
  n+=under({k[0] for k in data if k[0]=='Airframe / Plasma torches'},never,None,around)
- n+=under({'Airframe / Pressure shell'},never,None,lambda x,y,z:y>AFT-.4 and 7.7<abs(x)<14.3)
+ n+=under({'Airframe / Pressure shell'},never,None,lambda x,y,z:y>SPEC['hullHalfWidths'][6][0]-.4 and 7.7<abs(x)<14.3)
  return n
 def systems(flight):
  """Working lamps set flush in the belly skin."""

@@ -22,7 +22,7 @@ function bowProfile(){
 // the ramp in the centre plate. Both sections take their cut on this line.
 function freightCrown(){
  const step=s.missionBays[0].station+2.62,h=5.512+s.freight.crownRise
- return [[55.4,-5.512],[step,-5.512],[step+1.52,-h],[s.stations.at(-1),-h]]
+ return [[55.4,-s.overhaulDeck],[step,-s.overhaulDeck],[step+1.52,-h],[s.stations.at(-1),-h]]
 }
 function hullSection(){
  const [bow,fore,lab,mess,cabin,junctionFore,junction,bridge,core,drive,plants,workshop,hinge]=s.stations
@@ -31,7 +31,7 @@ function hullSection(){
  const plate=(d,f,c='#94adbe',w=.055)=>fillPath(d,f,c,w)
  // The centre deck folds independently of the keel at the roof lift.
  const roof=[[0,-s.bow.deckAtZero],[2,-4.225],[16,-4.725],[20,-4.8173],[29,-5.082],
-             [42,-5.59],[51.5,-5.60],[55,-5.52],...freightCrown(),[hinge+2.4,-6.54-s.freight.crownRise],[86,-5.695]]
+             [43.45,-5.59],[44.04,-s.overhaulDeck],...freightCrown(),[hinge+2.4,-6.54-s.freight.crownRise],[86,-5.695]]
  const keel=s.mechanicalDepths.slice(2).toReversed()
  const outline=[...roof,...s.tailProfile.slice(3),[hinge,-s.bayElevation],[hinge,2.704],...keel,[6.1,mechanicalDepth(6.1)],[3.775,1.449],[.224,1.449],[.092,1.529],[-.05,1.49],[0,1.42]]
  let out=shellProjection('mount',12.64,-6.13,1,.048)
@@ -144,7 +144,7 @@ function hullSection(){
  out+=vehicleElevation(closed)
  out+=magazineProfile()
  for(const port of s.overhauls.filter(p=>p.x<=0))
-  out+=roundBox(port.station-port.length*.5,-5.728,port.length,.203,.065,'#435566',glass,.055)
+  out+=roundBox(port.station-port.length*.5,-s.overhaulDeck,port.length,.203,.065,'#435566',glass,.055)
  const q=s.atmospheric
  out+=roundBox(q.station-q.length*.5,-4.922,q.length,4.922-q.base,.086,'#1e474a',aqua,.054)
  for(let j=0;j<q.rows;j++)out+=roundBox(q.station+(j-1.5)*q.pitch-.369,-4.84,.738,.296,.058,'#426369',aqua,.041)

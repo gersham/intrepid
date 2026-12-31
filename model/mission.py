@@ -13,7 +13,7 @@ Q=SHIP['atmospheric']
 DECK='Airframe / Overhaul deck'
 TRAY='Airframe / Atmospheric rack'
 ACCESS=SHIP['overhauls']
-CROWN=6.06
+CROWN=SHIP['overhaulDeck']
 
 def contour(x,y,w,d,c):
     return [(u+x,v+y) for u,v in cut(w,d,c)]
@@ -40,13 +40,12 @@ def traced(w,d,c,z,mat='rim',width=.018):
 
 def machinery():
     part(DECK)
-    # The forward avionics roof, maintenance deck and mission coaming are
-    # connected by two single planes. Keep both cut edges above the machinery.
-    for a,b,h0,h1 in ((43.45,44.04,5.59,CROWN),(53.95,55.4,CROWN,5.78)):
-        plate([(-4,a,h0),(4,a,h0),(4,b,h1),(-4,b,h1)],'tile',.097,.005,Z)
-        for i in (-1,1):
-            bar((i*3.696,a,h0+.002),(i*3.696,b,h1+.002),.043,.007,'mustard')
-    for y0,y1,ids in ((44.04,48.394,[0]),(48.394,53.95,[1,2])):
+    # The access deck continues aft from the reactor pair to the far
+    # edge of the forward cartridge. The step up to B starts beyond it.
+    plate([(-4,43.45,5.59),(4,43.45,5.59),(4,44.04,CROWN),(-4,44.04,CROWN)],'tile',.097,.005,Z)
+    for i in (-1,1):
+        bar((i*3.696,43.45,5.592),(i*3.696,44.04,CROWN+.002),.043,.007,'mustard')
+    for y0,y1,ids in ((44.04,48.394,[0]),(48.394,55.4,[1,2])):
         holes=[]
         for idx in ids:
             p=ACCESS[idx]
@@ -95,29 +94,39 @@ def shoulders():
     rise=SHIP['missionBays'][1]['rise']
     slope=step+1.52
     width=2.794
-    def crown(y):return 5.512+rise*min(1,max(0,(y-step)/(slope-step)))
-    for y0,y1 in ((fore,step),(slope,stern)):
-        h=crown(y1)
-        cuts=[hole for hole in holes if min(y for x,y in hole)>y0 and max(y for x,y in hole)<y1]
-        sheet([(-width,y0),(width,y0),(width,y1),(-width,y1)],cuts,h,h-.221,'iron')
+    def crown(y):return lerp(CROWN,5.512+rise,min(1,max(0,(y-step)/(slope-step))))
+    # The upper reveal clears the barrels as the covers tip past vertical.
+    # Underneath, the coaming still bears on all four sides of the socket.
+    w,d=m['width']+.20,m['length']+.07
+    y=centres[0]
+    bed=5.512+SHIP['missionBays'][0]['rise']
+    sheet([(-width,fore),(width,fore),(width,step),(-width,step)],holes[:1],bed,bed-.221,'iron')
+    sheet([(-4,fore),(4,fore),(4,step),(-4,step)],[contour(0,y,w,d,.082)],CROWN,CROWN-.067)
+    with frame((0,y,CROWN)):
+        traced(w+.069,d+.069,.104,.001,'iron',.028)
+    for s in (-1,1):
+        for x,breadth,mat in [(3.694,.045,'mustard'),(3.83,.016,'iron'),(2.413,.031,'iron')]:
+            box((s*x,(fore+step)*.5,CROWN+.001),(breadth,step-fore,.002),mat)
+        for t in np.arange(fore+.27,step,.606):
+            cyl((s*3.887,t,CROWN+.001),.021,.003,'metal',Z,10)
+    sheet([(-width,slope),(width,slope),(width,stern),(-width,stern)],holes[1:],crown(stern),crown(stern)-.221,'iron')
     plate([(-width,step,crown(step)),(width,step,crown(step)),(width,slope,crown(slope)),
            (-width,slope,crown(slope))],'tile',.14,.009,Z)
-    # The seat above the cross stairs stays at the original level. A new
-    # box girder runs the length of the high bay outside both cartridge wells.
+    # Box girders carry the sockets without moving the workshop ceiling.
     for i in (-1,1):
         x=i*2.083
         for lo,hi,bottom in [(fore,step,2.956),(step,slope,4.35),(slope,stern,4.35)]:
             v=[(u,y,z) for u in (x-.041,x+.041) for y,z in
                [(lo,bottom),(hi,bottom),(hi,crown(hi)-.16),(lo,crown(lo)-.16)]]
             geom(v,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(2,3,7,6),(3,0,4,7),(1,2,6,5)],'steel',.011)
-            bar((i*2.413,lo,crown(lo)+.033),(i*2.413,hi,crown(hi)+.033),.091,.061,'iron',.012)
+            if lo>=step:
+                bar((i*2.413,lo,crown(lo)+(.002 if lo==step else .033)),(i*2.413,hi,crown(hi)+.033),.091,.061,'iron',.012)
         for j in range(4):
             y=step+.211+j*.354
             bar((i*1.96,y,crown(y)+.014),(i*2.12,y,crown(y)+.014),.058,.014,'mustard')
     for y in (fore+.102,a+2.434,b-2.434,stern-.124):
         h=crown(y)-.14
         box((0,y,h-1.236),(5.471,.092,2.471),'iron',.016)
-    plate([(-2.75,55.39,5.78),(2.75,55.39,5.78),(2.75,55.6,5.606),(-2.75,55.6,5.606)],'tile',.05,.003,Z)
     first,last=slope+.024,b-2.625
     mid=(first+last)/2
     for s in (-1,1):

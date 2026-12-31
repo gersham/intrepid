@@ -117,7 +117,9 @@ def cover(side,row,i,station):
  # Each of the four lids moves as a parented assembly about its actual outboard knuckle.
  w,d=M['doorSpan'];pivot=(side*w,station+d*row*.5,5.763)
  group='Airframe / Magazine / Lid '+str(i).zfill(2)
- HINGES[group]=(side,((w+.096)*side,pivot[1],5.819+BAYS[(i-1)//4].get("rise",0)))
+ bay=BAYS[(i-1)//4]
+ pin=.034 if bay['id']=='A' else .056
+ HINGES[group]=(side,((w+.096)*side,pivot[1],pivot[2]+pin+bay['rise']))
  part(group)
  with frame(pivot,mirror=side):
   with frame((-w*.5,0,0)):
@@ -141,8 +143,8 @@ def cover(side,row,i,station):
     geom([(x-w*.5+.105,y,z) for x,y in cut(q,l,.014)],[tuple(range(8))],m)
   for s in [-1,1]:
    box((-.012,d*.341*s,.044),(.238,.158,.085),'navy',.012,.03)
-   cyl((.096,d*.341*s,.056),.056,.197,'steel',Y,24,.005)
-   cyl((.096,d*.341*s,.056),.03,.205,'black',Y,16)
+   cyl((.096,d*.341*s,pin),.056,.197,'steel',Y,24,.005)
+   cyl((.096,d*.341*s,pin),.03,.205,'black',Y,16)
 def attach_lids():
  for name,(side,pivot) in HINGES.items():
   pivot=(pivot[0],aft_station(pivot[1]),pivot[2])
@@ -200,8 +202,11 @@ def magazine():
     from survey_payload import survey
     part('Airframe / Survey '+slot)
     with frame((0,y,0)):
-     shared('Survey instrument',survey)
-     label(slot,(.412,1.475,5.817),.141,'mustard',X,-Y,1,.128,.145)
+     # Retract the optical head on the flush foredeck, leaving the
+     # electronics on the same mounting points as the standard cartridge.
+     inset=.054 if slot=='A' else 0.
+     shared('Survey instrument '+slot,lambda:survey(inset))
+     label(slot,(.412,1.475,5.817-inset),.141,'mustard',X,-Y,1,.128,.145)
 
 def missiles(slot,index,y):
  w,d=M['width'],M['length'];h=M['roof']-M['base']
@@ -254,4 +259,4 @@ def coaming(slot,y):
      for off in [-.16,.16]:
       yy=k*sl*.5+m*(sl*.341+off)
       box(((sw+.107)*s,yy,.227),(.098,.097,.24),'iron',.013,.016)
-      cyl(((sw+.096)*s,yy,.344),.054,.107,'tungsten',Y,24,.005)
+      cyl(((sw+.096)*s,yy,.322 if slot=="A" else .344),.054,.107,'tungsten',Y,24,.005)

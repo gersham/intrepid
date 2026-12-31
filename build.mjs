@@ -282,9 +282,13 @@ for(const passage of [1.4,1.6,1.8]){
  const {offset,diameter,length,throat}=s.engine
  for(const sign of [-1,1]){
   const torch=torchPlan(sign)
-  assert.equal(Math.max(...torch.vertices.map(v=>v[1])),76.5)
+  const end=throat+s.engine.nozzle,wingEnd=s.hullHalfWidths[6][0]
+  assert.equal(Math.max(...torch.vertices.map(v=>v[1])),end)
+  close(end-wingEnd,3)
+  assert(end+.42<s.cargoHatches.station)
   for(const [x,y] of torch.vertices){
-   assert(Math.abs(x)<beam(y))
+   if(y<=wingEnd)assert(Math.abs(x)<beam(y))
+   else assert(Math.abs(x)>s.hullHalfWidths[7][1] && Math.abs(x)<offset+s.engine.exitWidth/2+.22)
    assert(Math.abs(x-torch.x)<=(y<=throat?diameter:s.engine.exitWidth)/2+1e-8)
   }
  }
@@ -327,6 +331,7 @@ for(const passage of [1.4,1.6,1.8]){
  assert.equal(tip.front+Math.max(...tip.outline.map(p=>p[1])),tip.base)
  assert(tip.offset+Math.max(...tip.outline.map(p=>p[0]))<beam(65))
  const cfg=s.magazine,mag=main.find(r=>r.id==='magazine')
+ close(cfg.roof+s.missionBays[0].rise+.403,s.overhaulDeck)
  assert.equal(mag.host,'eng')
  assert.equal(mag.kind,'overhead')
  assert(cfg.base>s.crewHeight&&cfg.roof-cfg.base>cfg.missileLength)

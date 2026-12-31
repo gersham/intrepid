@@ -76,7 +76,7 @@ function machinerySheet(rooms){
  return out+scaleBar(28,657,k,2)
 }
 function engineSheet(rooms){
- const k=18.4,oy=139-52*k
+ const k=18.4,oy=139-52*k,exit=s.engine.throat+s.engine.nozzle
  const ids=['engineP','engineS','tankP1','tankS1','bay','ramp','cargoP','cargoS','eng','port','stbd','storeP2','storeS2','storeP4','storeS4','baylockP','baylockS','shaftP2','shaftS2','jump','p1','p2','service']
  const Y=y=>oy+k*y,X=x=>360+k*x
  let out=outlineGrid(k,360,oy,sheetViews.torches[3])
@@ -85,13 +85,13 @@ function engineSheet(rooms){
  for(const i of [-1,1]){
   const x=X(i*s.engine.offset)
   out+=subTitle(x,103,i<0?'PORT  /  01':'STARBOARD  /  02')
-  out+=dimension(x-2.8*k,Y(76.5)+26,5.6*k,'5.60 m',0,glass,16)
+  out+=dimension(x-2.8*k,Y(exit)+24,5.6*k,'5.60 m',0,glass,16)
  }
  out+=subTitle(360,104,'INJECTORS')
  out+=dimension(33,Y(71),k*19,'19.00 m core',-90)
  out+=dimension(686,Y(71),k*19,'19.00 m core',-90,muted,15)
  out+=font(360,Y(59.016),'ENGINEERING',11.2,muted)
- out+=font(360,Y(81.65)+28,'Exhausts at station 76.50',13,paper)
+ out+=font(360,Y(81.65)+28,'Exhausts at station '+exit.toFixed(2),13,paper)
  // Full-size station data also drives the enlarged tank / access boundary.
  out+=rule('M22 731H698')+subTitle(24,754,'STARBOARD    /    S4 SERVICE ACCESS','start')
  out+=micro(696,754,'PORT P4 MIRRORED',muted,'end')
@@ -452,7 +452,7 @@ function tubeRoute(t){
  const insideX=Y
  const route=(points,c)=>rule(trace(points.map(([x,y])=>[X(y),insideX(x)])),c,t.width*3.19)
  let out=subTitle(24,99,'01   /   UPPER RUNS','start')+micro(696,99,'BOW AT LEFT     /     METRES FROM DATUM',muted,'end')
- out+=fillPath(trace([...s.hullHalfWidths.map(([y,w])=>[X(y),Y(-w)]),...s.hullHalfWidths.toReversed().map(([y,w])=>[X(y),Y(w)])],true),'#112a39','#38556b',1)
+ out+=fillPath(trace([...outerProfile().map(([y,w])=>[X(y),Y(-w)]),...outerProfile().toReversed().map(([y,w])=>[X(y),Y(w)])],true),'#112a39','#38556b',1)
  for(let n=10;n<=80;n+=10)out+=rule(`M${X(n)} 129V254`,'#28495b',1)
  out+=route([[-t.x,t.cross],[t.x,t.cross]],aqua)
  out+=route([[0,t.bow],[0,t.bowBend],[t.bowX,t.bowBend],[t.bowX,t.cross]],glass)

@@ -185,14 +185,13 @@ def longeron():
 
 def bonnet():
     # The pair of torch fairings share a ten metre table. One entry ramp
-    # and one cut-off exit instead of an arch. The nozzle itself is stock.
+    # and a common frame for the taper down to the exhaust lip.
     rows=[]
     for y,x,w,lo,hi in (
             (49.20,11.0,.50,3.2,3.62),
             (55.2,11.18,2.14,2.8,3.62 + (5.445-3.62)*6.0/10.4),
             (59.6,11.30,2.60,2.7,5.445),
-            (69.6,11.30,2.67,2.5,5.445),
-            (76.02,11.4,2.86,2.3,3.74)):
+            (69.6,11.30,2.67,2.5,5.445)):
         x+=SHIP['engine']['offset']-11.3
         shoulder=min(w*.36,(hi-lo)*.79/STEEP)
         rows.append((y,[(x-w,lo),(x-.94*w,hi-shoulder*STEEP),
@@ -246,19 +245,22 @@ def deck(S, end):
 
 def trough(tail):
     """Support the overhaul deck and clear the two mission cartridge coamings."""
+    top=SHIP['overhaulDeck']
+    step=local(SHIP['missionBays'][0]['station']+2.62)
     sections=[
         (30.4,[(1.9,5.05),(2.0,5.2),(2.7,5.26),(3.1,5.05)]),(34,[(2.05,5.15),(2.2,5.75),(3.45,5.84),(4.0,5.2)]),
         (39.45,[(2.05,5.22),(2.25,5.6),(4.,5.6),(4.58,5.35)]),
-        (40.04,[(2.05,5.25),(2.25,6.06),(4.,6.06),(4.6,5.3)]),
-        (49.95,[(2.15,5.25),(2.42,6.06),(4.,6.06),(4.68,5.21)]),
-        (51.4,[(2.62,5.15),(2.85,5.78),(4.,5.78),(4.6,5.2)]),(57,[(2.68,5.15),(2.86,5.72),(3.9,5.78),(4.5,5.2)]),
+        (40.04,[(2.05,5.25),(2.25,top),(4.,top),(4.6,5.3)]),
+        (49.95,[(2.15,5.25),(2.42,top),(4.,top),(4.68,5.21)]),
+        (step,[(2.62,5.15),(2.794,top),(4.,top),(4.6,5.2)]),
+        (step+1.52,[(2.68,5.15),(2.794,5.512),(3.91,5.512),(4.5,5.2)]),
         (63,[(2.2,5.15),(2.45,5.66),(3.7,5.7),(4.3,5.2)]),(69,[(2.3,5.1),(2.6,5.6),(3.8,5.62),(4.4,5.2)]),
         (71+tail,[(2.3,4.9),(2.6,5.4),(3.9,5.42),(4.5,5.0)])
     ]
     rows=[]
     for station,points in sections:
         p=np.array(points,dtype=float)
-        if station>51.4:
+        if station>step:
             p[:,1]+=RISE
         p[1:3,1]=max(p[1:3,1])
         rows.append((physical(station),p))

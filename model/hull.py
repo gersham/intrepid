@@ -368,7 +368,7 @@ def nacelles(flight):
      if j==3:mat='basalt' if k in (1,2,4,5) else 'black'
      armour(quad,mat,.096,.048,.17)
    from nozzle import slot,plume
-   slot(flight,side)
+   slot(flight)
    if flight:plume(side)
 def hatch_side():
  part('Airframe / Docking collars')

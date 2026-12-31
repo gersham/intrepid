@@ -1,6 +1,6 @@
 """Diverging magnetic duct, split lip and four full-width vectoring blades."""
 from kit import *
-def slot(flight,side):
+def slot(flight):
  e=SPEC['engine'];ww=e['exitWidth'];h=e['exitHeight']
  throat=e['throat'];aft=throat+e['nozzle']
  # Round-to-flat transition is divided into facets under the engine cowling.
@@ -53,49 +53,6 @@ def slot(flight,side):
   plane((0,aft-.227,0),X,Z,ww-.554,h-.604,'arc')
   for x in [-1.7,0,1.7]:point((x,aft+.59,0),24,(.066,.344,1),.71)
 
- armour_lip(aft,ww,h,side)
-def armour_lip(aft,ww,h,side):
- # Independent heat tiles, tungsten hinges and the two outboard drive rods.
- with frame((0,aft,0)):
-  for s in [-1,1]:
-   with frame((0,0,1.306*s),m=basis(X,Y,s*Z)):
-    box((0,.063,.038),(5.639,.404,.266),'black',.042,.151)
-    box((0,.253,-.076),(4.889,.198,.101),'tungsten',.017,.123)
-    for j in [-1,1]:
-     with frame(mirror=j):
-      shell=[(.024,.387),(.041,-.124),(1.658,-1.024),(2.69,-.898),(2.872,-.241),(2.771,.375),(2.376,.625),(.67,.59)]
-      prism(shell,.006,.162,'iron',.034)
-      prism([(.071,.399),(.962,-.249),(2.387,-.331),(2.247,.454),(1.376,.53)],.149,.246,'metal',.021)
-      for k in range(5):
-       x=.378+.399*k
-       y=.332+k*.042
-       box((x,y,.157),(.356,.305,.152),'steel',.024,.038)
-       box((x,y+.153,.124),(.247,.047,.074),'tungsten',.008)
-       box((x,y+.178,.166),(.116,.023,.034),'black')
-       if s>0:fastener((x,y,.246),Z,.043)
-      box((2.482,.498,-.037),(.449,.499,.231),'black',.02,.067)
-      for k in range(5):box((2.482,.766,-.131+.048*k),(.347,.136,.019),'tungsten',.004)
-      bar((.046,.341,-.128),(2.297,.569,-.128),.119,.081,'ceramic2',.018)
-      bar((.111,.391,-.071),(1.016,.508,-.071),.084,.054,'tungsten',.01)
-      if s>0:
-       with frame((1.536,.679,.071),turn=5):
-        box((0,0,0),(.63,.063,.261),'iron',.014)
-        label('HOT  JET' if j>0 else ('PT  01' if side<0 else 'PT  02'),(0,.033,.017),.079,'primer',X*j*side,Z,1)
-        box((-.389,.037,0),(.039,.021,.165),'ochre')
-      for c in (-1,1):
-       box((2.748+c*.091,.124,-.27),(.076,.338,.437),'titanium',.01,.016)
-   with frame((s*2.77,.344,0)):
-    box((0,-.119,0),(.234,.416,1.461),'blueblk',.032,.084)
-    cyl((0,.092,0),.062,1.247,'metal',Z,12)
-    for k in range(4):
-     z=(k-1.5)*(h-.671)/5
-     box((0,.038,z),(.243,.238,.193),'steel',.021,.039)
-     cyl((0,.185,z),.083,.107,'tungsten',Y,12,.01)
-     fastener((0,.244,z),Y,.04)
-     bar((-.018*s,.104,z),(-.355*s,.009,z-.021),.094,.097,'metal',.015)
-    for k in [-1,1]:
-     bar((.003,.16,k*.659),(.188*s,.041,k*1.137),.167,.184,'iron',.028)
-     box((0,.243,k*.873),(.13,.162,.071),'ochre',.008)
 def root_panel(q,sign,finish):
  # Carry the swept root plate underneath the last mantle panel. The width
  # changes rapidly here, so resolve both the leading overlap and the taper
@@ -118,7 +75,7 @@ def root_panel(q,sign,finish):
 def fairing(section,armour):
  # Transition from the outer wing into a reinforced, continuous rectangular slot.
  e=SPEC['engine'];cx=e['offset'];w=e['exitWidth']*.5;h=e['exitHeight']*.5
- x0=cx-w;x1=cx+w;end=e['throat']+e['nozzle']
+ x0=cx-w;x1=cx+w;end=SPEC['hullHalfWidths'][6][0]
  for sign in (-1,1):
   a=section(69.5,sign)[3:];aft=section(end,sign)
   b=[V((x,end-.146,1.25+sign*z)) for x,z in [(SPEC['cargoEdge']+.30,4.06 if sign>0 else 4.02),(x0-.166,1.7),(x0,1.475),(cx-w*.565,1.392),(cx+w*.565,1.392),(x1,1.412),(x1+.151,1.263),(aft[-1].x,.61)]]
@@ -130,36 +87,13 @@ def fairing(section,armour):
    else:
     plate(q,'steel',.142,.012,Z*sign)
     armour(q,m,.074,.036,.091,sign,.085,.014)
-   u,v=b[i:i+2]
-   bottom=1.25+sign*(h-.176 if 2<=i<=4 else -.014)
-   plate([u,v,V((v.x,v.y,bottom)),V((u.x,u.y,bottom))],'iron' if i in (0,6) else 'carbon',.227,.014,Y)
-  bar(b[0]+Y*.04,b[1]+Y*.04,.175,.106,'rim',.023)
-  for j in range(9):
-   x=cx+(j-4)*.566
-   box((x,end-.043,1.25+sign*1.272),(.531,.217,.156),'metal',.024,.035)
-   box((x,end+.069,1.25+sign*1.271),(.342,.016,.061),'black',.005)
- for i in [-1,1]:
-  with frame((cx,0,1.25),mirror=i):
-   x=w+.124
-   box((x,end-.133,0),(.281,.326,2.469),'black',.045,.051)
-   for j in range(4):
-    z=(j-1.5)*.568
-    box((x,end+.02,z),(.269,.127,.486),'iron',.024,.049)
-    for t in [-1,1]:box((x,end+.091,z+t*.052),(.164,.08,.049),'rim',.01)
-   for j in range(e['louvres']):
-    z=(j-(e['louvres']-1)/2)*(2*h-.671)/(e['louvres']+1)
-    cyl((w-.161,end+.077,z),.073,.083,'brass',Y,12,.007)
-    fastener((w-.161,end+.121,z),Y,.041)
- box((8.014,end-.178,1.25),(.546,.423,2.762),'metal',.045,.08)
- for j in range(7):
-  box((8.014,end+.031,.27+j*.321),(.523,.092,.244),'black',.021)
-  box((8.014,end+.086,.254+j*.321),(.414,.091,.054),'rim',.011)
- for sign in [-1,1]:box((8.014,end+.062,1.25+sign*1.209),(.424,.141,.069),'redL',.012)
+
 def plume(sign):
  part('Effects / Torch plume')
  # One bounded volume per engine, with five jets in the spaces around the four vanes.
  length=11.7
- box((0,72.524+length/2,0),(6.48,length,2.86),'plume' if sign<0 else 'plume2')
+ e=SPEC['engine']
+ box((0,e['throat']+e['nozzle']+.024+length/2,0),(6.48,length,2.86),'plume' if sign<0 else 'plume2')
 def flux(key,g,surface):
  tc=g.node('TexCoord',output='Generated')
  x,y,z=[g.node('SeparateXYZ',{0:tc},output=i) for i in range(3)]

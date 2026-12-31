@@ -115,28 +115,26 @@ def longeron(side):
  A.text(4.292,48.9,'SC - 07',.56,'mustard',side)
 def bonnet(side):
  part('Airframe / Torch bonnets')
- S=BONNET;region=rect(0,45.2,7,72.02)
- seams=[[(1.0,44),(1,73)],[(6.0,44),(6,73)],[(2.55,49),(2.55,66.4),(2.9,67.4),(2.9,73)],[(4.55,47),(4.55,58.8),(4.85,60),(4.85,73)],
+ S=BONNET;region=rect(0,45.2,7,S.v1)
+ seams=[[(1.0,44),(1,73)],[(6.0,44),(6,73)],[(2.55,49),(2.55,66)],[(4.55,47),(4.55,58.8),(4.85,60),(4.85,73)],
   step(1,6,49.6,.0),step(1,2.6,54.6,1.4,.5),step(2.55,4.55,53.4,0),step(4.5,6,55.6,-1.3,.5),step(0,2.6,61.0,1.2,.5),step(2.55,4.85,60,0),
-  step(4.8,7,62.6,-1.2,.5),step(1,7,67.4,0),step(0,7,70.2,0)]
+  step(4.8,7,62.6,-1.2,.5)]
  features=[('door',3.55,57.2,1.2,1.9,{'mat':'silt'}),('door',5.5,58.9,.62,1.3),
   ('door',1.5,64.8,.6,1.4),('lines',5.5,52.6,.44,1.9)]
  def coat(u,v,i):
   if u<1 or u>6:return 'iron'
-  if v>67.4:return 'steel' if v<70.2 else 'tungsten'
   return 'tile' if 2.5<u<4.8 else 'shell'
- A=Skin(S,region,seams,coat,features,lambda u,v,i:.045 if 2.55<u<4.8 and 53.4<v<67.4 else 0.,name='bonnet',corner=.13,th=.14,lip=.022,gap=.026)
- backing(S,0,45.2,7,72.0,-.15);close(S,72.02,face='iron')
+ A=Skin(S,region,seams,coat,features,name='bonnet',corner=.13,th=.14,lip=.022,gap=.026)
+ backing(S,0,45.2,7,S.v1,-.15)
  for a,b in WINGBAND:A.paint(sweep(S,.681,a,b,0,7),'mustard')
  for u,s,e in ((2.73,54.0,59.4),(4.4,54.0,58.4)):A.paint(rect(u-.03,s,u+.03,e),'mustard')
- A.paint(Poly([(2.55,68.2),(4.85,68.2),(4.85,68.55),(2.55,68.55)]),'mustard')
  A.scribe([(3.0,54.2),(4.1,54.2),(4.1,55.6)]);A.scribe([(1.7,50.6),(1.7,53.9)]);A.scribe([(5.3,56.3),(5.3,57.6)])
  A.studs(.7,.1,lambda p,i:p.face.area>1.1);A.tool(5,.85,side=side)
 def trough(side):
  part('Airframe / Dorsal shoulders')
  S=TROUGH;end=71+TAIL
- features=[('door',1.5,36.0,.52,1.3,{'mat':'silt'}),('door',1.5,54.6,.6,1.3)]
- region=rect(0,30.4,3,end).difference(rect(-.1,39.45,2,51.4))
+ features=[('door',1.5,36.0,.52,1.3,{'mat':'silt'})]
+ region=rect(0,30.4,3,end).difference(rect(-.1,39.45,2,module_station(SHIP['missionBays'][0]['station']+2.62)))
  A=Skin(S,region,[[(1,30),(1,end+1)]]+[step(0,3,v,d,.55) for v,d in ((34,.8),(40.4,-1.1),(47.6,1.1),(52.6,-.7),(58.4,1.),(65,-1.),(70.4,1.))],
   lambda u,v,i:'steel' if u<1 else 'tile',features,name='trough',th=.1)
  film(S,region,-.115,'black');close(S,end,depth=.1)

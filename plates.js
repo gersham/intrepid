@@ -82,7 +82,7 @@ function frameTitle(){
   bridge:['Twin suit rooms and docking locks','DECK 01     STA 29.00 – 42.00'],
   tubes:['Four ladders    /    two service levels','ACCESS     STA 06.38 – 82.84'],
   machinery:[s.systems.power.plants+' × '+s.systems.power.maxGWEach+' GW    /    '+s.systems.jump.drawGW+' GW in jump','SYSTEMS     STA 42.00 – 54.80'],
-  torches:['Twin 19 m cores    /    5.5 m nozzles','PROPULSION     STA 52.00 – 76.50'],
+  torches:['Twin '+s.engine.length+' m cores    /    '+s.engine.nozzle+' m nozzles','PROPULSION     STA '+(s.engine.throat-s.engine.length).toFixed(2)+' – '+(s.engine.throat+s.engine.nozzle).toFixed(2)],
   tankage:cell?[tankDecimal(cell.volume)+' m³ internal   /   '+tankDecimal(cell.massKg)+' kg',
     (cell.id+'   /   '+(cell.kind==='fresh'?'Bow':cell.bank)+'   /   '+tankServices[cell.kind].name).toUpperCase()]:
     [tankage.cells.length+' tanks    /    '+tankStock.propulsion.count+' combined    /    '+tankStock.fresh.count+' crew','STATIONS    /    METRES AFT OF BOW'],

@@ -342,12 +342,13 @@ def _receiver():
         k.cyl((0, 0, 4.145), .182, .038, 'brass', n=24, bv=.003)
 
 
-def survey():
+def survey(inset=0.):
     """Append one complete payload to the caller's current kit part and frame."""
     _chassis()
     _barrel()
     _cryostat()
     _receiver()
-    _lid()
-    _fore_optics()
-    _line_scan()
+    with k.frame((0,0,-inset)):
+        _lid()
+        _fore_optics()
+        _line_scan()

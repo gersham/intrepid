@@ -22,7 +22,7 @@ function packProfile(m){
  let p=fill(box(l,-m.roof,m.length,m.roof-m.base),'#1f2431','#ffbd68',.063)
  for(const j of [-1,1]){
   const y=m.station+j*m.doorSpan[1]*.5
-  if(detail!=='arms'||!lidsOpen)p+=fill(box(y-m.doorSpan[1]/2+.022,-m.roof-.443,m.doorSpan[1]-.044,.274),'#b77146')
+  if(detail!=='arms'||!lidsOpen)p+=fill(box(y-m.doorSpan[1]/2+.022,-m.roof-.403,m.doorSpan[1]-.044,.274),'#b77146')
   const z=m.station+j*(m.length/2+.034)
   p+=fill(box(z-.14,-m.roof-.231,.28,.242),'#864b31')
   const n=Math.sqrt(m.perDoor)
@@ -73,7 +73,7 @@ function armament(){
  const end=s.stations.at(-1),start=54
  out+=rule('M24 408H696')+subTitle(360,435,'LONGITUDINAL SECTION     /     STATIONS '+start+'–'+end)
  const k=510/(end-start),base=642,X=u=>105+(u-start)*k,Y=z=>base-z*k
- let cut=fillPath(trace([[start,0],[start,-5.52],...freightCrown(),[end,0]],true),'#172939','#7595a6',.051)
+ let cut=fillPath(trace([[start,0],[start,-s.overhaulDeck],...freightCrown(),[end,0]],true),'#172939','#7595a6',.051)
  cut+=fillPath(box(54.8,-s.crewHeight,4.8,s.crewHeight),'#163b41',aqua,.053)
  cut+=fillPath(box(54,-5.5,.8,5.5),'#364557','#60778b',.07)
  const lid=s.bayHeight+s.bayElevation
@@ -83,11 +83,11 @@ function armament(){
  out+=groupAt(X(0),base,k,cut)
  out+=font(X(57.2),618,'Engineering',13,aqua)+font(X((end+59.6)/2),618,'Vehicle bay',14,paper)
  for(const u of packs)out+=micro(X(u.station),Y(u.roof)-28,'PACK '+u.id,amber)
- for(const [x,top,bottom,label,sub] of [[92,m.roof,m.base,(m.roof-m.base).toFixed(2)+' m','Bay depth'],[628,packs.at(-1).base+.318+m.missileLength,packs.at(-1).base+.318,m.missileLength.toFixed(2)+' m','Round length']]){
+ for(const [x,top,bottom,label,sub] of [[92,packs[0].roof,packs[0].base,(m.roof-m.base).toFixed(2)+' m','Bay depth'],[628,packs.at(-1).base+.318+m.missileLength,packs.at(-1).base+.318,m.missileLength.toFixed(2)+' m','Round length']]){
   out+=rule('M'+(x-6)+' '+Y(top)+'h12m-6 0V'+Y(bottom)+'m-6 0h12',amber,1.2)
   out+=font(x<360?47:673,Y((top+bottom)/2)-3,label,16,amber)+font(x<360?47:673,Y((top+bottom)/2)+16,sub,11,muted)
  }
- out+=font(360,695,(m.base-s.crewHeight).toFixed(2)+' m above the deckhead'+(compact?'':'    /    Aft cradle raised '+s.freight.crownRise.toFixed(2)+' m over the hoists'),13,muted)
+ out+=font(360,695,'A · '+(packs[0].base-s.crewHeight).toFixed(2)+' m above the deckhead    /    Covers flush with reactor deck',13,muted)
  return out
 }
 
