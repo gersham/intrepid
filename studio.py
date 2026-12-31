@@ -203,7 +203,7 @@ def main():
         run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs', 'viewer/control/handling.test.mjs', 'viewer/sound/test.mjs')
         run(PY, '-B', '-m', 'unittest', 'viewer.test_refresh')
     elif opts.task == 'geometry':
-        for script in ('refit_check','gear_check','rock_check','mechanism_check','clearance','hold_check','freight_check','ramp_check','airframe_check','maintenance_check','fuel_check','tank_check','lockcheck'):
+        for script in ('refit_check','gear_check','rock_check','mechanism_check','clearance','hold_check','freight_check','ramp_check','airframe_check','stern_check','maintenance_check','fuel_check','tank_check','lockcheck'):
             run(PY, '-Bu', f'model/{script}.py', *(['--full'] if script in ('lockcheck','fuel_check') else []))
         # Cover both sockets and the optional shorter installation as well as
         # the fitted pair, using the same bay locations as the rendered model.

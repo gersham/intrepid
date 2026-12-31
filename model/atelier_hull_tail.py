@@ -36,6 +36,12 @@ def cheek(side):
   A.paint(rect(1.186,-4.04,1.216,2.2),'mustard')
   A.studs(.55,.085,lambda p,i:p.face.area>.4,.02);A.tool(31,.8,side=side);settle()
 def fairing(side):
+ # A backing strap crosses the butt joint between the fixed roof and
+ # the freight shoulder, just inboard of the flare's leading edge.
+ from hull import ROOF,roof_height
+ y=ROOF[0][0];x=.83*ROOF[0][1]
+ plate([(u,v,roof_height(u,v)-.052) for u,v in
+        ((x-.22,y-.14),(x+.15,y-.14),(x+.15,y+.48),(x-.22,y+.48))],'iron',.165,.008,Z)
  S=FLARE;start,end=69.55,81.85;zone=rect(0,start,4,end)
  A=Skin(S,zone,[[(1,69),(1,82)],step(0,4,73.4,0),step(0,4,77.25,0),step(0,4,81.6,0)],
   lambda u,v,i:'shell' if u<1 or v>81.6 else 'tile',[('rcs',1.5,80.4,.36,.85)],

@@ -58,6 +58,13 @@ def leaf(side):
    v=[(x,face(z)-d,z) for z in (z0,z1) for d in (out,back) for x in (x0,x1)]
    geom(v,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],mat,bv)
   slab(x0,x1,z0,z1,.115,.27,'steel',.012)
+  # The weather strip turns both corners behind the armour, outboard of
+  # the liner. It rides with the leaf, leaving the full opening when swung.
+  seal=.022
+  for a,b in ((INNER-seal,x0+.018),(x1-.018,OUTER+seal)):
+   slab(a,b,SILL-.038,HEAD+.043,.142,.221,'rubber',.004)
+  for a,b in ((SILL-.038,z0+.016),(z1-.016,HEAD+.043)):
+   slab(x0+.013,x1-.013,a,b,.144,.219,'rubber',.004)
   # Inner face: perimeter frame, three ribs and two pressed fields.
   for a,b in ((x0,x0+.13),(x1-.13,x1)):slab(a,b,z0,z1,.265,.308,'iron',.012)
   for z in (z0+.07,z0+1.02,z0+2.02,z0+3.28,z0+4.65,z1-.07):slab(x0+.13,x1-.13,z-.06,z+.06,.265,.304,'iron',.01)
@@ -85,7 +92,7 @@ def coaming():
  m=(SILL+HEAD)/2;h=HEAD-SILL
  # Jambs follow the raked cheek and stop short of the leaf's armour returns.
  def raked(x0,x1,z0,z1,mat):
-  v=[(x,y,z) for z in (z0,z1) for y in (a,face(z)-.27) for x in (x0,x1)]
+  v=[(x,y,z) for z in (z0,z1) for y in (a,face(z)-.232) for x in (x0,x1)]
   geom(v,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],mat,.012)
  # Faces sit back so the seal and edge strips stay outside the clear opening.
  raked(INNER-.09,INNER-.014,SILL-.09,HEAD+.09,'iron');raked(OUTER+.014,OUTER+.09,SILL-.09,HEAD+.09,'iron')

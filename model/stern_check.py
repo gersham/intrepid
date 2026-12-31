@@ -104,6 +104,28 @@ def check_ridges():
   print(name,'ends at',round(end,2),'proud of the roof (mm)',round(proud*1000))
   assert proud<.19,(name,proud)
 
+def check_weather_seals():
+ """Neither the stepped shoulder nor the closed hatch may admit a sightline."""
+ cfg=SHIP['cargoHatches']
+ skin=bvh(boxes(lambda p:p in OUTER or p in cargo_hatches.PARTS.values(),
+                [-10,72,0],[10,83,8]))
+ def check(group,point,direction):
+  # Start in clear air, finish just behind the seal, before any internal fittings.
+  p,d=np.array(point),np.array(direction)
+  hit=skin.ray_cast(p+d*4,-d,4.5*np.linalg.norm(d))[0]
+  assert hit is not None,(group,point,direction)
+ for side in (-1,1):
+  for x in np.linspace(7.28,7.32,17):
+   for z in np.linspace(6.32,6.39,15):
+    for angle in (2.8,3.8):
+     check('shoulder lap',(side*x,75.2,z),(0,-angle,1))
+  top=cfg['sill']+cfg['height']
+  for x in np.linspace(cfg['inner']-.08,cfg['outer']+.08,149):
+   for z in np.linspace(top-.04,top+.08,25):
+    for angle in (0,.357):
+     check('hatch header',(side*x,cfg['face']+.045*top,z),(0,1,angle))
+ print('Aft shoulder laps and upper freight seals closed on both sides')
+
 def check_hatches():
  """Sweep each leaf through its full travel against all the new fixed hull."""
  from math import cos,sin
@@ -126,5 +148,5 @@ if __name__=='__main__':
  import tank_art
  with loft_section():structure.build()
  tank_art.build()
- check_outlet();check_faces();check_ridges();check_hatches();check_surround();check_sightlines()
+ check_outlet();check_faces();check_ridges();check_hatches();check_weather_seals();check_surround();check_sightlines()
  print('Stern surround checked.')
