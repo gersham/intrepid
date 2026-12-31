@@ -1,6 +1,8 @@
 // Keep the hull fixed in deck coordinates. The flight simulation, contact
 // field and curved bridge camera all use the very same inertial transform.
 import * as THREE from 'three'
+import {sightlines} from './visibility.mjs'
+import {createLandscape} from './landscape.mjs'
 import {parseShip,bindShip,meta} from '../viewer/model.js'
 import {createStage} from '../viewer/stage/index.js'
 import {exteriorLayer} from '../viewer/stage/worlds.js'
@@ -81,7 +83,7 @@ function screenMap(ship) {
   }
 }
 
-export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,quality='balanced'}={}){
+export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,quality='balanced',builders={}}={}){
   const camera=new PerspectiveCamera(45,1,.25,FAR)
   const state=newState(quality)
   initializeGates(state)
@@ -98,6 +100,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   const model=bindShip(ship,state)
   const screenPoint=screenMap(ship)
   stage.mount(ship,meta,ground)
+  const landscape=createLandscape(stage,ground.parent,builders)
+  const skimRotation=new THREE.Euler(0,0,0,'YXZ')
   const world=new Group(),origin=new Group()
   world.name='External contacts'
   world.position.copy(centre)
@@ -105,14 +109,21 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   stage.scene.add(world)
   const layers=[]
   const cached=new WeakSet()
+  const sight=sightlines(ship,meta,state,world,ground.parent)
   let display=null
   // The ship's two feeds normally only see things a few ship lengths away.
   // Extend those two frusta for this scene without altering the viewer.
   stage.scene.onBeforeRender=(_renderer,_scene,cam)=>{
+    landscape.before(cam)
+    sight.before(cam)
     if(cam.layers.mask===(1<<exteriorLayer)){
       if(cam.far<FAR){cam.far=FAR;cam.updateProjectionMatrix()}
       if(cam.aspect===4)display=cam
     }
+  }
+  stage.scene.onAfterRender=()=>{
+    sight.after()
+    landscape.after()
   }
   function add(factory) {
     const g=new Group()
@@ -126,6 +137,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     w=Math.max(1,width);h=Math.max(1,height)
     camera.aspect=w/h
     camera.updateProjectionMatrix()
+    landscape.camera.aspect=w/h
+    landscape.camera.updateProjectionMatrix()
     stage.resize(w,h,dpr)
   }
   function reset(){
@@ -146,19 +159,31 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     if(!e.enemy&&e.type==='missile')pulse.set('lid'+(1+((s.stats?.missiles||1)-1)%4),2.5)
     for(const {api} of layers)api.event?.(e,s)
   }
-  function pose(dt,s,title,orbit,reduce) {
+  function pose(dt,s,title,orbit,reduce,track) {
+    const outside=!title&&s.voyage?.outside
+    const skimming=!title&&s.scoop?.active
+    const surface=track?.active
     const walk=!title&&s.view==='walk', bridge=!title&&s.view==='cockpit'
-    const landed=!title&&s.landed
+    const landed=!title&&(s.landed||surface)
     const view=title?'title':s.view
-    state.landed=landed
+    state.landed=surface?track.gear:landed
     state.environment=title?'rings':landed?'berth':s.nav.jumping?'warp':s.place==='orbit'?'earth':s.place
     state.attitude.fromArray(s.flight.q)
+    if(skimming)state.attitude.setFromEuler(skimRotation.set(s.scoop.pitch,(s.scoop.x||0)*-.00035,-s.scoop.bank))
+    if(surface)state.attitude.identity()
     state.manoeuvred=!title&&!landed
     state.chase=null
     state.zone=walk?state.zone:'deck'
-    state.mode=walk||bridge?'walk':'orbit'
+    state.mode=!outside&&(walk||bridge)?'walk':'orbit'
+    if(outside){
+      state.zone='apron'
+      state.seat=null
+      state.ghost=false
+      state.yaw=s.shore?.yaw||0
+    }
     if(!walk)state.seat=bridge?captain:null
     state.ramp=false
+    state.lift=!!(surface&&s.voyage?.outside)
     if(!walk){
       state.ghost=false
       camera.clearViewOffset()
@@ -186,12 +211,12 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
         const rot=reduce?0:clamp(av[2]||0,-1,1)
         const dist=(orbit?.zoom??1)*Math.max(1,1.06*h/w)
         const radius=(landed?117:108)*dist
-        const elevation=(landed?.29:.238)+pitch
+        const elevation=(surface?.21+track.tilt*.34:landed?.29:.238)+pitch
         const scale=Math.cos(elevation)*radius
-        const motion=reduce?0:shake
+        const motion=reduce?0:shake+(skimming?.033:0)
         camera.position.set(Math.sin(yaw)*scale+motion*Math.sin(time*58),1.1+Math.sin(elevation)*radius+motion*Math.cos(time*47),hullCentre+Math.cos(yaw)*scale)
-        camera.up.set(rot*.145,1,0).normalize()
-        aim.set(0,landed?2:18.7,hullCentre)
+        camera.up.set(rot*.145+(skimming?s.scoop.bank*.51:0),1,0).normalize()
+        aim.set(0,surface?8:landed?2:18.7,hullCentre)
         camera.lookAt(aim)
         const f=landed?43:50+clamp(s.flight.speed/100,0,5)
         camera.fov=previous!==view||reduce?f:camera.fov+(f-camera.fov)*(1-Math.exp(-dt*4))
@@ -205,8 +230,11 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   function render(s,dt,{title=false,orbit=null,reduce=false}={}){
     time+=dt
     shake*=Math.exp(-5*dt)
-    pose(dt,s,title,orbit,reduce)
-    world.visible=!title&&!s.landed&&!s.nav.jumping
+    const track=landscape.sync(s,title)
+    pose(dt,s,title,orbit,reduce,track)
+    landscape.update(s,dt,camera)
+    if(s.voyage?.outside)state.position=camera.position.toArray()
+    world.visible=!title&&!s.landed&&!s.nav.jumping&&!landscape.active&&!s.scoop?.active
     world.quaternion.copy(state.attitude).invert()
     origin.position.fromArray(s.flight.p).negate()
     if(!title)for(const {g,api} of layers){
@@ -223,12 +251,16 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     }
     model.update(dt,state)
     refreshGates(state)
-    stage.render(dt,state)
+    // Keep the exterior lenses looking straight ahead on surface approach.
+    // The berth uses a fixed hangar camera and has a static refresh policy.
+    const flightLens=track?.active&&state.mode==='walk'
+    const draw=flightLens?{...state,landed:false,manoeuvred:true,environment:s.place}:state
+    stage.render(dt,draw)
   }
   const pos=new Vector3(),scr=new Vector3(),viewDir=new Vector3()
   function project(s){
     const items=[]
-    if(s.landed||s.nav.jumping||s.view==='walk')return items
+    if(!world.visible||s.view==='walk')return items
     const cockpit=s.view==='cockpit'&&display&&screenPoint
     camera.getWorldDirection(viewDir)
     for(const e of s.entities){
@@ -257,6 +289,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   }
   function dispose(){
     for(const {api} of layers)api.dispose?.()
+    landscape.dispose()
     stage.scene.remove(world)
     stage.dispose()
     const resources=new Set()
@@ -270,5 +303,5 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     resources.forEach(x=>x.dispose())
   }
   progress(.9)
-  return {stage,camera,ship,model,viewerState:state,resize,render,project,event,add,reset,dispose,openDoors:secure=>isolate(state,secure)}
+  return {stage,camera,ship,model,landscape,viewerState:state,resize,render,project,event,add,reset,dispose,openDoors:secure=>isolate(state,secure)}
 }

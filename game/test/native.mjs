@@ -6,9 +6,11 @@ import {Window} from 'happy-dom'
 import {createCanvas,GlobalFonts} from '@napi-rs/canvas'
 import jpeg from 'jpeg-js'
 import {PNG} from 'pngjs'
-import {PerspectiveCamera} from 'three'
+import * as THREE from 'three'
+import {PerspectiveCamera,Group} from 'three'
 import {initializeGates,advanceGates,refreshGates,isolate} from '../../viewer/control/gates.js'
 import {createRequire} from 'node:module'
+import {playSurvey} from './play-survey.mjs'
 import {start} from '../runtime.mjs'
 import {saveGame,loadGame,step} from '../core.mjs'
 
@@ -38,11 +40,18 @@ Object.assign(globalThis,{window,self:globalThis,document:doc,history:window.his
     return {width,height,data:new Uint8Array(data),close(){}}
   }})
 const controlsOnly=!!process.env.CONTROLS_ONLY
-async function testRig(){
+async function testRig(canvas,{builders}){
   const v={pose:{},load:'apc',landed:true}
   initializeGates(v)
   return {
     camera:new PerspectiveCamera(),viewerState:v,
+    landscape:{camera:new PerspectiveCamera(),load(s){
+      const factory=s.voyage.docked?builders.concourse:s.place==='moon'?builders.outpost:builders.fieldsite
+      const layout=factory(THREE,new Group(),s.place,s.seed)
+      const {sites,colliders}=layout
+      layout.dispose()
+      return {sites:[...sites,{id:'lift',p:[0,1,-44],range:5}],colliders}
+    }},
     reset(){},resize(){},dispose(){},project:()=>[],event(){},add(){},
     openDoors:secure=>isolate(v,secure),
     render(s,dt){v.landed=s.landed;advanceGates(v,dt);refreshGates(v)}
@@ -110,6 +119,37 @@ function action(type,args={}){
   dispatch(type,args)
   frame()
 }
+// Optional offscreen profiling. Resolve each call to its stable GLTF group
+// without editing the viewer model or timing shader compilation.
+function sample(id,graphics){
+  if(!(process.env.PROFILE||'').split(' ').includes(id))return
+  const r=graphics.stage.renderer
+  const g=app.read().s
+  const source=r.renderBufferDirect
+  const groups=new Map()
+  function draw(){graphics.render(g,1/60,{title:id==='title'});gl.finish()}
+  draw();draw()
+  const start=performance.now()
+  for(let i=0;i<4;i++)draw()
+  const ms=(performance.now()-start)/4
+  r.renderBufferDirect=function(...args){
+    const [,scene,geo,mat,o]=args
+    let node=o
+    while(node.parent&&node.parent!==graphics.ship&&!node.parent.isScene)node=node.parent
+    const name=(mat.isMeshDepthMaterial?'shadow ':'')+(node.name||node.type)
+    const entry=groups.get(name)||{name,count:0,tri:0}
+    entry.count++
+    entry.tri+=Math.round((geo.index?.count||geo.attributes.position?.count||0)*(o.isInstancedMesh?o.count:1)/3)
+    groups.set(name,entry)
+    return source.apply(r,args)
+  }
+  draw()
+  r.renderBufferDirect=source
+  const {triangles,calls}=r.info.render
+  const items=[...groups.values()].sort((a,b)=>b.tri-a.tri)
+  console.log('Timing',id,ms.toFixed(2),triangles,calls)
+  writeFileSync(dir+'/'+prefix+id+'-draws.json',JSON.stringify({ms,triangles,calls,items}))
+}
 function checkFrame(id) {
   const {s,page,markers,graphics}=app.read()
   assert.notEqual(page,'fault')
@@ -117,6 +157,7 @@ function checkFrame(id) {
   assert.ok(markers.every(m=>[m.x,m.y,m.angle,m.range].every(Number.isFinite)))
   assert.equal(loadGame(saveGame(s)).place,s.place)
   if(!shouldCapture(id)||!gl)return
+  sample(id,graphics)
   const data=new Uint8Array(W*H*4)
   gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data)
   const pic=new PNG({width:W,height:H})
@@ -228,6 +269,7 @@ async function test(){
   action('continue')
   assert.equal(get().place,'orbit')
   assert.equal(get().mode,'campaign')
+  if(controlsOnly||process.env.SURVEY_RUN)playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl})
   assert.equal(errors.length,0,errors.join(' / '))
   app.dispose()
   await window.happyDOM.close()

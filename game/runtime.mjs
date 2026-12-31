@@ -1,4 +1,4 @@
-import {createGame,step} from './core.mjs'
+import {createGame,step,signCharter} from './core.mjs'
 import {createWorld} from './draw-world.mjs'
 import {createDrones} from './drone-art.mjs'
 import {createProbes} from './probe-art.mjs'
@@ -7,16 +7,25 @@ import {createAudio} from './audio.mjs'
 import {createChart} from './chart.mjs'
 import {createEngineering} from './engineering.mjs'
 import {createMenus} from './menus.mjs'
+import {createMarket} from './market.mjs'
+import {createReader} from './field-console.mjs'
+import {plotSite} from './field-map.mjs'
+import {createShore} from './shore.mjs'
+import {createTerrain} from './terrain.mjs'
+import {createFieldsite} from './fieldsite.mjs'
+import {createOutpost} from './outpost.mjs'
+import {createConcourse} from './concourse.mjs'
+import {groundTrack} from './landscape.mjs'
 import {createWalk} from './walk.mjs'
 import {loadStage} from './graphics.mjs'
 import {instruments} from './instruments.mjs'
 import {makeInput} from './input.mjs'
-import {recorder} from './recorder.mjs'
+import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
-const PANELS=['nav','engineering','logbook']
-const PAGES=['title','help','pause','won','lost']
-const idle=()=>{}
+const PANELS=['nav','engineering','logbook','reader','market','fieldmap']
+const builders={terrain:createTerrain,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
+const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
 const stations=new Set(['bridge','engineering','lounge','bay'])
 
@@ -35,9 +44,9 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   const options=archive.preferences()
   const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   sounds.mute(options.muted)
-  let s=createGame('campaign'),page='loading',helpFrom='title',inMenu=true
-  let graphics,input,menus,chart,engineering,walk,hud,disposed=false,raf=0,prev=null
-  let accum=0,queued=[],markers=[],pendingStation='',activeWalk=false
+  let replace='',s=createGame('campaign'),page='loading',helpFrom='title',inMenu=true
+  let graphics,input,menus,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
+  let accum=0,queued=[],markers=[],pendingStation='',controller=null
   let lastSave=0,pausedDraw=true,warning=false,dirty=true,blink,bootTimer
   const read=()=>({s,page,markers,graphics})
   const progress=value=>{
@@ -79,7 +88,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     pausedDraw=dirty=true
   }
   function save(checkpoint=false){
-    if(!hud||inMenu||s.mode!=='campaign'||s.mission.result!=='playing'||page==='fault')return
+    if(!hud||inMenu||s.mission.result==='lost'||page==='fault')return
     try{
       archive.write(s,hud.records(),checkpoint)
       lastSave=s.time
@@ -99,6 +108,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next&&!modals.has(next))return
     const old=page
     if(next==='help'&&old!=='help')helpFrom=old||'pause'
+    if(old==='reader'&&old!==next)reader.hide()
     page=next
     s.paused=!!next
     if(input&&next!==old)input.reset()
@@ -110,30 +120,37 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next)hud.clear()
     if(!menu)menus.hide()
     el('menus').hidden=!menu
-    if(menu)menus.show(next,s,{...options,saved:archive.available(),returnTo:helpFrom})
+    if(menu)menus.show(next,s,{...options,saved:archive.available(),free:archive.available(true),replace,returnTo:helpFrom})
     if(next==='nav')chart.update(s)
     if(next==='engineering')engineering.update(s)
     if(next==='logbook')hud.log(s)
+    if(next==='market')market.update(s)
+    if(next==='fieldmap')plotSite(el('fieldmap'),s,graphics.landscape.load(s),dispatch)
     if(!next)canvas.focus({preventScroll:true})
     if(next&&next!=='title'&&!inMenu)save()
-    if(next)walk?.update(s,0)
+    if(next)controller?.update(s,0)
     sounds.update(s,0)
   }
   function switchWalk(){
-    const onFoot=s.view==='walk'
-    if(!onFoot&&activeWalk){walk.leave();activeWalk=false}
-    if(onFoot&&(!activeWalk||pendingStation)){
+    const next=s.view==='walk'?(s.voyage.outside?shore:walk):null
+    if(controller!==next||pendingStation){
+      if(controller!==next)controller?.leave()
+      controller=next
       graphics.camera.clearViewOffset()
       graphics.camera.up.set(0,1,0)
       graphics.camera.updateProjectionMatrix()
-      walk.enter(s,pendingStation||undefined)
-      activeWalk=true
+      if(next===shore){
+        s.room=s.voyage.docked?'concourse':'surface'
+        shore.enter(s,graphics.landscape.load(s))
+      }else if(next===walk)walk.enter(s,pendingStation||undefined)
       pendingStation=''
+      input.reset()
+      hud.force()
     }
   }
   function sortie(data){
-    if(activeWalk)walk.leave()
-    activeWalk=false
+    controller?.leave()
+    controller=null
     pendingStation=''
     inMenu=false
     s=data.s
@@ -149,6 +166,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     switchWalk()
     pageTo()
     if(s.damage.isolated)graphics.openDoors(true)
+    if(s.mission.result==='won')return pageTo('won')
     if(data.fresh)save(true)
     else hud.say({type:'log',text:'Flight recorder restored. You have the ship.'},s)
   }
@@ -174,14 +192,17 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     let checkpoint=false
     for(const e of events){
       if(e.type==='checkpoint')checkpoint=true
-      else notify(e)
+      else {
+        notify(e)
+        if(['disembark','board','inspect','dock','arrival'].includes(e.type)&&!s.damage.breach)checkpoint=true
+      }
     }
     if(checkpoint||s.time-lastSave>=12)save(checkpoint)
     if(s.mission.result!=='playing'){
       pageTo(s.mission.result)
       if(s.mission.result==='lost'){
-        const prior=archive.read('checkpoint')
-        if(prior&&s.mode==='campaign')archive.write(prior.s,prior.records)
+        const prior=archive.read('checkpoint',freeSlot(s))
+        if(prior)archive.write(prior.s,prior.records)
       }
     }
   }
@@ -195,13 +216,33 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     s.paused=!!page
     if(page==='nav')chart.update(s)
     if(page==='engineering')engineering.update(s)
+    if(page==='market'){
+      market.update(s)
+      save()
+    }
     dirty=pausedDraw=true
   }
   function dispatch(action){
     if(!action||disposed)return
-    const type=action.type
+    let type=action.type
     if(type==='reload'){win.location.reload();return}
     if(page==='loading'||page==='fault')return
+    if(type==='charter'){
+      if(page==='won'&&signCharter(s)){
+        pageTo()
+        hud.say({type:'log',speaker:'Meridian',text:'Flight plan released. Your charter and your cargo are yours, Captain.'},s)
+        save(true)
+      }
+      return
+    }
+    if(type==='confirm'){
+      if(page!=='replace'||!replace)return
+      type=replace
+      replace=''
+    }else if((type==='start'||type==='sandbox')&&archive.available(type==='sandbox')){
+      replace=type
+      return pageTo('replace')
+    }
     if(type==='start'||type==='sandbox'){
       sortie({s:createGame(type==='start'?'campaign':'sandbox'),fresh:true})
       if(type==='sandbox'){
@@ -210,17 +251,19 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       }
       return
     }
-    if(type==='continue'||type==='retry'){
-      const last=type==='retry'?(s.mode==='campaign'&&archive.read('checkpoint')):archive.read()||archive.read('checkpoint')
+    if(type==='continue'||type==='retry'||type==='continue-free'){
+      const free=type==='retry'?freeSlot(s):type==='continue-free'
+      const last=type==='retry'?archive.read('checkpoint',free):archive.read('resume',free)||archive.read('checkpoint',free)
       if(last)sortie(last)
-      else dispatch({type:type==='retry'&&s.mode==='sandbox'?'sandbox':'start'})
+      else dispatch({type:free?'sandbox':'start'})
       return
     }
     if(type==='title'){
       save()
-      if(activeWalk)walk.leave()
+      controller?.leave()
       inMenu=true
-      activeWalk=false
+      replace=''
+      controller=null
       queued=[];markers=[]
       s=createGame('campaign')
       graphics.reset()
@@ -250,11 +293,50 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     }
     if(PAGES.includes(page))return
     if(PANELS.includes(type)||type==='panel'){
-      const id=type==='panel'?action.id:type
+      let id=type==='panel'?action.id:type
+      if(id==='nav'&&s.voyage.outside)id='fieldmap'
+      if(id==='market'&&(!s.voyage.docked||(s.voyage.outside&&s.shore?.near!=='exchange')))return
+      if(id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
       if(PANELS.includes(id))pageTo(page===id?'':id)
       return
     }
+    if(type==='primary'||type==='interact'){
+      if(controller)return controller.interact(s)
+    }
+    if(type==='torch'){
+      if(s.shore&&s.voyage.outside){
+        s.shore.torch=!s.shore.torch
+        hud.force()
+        audioEvent({type:'select'})
+      }
+      return
+    }
+    if(type==='mark'){
+      if(s.shore&&page==='fieldmap'){
+        s.shore.mark=action.id
+        pageTo()
+      }
+      return
+    }
+    if(type==='tap'){
+      if(page==='reader')audioEvent(action)
+      return
+    }
+    if(type==='inspect'||type==='record'){
+      if(!s.voyage.outside||!action.id||s.shore?.near!==action.id)return
+      if(type==='inspect'){
+        if(action.id==='exchange')return pageTo('market')
+        pageTo('reader')
+        if(!reader.open(s,action.id))pageTo()
+      }else if(page==='reader'){
+        command({type:'inspect',id:action.id})
+        pageTo()
+      }
+      return
+    }
+    if(type==='board'&&s.shore?.near!=='lift')return
     if(type==='station'||type.startsWith('station-')){
+      if(s.voyage.outside||s.approach.active||s.scoop.active)return
       if(s.nav.jumping)return
       const id=action.id||type.slice(8)
       if(!stations.has(id))return
@@ -264,21 +346,20 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       return
     }
     if(type==='walk'||type==='view'){
-      if(s.nav.jumping&&type==='walk')return
+      if(s.voyage.outside||((s.nav.jumping||s.approach.active||s.scoop.active)&&(type==='walk'||action.view==='walk')))return
       const view=action.view||(type==='walk'?(s.view==='walk'?'cockpit':'walk'):(s.view==='chase'?'cockpit':'chase'))
       input.reset()
       command({type:'view',view})
       return
     }
     if(type==='primary'){
-      if(s.view==='walk')return walk.interact(s)
       const choice=el('actions').querySelector('button.main')?.dataset.do
       if(choice)return dispatch({type:choice})
       return
     }
-    if(type==='interact'&&s.view==='walk'){walk.interact(s);return}
     if(type==='scan'){input.scan(s);hud.force();return}
     if(type==='fire'){input.fire();return}
+    if(type==='brake'){input.brake();return}
     if(type==='skirmish'&&s.mode!=='sandbox')return
     if(type==='manualRepair'&&!(s.view==='walk'&&s.room?.match(/workshop|engineering/i)))return
     command(action)
@@ -295,15 +376,19 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
         queued=[]
         tick(input.sample(s,DT),actions)
       }
-      if(s.view==='walk'&&!page)walk.update(s,dt)
+      if(!page)controller?.update(s,dt)
     }
     sounds.update(s,dt)
     if(!page||pausedDraw||title){
       graphics.render(s,(!page||title)?dt:0,{title,orbit:input.orbit,reduce:reduced})
-      markers=title?[]:graphics.project(s)
+      const flare=title?0:groundTrack(s)?.flare||0
+      const veil=el('transition')
+      if(veil.dataset.world!==s.place)veil.dataset.world=s.place
+      veil.style.opacity=String(flare)
+      markers=title||s.voyage.docked||s.approach.active?[]:graphics.project(s)
       pausedDraw=false
     }
-    if(!page)hud.draw(s,markers,walk,input.scanning())
+    if(!page)hud.draw(s,markers,controller,input.scanning())
     if(dirty){
       if(page==='nav')chart.update(s)
       if(page==='engineering')engineering.update(s)
@@ -330,7 +415,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     win.clearTimeout(bootTimer)
     win.clearTimeout(blink)
     for(const off of listeners)off()
-    for(const x of [walk,input,menus,chart,engineering,sounds,graphics])x?.dispose()
+    for(const x of [walk,shore,reader,market,input,menus,chart,engineering,sounds,graphics])x?.dispose()
   }
   const ready=(async()=>{
     try{
@@ -339,13 +424,16 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       progress(.02)
       await paint()
       hud=instruments(doc)
-      graphics=await load(canvas,{progress,readBinary,quality:options.quality})
+      graphics=await load(canvas,{progress,readBinary,quality:options.quality,builders})
       if(disposed){graphics.dispose();return}
       graphics.add(createWorld)
       graphics.add(createDrones)
       graphics.add(createProbes)
       graphics.add(createEffects)
       walk=createWalk({...graphics,canvas,dispatch})
+      shore=createShore({camera:graphics.landscape.camera,canvas,dispatch})
+      reader=createReader(el('reader'),dispatch)
+      market=createMarket(el('market'),dispatch)
       chart=createChart(el('nav'),dispatch)
       engineering=createEngineering(el('engineering'),dispatch)
       menus=createMenus(el('menus'),dispatch,audioEvent)

@@ -14,26 +14,26 @@ const axis=n=>clamp(n,-1,1)
 export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
   const win=doc.defaultView
   const keys=new Set(),touch=new Map(),offs=[]
-  let stick,inspect,stickyScan='',quickFire=0
+  let stick,inspect,stickyScan='',quickFire=0,stopping=false
   const orbit={yaw:0,pitch:0,zoom:1}
   const on=(el,name,fn,options)=>{
     el.addEventListener(name,fn,options)
     offs.push(()=>el.removeEventListener(name,fn,options))
   }
   function reset(){
-    keys.clear();stick=inspect=null;touch.clear();stickyScan='';quickFire=0
+    keys.clear();stick=inspect=null;touch.clear();stickyScan='';quickFire=0;stopping=false
     orbit.yaw=0;orbit.pitch=0
   }
   function keydown(e){
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented)return
     const {s,page}=read()
-    if(e.target?.closest?.(fields))return
+    if(e.target?.closest?.(fields)&&e.code!=='Escape')return
     if(page){
-      if(['nav','engineering','logbook'].includes(page)){
-        const action=bindings[e.code]
+      if(['nav','engineering','logbook','market','fieldmap'].includes(page)){
+        const action=e.code==='KeyN'&&s.voyage.outside?'fieldmap':bindings[e.code]
         if(e.code==='Escape'||page===action){
           e.preventDefault();dispatch({type:'close'})
-        }else if(['nav','engineering','logbook'].includes(action)&&!e.repeat){
+        }else if(['nav','engineering','logbook','fieldmap'].includes(action)&&!e.repeat){
           e.preventDefault();dispatch({type:action})
         }
       }
@@ -41,6 +41,11 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
     }
     if(e.target?.closest?.('button,a')&&(e.code==='Space'||e.key==='Enter'))return
     const active=s.view!=='walk'
+    if(s.voyage.outside&&e.code==='KeyF'){
+      e.preventDefault()
+      if(!e.repeat)dispatch({type:'torch'})
+      return
+    }
     if(flightKeys.has(e.code)&&active){
       e.preventDefault()
       if(!e.repeat){
@@ -135,18 +140,19 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
     if(!inspect){orbit.yaw*=easing;orbit.pitch*=easing}
     const drag=n=>axis(Math.sign(n)*Math.max(0,Math.abs(n)-6)/115)
     if(stickyScan&&(s.target!==stickyScan||targetOf(s)?.scanned||s.nav.jumping))stickyScan=''
+    if(stopping&&(s.flight.speed<.25||held('KeyW')||held('KeyS')||s.approach?.active||s.scoop?.active||s.landed))stopping=false
     const fire=!!held('Space')||quickFire>0
     if(quickFire>0)quickFire--
     return {
       pitch:axis(held('ArrowUp')-held('ArrowDown')-drag(stick?.dy||0)),
       yaw:axis(held('KeyD')+held('ArrowRight')-held('KeyA')-held('ArrowLeft')+drag(stick?.dx||0)),
       throttle:held('KeyW')-held('KeyS'),strafe:held('KeyO')-held('KeyU'),lift:0,
-      roll:held('KeyE')-held('KeyQ'),brake:!!held('KeyX'),
+      roll:held('KeyE')-held('KeyQ'),brake:!!held('KeyX')||stopping,
       boost:!!(held('ShiftLeft')||held('ShiftRight')),focus:!!(held('ControlLeft')||held('ControlRight')),
       fire,scan:!!held('KeyF')||!!stickyScan
     }
   }
   return {sample,reset,orbit,
     scan:s=>{stickyScan=stickyScan?'':s.target},scanning:()=>!!stickyScan||!!held('KeyF'),
-    fire:()=>{quickFire=6},dispose:()=>offs.splice(0).forEach(off=>off())}
+    brake:()=>{stopping=true},fire:()=>{quickFire=6},dispose:()=>offs.splice(0).forEach(off=>off())}
 }

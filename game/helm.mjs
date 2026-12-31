@@ -1,0 +1,128 @@
+// Enter always invokes the same command as the gold button. Keep the
+// current order reachable even when the pilot inspects a side contact.
+import {dist,targetOf} from './math.mjs'
+const common=[['view','V','Camera'],['walk','C','Leave seat'],['logbook','L','Log']]
+const seat=['walk','C','Take seat']
+const seals=['isolate','Y','Isolate']
+const repair=['repair','H','Send Patch']
+const fire=['fire','Space','Fire']
+const station=['station-bay','','Vehicle deck']
+const map=['nav','N','Chart']
+const scan=['scan','F','Scan']
+const crew=['station-engineering','','Workshop']
+const next=['objectiveTarget','T','Orders']
+const gate=['jump','J','Jump']
+const pickup=['interact','I','Recover']
+const probe=['probe','B','Probe']
+const cycle=['cycle','Tab','Target']
+const engage=['skirmish','K','Skirmish']
+const market=['market','','Exchange']
+const depart=['undock','','Undock']
+const outside=['disembark','','Go outside']
+const visit=['disembark','','Visit station']
+const log=['logbook','L','Log']
+const camera=common[0]
+const antiCollision=['brake','X','Brake']
+
+export function controls(s){
+  const {flight:f,mission:m,damage:d,voyage:v,approach:a,scoop:q}=s
+  const foot=s.view==='walk'
+  const free=s.mode==='sandbox'
+  if(v?.outside){
+    const near=s.shore?.near
+    const label=near==='lift'?'Board Intrepid':near==='exchange'?'Exchange':near?'Inspect':'Use'
+    return [['interact','I',label],['torch','F',s.shore?.torch?'Light off':'Light on'],['fieldmap','N','Site map'],log]
+  }
+  if(foot){
+    const actions=[['interact','I','Interact'],seat]
+    if(d.breach&&!d.bot&&!d.manual)actions.push(repair)
+    if(d.breach&&!d.isolated)actions.push(seals)
+    return [...actions,station,crew,['logbook','L','Stations']]
+  }
+  if(s.nav.jumping)return [camera,log]
+  if(a?.active||q?.active){
+    const control=a?.active?a:q
+    const buttons=[]
+    if(!control.outbound)buttons.push(['assist','G',control.guided?'Hand fly':'Guide me'])
+    return [...buttons,camera,log]
+  }
+  if(v?.docked){
+    const loaded=s.trade.cell&&s.place==='orbit'&&!free
+    return [...(loaded?[depart,market,visit]:[market,visit,depart]),...common]
+  }
+  if(s.landed){
+    if(s.place==='berth')return [['takeoff','Enter','Takeoff'],...common]
+    const launch=['launch','','Lift off']
+    const done=m.phase==='vesperLaunch'||m.phase==='nacreLaunch'
+    return [...(done?[launch,outside]:[outside,launch]),...common]
+  }
+  const e=targetOf(s)
+  const hostiles=s.entities.some(e=>e.hostile&&!e.dead)
+  const tracking=['assist','G',f.assist?'Release assist':'Approach']
+  if(d.breach&&!hostiles){
+    const options=[!d.isolated&&seals,!(d.bot||d.manual)&&repair,crew].filter(Boolean)
+    return [...options,...common]
+  }
+  if(hostiles)return [e?.hostile?fire:cycle,tracking,['missile','R','Missile'],e?.hostile?cycle:fire,...common]
+  const actions=[]
+  if(!e){
+    if(m.targetId)actions.push(next)
+    return [...actions,map,cycle,...(free?[engage]:[]),...common]
+  }
+  const range=dist(f.p,e.p)
+  const selected=!!m.targetId&&e.id!==m.targetId
+  const approach=(go,limit,speed=45)=>{
+    if(range<=limit&&f.speed<speed)actions.push(go,tracking)
+    else if(range<=limit&&!f.assist)actions.push(antiCollision,tracking)
+    else actions.push(tracking)
+  }
+  if(e.id==='gate'){
+    if(free&&!m.jumpTo)actions.push(map,tracking)
+    else approach(gate,650)
+  }else if(e.id==='pod'&&m.phase==='pod'){
+    approach(pickup,399.9,25)
+  }else if(e.id==='site'){
+    approach(['land','','Land'],e.r+450)
+  }else if(e.id==='stream'){
+    approach(['scoop','','Scoop fuel'],e.r+600)
+  }else if(e.kind==='station'){
+    approach(['dock','','Dock'],e.r+450)
+    if(!e.scanned)actions.push(scan)
+  }else if(!e.scanned){
+    if(range<=1500&&s.survey.canScan)actions.push(scan,tracking)
+    else actions.push(tracking,scan)
+    if(s.survey.probes)actions.push(probe)
+  }else if(selected)actions.push(next)
+  else actions.push(tracking)
+  if(selected&&!actions.includes(next))actions.push(next)
+  actions.push(cycle)
+  if(free)actions.push(engage)
+  return [...actions,...common]
+}
+
+export function helmHint(s){
+  const {mission:m,voyage:v,approach:a,scoop:q}=s
+  if(v?.outside)return s.shore?.hint||'WASD to walk · Drag to look · I to inspect'
+  if(s.view==='walk')return 'WASD to move · Drag to look · I to interact'
+  if(s.nav.jumping)return 'Transit under way. Hold present course.'
+  if(a?.active||q?.active)return (a?.active?a:q).hint
+  if(s.mode!=='sandbox')return m.hint
+  if(v?.docked)return 'Open the exchange or take the transfer lift to the concourse.'
+  if(s.landed&&s.place!=='berth')return 'Go outside to explore the site. Return by the forward lift.'
+  const e=targetOf(s)
+  if(!e)return m.hint
+  if(e.hostile)return 'G tracks · Space fires · R launches a missile · Z toggles point defence.'
+  if(flightReady(s,e)){
+    if(e.id==='stream')return 'Open the scoops here. G guides a collection pass.'
+    if(e.id==='site')return 'Landing clearance granted. Press Enter to begin descent.'
+    if(e.kind==='station')return 'Permission to dock. Press Enter to align with the port.'
+  }
+  if(e.id==='gate')return 'Open the chart to choose the next destination.'
+  if(e.scanned)return 'Logged. Select another contact in the chart or cycle with Tab.'
+  if(s.survey.canScan)return 'Hold F to scan. B sends a probe.'
+  return s.flight.assist?'Approach locked. Manual steering releases the helm.':'G flies to the selected contact. Hold Shift to boost.'
+}
+
+function flightReady(s,e){
+  return s.flight.speed<45&&dist(s.flight.p,e.p)<=e.r+(e.id==='stream'?600:450)
+}

@@ -1,0 +1,262 @@
+// Drive the public interface with keyboard and click events. No writes to
+// the flight state. The renderer can skip intermediate video frames while
+// the helm, recorder, suit physics and overlay run at their ordinary rates.
+import assert from 'node:assert/strict'
+import {dist,byId} from '../math.mjs'
+
+export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
+  const {graphics}=app.read()
+  const render=graphics.render
+  let draw=false,skipped=0
+  const renderStamp=(state,dt,options={})=>{
+    render(state,dt+skipped,options)
+    skipped=0
+  }
+  graphics.render=(state,dt,options)=>{
+    if(draw||!gl)renderStamp(state,dt,options)
+    else skipped+=dt
+  }
+  const s=()=>app.read().s, page=()=>app.read().page
+  const frame=(d=.13)=>app.frame(d)
+  const press=(code='Enter')=>{tap(code);frame()}
+  const click=selector=>{
+    const el=doc.querySelector(selector)
+    assert.ok(el&&!el.disabled&&!el.closest('[hidden]'),selector+' unavailable on '+page())
+    el.click()
+    frame()
+  }
+  const shot=id=>{
+    if(gl&&shouldCapture(id)){
+      draw=true
+      // Force the frozen backdrop through the real renderer as well.
+      if(page())renderStamp(s(),0)
+      else frame(.02)
+      draw=false
+    }
+    draw=true
+    checkFrame(id)
+    draw=false
+  }
+  const diagnostic=()=>{
+    const g=s()
+    return [page(),g.place,g.target,g.mission.phase,g.approach.phase,g.mission.hint,g.shore?.hint,g.shore?.p].join(' / ')
+  }
+  const wait=(until,t=70)=>{
+    for(let i=0;i<Math.ceil(t/.14)&&!until()&&!page();i++)frame(.14)
+    assert.ok(until(),diagnostic())
+  }
+  const main=()=>doc.querySelector('#actions button.main')?.dataset.do
+  const reload=()=>{
+    const g=s(),p=g.shore?.p.slice()
+    press('Escape')
+    assert.equal(page(),'pause')
+    app.dispatch({type:'title'})
+    frame()
+    click('#menus [data-action="continue"]')
+    assert.equal(s().place,g.place)
+    if(p)assert.ok(dist(p,s().shore.p)<.01)
+  }
+  const rendezvous=(id)=>{
+    const g=s()
+    if(g.target!==id)press('KeyT')
+    assert.equal(s().target,id,diagnostic())
+    if(!s().flight.assist)press('KeyG')
+    wait(()=>s().flight.speed<1&&dist(s().flight.p,byId(s(),id).p)<byId(s(),id).r+245,105)
+    frame(.07)
+  }
+  const mainPress=name=>{
+    assert.equal(main(),name,diagnostic())
+    press()
+  }
+  function approach(name){
+    const dest=s().place
+    mainPress(name)
+    assert.ok(s().approach.active,diagnostic())
+    if(!s().approach.guided)press('KeyG')
+    if(['dock','land'].includes(name)){
+      wait(()=>s().approach.progress>.46)
+      shot(dest+'-approach')
+      if(dest==='orbit')reload()
+      wait(()=>s().approach.progress>.80)
+      shot(dest+'-final')
+    }
+    wait(()=>!s().approach.active)
+    frame()
+    if(name==='land'||name==='dock')shot(dest+'-secured')
+  }
+  function jump(to){
+    rendezvous('gate')
+    mainPress('jump')
+    wait(()=>s().nav.progress>.4)
+    if(to==='jovian')shot('transit')
+    wait(()=>!s().nav.jumping)
+    assert.equal(s().place,to,diagnostic())
+    frame()
+  }
+  const mark=id=>{
+    press('KeyN')
+    assert.equal(page(),'fieldmap')
+    click('#fieldmap [data-site="'+id+'"]')
+    assert.equal(page(),'')
+  }
+  const hold=(code,dt)=>{
+    key(code)
+    frame(dt)
+    key(code,'keyup')
+  }
+  function walkTo(id) {
+    const a=s().shore
+    if(a.next!==id&&a.near!==id)mark(id)
+    const from=a.p.slice()
+    let middle=false
+    for(let i=0;i<900&&a.near!==id;i++){
+      assert.equal(a.next,id,diagnostic())
+      if(Math.abs(a.turn)>.084)hold(a.turn>0?'ArrowRight':'ArrowLeft',Math.min(.138,Math.abs(a.turn)/1.95))
+      else hold('KeyW',.093)
+      if(!middle&&dist(from,a.p)>8){
+        shot(s().place+'-to-'+id)
+        middle=true
+      }
+    }
+    assert.equal(a.near,id,diagnostic()+' / '+a.turn)
+    frame()
+  }
+  function read(id) {
+    walkTo(id)
+    shot(s().place+'-'+id)
+    press('KeyI')
+    assert.equal(page(),'reader',diagnostic())
+    shot('read-'+id)
+    if(id==='resonator'){
+      for(const code of [1,1,1,2,2])press('Digit'+code)
+    }else if(id!=='notice')press('KeyG')
+    press()
+    assert.equal(page(),'')
+    assert.ok(s().evidence.found[id]||s().voyage.records[s().place+'-'+id])
+  }
+  function board(){
+    walkTo('lift')
+    shot(s().place+'-return')
+    press()
+    assert.ok(!s().voyage.outside)
+    frame()
+  }
+  function away(){
+    if(s().voyage.docked)click('#actions [data-do=disembark]')
+    else mainPress('disembark')
+    assert.ok(s().voyage.outside)
+    frame()
+    shot(s().place+'-eva')
+    press('KeyF')
+    assert.equal(s().shore.torch,false)
+    press('KeyF')
+    press('KeyN')
+    assert.equal(page(),'fieldmap')
+    shot(s().place+'-map')
+    press('Escape')
+  }
+  function surface(to,sites){
+    jump(to)
+    rendezvous('site')
+    approach('land')
+    away()
+    for(const id of sites){
+      read(id)
+      if(id==='mast'||id==='lab')reload()
+    }
+    board()
+    approach('launch')
+  }
+  function scan(id){
+    rendezvous(id)
+    shot(id)
+    mainPress('scan')
+    wait(()=>byId(s(),id).scanned,8)
+    frame()
+  }
+
+  console.log('Beginning survey at Caldera',s().mission.phase)
+  rendezvous('station')
+  if(s().view!=='chase')press('KeyV')
+  approach('dock')
+  away()
+  read('notice')
+  read('scope')
+  walkTo('exchange')
+  shot('ticket-counter')
+  press()
+  assert.equal(page(),'market')
+  shot('exchange')
+  click('#market [data-cmd=cell]')
+  click('#market [data-cmd=buy][data-id=filters]')
+  click('#market [data-cmd=haul]')
+  assert.ok(s().trade.cell&&s().trade.contract)
+  shot('contract')
+  press('Escape')
+  reload()
+  board()
+  approach('undock')
+  jump('jovian')
+  rendezvous('stream')
+  mainPress('scoop')
+  press('KeyG')
+  wait(()=>s().scoop.progress>.19)
+  shot('skim')
+  reload()
+  wait(()=>s().scoop.complete&&!s().scoop.active)
+  surface('rocky',['mast','fossil','resonator'])
+  surface('moon',['airlock','quarters','lab','recorder'])
+  jump('rings')
+  scan('relay')
+  scan('wreck')
+  assert.ok(s().damage.breach)
+  shot('breach')
+  press('KeyY')
+  click('#actions [data-do=station-engineering]')
+  assert.equal(s().view,'walk')
+  shot('workshop-repair')
+  press('KeyI')
+  assert.ok(s().damage.manual,'The repair bench should be within reach at the workshop station')
+  wait(()=>!s().damage.breach)
+  press('KeyC')
+  press('KeyV')
+  rendezvous('pod')
+  shot('kit')
+  mainPress('interact')
+  assert.equal(s().stats.rescued,1)
+  jump('earth')
+  rendezvous('station')
+  approach('dock')
+  assert.equal(page(),'won')
+  shot('home')
+  assert.equal(s().stats.kills,0)
+  assert.equal(Object.keys(s().evidence.found).length,7)
+  console.log('Survey complete',s().time.toFixed(1),'s',s().mission.debrief)
+  const credits=s().trade.credits
+  click('#menus [data-action=title]')
+  click('#menus [data-action=continue]')
+  assert.equal(page(),'won')
+  click('#menus [data-action=charter]')
+  assert.equal(page(),'')
+  assert.ok(s().charter&&s().voyage.docked)
+  assert.equal(s().trade.credits,credits)
+  assert.equal(s().stats.rescued,1)
+  reload()
+  assert.equal(s().mode,'sandbox')
+  assert.ok(s().charter&&s().place==='earth')
+  press('Escape')
+  click('#menus [data-action=title]')
+  click('#menus [data-action=start]')
+  assert.equal(page(),'replace')
+  click('#menus [data-action=title]')
+  click('#menus [data-action=continue-free]')
+  assert.equal(s().mode,'sandbox')
+  assert.equal(s().charter,undefined)
+  assert.ok(s().stats.rescued===0)
+  press('Escape')
+  click('#menus [data-action=sandbox]')
+  assert.equal(page(),'replace')
+  click('#menus [data-action=confirm]')
+  assert.equal(s().place,'rings')
+  graphics.render=render
+}

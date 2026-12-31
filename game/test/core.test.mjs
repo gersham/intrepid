@@ -160,7 +160,7 @@ test('reloading each probe phase returns one craft without duplicating the scan'
 })
 
 test('assisted approach and jump resume without counting a new origin as flight distance',()=>{
-  let s=createGame()
+  let s=createGame('sandbox')
   act(s,takeoff)
   act(s,select('gate'),{type:'assist'})
   for(let i=0;i<120;i++)step(s,dt)
@@ -172,7 +172,7 @@ test('assisted approach and jump resume without counting a new origin as flight 
   assert.ok(ready())
   const distance=s.stats.distance
   assert.ok(distance>4000)
-  act(s,{type:'jump'})
+  act(s,{type:'jump',place:'rings'})
   for(let i=0;i<60;i++)step(s,dt)
   assert.equal(s.nav.jumping,true)
   const other=resume(s)
@@ -202,30 +202,23 @@ test('a robot already at work survives reload and completes a single repair',()=
   assert.equal(saveGame(resume(other)),saveGame(other))
 })
 
-test('mission changes preserve spawned drones and the rescue checkpoint counts Kit once',()=>{
-  let s=createGame()
-  const launch=act(s,takeoff)
-  assert.ok(launch.some(e=>e.type==='checkpoint'))
-  s.flight.p=byId(s,'gate').p.slice()
-  s.flight.p[2]+=400
-  act(s,{type:'jump'})
-  for(let i=0;i<600 && s.nav.jumping;i++)step(s,dt)
-
-  // Supply completed scans and kills at the boundaries owned by other systems.
+test('a breach requires repairs and the rescue checkpoint counts Kit once without combat',()=>{
+  // Enter the rings with the same state as a completed transit from Nacre.
+  // The full set of journey and reload boundaries is covered in voyage.test.
+  let s=createGame('sandbox')
+  act(s,travel('rings'))
+  s.mode='campaign'
+  Object.assign(s.mission,{stage:3,phase:'ringsJump',jumpTo:'rings'})
+  step(s,dt)
+  assert.equal(s.mission.phase,'relay')
   for(const id of ['relay','wreck']){
     byId(s,id).scanned=true
     s.stats.scans++
     step(s,dt)
   }
   s=resume(s)
-  const wave=s.entities.filter(e=>e.hostile && !e.dead)
-  assert.ok(wave.length)
-  for(const drone of wave){
-    drone.hp=0
-    drone.dead=true
-    s.stats.kills++
-  }
-  step(s,dt)
+  assert.equal(s.entities.some(e=>e.hostile),false)
+  assert.equal(s.stats.kills,0)
   assert.equal(s.damage.breach,true)
   act(s,{type:'view',view:'walk'})
   s.room='engineering'
@@ -293,6 +286,9 @@ test('corrupt and incompatible checkpoints fail before the next simulation tick'
     x=>x.contacts.right=[], x=>x.entities.find(e=>e.hostile).model='missing',
     x=>x.combat.bolts=[{}], x=>x.survey.active=[null], x=>x.nav.progress=2,
     x=>x.nav.destination='warp', x=>x.mission.jumpTo='berth',
+    x=>x.trade.credits=-1, x=>x.trade.cargo.tea=9, x=>x.trade.stock.earth=null,
+    x=>x.voyage.outside=true, x=>x.shore={p:[]}, x=>x.evidence.found=null,
+    x=>x.scoop.active=true, x=>x.approach.active=true, x=>x.approach.offset=[0],
     x=>x.mission.result='finished', x=>x.entities.push(x.entities[0]),
     x=>x.entities[0].p[1]=null, x=>x.walkEye=[1,2,3,4]
   ]){

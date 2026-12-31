@@ -58,12 +58,12 @@ const mainMenu = ['title', 'Main menu']
 const sandbox = ['sandbox', 'Free play']
 const newVoyage = ['start', 'New voyage']
 
-function title(saved) {
+function title(saved,free) {
   return `${mast}<div class="drm-center">
     <div class="drm-identity">${wordmark}
       <p class="drm-hook">${signal}Five taps. Mara knows that knock.</p>
     </div>
-    ${choices(saved && ['continue', 'Continue'], saved ? newVoyage : ['start', 'Start voyage'], sandbox, help)}
+    ${choices(saved && ['continue', 'Continue voyage'], saved ? newVoyage : ['start', 'Start voyage'], free ? ['continue-free','Resume free play'] : sandbox, help)}
   </div><footer>${settings}${credits}</footer>`
 }
 
@@ -82,8 +82,17 @@ function pause(s) {
       <p class="drm-leg"></p>
       <p class="drm-objective"></p>
     </div>
-    ${choices(['resume', 'Resume'], help, mainMenu)}
+    ${choices(['resume', 'Resume'], help, s?.mode==='sandbox'&&!s.charter&&['sandbox','New free play'], mainMenu)}
   </div><footer>${settings}</footer>`
+}
+
+function confirmReplace(free) {
+  const name=free?'free play':'voyage'
+  return `${mast}<div class="drm-center">
+    <div><p class="drm-kicker">Flight recorder</p>
+    <h1>New ${name}</h1>
+    <p class="drm-objective">Starting over replaces your ${name} save and its last checkpoint. Your ${free?'voyage':'free play'} log stays on file.</p></div>
+    ${choices(['title','Keep my save'],['confirm','Replace and start'])}</div>`
 }
 
 function debrief(won, s) {
@@ -112,6 +121,7 @@ function debrief(won, s) {
       <p class="drm-kicker">${outcome} <span>${two(jumps)} ${jumps === 1 ? 'jump' : 'jumps'}</span></p>
       <h1>${won ? 'Home safe' : 'Signal lost'}</h1>
       <p class="drm-objective">${message}</p>
+      <p class="drm-leg"></p>
     </div>
     <section class="drm-log" aria-label="Mission debrief">
       <dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
@@ -122,8 +132,8 @@ function debrief(won, s) {
         <div><dt>Scans / probes left</dt><dd>${two(nonnegative(stats?.scans))} / ${two(nonnegative(s?.survey?.probes))}</dd></div>
       </dl>
     </section>
-    ${won ? choices(mainMenu, newVoyage, sandbox)
-      : choices(free ? ['sandbox', 'Restart free play'] : ['retry', 'Retry voyage'], mainMenu)}
+    ${won ? choices(['charter','Keep flying'],mainMenu, newVoyage)
+      : choices(['retry', 'Retry from checkpoint'], free && ['sandbox', 'Restart free play'], mainMenu)}
   </div>`
 }
 
@@ -192,7 +202,7 @@ function guide(back, id) {
 
 const labels = {
   title: 'Intrepid · Dead Reckoning', pause: 'Flight paused', help: 'Flight manual',
-  won: 'Voyage complete', lost: 'Signal lost'
+  won: 'Voyage complete', lost: 'Signal lost', replace:'Flight recorder'
 }
 
 // Optional third argument routes selection cues to the shell's existing audio graph.
@@ -259,7 +269,7 @@ export function createMenus(root, dispatch, onSelect = null) {
       }
     } else back = next === 'pause' ? 'resume' : next === 'title' ? null : 'title'
     muted = !!info.muted
-    const html = next === 'title' ? title(info.saved) : next === 'pause' ? pause(s)
+    const html = next === 'title' ? title(info.saved,info.free) : next === 'replace' ? confirmReplace(info.replace==='sandbox') : next === 'pause' ? pause(s)
       : next === 'help' ? guide(back, manual) : debrief(next === 'won', s)
     if (changed || markup !== html) {
       const focus = changed ? (page === 'help' ? 'help' : null) : doc.activeElement?.dataset?.action
@@ -277,6 +287,10 @@ export function createMenus(root, dispatch, onSelect = null) {
         selected.focus({preventScroll: true})
       }
       rendering = false
+    }
+    if(page==='won'&&s?.mission?.hint){
+      frame.querySelector('.drm-objective').textContent=s.mission.hint
+      frame.querySelector('.drm-leg').textContent=s.mission.debrief||''
     }
     if (page === 'pause') {
       const {title, objective} = s?.mission ?? {}
@@ -645,6 +659,7 @@ const styles = `
 }
 .drm .drm-leg:not(:empty) + .drm-objective { margin-top: .35em }
 .drm-objective:empty, .drm-leg:empty { display: none }
+.drm[data-page="replace"] .drm-center { width:min(98%, 530px); gap:24px }
 .drm:is([data-page="won"], [data-page="lost"]) .drm-center { gap: clamp(20px, 4vh, 60px) }
 .drm-log dl:first-child {
   display: grid;
@@ -828,7 +843,8 @@ const styles = `
   .drm .drm-choices button { font-size: 14px }
   .drm .drm-hook { margin-top: .85em; font-size: 13px }
   .drm .drm-objective { margin-top: .5em }
-  .drm:is([data-page="won"], [data-page="lost"]) .drm-center { gap: 14px }
+  .drm[data-page="replace"] .drm-center { width:min(98%, 530px); gap:24px }
+.drm:is([data-page="won"], [data-page="lost"]) .drm-center { gap: 14px }
   .drm-log dl:first-child { padding-block: 8px }
   .drm-keys { row-gap: 12px }
 }

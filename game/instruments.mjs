@@ -1,59 +1,14 @@
-import {dist,targetOf,clamp} from './math.mjs'
+import {clamp} from './math.mjs'
+import {controls,helmHint} from './helm.mjs'
+import {paintApproach} from './approach.mjs'
+import {paintScoop} from './scoop.mjs'
+import {paintSuit} from './suit.mjs'
 import {paintHUD} from './hud.mjs'
 
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(n=>String(n).padStart(2,'0')).join(':')
 const pad=n=>String(n).padStart(2,'0')
 const title=n=>n?n[0].toUpperCase()+n.slice(1):'Deck'
-const common=[['view','V','Camera'],['walk','C','Leave seat'],['logbook','L','Log']]
-const seat=['walk','C','Take seat']
-const seals=['isolate','Y','Isolate']
-const repair=['repair','H','Send Patch']
-const fire=['fire','Space','Fire']
-const assist=on=>['assist','G',on?'Tracking':'Approach']
-const station=['station-bay','','Vehicle deck']
-const map=['nav','N','Chart']
-const scan=['scan','F','Scan']
-const crew=['station-engineering','','Workshop']
-const next=['objectiveTarget','T','Orders']
-const gate=['jump','J','Jump']
-const pickup=['interact','I','Recover']
-const probe=['probe','B','Probe']
-const threat=['cycle','Tab','Target']
-const engage=['skirmish','K','Skirmish']
-function controls(s){
-  const {flight:f,mission:m,damage:d}=s
-  if(s.view==='walk'){
-    const actions=[['interact','I','Interact'],seat]
-    if(d.breach&&!d.bot&&!d.manual)actions.push(repair)
-    if(d.breach&&!d.isolated)actions.push(seals)
-    return [...actions,station,crew,['logbook','L','Stations']]
-  }
-  if(s.landed)return [['takeoff','Enter','Takeoff'],...common]
-  if(s.nav.jumping)return [['view','V','Camera'],['logbook','L','Log']]
-  const target=targetOf(s), hostiles=s.entities.some(e=>e.hostile&&!e.dead)
-  const tracking=assist(f.assist)
-  if(d.breach&&!hostiles){
-    const options=[!d.isolated&&seals,!(d.bot||d.manual)&&repair,crew].filter(Boolean)
-    return [...options,...common]
-  }
-  if(hostiles)return [target?.hostile?fire:threat,tracking,['missile','R','Missile'],target?.hostile?threat:fire,...common]
-  if(s.mode==='sandbox')return [target?tracking:map,threat,scan,probe,engage,...common]
-  const near=target&&dist(f.p,target.p)
-  const actions=[]
-  if(m.targetId&&m.targetId!==s.target)actions.push(next)
-  if(!target)return [...actions,threat,map,...common]
-  if(target.id==='gate'){
-    const ready=near<650&&f.speed<45
-    actions.push(...(ready?[gate,tracking]:[tracking,gate]))
-  }else if(target.id==='pod'&&m.phase==='pod'){
-    actions.push(...(near<400&&f.speed<25?[pickup,tracking]:[tracking,pickup]))
-  }else if(!target.scanned&&target.kind!=='station'){
-    actions.push(...(near<1500?[scan,tracking,probe]:[tracking,scan,probe]))
-  }else actions.push(tracking)
-  return [...actions,threat,...common]
-}
-
 function element(tag,cls,value){
   const node=document.createElement(tag)
   if(cls)node.className=cls
@@ -82,9 +37,11 @@ function populateLog(el,s,records) {
   }
   if(!messages.childElementCount)messages.append(element('li','entry','No transmissions.'))
   const deck=element('section')
-  deck.append(element('h3','','Crew stations'),element('p','lead',s.mission.objective+'. '+s.mission.hint))
+  deck.append(element('h3','',s.voyage.outside?'Field party':'Crew stations'),element('p','lead',s.mission.objective+'. '+s.mission.hint))
   const stations=element('div','deck glass-controls')
-  for(const [id,room,sub] of [['bridge','Bridge','Command'],['lounge','Lounge','Crew deck'],['engineering','Workshop','Engineering'],['bay','Vehicle bay','Lower deck']]){
+  if(s.voyage.outside){
+    stations.append(button('fieldmap','N','Open site map'))
+  }else for(const [id,room,sub] of [['bridge','Bridge','Command'],['lounge','Lounge','Crew deck'],['engineering','Workshop','Engineering'],['bay','Vehicle bay','Lower deck']]){
     const b=button('station-'+id,'',room)
     b.append(element('span','',sub))
     stations.append(b)
@@ -168,28 +125,39 @@ export function instruments(doc){
   function refresh(s,walk,held){
     const {mission:m,damage:d}=s
     const foot=s.view==='walk',free=s.mode==='sandbox'
+    const outside=s.voyage.outside
+    const nav=el('utility').firstElementChild
+    if(outside!==(nav.dataset.do==='fieldmap')){
+      nav.dataset.do=outside?'fieldmap':'nav'
+      nav.title=outside?'Open site map (N)':'Plot a course (N)'
+      nav.firstChild.textContent=outside?'Site map ':'Chart '
+      el('utility').querySelector('[data-do="engineering"]').hidden=outside
+    }
     const label=foot?title(s.room):free?'Free flight':m.title
     text(el('mission-code'),label)
     text(el('stage-index'),foot?'SC–07':free?title(s.place):pad(m.stage+1)+'  /  06')
     text(el('directive'),m.objective)
-    text(el('instruction'),foot?'WASD to move · Drag to look · I to interact':s.nav.jumping?'Transit under way. Hold present course.':m.hint)
+    text(el('instruction'),helmHint(s))
     const caution=d.breach?(d.manual||d.bot?(d.manual?'Workshop':'Patch')+'  /  Repair '+Math.floor(d.repair*100)+'%':d.isolated?'Hull breach · Section isolated':'Pressure loss · Isolate section'):
-      s.combat.overheated?'Cooling barrels':d.hull<30?'Hull critical':''
+      s.combat.overheated&&s.entities.some(e=>e.hostile&&!e.dead)?'Cooling barrels':d.hull<30?'Hull critical':''
     alert.hidden=!caution
     if(caution)text(alert,caution)
     const prompt=foot?walk.prompt(s):''
     el('station').hidden=!prompt
     if(prompt)text(el('station'),prompt)
     centre.hidden=!foot
-    touch.hidden=!hasTouch||foot||s.landed||s.nav.jumping
+    touch.hidden=!hasTouch||foot||s.landed||s.nav.jumping||s.voyage.docked
     announcements(s)
     setButtons(s,held)
   }
   function draw(s,markers,walk,scanHeld){
     ctx.clearRect(0,0,w,h)
-    if(s.view!=='walk'){
+    if(s.view!=='walk'||s.voyage.outside){
       ctx.save()
-      paintHUD(ctx,w,h,s,markers)
+      if(s.voyage.outside)paintSuit(ctx,w,h,s)
+      else if(s.approach.active)paintApproach(ctx,w,h,s)
+      else if(s.scoop.active)paintScoop(ctx,w,h,s)
+      else if(!s.landed&&!s.voyage.docked)paintHUD(ctx,w,h,s,markers)
       ctx.restore()
     }
     if(Math.abs(s.time-lastPaint)>.055||barKey===null){

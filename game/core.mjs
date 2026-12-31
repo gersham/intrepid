@@ -1,13 +1,17 @@
 import {byId,clamp,dist,targetOf} from './math.mjs'
 import {initFlight,tickFlight} from './flight.mjs'
-import {initPower,tickPower} from './power.mjs'
+import {initPower,tickPower,rating} from './power.mjs'
 import {initDamage,tickDamage} from './damage.mjs'
 import {initCombat,tickCombat} from './combat.mjs'
 import {initSurvey,tickSurvey} from './survey.mjs'
 import {initNavigation,tickNavigation} from './navigation.mjs'
 import {initSector,loadSector,tickSector} from './sector.mjs'
 import {initContacts,tickContacts} from './contacts.mjs'
-import {initCampaign,tickCampaign} from './campaign.mjs'
+import {initApproach,tickApproach} from './approach.mjs'
+import {initScoop,tickScoop} from './scoop.mjs'
+import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
+import {initEvidence,tickEvidence} from './evidence.mjs'
+import {initCampaign,tickCampaign,stageOf} from './campaign.mjs'
 
 const TICK=1/60
 const modes=['campaign','sandbox']
@@ -16,6 +20,12 @@ const places=['berth','orbit','rings','belt','moon','deep','earth','jovian','roc
 const kinds=['beacon','rock','derelict','pod','drone','station','buoy','cache']
 const axes=['pitch','yaw','roll','throttle','strafe','lift']
 const buttons=['boost','brake','fire','scan','focus']
+const surface=['rocky','moon','atmosphere']
+const pilots=new Set(['jump','probe','assist','skirmish','interact','scoop','dock','undock','land','launch','takeoff','select','cycle','objectiveTarget'])
+const weapons=new Set(['skirmish','missile','defence'])
+const ashore=new Set(['inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
+const sites={rocky:['mast','fossil','resonator'],moon:['airlock','quarters','lab','recorder']}
+const portSites=['notice','scope']
 const record=x=>x!==null && typeof x==='object' && !Array.isArray(x)
 const text=x=>typeof x==='string'
 
@@ -24,18 +34,37 @@ export function createGame(mode='campaign',seed=7){
   const s={
     version:1,mode,seed:seed>>>0,time:0,place:'berth',landed:true,view:'cockpit',
     target:'',entities:[],events:[],paused:false,room:'',walkEye:null,
+    voyage:{docked:false,landedAt:'',outside:false,records:{}},shore:null,
     stats:{kills:0,rescued:0,scans:0,jumps:0,missiles:0,damage:0,repairs:0,distance:0}
   }
   initFlight(s)
   initPower(s)
+  s.power.propellant=Math.round(.72*rating.propellant)
   initDamage(s)
   initCombat(s)
   initSurvey(s)
   initNavigation(s)
   initSector(s)
   initContacts(s)
+  initTrade(s)
+  initApproach(s)
+  initScoop(s)
+  initEvidence(s)
   initCampaign(s)
   return s
+}
+
+// Meridian releases the ship for independent trading after the debrief.
+// Leave the current port, ledger, samples, flight clock and repairs intact.
+export function signCharter(s){
+  if(s.mission.result!=='won'||s.mode!=='campaign'||!s.voyage.docked||s.place!=='earth')return false
+  s.charter=true
+  s.mode='sandbox'
+  initCampaign(s)
+  s.mission.title='Independent charter'
+  s.mission.objective='Trade and explore at will'
+  s.target='station'
+  return true
 }
 
 function setView(s,view){
@@ -47,6 +76,9 @@ function setView(s,view){
 }
 
 function travel(s,place,type){
+  Object.assign(s.voyage,{docked:false,landedAt:'',outside:false})
+  s.shore=null
+  initApproach(s)
   s.place=place
   s.landed=place==='berth'
   setView(s,s.landed?'cockpit':'chase')
@@ -71,6 +103,33 @@ function cycle(s){
   }
 }
 
+function crossHatch(s,out){
+  const v=s.voyage
+  if(v.outside===out||!(v.docked||v.landedAt)||s.approach.active||s.scoop.active||s.nav.jumping)return
+  v.outside=out
+  setView(s,out?'walk':'chase')
+  s.room=out?(v.docked?'concourse':'surface'):''
+  s.shore=null
+  s.events.push({type:out?'disembark':'board',place:s.place})
+}
+
+// Only the shore controller can get a reading from a nearby instrument.
+// Replaying a solved station entry must never write a second transmission.
+function inspect(s,id,frame){
+  if(!s.voyage.outside||!text(id))return
+  if(s.voyage.docked){
+    if(!portSites.includes(id))return
+    const key=s.place+'-'+id
+    if(s.voyage.records[key])return
+    s.voyage.records[key]=true
+    s.events.push({type:'log',speaker:PORTS[s.place].short,text:id==='scope'
+      ? 'Recorded five pulses from a patch of empty sky. Their timing matches Intrepid’s transponder.'
+      : 'Found a request for passage signed K. Vale. There is no issue date.'})
+  }else if(sites[s.place]?.includes(id))frame.actions.push({type:'inspect',id})
+  else return
+  s.events.push({type:'inspect',id})
+}
+
 function controls(s,input){
   const frame={actions:[]}
   for(const key of axes){
@@ -78,18 +137,33 @@ function controls(s,input){
     frame[key]=Number.isFinite(value)?clamp(value,-1,1):0
   }
   for(const key of buttons)frame[key]=input?.[key]===true
-  if(!Array.isArray(input?.actions))return frame
-  for(const action of input.actions){
+  const manoeuvre=s.approach.active||s.scoop.active
+  const grounded=s.landed||s.voyage.docked
+  if(grounded||s.view==='walk'||s.nav.jumping){
+    for(const key of axes)frame[key]=0
+    for(const key of buttons)frame[key]=false
+  }
+  if(manoeuvre)frame.fire=frame.scan=false
+  if(s.mode!=='sandbox')frame.fire=false
+  for(const action of Array.isArray(input?.actions)?input.actions:[]){
     if(!record(action) || !text(action.type))continue
+    if(s.voyage.outside&&!ashore.has(action.type))continue
+    if((s.mode!=='sandbox'||manoeuvre||grounded)&&weapons.has(action.type))continue
+    if(manoeuvre&&((pilots.has(action.type)&&action.type!=='assist')||action.type==='travel'))continue
+    if(s.view==='walk'&&pilots.has(action.type))continue
+    if(s.voyage.docked&&pilots.has(action.type)&&action.type!=='undock')continue
     switch(action.type){
+      case 'disembark': crossHatch(s,true); break
+      case 'board': crossHatch(s,false); break
+      case 'inspect': inspect(s,action.id,frame); break
       case 'select': select(s,byId(s,action.id)); break
       case 'cycle': cycle(s); break
       case 'objectiveTarget': select(s,byId(s,s.mission.targetId)); break
       case 'view':
-        if(views.includes(action.view))setView(s,action.view)
+        if(views.includes(action.view)&&!(action.view==='walk'&&(manoeuvre||s.nav.jumping)))setView(s,action.view)
         break
       case 'takeoff':
-        if(s.landed && !s.nav.jumping)travel(s,'orbit','takeoff')
+        if(s.place==='berth' && s.landed && !s.nav.jumping)travel(s,'orbit','takeoff')
         break
       case 'travel': {
         const {place}=action
@@ -105,7 +179,6 @@ function controls(s,input){
         break
       }
       default:
-        if(action.type==='skirmish' && s.mode!=='sandbox')break
         if(action.type==='power' && !text(action.preset))break
         if(action.type==='allocate' && (!text(action.system) || !Number.isFinite(action.value)))break
         frame.actions.push(action)
@@ -127,7 +200,12 @@ export function step(s,dt=TICK,input){
 
     // Measure flight in the new frame, never the difference between origins.
     const origin=s.flight.p.slice()
-    tickFlight(s,dt,frame)
+    const occupied=()=>s.approach.active||s.scoop.active||s.voyage.docked
+    const held=occupied()
+    tickApproach(s,dt,frame)
+    tickScoop(s,dt,frame)
+    // Keep the last attitude on the tick that releases the capture gear.
+    if(!held&&!occupied())tickFlight(s,dt,frame)
     s.stats.distance+=dist(origin,s.flight.p)
     tickSector(s,dt,frame)
     tickContacts(s,dt,frame)
@@ -136,6 +214,8 @@ export function step(s,dt=TICK,input){
     if(s.mission.result==='playing'){
       tickPower(s,dt,frame)
       tickSurvey(s,dt,frame)
+      tickTrade(s,dt,frame)
+      tickEvidence(s,dt,frame)
       const place=s.place
       tickCampaign(s,dt,frame)
       if(s.place!==place)loadSector(s,s.place)
@@ -160,9 +240,41 @@ const vector=(a,n=3)=>Array.isArray(a) && a.length===n && a.every(number)
 const destination=x=>places.includes(x) && x!=='berth' && x!=='warp'
 const serial=x=>count(x) || (text(x) && x.length>0)
 const amounts=(obj,...keys)=>keys.every(key=>amount(obj[key]))
-// The v1 save needs the precise leg within each act. Re-entering a leg
-// would repeat its side effects, including spawning a wave or rescuing Kit.
-const stages={launch:0,outbound:1,relay:2,wreck:2,contact:3,repair:4,pod:5,homeward:5,station:5}
+const flags=(obj,...keys)=>keys.every(k=>flag(obj[k]))
+const numbers=(obj,...keys)=>keys.every(k=>number(obj[k]))
+const inventory=obj=>record(obj)&&GOODS.every(g=>count(obj[g.id]))
+const validPort=p=>text(p)&&Object.hasOwn(PORTS,p)
+
+// Restore console positions and freight commitments alongside the ship.
+// In particular, an inbound docking manoeuvre needs the original frame,
+// and a saved field walk must belong to the same landing or port.
+function checkVoyage(s){
+  const {voyage:v,shore,trade:t,evidence:e,scoop:q,approach:a}=s
+  check(record(v)&&flags(v,'docked','outside')&&record(v.records)&&
+    (!v.docked||(validPort(s.place)&&!s.landed))&&
+    (v.landedAt===''?(!s.landed||s.place==='berth'):s.landed&&v.landedAt===s.place&&surface.includes(s.place))&&
+    (!v.outside||((v.docked||v.landedAt)&&s.view==='walk')),'voyage')
+  check(shore===null||v.outside&&record(shore)&&shore.place===s.place&&
+    vector(shore.p)&&numbers(shore,'yaw','pitch')&&flag(shore.torch)&&text(shore.mark),'shore')
+  check(record(e)&&flags(e,'vesper','nacre')&&record(e.found)&&
+    Object.values(e.found).every(flag)&&text(e.next)&&text(e.hint)&&text(e.echoAt),'evidence')
+  check(record(t)&&count(t.credits)&&count(t.sold)&&number(t.profit)&&count(t.deliveries)&&flags(t,'cell','sellAtHome')&&
+    inventory(t.cargo)&&inventory(t.cost)&&record(t.stock)&&Object.keys(PORTS).every(k=>inventory(t.stock[k]))&&
+    (t.contract===null||record(t.contract)&&validPort(t.contract.from)&&validPort(t.contract.to)&&
+     t.contract.qty===2&&count(t.contract.reward)&&text(t.contract.name))&&
+    (t.lastPort===''||validPort(t.lastPort))&&hold(t).free>=0&&hold(t).free<=CAPACITY,'manifest')
+  check(record(q)&&flags(q,'active','outbound','complete','guided','brakeReady')&&
+    unit(q.progress)&&unit(q.open)&&text(q.hint)&&amounts(q,'time','pass','distance','collected','speed','exit')&&
+    numbers(q,'bank','pitch','altitude','x','phase','pressure','low','high','quality','targetX','targetAltitude','steady','best','flow')&&
+    (!q.active||(s.place==='jovian'&&!s.nav.jumping&&!v.docked&&s.view!=='walk')),'intake')
+  check(record(a)&&flags(a,'active','guided','outbound','surface')&&unit(a.progress)&&unit(a.blend)&&
+    vector(a.offset,2)&&vector(a.drift,2)&&text(a.hint)&&text(a.kind)&&text(a.phase)&&
+    (!a.active||(!q.active&&!s.landed&&!s.nav.jumping&&!v.docked&&s.view!=='walk'&&
+      ['dock','undock','land','launch'].includes(a.kind)&&amounts(a,'elapsed','duration','contact')&&a.duration>0&&
+      vector(a.start)&&vector(a.startQ,4)&&vector(a.velocity)&&
+      (a.phase!=='settle'||record(a.settle)&&amount(a.settle.time)&&vector(a.settle.start)&&vector(a.settle.velocity))))&&
+    (!(a.active||v.docked)||a.place===s.place&&text(a.id)&&vector(a.relative)&&vector(a.frame,4)),'approach')
+}
 
 function validProbe(p){
   return record(p) && serial(p.id) && text(p.target) && count(p.bay) && p.bay>=1 && p.bay<=6 &&
@@ -202,7 +314,7 @@ function check(ok,field){
 function validate(s){
   check(record(s) && s.version===1 && modes.includes(s.mode) && count(s.seed) &&
     s.seed<=0xffffffff && amount(s.time) && plain(s),'format')
-  check(places.includes(s.place) && flag(s.landed) && views.includes(s.view) &&
+  check((s.charter===undefined||s.charter===true&&s.mode==='sandbox')&&places.includes(s.place) && flag(s.landed) && views.includes(s.view) &&
     text(s.target) && flag(s.paused) && text(s.room) && (s.walkEye===null || vector(s.walkEye)) &&
     Array.isArray(s.events),'bridge')
   const {stats,flight,power,damage,combat,survey,nav,contacts,mission}=s
@@ -232,9 +344,10 @@ function validate(s){
     survey.probes+survey.active.length<=6 && survey.active.every(validProbe),'survey')
   check(record(nav) && destination(nav.destination) && flag(nav.jumping) && unit(nav.progress) &&
     (!nav.jumping || nav.destination!==s.place),'navigation')
-  check(record(mission) && count(mission.stage) && text(mission.title) && text(mission.objective) &&
+  checkVoyage(s)
+  check(record(mission) && record(mission.visited) && count(mission.stage) && text(mission.title) && text(mission.objective) &&
     text(mission.hint) && text(mission.targetId) && (mission.jumpTo==='' || destination(mission.jumpTo)) &&
-    (s.mode==='sandbox' || (text(mission.phase) && stages[mission.phase]===mission.stage)) &&
+    (s.mode==='sandbox' || (text(mission.phase) && stageOf(mission.phase)===mission.stage)) &&
     ['playing','won','lost'].includes(mission.result),'mission')
   check(record(contacts) && count(contacts.wave) && (contacts.place==='' || destination(contacts.place)) && amount(contacts.time) &&
     (!contacts.wave || (vector(contacts.right) && vector(contacts.up))) && Array.isArray(s.entities),'contacts')
