@@ -212,7 +212,48 @@ function repeaters(c,s,r){
   paint(line,518,21,2,138)
   text(r.name,546,38,25,ice,'left',320)
   text(r.clock,543,96,53,paper)
-  text(s.damage.breach?'PRESSURE LOSS':r.state,547,147,22,s.damage.breach?alarm:good)
+  const d=s.damage
+  const warn=d.manual||d.bot?'Weld  '+pct(d.repair)+'%':d.isolated?'Port isolated':'Pressure loss'
+  text(d.breach?warn:r.state,547,147,22,d.breach?alarm:good)
+}
+
+// The wall monitor and the tilted reader on the repair bench share one
+// texture. Put the most urgent readings at left, clear of the test coil.
+function workshopFace(c,s,r){
+  const {paint,text,meter,path,deck}=display(c,1024,576)
+  const d=s.damage,busy=d.manual||d.bot,held=d.isolated||d.repair>=.5
+  const ink=d.breach?(held?amber:alarm):busy?cyan:good
+  const status=d.breach?(d.repair>=.5?'Test seal':held?'Isolated':'Breach'):busy?'Repair':'Sealed'
+  deck()
+  paint(d.breach?'#491b18':'#093548',0,0,1024,77)
+  paint(ink,0,0,9,77)
+  text(status,31,41,43,ink)
+  text(d.breach?'Port trunk   /   07':'Engineering   /   07',985,41,31,paper,'right')
+  meter(175,238,102,'Air %',d.pressure,pct(d.pressure),ink)
+  meter(492,238,102,'Hull %',r.hull,pct(r.hull),cyan)
+  paint(trace,653,101,2,443)
+  for(const [label,x] of [['P',756],['S',923]]){
+    const output=r.watts/(2*rating.plant)
+    text(label+'  /  450',x,126,25,ice,'center')
+    paint(line,x-26,168,52,249)
+    paint(cyan,x-12,168,24,249)
+    for(let i=0;i<9;i++){
+      const y=180+i*28
+      const colour=(9-i)<=Math.ceil(9*output)?amber:ice
+      path(colour,4,x-59,y-6,x-39,y-12,x+39,y-12,x+59,y-6,x+59,y+3,x+38,y+10,x-38,y+10,x-59,y+3,x-59,y-6)
+      paint('#0b3241',x-48,y-6,96,11)
+      paint(colour,x-41,y+3,82,3)
+    }
+    text((r.watts/2).toFixed(1),x,467,37,paper,'center',148)
+    text('GW',x,514,22,ice,'center')
+  }
+  const action=busy?(d.manual?'Local weld':'Patch   /   D8'):d.breach?'Await seal':'Port torch'
+  const value=busy?d.repair:d.drive
+  text(action,34,418,34,ice)
+  text(pct(value)+'%',610,418,38,ink,'right')
+  for(let i=0;i<32;i++)paint(i<Math.round(value*32)?ink:line,35+i*18,458,14,29)
+  text(d.breach?'Jump inhibited':r.clock,34,528,27,ink)
+  text(Math.round(r.watts)+' GW',610,528,27,paper,'right')
 }
 
 export function createCommandDeck(T,root,doc,copySampler){
@@ -224,10 +265,11 @@ export function createCommandDeck(T,root,doc,copySampler){
       if(!mat.map||maps.has(mat))continue
       const name=(mat.name||'').replace(/\.\d{3}$/,'')
       const command=name==='lcd.console4'
-      if(!command&&name!=='lcd.overhead')continue
+      const workshop=name==='lcd.10'
+      if(!command&&!workshop&&name!=='lcd.overhead')continue
       const plane=doc.createElement('canvas')
-      plane.width=command?1440:900
-      plane.height=command?360:180
+      plane.width=workshop?1024:command?1440:900
+      plane.height=workshop?576:command?360:180
       const c=plane.getContext('2d',{alpha:false})
       if(!c)continue
       const still=mat.map
@@ -235,8 +277,8 @@ export function createCommandDeck(T,root,doc,copySampler){
       copySampler(image,still)
       image.colorSpace=T.SRGBColorSpace
       image.anisotropy=Math.min(4,still.anisotropy)
-      image.name=command?'Command / traffic':'Command / overhead'
-      const screen={mat,mesh,still,image,paint:command?consoleFace:repeaters,c}
+      image.name=workshop?'Engineering / pressure':command?'Command / traffic':'Command / overhead'
+      const screen={mat,mesh,still,image,workshop,paint:workshop?workshopFace:command?consoleFace:repeaters,c}
       maps.set(mat,screen)
       screens.push(screen)
       if(command)panel=screen
@@ -244,22 +286,31 @@ export function createCommandDeck(T,root,doc,copySampler){
   })
   const ray=new T.Raycaster(),pointer=new T.Vector2()
   let frame=-1,previous,room=false
-  function update(s,active){
-    if(!active){room=false;return}
+  function update(s,active,workshop=false){
+    // Avionics also uses the stock reactor face. Restore it when the
+    // operator leaves the workshop, even during the same simulation tick.
+    const next=active?'bridge':workshop?'workshop':false
+    if(room!==next){
+      for(const {mat,still} of screens)mat.map=still
+      room=next
+      frame=-1
+    }
+    if(!room)return
     // Five refreshes per simulated second, including manual flight.
     // An open chart, a photograph and a hidden cockpit cost no uploads.
     const now=Math.floor(s.time*5)
-    if(room&&previous===s&&now===frame)return
-    room=true;frame=now;previous=s
+    if(previous===s&&now===frame)return
+    frame=now;previous=s
     const r=readings(s)
-    for(const {mat,image,c,paint} of screens){
+    for(const {mat,image,c,paint,workshop} of screens){
+      if(workshop!==(room==='workshop'))continue
       paint(c,s,r)
       mat.map=image
       image.needsUpdate=true
     }
   }
   function pick(camera,x,y){
-    if(!room||!panel)return
+    if(room!=='bridge'||!panel)return
     pointer.set(x,y)
     ray.setFromCamera(pointer,camera)
     const hit=ray.intersectObject(panel.mesh,false)[0]

@@ -57,7 +57,7 @@ Over a surface beacon, choose **Land**. Line up the descent or call for guidance
 - On foot, **N** opens the local map. Mark a point to route around buildings and partitions. **F** switches the suit light.
 - At a site, press **I**. Use the arrow keys to line up the traces. The contact key takes **1** for short and **2** for long. **G** lets the survey cell work the dial. **Enter** files the result.
 - Cross-check the evidence in the **Case file** under **L**. Board at the forward lift and choose **Lift off**.
-- If a compartment loses pressure, **Y** isolates it. **H** sends Patch. To handle the repair yourself, choose the workshop and press **I** at the bench.
+- If a compartment loses pressure, **Y** isolates it. **H** sends Patch. To handle the repair yourself, choose the workshop and press **I** at the bench. The red overheads steady when the clamp seats. Watch the pressure and weld gauges on the bench until the white lights return.
 
 ## Undelivered post
 

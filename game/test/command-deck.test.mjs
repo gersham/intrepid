@@ -100,3 +100,29 @@ test('console shares surfaces, sleeps out of sight and restores the original sam
   assert.equal(released,1)
   assert.equal(mat.map,still)
 })
+
+test('the engineering monitor reads the live pressure and weld, then returns avionics to the stock face',()=>{
+  const s=lift(),still={anisotropy:2},mat={name:'lcd.10',map:still}
+  const texts=[],ctx=new Proxy({fillText:t=>texts.push(t)}, {get:(o,k)=>o[k]||(()=>{})})
+  class CanvasTexture{dispose(){}}
+  const T={CanvasTexture,Raycaster:class{},Vector2:class{}}
+  const doc={createElement:()=>({getContext:()=>ctx})}
+  const deck=createCommandDeck(T,{traverse(f){f({isMesh:true,material:mat})}},doc,()=>{})
+  Object.assign(s.damage,{breach:true,pressure:.73})
+  deck.update(s,true)
+  assert.equal(mat.map,still)
+  deck.update(s,false,true)
+  assert.ok(mat.map instanceof CanvasTexture)
+  assert.ok(texts.includes('73')&&texts.includes('BREACH'))
+  s.time+=1
+  Object.assign(s.damage,{manual:true,repair:.62})
+  deck.update(s,false,true)
+  assert.ok(texts.includes('LOCAL WELD')&&texts.includes('62%')&&texts.includes('TEST SEAL'))
+  deck.update(s,false)
+  assert.equal(mat.map,still)
+  Object.assign(s.damage,{breach:false,pressure:1,manual:false,repair:0})
+  deck.update(s,false,true)
+  assert.ok(texts.includes('SEALED'))
+  deck.dispose()
+  assert.equal(mat.map,still)
+})

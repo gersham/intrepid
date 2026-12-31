@@ -12,6 +12,7 @@ import {createTorchWake} from './torch-wake.mjs'
 import {hullCentre,nozzleStation,nozzleOffset,nozzleWidth} from '../viewer/stage/stations.js'
 import {planet} from '../viewer/planet.js'
 import {createCommandDeck} from './command-deck.mjs'
+import {createPressureLights,pressureLevel} from './pressure.mjs'
 import {displaySampler,displaySurfaces} from '../viewer/feeds.js'
 import {seatById} from '../viewer/control/seats.js'
 import {commandGate,isolate,initializeGates,refreshGates} from '../viewer/control/gates.js'
@@ -108,6 +109,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   const screenPoint=screenMap(ship)
   stage.mount(ship,meta,ground)
   const deck=createCommandDeck(THREE,ship,canvas.ownerDocument,displaySampler)
+  const pressure=createPressureLights(ship)
+  let alarm=0
   const exhaust=new Group()
   exhaust.name='Port and starboard torches'
   stage.scene.add(exhaust)
@@ -134,6 +137,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   // The ship's two feeds normally only see things a few ship lengths away.
   // Extend those two frusta for this scene without altering the viewer.
   stage.scene.onBeforeRender=(_renderer,_scene,cam)=>{
+    pressure.set(cam===camera?alarm:0)
     if(cam===camera)light.before(state,lit,berthLens)
     landscape.before(cam)
     sight.before(cam)
@@ -275,7 +279,9 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     shake*=Math.exp(-5*dt)
     const track=landscape.sync(s,title)
     pose(dt,s,title,orbit,reduce,track)
-    deck.update(s,!title&&(s.view==='cockpit'||s.view==='walk'&&!s.voyage.outside&&s.room==='bridge'))
+    const aboard=!title&&s.view==='walk'&&!s.voyage.outside
+    deck.update(s,(!title&&s.view==='cockpit')||(aboard&&s.room==='bridge'),aboard&&s.room==='workshop')
+    alarm=title?0:pressureLevel(s,reduce)
     landscape.update(s,dt,camera)
     // Sable's only open apertures face starboard. Intrepid is behind
     // the sealed port bulkhead, including when facing the darkroom bench.
@@ -374,6 +380,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     stage.scene.remove(world,stream)
     jets.dispose()
     exhaust.removeFromParent()
+    pressure.dispose()
     deck.dispose()
     stage.dispose()
     const resources=new Set()
