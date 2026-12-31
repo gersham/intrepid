@@ -51,7 +51,7 @@ def strip(span,side,key,m):
   if j==0 and i==0 and s==1:
    # Stencilling follows the local slope of the pressure face.
    with frame((x+span/6,contour(mid)+.005,mid),pitch=math.degrees(atan2(.39*mid,1))):
-    label('INTAKE    /    '+('P' if side<0 else 'S')+' 01',(0,0,0),.078,'stencil',-X*side,Z,1,.158)
+    label('INTAKE    /    '+('P 01' if side<0 else 'S 02'),(0,0,0),.078,'stencil',-X*side,Z,1,.158)
 
 def lip(length):
  from atelier_hull import Loft,Skin,Poly,rect,film
@@ -59,10 +59,11 @@ def lip(length):
  # Distances along the swept edge. The two ends merge back into the adjacent
  # flank panels, running from the upper shell to the plated belly.
  section=[]
+ roll=[(contour(h),h) for h in (.685,.49,.324,0.,-.324,-.49,-.685)]
  for v in (-.36,0.,length/2,length,length+.66):
   t=max(0.,min(1.,v/length))
   line=[(.041,lerp(1.30,.966,t)),(.214,lerp(1.002,.828,t))]
-  line.extend((contour(h),h) for h in (.685,.49,.324,0.,-.324,-.49,-.685))
+  line.extend(roll)
   line+=[(.201,lerp(-1.022,-.793,t)),(.032,lerp(-1.298,-.95,t))]
   section.append((v,line))
  with frame(m=basis(Y,X,Z)):
@@ -80,6 +81,10 @@ def lip(length):
   skin=Skin(S,field,cuts,lambda u,v,i:'tile' if 1<u<9 else 'shell',
             th=.019,lip=.004,gap=.012,corner=.022,name='inlet')
   film(S,field,-.02,'iron')
+  # Camber is constant along the span here. Each exposed metal edge of
+  # the return fits under the painted lip as a single straight strip.
+  for u in (2.91,7.):
+   plate(S.lift([(u,a),(u+.09,a),(u+.09,b),(u,b)],-.017),'metal',0,normal=X)
   # Flush ochre witness marks pick out the ends of the intake.
   for x in (a+.18,b-.39):
    for u in (2.,7.1):skin.paint(rect(u,x,u+.85,x+.212),'mustard',.0015)
@@ -91,21 +96,27 @@ def lip(length):
   box((length/2,-.234,sign*.535),(length-.05,.569,.115),'iron',.008)
   box((length/2,.026,sign*.518),(length-.17,.054,.053),'tungsten',.007)
   box((length/2,.168,sign*.684),(length-.085,.285,.032),'blueblk',.004)
- for x in (a-.059,b+.059):
-  # Return the jamb under the rolled lip, outside the blade sweep.
-  box((x,-.073,0),(.117,.758,1.035),'steel',.009)
+ # Close both ends all the way from the back wall into the rolled skin.
+ # The inner faces stay at the original stops outside the blade sweep.
+ jamb=[(-.494,-.685),(-.494,.685)]+[(d-.012,z) for d,z in roll]
+ for x,n in ((a-.0005,X),(b+.0005,-X)):
+  plate([(x,d,z) for d,z in jamb],'steel',.117,.004,n)
  # Staggered stator vanes and deep backing in a single continuous throat.
  box(((a+b)/2,-.512,0),(b-a+.075,.068,1.123),'void',.017)
  for j in range(15):
   x=a+.11+j*(b-a-.22)/14
   with frame((x,-.223,0),turn=-12):
-   box((0,0,0),(.058,.435,.973),'iron',.016,.034)
+   # Taper the trailing edge and seat the wear strip in two root shoes.
+   prism([(-.009,-.2175),(.009,-.2175),(.029,.136),(.016,.216),
+          (-.016,.216),(-.029,.136)],-.4865,.4865,'iron',.006)
    box((0,.216,0),(.034,.031,.959),'metal' if j%7 else 'tungsten',.009)
-   for z in (-.308,.308):box((0,.233,z),(.034,.004,.071),'mustard' if j%7==0 else 'steel')
+   for s in (-1,1):
+    box((0,.167,s*.451),(.096,.116,.085),'steel',.005)
+    if j%7==0:box((0,.232,s*.308),(.022,.004,.071),'mustard')
  for s in (-1,1):
   for j in range(7):
    y=-.41+j*.051
-   box(((a+b)/2,y,s*.46),(b-a,.018,.027),'silt',.004)
+   box(((a+b)/2,y,s*.4675),(b-a,.018,.027),'silt',.004)
 
 def intake(side):
  part(FIXED)

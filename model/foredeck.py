@@ -175,16 +175,17 @@ def strake():
     piece(3.183,3.289,.326,.095,.291,'mustard',.079,.003)
     piece(3.33,3.354,.326,.095,.291,'mustard',.079,.002)
     piece(3.405,4.36,.295,.088,.248,'tile',.063,.006)
-    # Recessed guide line and a broad replaceable upper strip.
-    box((0,.277,2.267),(.307,.018,1.45),'iron',.003,.046)
-    box((0,.287,2.267),(.232,.009,1.327),'blueblk',.002,.034)
-    for i in range(4):
-        box((0,.292,1.756+i*.334),(.196,.009,.285),'steel',.002,.031)
+    # Keep the replaceable strips on the exposed flat. Their first ends
+    # and screw heads clear the taper of the cuff, which ends at 2.014.
+    box((0,.277,2.526),(.307,.018,.932),'iron',.003,.046)
+    box((0,.287,2.526),(.232,.009,.828),'blueblk',.002,.034)
+    for i in (-1,0,1):
+        box((0,.292,2.526+i*.268),(.196,.009,.222),'steel',.002,.031)
     for s in (-1,1):
         x=s*.206
-        for z in (1.61,2.968):fastener((x,.279,z),Y,.016)
-        box((s*.313,.182,2.256),(.009,.071,1.309),'iron',.002,.026)
-        box((s*.318,.182,2.234),(.006,.023,1.237),'metal',.002,.011)
+        for z in (2.134,2.968):fastener((x,.279,z),Y,.016)
+        box((s*.313,.182,2.485),(.009,.071,.856),'iron',.002,.026)
+        box((s*.318,.182,2.485),(.006,.023,.750),'metal',.002,.011)
         box((s*.24,.071,3.073),(.014,.019,2.983),'cyanL',.001,.004)
         # Narrow breaks in the inner light and a dark chamfered end stop.
         for z in (1.74,2.14,2.54,2.94,3.28,3.65,4.02,4.39):
@@ -195,7 +196,7 @@ def strake():
     # Raked upper and side faces terminate on a flat, clipped nose.
     piece(4.365,4.565,.304,.086,.256,'titanium',.063,.005)
     loft(outline(4.571,.298,.078,.249,.057),outline(END-.046,.267,.072,.196,.048),'silt',.006)
-    loft(outline(END-.044,.267,.071,.196,.048),outline(END,.256,.071,TIP_Y,.048),'metal',.003)
+    loft(outline(END-.046,.267,.072,.196,.048),outline(END,.256,.071,TIP_Y,.048),'metal',.003)
     piece(END-.001,END+.0006,.201,.097,.146,'black',.020,.0002)
     box((0,.071,4.862),(.42,.014,.265),'steel',.002,.017)
     box((0,.066,4.943),(.295,.007,.049),'cyanL',.001,.008)
@@ -206,6 +207,8 @@ def rails():
         # The cuffs grow out of the shoulders. A single continuous slope
         # replaces the transverse ribs and exposed blunt step.
         sleeve(.161,.530,.467,.318,'carbon',.009,.138)
+        # Dark inner sleeve behind both transverse joints of the cuff.
+        loft(outline(1.249,.389,-.294,.292,.108),outline(1.989,.335,-.274,.270,.082),'carbon')
         loft(outline(.307,.484,-.345,.344,.141),outline(1.284,.409,-.32,.314,.116),'silt',.007)
         loft(outline(1.295,.408,-.319,.314,.116),outline(1.959,.351,-.297,.292,.086),'tile',.007)
         loft(outline(1.965,.348,-.294,.292,.086),outline(2.014,.341,-.292,.289,.084),'metal',.004)
@@ -236,9 +239,11 @@ def coaming():
     chine=both([(.754,-3.617,-.064),(1.445,-1.669,.216),
                 (1.812,-.697,.135),(1.812,.745,.145),
                 (1.404,1.602,.219),(.797,1.951,.219)])
-    hem=both([(.774,-3.653,-.145),(1.504,-1.742,-.055),
-              (1.739,-.724,-.045),(1.739,.77,.007),
-              (1.453,1.685,.160),(.906,1.951,.160)])
+    # Lap the hem under the raked deck all the way around. Flare the two
+    # rear corners around the wider foot of the fixed bearing tub.
+    hem=both([(.774,-3.653,-.145),(1.504,-1.742,-.151),
+              (1.739,-.724,-.139),(1.739,.77,-.102),
+              (1.537,1.735,-.054),(1.090,2.036,-.002)])
     def spans(r):
         return zip(r,r[1:]+r[:1])
     # Keep the outside polygonal and the opening concentric with the bearing.
