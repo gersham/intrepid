@@ -4,10 +4,14 @@ import { paintHUD } from '../hud.mjs'
 
 const near = (a, b) => Math.abs(a - b) < 1e-6
 const amber = '#ffc068', cyan = '#76e3df', coral = '#ff8277'
+const viewports = [
+  [1280, 720], [1920, 1080], [1024, 576], [960, 540], [854, 480], [812, 375],
+  [667, 375], [640, 360], [568, 320], [390, 844], [320, 480],
+]
 
 // Record paths in CSS pixels. No canvas package, Three, DOM or game shell.
 function canvas() {
-  const stack = [], labels = [], paths = [], arcs = [], clips = []
+  const stack = [], labels = [], paths = [], arcs = [], clips = [], fills = []
   let path = []
   function point(x, y) {
     const { ox, oy, scaleX, rotation } = c
@@ -35,7 +39,10 @@ function canvas() {
     rect(x, y, w, h) { path.push([...point(x, y), ...point(x + w, y + h)]) },
     clip(rule) { clips.push({ rule, rects: path }) },
     roundRect(x, y, w, h) { this.rect(x, y, w, h) },
-    fillRect(x, y, w, h) { point(x, y); point(x + w, y + h) },
+    fillRect(x, y, w, h) {
+      point(x + w, y + h)
+      fills.push({ point: point(x, y), w, h, color: this.fillStyle })
+    },
     stroke() { paths.push({ color: this.strokeStyle, points: path, dash: this.dash }) },
     fill() {},
     strokeText() {},
@@ -52,7 +59,7 @@ function canvas() {
         bounds: [...point(left, y - size / 2), ...point(left + width, y + size / 2)] })
     },
   }
-  return { c, labels, paths, clips, arcs, stack }
+  return { c, labels, paths, clips, arcs, fills, stack }
 }
 
 function fixture() {
@@ -65,7 +72,8 @@ function fixture() {
   const s = {
     mode: 'campaign', view: 'chase', landed: false, entities: [e], target: e.id,
     voyage: { docked: false, outside: false, landedAt: '' },
-    trade: { credits: 265, cell: false }, approach: { active: false }, scoop: { active: false },
+    trade: { credits: 265, cell: false, cargo: { filters: 0, helium: 0, seeds: 0, optics: 0, tea: 0 }, contract: null },
+    approach: { active: false }, scoop: { active: false },
     flight: { p: [0, 0, 0], v: [20, 0, 0], q: [0, 0, 0, 1], speed: 20, thrust: .42, assist: true },
     nav: { jumping: false, progress: 0, destination: 'rings' },
     damage: { hull: 92, shield: 17, breach: false, bot: false, repair: 0 },
@@ -178,6 +186,8 @@ test('gate and pod limits use ship speed independently of range rate', () => {
   assert.ok(gate.text.includes('PELAGOS'))
   assert.ok(gate.labels.some(t => t.value === '≤650 m' && t.color === cyan))
   assert.ok(gate.labels.some(t => t.value === '<45 m/s' && t.color === amber))
+  f.s.mission.jumpTo = ''
+  assert.ok(paint(f).text.includes('UNSET'))
   select(f, 'pod', 'Escape pod', 'pod', 11)
   f.m.range = 400
   f.s.flight.speed = 24.9
@@ -194,12 +204,28 @@ test('gate and pod limits use ship speed independently of range rate', () => {
   assert.ok(paint(f).text.includes('99%'))
 })
 
+test('a collision between flight ticks updates the speed tape and all approach limits together', () => {
+  const f = fixture()
+  f.s.flight.speed = 20
+  f.s.flight.v = [0, -27, 36]
+  Object.assign(f.m, { range: 385, closing: 0 })
+  for (const id of ['station', 'site', 'stream', 'gate']) {
+    select(f, id, id, 'buoy', 150)
+    const { text, labels } = paint(f)
+    assert.ok(text.includes('45.0') && !text.includes('20.0'))
+    assert.ok(labels.some(t => t.value === '<45 m/s' && t.color === amber))
+  }
+})
+
 test('dock, landing and collection limits include body radii with strict speed gates', () => {
   for (const [id, name, kind, radius, limit, task] of [
-    ['station', 'Caldera Exchange', 'station', 220, 670, 'DOCK'],
-    ['site', 'Nacre outpost', 'station', 117, 567, 'LAND'],
-    ['site', 'Vesper', 'beacon', 64, 514, 'LAND'],
-    ['stream', 'Pelagos stream', 'buoy', 430, 1030, 'SCOOP'],
+    ['station', 'Caldera Exchange', 'station', 270, 720, 'DOCK'],
+    ['station', 'Pelagos Anchorage', 'station', 266, 716, 'DOCK'],
+    ['station', 'Meridian Station', 'station', 220, 670, 'DOCK'],
+    ['site', 'Nacre lunar station', 'buoy', 64, 514, 'LAND'],
+    ['site', 'Vesper field site', 'buoy', 64, 514, 'LAND'],
+    ['stream', 'Pelagos stream', 'buoy', 190, 790, 'SCOOP'],
+    ['stream', 'Wide stream', 'buoy', 430, 1030, 'SCOOP'],
   ]) {
     const f = fixture()
     select(f, id, name, kind, radius)
@@ -228,7 +254,7 @@ test('station, stream and surface have distinct chart marks and contextual store
   select(f, 'station', 'Pelagos Anchorage', 'station', 190)
   f.s.trade.cell = true
   const station = paint(f)
-  assert.ok(station.text.includes('CELL ABOARD') && station.text.includes('265 cr'))
+  assert.ok(station.text.includes('BALANCE') && station.text.includes('265 cr'))
   assert.equal(station.paths.filter(p => p.color === amber && p.points.length === 7).length, 2)
   select(f, 'stream', 'Collection stream', 'buoy', 120)
   const stream = paint(f)
@@ -239,7 +265,61 @@ test('station, stream and surface have distinct chart marks and contextual store
   select(f, 'site', 'Vesper', 'station', 105)
   const site = paint(f)
   assert.equal(site.arcs.filter(a => a.r === 13).length, 2)
-  assert.ok(!site.text.includes('CELL ABOARD') && !site.text.includes('TANK SPACE'))
+  assert.ok(!site.text.includes('BALANCE') && !site.text.includes('TANK SPACE'))
+})
+
+test('cargo and sealed freight share eight slots, with the reward only at the delivery port', () => {
+  const f = fixture()
+  f.s.damage.hull = 100
+  f.s.place = 'jovian'
+  select(f, 'station', 'Pelagos Anchorage', 'station', 266)
+  const { trade } = f.s
+  trade.cell = true
+  trade.credits = 0
+  const empty = paint(f)
+  assert.ok(!empty.text.includes('HOLD') && empty.text.includes('0 cr'))
+  Object.assign(trade.cargo, { filters: 1, tea: 3 })
+  trade.contract = { from: 'orbit', to: 'jovian', name: 'Skimmer pump heads', qty: 2, reward: 180 }
+  const loaded = paint(f)
+  for (const value of ['HOLD', '6/8 TEU', 'ON DELIVERY', '+180 cr']) assert.ok(loaded.text.includes(value))
+  const slots = loaded.fills.filter(r => r.w === 10 && r.h === 6)
+  assert.equal(slots.length, 8)
+  assert.equal(slots.filter(r => r.color === cyan).length, 4)
+  assert.equal(slots.filter(r => r.color === amber).length, 2)
+  assert.ok(slots[4].point[0] - slots[3].point[0] > slots[1].point[0] - slots[0].point[0])
+  f.s.place = 'deep'
+  const otherPort = paint(f)
+  assert.ok(!otherPort.text.includes('ON DELIVERY') && otherPort.text.includes('BALANCE'))
+  f.s.damage.hull = 63
+  const damage = paint(f).text
+  assert.ok(damage.includes('63%') && !damage.includes('HOLD'))
+  f.s.damage.hull = 100
+  f.s.entities.push({ ...f.e, id: 'drone', hostile: true })
+  assert.ok(!paint(f).text.includes('HOLD'))
+})
+
+test('voyage arrival projections retain the actual landmark symbols around the readout and log', () => {
+  // Rounded CSS projections of the initial 1280x720 chase view.
+  const f = fixture()
+  f.s.flight.assist = false
+  select(f, 'station', 'Pelagos Anchorage', 'station', 266)
+  Object.assign(f.m, { x: 1027, y: 287, angle: -.187, range: 5278.7 })
+  const station = paint(f)
+  assert.ok(station.paths.some(p => p.color === amber && p.points.length === 7 &&
+    p.points.every(([x, y]) => Math.abs(x - 1027) < 10 && y < 287)))
+  select(f, 'stream', 'Pelagos stream', 'buoy', 190)
+  Object.assign(f.m, { x: 690, y: 336, range: 3490 })
+  const stream = paint(f)
+  assert.ok(stream.paths.some(p => p.color === amber && p.points.length === 12 &&
+    p.points.every(([x, y]) => Math.abs(x - 690) < 10 && y < 336)))
+  for (const [name, x, y, range] of [['Vesper field site', 720, 402, 3385], ['Nacre lunar station', 567, 392, 3923]]) {
+    select(f, 'site', name, 'buoy', 64)
+    Object.assign(f.m, { x, y, range, angle: Math.atan2(y - 360, x - 640) })
+    const site = paint(f)
+    const flag = site.arcs.find(a => a.r === 13 && Math.abs(a.center[0] - x) < 40)
+    assert.ok(flag && near(flag.center[1], y + 15), name)
+    assert.ok(allows(site.clips, flag.center[0], y))
+  }
 })
 
 test('remote progress wins over an idle hint and cannot leak into the next objective', () => {
@@ -322,16 +402,24 @@ test('offscreen and rear chevrons use screen bearings and avoid the target reado
   const f = fixture()
   f.s.flight.assist = false
   Object.assign(f.m, { visible: false, behind: true, x: Infinity, y: NaN })
-  for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-    f.m.angle = angle
-    const arrows = paint(f).paths.filter(p => p.color === amber && p.points.length === 3)
-    assert.equal(arrows.length, 2)
-    const [[a, b], [x, y], [u, v]] = arrows[0].points
-    assert.ok(near(x - (a + u) / 2, 10 * Math.cos(angle)))
-    assert.ok(near(y - (b + v) / 2, 10 * Math.sin(angle)))
-    assert.ok(y < 648 && (y < 360 || Math.abs(x - 640) > 80))
-    if (angle === 0) assert.ok(x > 640 && x < 1036)
+  const missed = []
+  for (const [w, h] of viewports) {
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const angle = f.m.angle = degrees * Math.PI / 180
+      const { paths, clips } = paint(f, w, h)
+      const arrows = paths.filter(p => p.color === amber && p.points.length === 3)
+      if (arrows.length !== 2) {
+        missed.push([w, degrees])
+        continue
+      }
+      const [[a, b], [x, y], [u, v]] = arrows[0].points
+      const dx = x - (a + u) / 2, dy = y - (b + v) / 2, len = Math.hypot(dx, dy)
+      assert.ok(near(dx / len, Math.cos(angle)) && near(dy / len, Math.sin(angle)))
+      assert.ok(arrows.every(p => p.points.every(([x, y]) => allows(clips, x, y))))
+      if (w === 1280 && angle === 0) assert.ok(x > 640 && x < 1018)
+    }
   }
+  assert.deepEqual(missed, [])
 })
 
 test('a contact just under the sight brackets the message area at its actual elevation', () => {
@@ -345,6 +433,20 @@ test('a contact just under the sight brackets the message area at its actual ele
   f.m.y = 360
   f.s.survey.progress = 1
   assert.ok(paint(f).arcs.some(a => near(a.sweep, Math.PI)))
+})
+
+test('an obscured fix straight ahead gives an alignment cue in the narrow readout', () => {
+  const f = fixture()
+  f.s.flight.assist = false
+  Object.assign(f.m, { x: 284, y: 160, angle: 0 })
+  const { labels, paths } = paint(f, 568, 320)
+  const [x, y] = labels.find(t => t.value === 'RELAY 09').point
+  const marks = paths.filter(p => p.color === amber && p.points.length === 3)
+  assert.equal(marks.length, 2)
+  const [left, right] = marks.map(p => p.points)
+  assert.ok(left[0][0] < left[1][0] && right[0][0] > right[1][0])
+  assert.ok(left[1][0] < right[1][0] && right[0][0] < x)
+  assert.ok(near(left[1][1], y) && near(right[1][1], y))
 })
 
 test('a selected fix wins crowded projections, with no false bearing for an overlapping drone', () => {
@@ -397,11 +499,13 @@ test('shell reservations stay in CSS pixels across display scales, including ove
 test('quiet navigation labels stay clear of orders, crew transmissions and one another', () => {
   const f = fixture()
   select(f, 'station', 'Pelagos Anchorage', 'station', 220)
+  f.s.damage.hull = 100
+  f.s.place = 'jovian'
+  f.s.trade.contract = { to: 'jovian', qty: 2, reward: 180 }
   f.s.flight.speed = 44.9
   f.m.closing = 0
   const issues = []
-  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 576], [960, 540],
-    [854, 480], [812, 375], [667, 375], [640, 360], [568, 320], [390, 844], [320, 480]]) {
+  for (const [w, h] of viewports) {
     const { labels, clips } = paint(f, w, h)
     for (const [i, { value, bounds: [x, y, r, b] }] of labels.entries()) {
       if (!allows(clips, x, y) || !allows(clips, r, b)) issues.push([w, value, 'clipped'])
@@ -412,6 +516,26 @@ test('quiet navigation labels stay clear of orders, crew transmissions and one a
     }
   }
   assert.deepEqual(issues, [])
+})
+
+test('close stations keep a visible bearing as the projection moves across the lower edge of orders', () => {
+  const f = fixture()
+  select(f, 'station', 'Caldera Exchange', 'station', 220)
+  f.s.flight.assist = false
+  const missed = []
+  for (const [w, h] of viewports) {
+    for (let dy = -36; dy <= 30; dy += 2) {
+      Object.assign(f.m, { x: w / 2, y: h / 2 + dy, angle: Math.sign(dy) * Math.PI / 2, range: 460 })
+      const { paths, clips } = paint(f, w, h)
+      // A second hexagon marks the station on the windshield. In the
+      // smallest gap a chevron can take the place of the readout key.
+      const cues = paths.filter(p => p.color === amber && p.points.every(([x, y]) => allows(clips, x, y)))
+      if (!cues.some(p => p.points.length === 3) && cues.filter(p => p.points.length === 7).length < 2) {
+        missed.push([w, dy])
+      }
+    }
+  }
+  assert.deepEqual(missed, [])
 })
 
 test('berth, jump, walk and sector changes never retain a previous combat picture', () => {
@@ -425,7 +549,8 @@ test('berth, jump, walk and sector changes never retain a previous combat pictur
   f.s.landed = false
   Object.assign(f.s.nav, { jumping: true, progress: .48 })
   const transit = paint(f)
-  assert.ok(transit.text.includes('RINGS') && transit.text.includes('48%') && !transit.text.includes('RANGE'))
+  assert.ok(transit.text.includes('RINGS') && transit.text.includes('48%') && transit.text.includes('INERTIAL'))
+  assert.ok(!transit.text.includes('RANGE') && !transit.text.includes('ASSIST'))
   f.s.nav.jumping = false
   for (const [part, flag] of [['voyage', 'docked'], ['voyage', 'outside'], ['approach', 'active'], ['scoop', 'active']]) {
     f.s[part][flag] = true
