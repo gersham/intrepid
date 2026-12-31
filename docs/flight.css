@@ -187,6 +187,11 @@ details[open] summary b{color:var(--amber)}
 .instruments dt{font:12px/1.45 var(--mono);letter-spacing:.025em;color:var(--quiet);margin-bottom:4px}
 .instruments dd{line-height:1.44;color:var(--paper)}
 .drawing-room{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(38px,5.5vw,105px)}
+.manual{display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;margin-top:20px;padding:14px 0;border-block:1px solid var(--line);font-weight:700}
+.manual .ico{width:18px;height:18px;color:var(--amber)}
+.manual small{font:12px/1.5 var(--mono);color:var(--quiet);margin-left:auto}
+.manual:hover span,.manual:focus-visible span{color:var(--amber)}
+.manual+.index{margin-top:0;border-top:none}
 .index summary{min-height:64px}
 .index summary small{margin-left:auto;color:var(--quiet);font:12px var(--mono)}
 .index summary .ico{margin-left:2px}

@@ -59,12 +59,21 @@ export function checkModel(model, manifest) {
   assert.deepEqual(new Set(groups.keys()), new Set(Object.keys(manifest.groups)))
   const primary = model.scenes[model.scene].name
   assert.equal(groups.get(manifest.apc), primary, 'Boarding trim must carry the APC')
-  for (const [name, {pack}] of Object.entries(manifest.modules))
-    assert.equal(groups.get(name), pack === 'survey' ? 'Survey cartridges' : primary, name)
+  const {missionBays, magazine} = JSON.parse(readFileSync(new URL('ship.json',root)))
+  for (const bay of missionBays) {
+    const parts = Object.entries(manifest.modules).filter(([, p]) => p.bay === bay.id)
+    assert.equal(parts.filter(([, p]) => p.pack === 'missiles').length, magazine.doors + 1)
+    assert.equal(parts.filter(([, p]) => p.pack === 'survey').length, 1)
+    for (const [name, part] of parts)
+      assert.equal(groups.get(name), part.pack === bay.default ? primary : 'Exchange packs', name)
+  }
+  assert.equal(Object.keys(manifest.modules).length, missionBays.length*(magazine.doors+2))
 
   for (const tier of ['lower', 'upper']) {
     const boxes = manifest.loadRig.filter(part => part.role === tier)
-    for (const box of boxes) assert.equal(groups.get(box.name), 'ISO freight', box.name)
+    assert.deepEqual(boxes.filter(b=>b.locked).map(b=>b.slot).sort(), ['P1','P2','S1','S2'])
+    for (const box of boxes)
+      assert.equal(groups.get(box.name), box.locked ? primary : 'ISO freight', box.name)
     for (const [bay, count] of Object.entries({P: 3, C: 6, S: 3}))
       assert.equal(new Set(boxes.filter(b => b.bay === bay).map(b => b.slot)).size, count, bay + ' ' + tier)
   }
@@ -75,5 +84,5 @@ export function checkModel(model, manifest) {
     ['columns', 'filler', 'inner', 'inner', 'outer', 'outer', 'platen'])
   assert.deepEqual(manifest.fuel.map(part => part.gate).sort(),
     ['fuelP', 'fuelP', 'fuelS', 'fuelS', 'reactP', 'reactP', 'reactS', 'reactS'])
-  console.log('Verified', groups.size, 'ship groups, payloads, 24 TEU, roof lift and four service ports.')
+  console.log('Verified', groups.size, 'ship groups, three interchangeable packs, patrol and 24 TEU layouts, roof lift and four service ports.')
 }

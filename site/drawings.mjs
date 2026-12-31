@@ -35,8 +35,8 @@ export const drawings = {
   ],
   'Mission equipment': [
     ['launch-deck', 'Launch deck and survey craft', 'Six orbital probes occupy individual bow trays. Eight quadcopters share a hatch at station 24.40 m. The roof plan locates the service covers, mission bays and wing posts.'],
-    ['dorsal-closed', 'Twin mission bays · sealed', 'Eight flush covers close over two independent cartridges at stations 58.00 and 72.40 m.'],
-    ['dorsal-open', 'Twin mission bays · open', 'Each of the eight covers opens over nine cells. The forward pack sits above engineering and the aft pack above the vehicle deck.'],
+    ['dorsal-closed', 'Mission deck · sealed', 'The level deck carries three interchangeable packs. A metre of deck separates each pair, with a transverse tank beneath it.'],
+    ['dorsal-open', 'Mission deck · open', 'Four doors on each magazine expose nine cells apiece. Bay B carries the survey array between magazines A and C.'],
     ['compact-closed', 'Alternative fit · sealed', 'A single compact pack at station 58.32 m carries 16 cells under four covers.'],
     ['compact-open', 'Alternative fit · open', 'Each door uncovers four cells in the smaller assembly.']
   ],

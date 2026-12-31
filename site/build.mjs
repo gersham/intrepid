@@ -155,17 +155,22 @@ const {crew,engine,apc,magazine,bridge,missionBays,atmospheric,orbital,escapePod
 assert.equal(Math.max(...ship.tailProfile.map(([station])=>station))+ship.bow.projection,88.2)
 assert.deepEqual([crew.complement,crew.guestBerths,escapePod.seats],[3,2,6])
 assert.deepEqual([magazine.doors,magazine.perDoor],[4,9])
-assert.deepEqual(missionBays.map(b=>[b.id,b.station,b.default]),[['A',58,'missiles'],['B',72.4,'missiles']])
+assert.deepEqual(missionBays.map(b=>[b.id,b.default]),[['A','missiles'],['B','survey'],['C','missiles']])
 assert.deepEqual([orbital.stations.length,atmospheric.columns,atmospheric.rows,ship.overhauls.length],[3,2,4,3])
 assert(read('docs/diagrams/airframe.svg','utf8').includes('45.61 m over fittings'))
 const cells=magazine.doors*magazine.perDoor
+const magazines=missionBays.filter(b=>b.default==='missiles').length
 const {side,centre,tiers}=ship.freight
 const perHold=side.stations.length*tiers
+const patrolTeu=side.stations.filter(y=>y+ship.freight.box[1]/2<ship.cargoAccess).length*tiers*2
+assert.equal(patrolTeu,8)
 const vehicle=centre.lanes.length*centre.stations.length*tiers
 const teu=2*perHold+vehicle
 assert.equal(teu,24)
 const {sum}=tanks
 const bots=ship.maintenanceBots
+const [[foot,low],[head,high]]=ship.overhaulDeck
+const machinerySlope=Math.atan2(high-low,head-foot)*180/Math.PI
 const data = {
   'Flight systems': [
     ['Jump drive',jumpRating+' c · '+ship.systems.jump.drawGW+' GW · Velocity retained','jump'],
@@ -178,7 +183,9 @@ const data = {
     ['Plant fuel',ship.systems.power.antimatterKg+' kg antimatter + '+ship.systems.power.matterKg+' kg elemental matter · Two ventral canister ports','canisters'],
     ['Jump endurance',ship.systems.jump.nominalDays+' days nominal · '+(ship.systems.jump.nominalDays*ship.systems.jump.ratingC/365.25).toFixed(2)+' ly at '+jumpRating+' c','jump'],
     ['Gravity control','Deck gravity, inertial compensation and null-g hover'],
-    ['Exhaust geometry',engine.louvres+' vanes per nozzle · Twin fins at '+ship.stabilizers.cant+'°','stern'],
+    ['Exhaust geometry',engine.nozzle+' m ducts · '+(engine.exitWidth-engine.exitInset).toFixed(1)+' m outlets · '+engine.louvres+' vanes each','exhaust'],
+    ['Wing roots','Three coolant lines beneath each service strip','wingroot'],
+    ['Tail assembly','Twin fins canted '+ship.stabilizers.cant+'°','stabilizers'],
     ['Machinery access',ship.overhauls.length+' flush covers above drive and reactors','overhaulopen']
   ],
   'Crew and stores': [
@@ -192,13 +199,16 @@ const data = {
     ['Crew water',fmt(sum('water',true)*1000,0)+' L · Six isolated tanks','water']
   ],
   'Mission equipment': [
-    ['Dorsal bays',missionBays.length+' × '+cells+' cells fitted · '+missionBays.length*magazine.doors+' independent covers','magazine'],
-    ['Survey fit','Either bay accepts a survey cartridge in place of its missile pack','payload'],
+    ['Mission deck','Three level bays aft of the '+machinerySlope.toFixed(1)+'° incline over the drive and reactors','baya'],
+    ['Dorsal magazines',magazines+' × '+cells+' cells fitted · '+magazines*magazine.doors+' independent covers','magazine'],
+    ['Survey fit','Bay B between magazines A and C · 1 m between packs','payload'],
     ['Scouts',2*orbital.stations.length+' orbital probes · '+atmospheric.rows*atmospheric.columns+' quadcopters','orbitalpair'],
     ['Sentry mounts','Four retractable wing posts · Landed only','guardlow'],
     ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m · Rear ramp','hold?env=berth'],
+    ['Patrol load','APC + '+patrolTeu+' TEU · '+patrolTeu/2+' per side forward of the doors','freight'],
     ['Freight capacity',teu+' TEU · '+perHold+' port, '+vehicle+' centre, '+perHold+' starboard · Two tiers','stowage'],
     ['Stern ramp',ship.ramp[0].toFixed(1)+' m clear · '+ship.rampCrest+' m crest radius','crest'],
+    ['Landing plate','674 mm extension · 4 mm above a level apron','rampfoot'],
     ['Loading gear','Three overhead cranes · Four flush deck locks per stack','hoists'],
     ['Damage control',(bots.bays*bots.humanoidsPerBay)+' H6 repair units · '+(bots.bays*bots.spidersPerBay)+' D8 crawlers · '+bots.bays+' charging bays','store'],
     ['Boarding lift',ship.lift.travel+' m travel · Flush keel seal · '+Math.round(ship.lift.stepHeight*100)+' cm step','apronkeel'],
@@ -213,6 +223,8 @@ const slots = {
   TEU:teu, FLIGHT_LOG:log, JUMP_RATING:jumpRating, TORCH_G:torch.sustainedG,
   CSS:stamp('docs/flight.css'), JS:stamp('docs/flight.js'), CHART:chart(),
   SHEETS:register, SHEET_COUNT:count, PRINTS:prints, PHOTOS:grid, FILTERS:filters, PHOTO_COUNT:photos.length, POINTS:points, TABS:tabs, STATIONS:sections, READOUT:metrics,
+  GUIDE_STAMP:stamp(docs+'Intrepid-refit.pdf'),
+  GUIDE_MB:(statSync(docs+'Intrepid-refit.pdf').size/1e6).toFixed(1),
   MB:Math.ceil(statSync(docs+mesh).size/1e6)
 }
 const page=read('site/briefing.html','utf8').replace(/\{\{(\w+)(?::(\w+))?\}\}/g,(_,slot,key)=>{

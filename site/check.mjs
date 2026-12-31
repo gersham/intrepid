@@ -54,10 +54,13 @@ for(const item of all('[id]')){
 }
 assert.equal(all('h1').length,1)
 assert.match($('.facts').textContent,/Freight capacity\s*24 TEU/)
+assert.match($('.instruments').textContent,/APC \+ 8 TEU · 4 per side forward of the doors/)
 assert.match($('.instruments').textContent,/24 TEU · 6 port, 12 centre, 6 starboard/)
 assert.match($('.instruments').textContent,/6.4 m clear · 3 m crest radius/)
+assert($('.instruments').textContent.includes('8.5 m ducts · 5.1 m outlets · 4 vanes each'))
+assert($('.instruments').textContent.includes('Three level bays aft of the 7.3° incline'))
 assert.match($('.instruments').textContent,/4 H6 repair units · 8 D8 crawlers · 2 charging bays/)
-for (const camera of ['apronkeel','rescue','stowage','hoists','store','crest']) {
+for (const camera of ['apronkeel','rescue','stowage','hoists','store','crest','rampfoot','baya','exhaust','wingroot']) {
   assert($('.instruments a[href="'+viewerUrl+camera+'"]'), 'Missing technical readout link to '+camera)
 }
 const tailBank=register.groups.find(g=>g.view==='tailtanks')
@@ -115,7 +118,7 @@ function verify(href,from=base){
     for(const action of ['open','shut'])if(q.has(action)){
       for(const gate of q.get(action).split(','))assert.equal(route.changes.get(gate),action==='open',href)
     }
-    for(const bay of ['A','B'])if(q.has('bay'+bay))assert.equal(route.pose.packs[bay],q.get('bay'+bay),href)
+    for(const bay of ['A','B','C'])if(q.has('bay'+bay))assert.equal(route.pose.packs[bay],q.get('bay'+bay),href)
     for(const key of ['bunks','bridgeSeats','shopSeats','doors','lift','cargo','ramp'])
       if(q.has(key))assert.equal(route.pose[key],q.get(key)==='1',href)
   }else if(path==='plans.html'){
@@ -174,7 +177,13 @@ for(const href of ['refuel/','power/']){
 }
 checkGuides({base,text,verify,settings,Window,register,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),viewerUrl,planUrl})
 const publicFiles=[]
-const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb','photos/orbit-sm.webp'])
+const guide = 'Intrepid-refit.pdf'
+const guideLink = $('#plans a.manual[download]')
+assert.equal(guideLink.getAttribute('href'), guide+'?v='+version(guide))
+assert(guideLink.textContent.includes('38 pages · PDF · '+(statSync(local(guide)).size/1e6).toFixed(1)+' MB'))
+assert.equal(readFileSync(local(guide)).subarray(0,5).toString(), '%PDF-')
+for (const route of Object.values(JSON.parse(readFileSync(new URL('./guide-views.json',import.meta.url))))) verify(viewerUrl+route)
+const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
   if(!info.isFile())continue
@@ -192,9 +201,10 @@ const visible=()=>all('.photo:not([hidden])')
 assert.equal(visible().length,12)
 assert.equal(all('.station-tabs button').length,8)
 assert.match($('.station-tabs [aria-pressed=true]').textContent,/Bridge/)
-assert.match($('.instruments').textContent,/2 × 36 cells fitted/)
+assert.match($('.instruments').textContent,/2 × 36 cells fitted · 8 independent covers/)
+assert.match($('.instruments').textContent,/Bay B between magazines A and C · 1 m between packs/)
 assert.match($('.instruments').textContent,/27,131 L · Six isolated tanks/)
-assert.match($('.instruments').textContent,/574.456 t graphite · 551,928 L torch water/)
+assert.match($('.instruments').textContent,/569.223 t graphite · 546,901 L torch water/)
 click('#more')
 assert.equal(visible().length,24)
 for(const btn of all('.filters button')){
