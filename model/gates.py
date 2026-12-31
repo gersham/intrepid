@@ -87,7 +87,8 @@ def seal(g):
     box((x,y+.041,1.316),(.061,.005,.007),'amberL' if pressure else 'tealL')
     label(tag(g),(x,y+.035,1.15),.025,'paint',X,Z,1,.16,.082)
 
-OPAQUE={'capt','crew','crew2','guest','wc'}
+# Sleeping cabins, heads and the two torch rooms have solid doors.
+OPAQUE={'capt','crew','crew2','guest','wc','storeP4','storeS4'}
 def private(g):
  return g['id'] in OPAQUE or g['id'].endswith('-wc')
 
@@ -166,7 +167,7 @@ def stack(g):
  for n in range(5):
   track(g,1,Z*(2.127-.417*n),f' slat {n+1}')
   with frame((0,.021*(n-2),2.129+.215)):
-   hole=glazing(0,0,w-.361,.208,.0056,.0068,True) if n==3 else None
+   hole=glazing(0,0,w-.361,.208,.0056,.0068,True) if n==3 and not private(g) else None
    for j,name in zip((1,-1),g['faces']):
     with frame(m=basis(j*X,j*Y,Z)):
      skinpanel(hole,0,.002,0,w+.009,.43,.004,'iron',.01)
@@ -177,7 +178,7 @@ def stack(g):
      if n==2:
       label(name,(0,.0068,.032),.048,'paint',X,Z,1,.112,w-.232)
       label('OPEN   /   UP',(0,.0068,-.081),.026,'safety',X,Z,1,.16,w-.29)
-     if n==1:
+     if n==1 or n==3 and not hole:
       fbox((0,.0058,0),w-.304,.086,.001,'carbon',.0004,.03)
       box((0,.0064,.016),(w-.381,.001,.012),'steel')
 

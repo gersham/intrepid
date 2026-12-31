@@ -126,7 +126,7 @@ def glazing():
   for point in [centre,centre+.041*u,centre-.041*u,centre+[0,0,.049],centre-[0,0,.049]]:
    assert opaque.ray_cast(point-.12*n,n,.24)[0] is None,(key,'blind glazing',point)
  assert seen=={g['id'] for g in gates.GATES.values() if not gates.private(g)}
- print('Clear sightlines through',count,'panes in',len(seen),'public doors. Cabin and head doors are solid.')
+ print('Clear sightlines through',count,'panes in',len(seen),'public doors. Cabin, head and torch room doors are solid.')
 
 def rescue():
  import rooflift,airframe_check
