@@ -138,6 +138,56 @@ function gravelMap(THREE, random) {
   return texture
 }
 
+// In Estuary the gravel shows through a mat of tiny salt clover. Keep the
+// same normal and grit channels, reserving alpha for the folded leaflets.
+function cloverMap(THREE, random) {
+  const texture = gravelMap(THREE, random)
+  texture.name = 'Estuary / Salt clover and grit'
+  const data = new Uint8ClampedArray(texture.image.data.buffer)
+  for (let i = 3; i < data.length; i += 4) data[i] = 0
+  for (let patch = 0; patch < 39; ++patch) {
+    const cx = random()*256, cy = random()*256
+    for (let j = 0; j < 7; ++j) {
+      const x = cx + 38*(random()-.5), y = cy + 38*(random()-.5)
+      const r = 2 + random()*4.7, yaw = random()*tau
+      for (let k = 0; k < 3; ++k) {
+        const a = yaw + k*tau/3, c = Math.cos(a), s = Math.sin(a)
+        const tip = 134 + 96*random()
+        for (let v = Math.floor(y-r*1.4); v < y+r*1.4; ++v) {
+          for (let u = Math.floor(x-r*1.4); u < x+r*1.4; ++u) {
+            const along = ((u-x)*c + (v-y)*s)/r, side = ((v-y)*c - (u-x)*s)/r
+            const d = (along-.64)**2 + 1.7*side*side + .12*Math.max(0, 1 - 9*Math.abs(side))
+            if (d > .42) continue
+            const i = 4*((u & 255) + ((v & 255) << 8))
+            if (d > .34) {
+              data[i+2] *= .63
+              continue
+            }
+            data[i] = 128 + c*39 - 172*s*side
+            data[i+1] = 128 + s*39 + 172*c*side
+            data[i+2] = 71 + along*62 + (Math.abs(side) < .076 ? 48 : 0)
+            data[i+3] = tip
+          }
+        }
+      }
+    }
+  }
+  return texture
+}
+
+// Sample the actual seabed under the water plane once. This gives both sides
+// of an inlet their own shallow band, even around the isolated outer rocks.
+function shoals(THREE, elevation) {
+  const depth = new Uint8Array(256*256)
+  for (let z = 0; z < 256; ++z) {
+    for (let x = 0; x < 256; ++x) {
+      const floor = elevation((x-127.5)*3, centreZ + (z-127.5)*3)
+      depth[256*z+x] = 255 * clamp((-.38-floor)/6, 0, 1)
+    }
+  }
+  return map(THREE, 'Estuary / Soundings', depth, 256, 256, false)
+}
+
 function iceMap(THREE, random) {
   const data = new Uint8ClampedArray(2048 * 4)
   // Radii relative to the cloud tops. The dusty inner ring grades into five
@@ -596,24 +646,86 @@ const terrainFragment = /* glsl */ `
   }
 
   #ifdef ESTUARY
-  vec3 tide(vec2 p, vec3 eye, float depth) {
-    vec2 drift = vec2(.008, -.002) * seconds;
-    vec2 wave = texture2D(weather, p * vec2(.032, .154) - drift).rg - .5;
-    vec2 ripple = texture2D(weather, p * vec2(.104, .39) + drift * 1.4).bg - .5;
-    vec2 slopeXZ = .17 * wave + .10 * ripple;
-    vec3 n = normalize(vec3(slopeXZ.x, 1., slopeXZ.y));
-    vec3 mirror = reflect(-eye, n);
-    float bough = texture2D(weather, .68 * mirror.xz + .13 * wave).r;
-    float ridge = .045 + .17 * bough;
-    vec3 bank = mix(vec3(.035, .084, .083), vec3(.19, .32, .38), bough);
-    vec3 sky = mix(vec3(.56, .74, .79), vec3(.068, .25, .42), smoothstep(.10, .68, mirror.y));
-    vec3 reflection = mix(bank, sky, smoothstep(ridge - .027, ridge + .027, mirror.y));
-    float facing = clamp(dot(eye, n), 0., 1.);
-    float sun = clamp(dot(mirror, key), 0., 1.);
-    vec3 bed = mix(vec3(.026, .088, .078), vec3(.009, .179, .199), depth);
-    return mix(bed, reflection, .21 + .76 * pow(1. - facing, 4.)) +
-           vec3(1., .93, .71) * (.24 * pow(sun, 78.) + 2.3 * pow(sun, 740.));
+  uniform sampler2D soundings, marsh, clover;
+
+  vec3 tidalSky(vec3 ray) {
+    vec3 cloud = textureLod(weather, .69 * ray.xz + .27 * ray.y, 1.4).rgb;
+    float ridge = .068 + .18 * cloud.r;
+    vec3 bank = mix(vec3(.026, .077, .074), vec3(.21, .355, .33), cloud.g);
+    vec3 sky = mix(vec3(.64, .78, .81), vec3(.073, .29, .52), smoothstep(.09, .72, ray.y));
+    sky = mix(sky, vec3(.83, .88, .84), .74 * smoothstep(.38, .72, cloud.g));
+    float sun = max(0., dot(ray, key));
+    return mix(bank, sky, smoothstep(ridge-.036, ridge+.036, ray.y)) +
+           vec3(1., .93, .71) * (.38 * pow(sun, 67.) + 2.4 * pow(sun, 690.));
   }
+
+  #ifdef OPEN_WATER
+  vec3 tide(vec2 p, vec3 eye) {
+    vec2 uv = (p + vec2(0., 37.5)) / 768.;
+    float depth = mix(texture2D(soundings, uv + .5).r, 1., smoothstep(.44, .5, max(abs(uv.x), abs(uv.y))));
+    vec2 drift = vec2(.009, -.003) * seconds;
+    vec3 wave = texture2D(weather, p * vec2(.022, .087) - drift).rgb;
+    vec2 ripple = texture2D(weather, p * vec2(.083, .23) + drift * 1.4 + .074 * wave.rb).bg;
+    vec2 chop = .27 * (wave.rg - .5) + .13 * (ripple - .5);
+    vec3 n = normalize(vec3(chop.x, 1., chop.y));
+    float fresnel = pow(1. - clamp(dot(eye, n), 0., 1.), 4.);
+    vec3 bed = mix(vec3(.124, .281, .223), vec3(.009, .101, .137), smoothstep(.0, .78, depth));
+    float foam = (1. - smoothstep(.0, .14, depth)) * smoothstep(.33, .62, ripple.x + .36 * (wave.g - .5));
+    vec3 water = mix(bed, tidalSky(reflect(-eye, n)), .15 + .61 * fresnel);
+    return water + vec3(.39, .47, .42) * foam;
+  }
+  #endif
+
+  #ifdef LANDING_PLAIN
+  // A few analytic silhouettes at the relay's surveyed positions. A ray
+  // reflected from a wet patch moves across the lattice and dish as the
+  // walker passes it. No extra camera, render target or scene texture.
+  vec3 relay(vec2 p, vec3 ray) {
+    vec3 result = tidalSky(ray);
+    vec2 pole = vec2(-1.86, -97.2) - p;
+    float t = dot(pole, ray.xz) / max(.001, dot(ray.xz, ray.xz));
+    float h = ray.y * t;
+    if (t > 0. && h > 0. && h < 22.) {
+      float d = length(pole - t * ray.xz);
+      float w = 2.2 - .068 * h;
+      float brace = abs(fract(.155 * h) - .5) * 2.;
+      float strut = 1. - smoothstep(.13, .39, abs(d - w));
+      float web = 1. - smoothstep(.03, .24, abs(d - w * brace));
+      float deck = 1. - smoothstep(.23, .56, min(abs(h-6.8), abs(h-15.3)));
+      result = mix(result, vec3(.036, .078, .094), max(.68 * web, deck * (1.-smoothstep(2.6,3.,d))));
+      result = mix(result, vec3(.65, .128, .034), strut);
+    }
+    vec3 axis = normalize(vec3(-.56, .48, .79));
+    vec3 dish = vec3(-2.86-p.x, 23.23, -95.73-p.y) + 1.56 * axis;
+    float face = dot(axis, ray);
+    if (face < -.055 && dot(dish, axis) < 0.) {
+      vec3 q = ray * (dot(dish, axis) / face) - dish;
+      float r = length(q);
+      vec3 u = normalize(cross(vec3(0.,1.,0.), axis));
+      float a = atan(dot(q, cross(axis, u)), dot(q, u) + .0001);
+      float rim = 1. - smoothstep(.11, .49, abs(r-6.98));
+      float ribs = smoothstep(.88, .999, cos(24. * a));
+      vec3 paint = mix(vec3(.76,.69,.53), vec3(.78,.177,.051), smoothstep(.82,.99,cos(5.*a)));
+      paint *= 1. - .68 * max(rim, ribs);
+      paint = mix(vec3(.039,.092,.107), paint, smoothstep(.81,1.4,r));
+      result = mix(result, paint, 1. - smoothstep(6.92,7.63,r));
+    }
+    // Paired work lamps under the cantilevered head, above the sampler.
+    vec3 lamp = vec3(4.42-p.x, 14.92, -96.46-p.y);
+    vec3 offset = lamp - ray * max(0., dot(ray, lamp));
+    offset.x = abs(offset.x) - .54;
+    result += vec3(1.63,.61,.112) * exp2(-5. * dot(offset,offset));
+    // The first two arched glass ribs stand out against the far bank.
+    if (ray.z < -.08 && p.y > -118.) {
+      vec2 hit = (vec2(p.x - 34., -.61) + ray.xy * ((-118.5 - p.y) / ray.z)) / vec2(11.66,16.4);
+      float arc = length(hit);
+      float rib = 1. - smoothstep(.018,.056,min(abs(arc-1.), abs(arc-.86)));
+      result = mix(result, vec3(.051,.34,.33), .34 * (1. - smoothstep(.9,1.,arc)));
+      result = mix(result, vec3(.63,1.01,.91), .8 * rib);
+    }
+    return result;
+  }
+  #endif
   #endif
 
   vec3 rock(vec3 eye, float range) {
@@ -669,6 +781,22 @@ const terrainFragment = /* glsl */ `
       float spindrift = smoothstep(.5, .81, scour) * smoothstep(.28, .69, sandWave.r);
       grain *= 1. + weight.y * (.39 * (sandWave.g - .5) + .11 * crests * ripple + .23 * spindrift);
     #endif
+    #if defined(ESTUARY) && defined(LANDING_PLAIN)
+      vec2 uv = (q + vec2(56., 152.)) / 128.;
+      vec2 border = min(uv, 1. - uv);
+      vec4 marks = texture2D(marsh, uv) * smoothstep(.0, .035, min(border.x, border.y));
+      vec4 litter = texture2D(clover, turn * q * .548 + .16 * soil.gb);
+      float closeUp = 1. - smoothstep(12., 38., range);
+      float scatter = dot(vec3(dust.g, soil.b, chips.b) - .5, vec3(.48, .34, .42));
+      float path = smoothstep(.39, .88, marks.r + scatter);
+      float track = 1. - smoothstep(.035, .142, abs(marks.r - .907 + .29 * scatter));
+      float hollow = marks.g + scatter + .22 * (litter.b - .5);
+      float glaze = smoothstep(.38,.71,hollow) * smoothstep(.12,.46,marks.g);
+      float leaves = closeUp * litter.a * (1. - path) * (1. - glaze);
+      slopeXZ += .87 * closeUp * (litter.rg - .5) * turn;
+      slopeXZ *= 1. - .64 * glaze;
+      grain *= 1. + closeUp * (1.04 * litter.b - .51);
+    #endif
     n = normalize(n + vec3(slopeXZ.x, .0, slopeXZ.y) * (1.27 * weight.y));
     grain = mix(.69 + .58 * soil.b, grain, weight.y);
     float occlusion = 1.;
@@ -681,6 +809,8 @@ const terrainFragment = /* glsl */ `
         vec2 local = (q + vec2(0., 86.)) / 96.;
         float closeShade = texture2D(contacts, local + .5).r;
         occlusion *= mix(closeShade, 1., smoothstep(.46, .5, max(abs(local.x), abs(local.y))));
+      #elif defined(LANDING_PLAIN)
+        occlusion *= 1. - .54 * marks.a;
       #endif
     #endif
     float mineral = .55 * broad.r + .35 * soil.r + .26 * soil.g;
@@ -722,6 +852,28 @@ const terrainFragment = /* glsl */ `
       float moss = smoothstep(.28, .70, .47 * soil.g + .42 * broad.r + .19 * dust.r);
       vec3 meadow = mix(vec3(.049, .107, .046), vec3(.292, .42, .121), moss);
       vec3 slate = mix(vec3(.117, .118, .102), vec3(.308, .291, .245), mineral);
+      #ifdef LANDING_PLAIN
+        // Old channels leave dark green fans between drier, straw-coloured
+        // salt flats. The strand follows the height of the actual shoreline.
+        float swale = abs(broad.g - .52 + .37 * (soil.r - .5) + .19 * (soil.g - .5));
+        float damp = 1. - smoothstep(.015,.134,swale);
+        float reach = length((q + vec2(0.,37.5)) / vec2(125.,149.)) + .66 * (broad.b - .5);
+        float margin = smoothstep(.61,1.13,reach) *
+                       (1. - smoothstep(.21,2.3,p.y + .41 + .96 * (soil.g - .5)));
+        float wash = max(margin, smoothstep(.08,.97,marks.b + .56 * scatter));
+        float dry = smoothstep(.48,.76,.68 * broad.r + .32 * soil.b + .25 * (dust.r - .5));
+        vec3 reed = mix(vec3(.033,.111,.077), vec3(.224,.32,.081), moss);
+        reed = mix(reed, vec3(.418,.322,.094), .74 * dry);
+        reed = mix(reed, vec3(.019,.089,.078), .66 * damp);
+        vec3 silt = mix(vec3(.092,.065,.046), vec3(.385,.283,.158),
+                        smoothstep(.29,.76,soil.g + .21 * (dust.b - .5)));
+        vec3 bed = mix(reed, silt, smoothstep(.22,.98,wash + scatter) * .89);
+        bed = mix(bed, vec3(.044,.157,.069) + vec3(.212,.24,.044) * litter.b, leaves);
+        vec3 clay = silt * (.83 + .28 * chips.b - .26 * track) + vec3(.034,.03,.024);
+        bed = mix(bed, clay, path);
+        bed *= 1. - .37 * marks.g;
+        meadow = mix(bed, meadow, smoothstep(3.,44.,p.y));
+      #endif
       albedo = mix(meadow, slate, max(cliff, smoothstep(360., 730., p.y)));
       float snow = smoothstep(780., 1230., p.y + 477. * (broad.r - .51)) * smoothstep(.42, .92, n.y);
       albedo = mix(albedo, vec3(.83, .89, .94), snow);
@@ -752,17 +904,25 @@ const terrainFragment = /* glsl */ `
     #elif defined(VESPER)
       colour += vec3(.62, .43, .28) * sparkle * light;
     #endif
-    #if defined(ESTUARY) && !defined(STONE)
-      // A shallow tidal channel off the path to the survey site. It remains
-      // flush with the walking plane, then joins the open water beyond it.
-      float channel = abs(p.x + 23. + 8. * sin(.091 * p.z) + 15. * (broad.r - .5));
-      float edge = channel - 5. + (soil.r - .5) * 12. + 1.4 * (dust.r - .5);
-      float wet = (1. - smoothstep(-.33, .45, edge)) * smoothstep(49., 63., -p.z);
-      wet = max(wet, (1. - smoothstep(-.36, -.16, p.y)));
-      wet *= 1. - smoothstep(.04, .28, p.y);
-      colour *= 1. - .33 * (1. - smoothstep(.0, 2.6, edge)) * smoothstep(47., 62., -p.z);
-      colour = mix(colour, tide(p.xz, eye, .22), wet);
-      colour += vec3(.124, .177, .129) * (4. * wet * (1. - wet)) * dust.b;
+    #if defined(ESTUARY) && defined(LANDING_PLAIN)
+      float dew = max(0., dot(reflect(-key,n), eye));
+      colour += vec3(.47,.54,.51) * light * (leaves + marks.g) * pow(dew, 38.);
+      if (glaze > .002) {
+        vec2 gust = textureLod(weather, q * vec2(.052,.14) - vec2(.016,.004) * seconds, 1.5).gb;
+        vec2 film = .023 * (dust.rg - .5) + .017 * (chips.rg - .5) + .021 * (gust - .5);
+        vec3 mirror = reflect(-eye, normalize(vec3(film.x, 1., film.y)));
+        float sheen = .42 + .35 * pow(1. - clamp(eye.y, .0, 1.), 4.);
+        colour = mix(colour, relay(q, mirror), sheen * glaze);
+      }
+      // The waterline lies below the walking plane. A band of pale shells
+      // traces the high tide above a dark lip of soaking mud.
+      float wrack = p.y + .19 + .16 * (soil.b - .5) + .1 * scatter;
+      float salt = 1. - smoothstep(.014,.083,abs(wrack));
+      colour *= 1. - .48 * (1. - smoothstep(-.26,.025,p.y));
+      colour += vec3(.26,.254,.188) * salt * (.4 + .6 * dust.g);
+      colour = mix(colour, vec3(.19,.348,.264), 1. - smoothstep(-.39,-.31,p.y));
+      float veil = (1. - smoothstep(2.,21.,p.y)) * smoothstep(94.,255.,range);
+      haze += (1. - haze) * veil * (.029 + .091 * broad.g);
     #endif
     return mix(colour * occlusion, mist, haze);
   }
@@ -771,7 +931,7 @@ const terrainFragment = /* glsl */ `
     float range = max(.001, length(toEye));
     vec3 eye = toEye / range;
     #ifdef OPEN_WATER
-      vec3 colour = tide(surfacePoint.xz, eye, 1.);
+      vec3 colour = tide(surfacePoint.xz, eye);
       colour = mix(colour, vec3(.29, .53, .61), 1. - exp2(-.00053 * range));
     #else
       vec3 colour = rock(eye, range);
@@ -1041,6 +1201,163 @@ function grove(THREE, material, random, elevation, shade) {
   return mesh
 }
 
+// The service lead follows the bends in Estuary's three runs of treads.
+// Bake wear, puddles, deposited silt and tuft shadows together in local
+// metres. The broad wash by the intakes is exposed at this state of tide.
+const lead = [[0,-49.4,-5.3,-61.5,-.74], [-5.3,-61.5,7.35,-92.5,2.25],
+  [7.35,-92.5,33.1,-124.8,1.68]]
+
+function floodplain(THREE, random) {
+  const data = new Uint8Array(512*512*4)
+  const index = (x,z) => (Math.floor((x+56)*4) + 512*Math.floor((z+152)*4))*4
+  function stamp(channel, x, z, w, h, angle = 0, strength = 1) {
+    const c = Math.cos(angle), s = Math.sin(angle)
+    const u = (x+56)*4-.5, v = (z+152)*4-.5, span = 4*Math.max(w,h)
+    for (let j = Math.max(0,Math.floor(v-span)); j <= Math.min(v+span,511); ++j) {
+      for (let i = Math.max(0,Math.floor(u-span)); i <= Math.min(u+span,511); ++i) {
+        const dx = ((i-u)*c + (j-v)*s)/(4*w), dz = ((j-v)*c - (i-u)*s)/(4*h)
+        const k = 4*(512*j+i) + channel
+        data[k] = Math.max(data[k], 255*strength*(1 - dx*dx - dz*dz))
+      }
+    }
+  }
+  for (const [x,z,a,b,bend] of [[0,-43,0,-49.4,0], ...lead]) {
+    const steps = Math.ceil(Math.hypot(a-x,b-z)*4)
+    for (let i = 0; i <= steps; ++i) {
+      const t = i/steps, width = 2.23 + .18*Math.sin(14*t)
+      stamp(0, x + (a-x)*t + bend*Math.sin(Math.PI*t), z + (b-z)*t, width, width)
+    }
+  }
+  // Short pools break up the reflection of the dish on the way out of
+  // the lift. Other hollows pick up the glass ribs and the listening well.
+  for (const patch of [
+    [-.05,-51.42,1.63,1.94,-.29], [.42,-53.2,.68,1.29,.38], [-3.9,-54.2,1.32,.61,-.6],
+    [-5.12,-64.03,1.76,1.48,.7], [-2.2,-70.4,1.37,2.43,.54], [1.6,-77.4,1.47,.83,.26],
+    [3.68,-88.8,1.02,1.86,-.32], [9.56,-95.27,1.71,2.11,.65], [11.4,-97.12,.86,1.48,.7],
+    [17.12,-103.4,1.42,1.1,.24], [22.6,-109,2.24,1.24,-.53], [28.6,-116.6,1.8,.94,-.41],
+    [30.53,-121.63,.91,1.81,.61], [34.26,-125.85,2.33,.96,-.22],
+    [-16.4,-86.8,3.1,2.42,-.48], [-19.14,-85.74,2.6,1.68,.47], [-22.14,-79.4,1.8,3.4,-.41],
+  ]) stamp(1,...patch)
+  for (let i = 0; i < 68; ++i) {
+    const z = -50-i*1.42, x = -22 + 6.4*Math.sin(.089*z) + 2.2*Math.cos(.24*z)
+    stamp(2, x, z, 9+3*random(), 6, .25)
+    if (i%5 === 2) stamp(1, x+6*random()-3, z, 1+2*random(), 1+2*random(), random()*tau, .83)
+  }
+  const texture = map(THREE, 'Estuary / Service lead and high-water mark', data, 512, 512, false)
+  texture.anisotropy = 4
+  return {
+    texture,
+    clear(x,z) {
+      const i = index(x,z)
+      return data[i] < 108 && data[i+1] < 81
+    },
+    root(x,z,r) {
+      const width = Math.max(.37, r)
+      stamp(3,x-.053,z+.04,width*.86,width*.7,-.53,.89)
+    },
+  }
+}
+
+// Four little stands of sedge. Vary the direction, outline, blade width,
+// seed heads and backlit edge. Alpha coverage survives the mip chain.
+function sedgeMap(THREE, random) {
+  const data = new Uint8ClampedArray(512*128*4)
+  for (let tile = 0; tile < 4; ++tile) {
+    for (let j = 0; j < 64; ++j) {
+      const base = 23 + 82*random(), bend = 36*(random()-.5) + .35*(base-64)
+      const seed = random() < .09, height = seed ? 87 + 36*random() : 29 + 77*random()
+      const width = .78 + 1.64*random(), tint = .42 + .56*random()
+      for (let y = 0; y < height; ++y) {
+        const t = y/height, x = base + bend*t*t + 6*t
+        const head = seed && t > .83
+        const r = head ? 1.27*Math.sin(18.48*(t-.83)) : width*(1-t*t)
+        for (let u = Math.max(3,Math.ceil(x-r)); u <= Math.min(124,x+r); ++u) {
+          const i = 4*(tile*128+u+y*512)
+          const light = (.29 + .71*t) * tint * (u < x ? .79 : 1.15)
+          data[i] = light*(head ? 221 : 42 + 61*t)
+          data[i+1] = light*(head ? 177 : 86 + 62*t)
+          data[i+2] = light*(head ? 78 : 57 + 13*t)
+          data[i+3] = 255
+        }
+      }
+    }
+  }
+  return map(THREE, 'Estuary / Salt sedge', new Uint8Array(data.buffer), 512, 128, false)
+}
+
+const sedgeVertex = /* glsl */ `
+  uniform float seconds;
+  varying vec2 blade;
+  varying float tint;
+  void main() {
+    vec3 p = (instanceMatrix * vec4(position, 1.)).xyz;
+    vec2 foot = instanceMatrix[3].xz;
+    float phase = dot(foot, vec2(.86, .27)) + seconds * 1.44;
+    float seed = sin(dot(foot, vec2(55.3, 122.7)));
+    tint = .76 + .3 * seed;
+    blade = vec2((uv.x + floor(fract(seed * 17.) * 4.)) * .25, uv.y);
+    p.xz += vec2(1., .47) * (.13 * sin(phase) + .11) * p.y * position.y;
+    vec4 eye = modelViewMatrix * vec4(p, 1.);
+    p = mix(p, vec3(foot.x,0.,foot.y), smoothstep(22., 47., length(eye.xyz)));
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+  }
+`
+
+const sedgeFragment = /* glsl */ `
+  uniform sampler2D sedge;
+  varying vec2 blade;
+  varying float tint;
+  void main() {
+    vec4 leaf = texture2D(sedge, blade);
+    if (leaf.a < .39) discard;
+    gl_FragColor = vec4(leaf.rgb * tint / leaf.a, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+function tussocks(THREE, material, random, plain) {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    -.5,0,0, .5,0,0, .5,1,.08, -.5,1,.08, 0,0,-.5, 0,0,.5, -.1,1,.5, -.1,1,-.5,
+  ], 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1, 1,0,0,0,0,1,1,1], 2))
+  geometry.setIndex([0,1,2,0,2,3, 4,5,6,4,6,7])
+  const limit = 2048, mesh = new THREE.InstancedMesh(geometry, material, limit)
+  const pose = new THREE.Object3D()
+  // Leave room for the skiff, pipes, well, glass floor rails and pine roots.
+  const clearings = [
+    [-16,-74,-5,-61.8], [-45,-99,-14,-81], [-5.2,-101,7.6,-93], [20.7,-143,47,-118.5],
+    [-25,-72,-17,-62], [15,-70,23,-61], [-19,-134,-7,-117], [42,-115,54,-95],
+  ]
+  let used = 0
+  function clump(cx,cz) {
+    for (let i = 0; i < 10 && used < limit; ++i) {
+      const a = 2.4*i, r = .17*Math.sqrt(i)*(.51+random())
+      const x = cx + Math.cos(a)*r*1.7, z = cz + Math.sin(a)*r
+      if (z > -49 || !plain.clear(x,z)) continue
+      if (clearings.some(([l,b,h,t]) => x > l-.4 && x < h+.4 && z > b-.4 && z < t+.4)) continue
+      const w = .24 + .43*random(), h = .047 + .09*random()
+      pose.position.set(x,0,z)
+      pose.rotation.y = random()*tau
+      pose.scale.set(w,h,w)
+      pose.updateMatrix()
+      mesh.setMatrixAt(used++,pose.matrix)
+      plain.root(x,z,w)
+    }
+  }
+  for (const [x,z,a,b,bend] of lead) {
+    const length = Math.hypot(a-x,b-z)
+    for (let i = 0; i < length*2.8; ++i) {
+      const t = (i+random())/(length*2.8), offset = (i%2 ? 1 : -1)*(1.95+5*random()**2)
+      clump(x+(a-x)*t+bend*Math.sin(Math.PI*t)+(z-b)*offset/length, z+(b-z)*t+(a-x)*offset/length)
+    }
+  }
+  for (let i = 0; i < 93 && used < limit; ++i) clump(65*random()-24, -50-66*random())
+  mesh.count = used
+  return mesh
+}
+
 const driftVertex = /* glsl */ `
   uniform float seconds, nearGround;
   attribute vec4 current;
@@ -1052,12 +1369,8 @@ const driftVertex = /* glsl */ `
     right /= max(.001, length(right));
     vec2 cell = vec2(480. * (phase - .5), current.y);
     ground = cell + right * position.x * current.z;
-    #ifdef VESPER
-      float gust = .84 + .16 * sin(.77 * seconds + .14 * current.y);
-      float height = position.y * (.57 + current.w * 2.72) * gust + .019;
-    #else
-      float height = position.y * (.8 + current.w * 2.7) + .05;
-    #endif
+    float gust = .84 + .16 * sin(.77 * seconds + .14 * current.y);
+    float height = position.y * (.57 + current.w * 2.72) * gust + .019;
     vec4 eye = modelViewMatrix * vec4(ground.x, height, ground.y, 1.);
     uvFlow = position.xy;
     strength = nearGround * smoothstep(1., 19., length(eye.xyz)) * smoothstep(0., .13, min(phase, 1. - phase));
@@ -1077,28 +1390,23 @@ const driftFragment = /* glsl */ `
     float veil = smoothstep(.26, .79, .43 * knot.x + .2 * knot.y + .37 * fine);
     float edge = (1. - smoothstep(.28, 1., abs(uvFlow.x))) * (1. - smoothstep(.0, .89, uvFlow.y));
     float ship = smoothstep(.9, 1.42, length(ground / vec2(24., 49.)));
-    #ifdef VESPER
-      vec2 trail = vec2(.0067 * ground.x - seconds * .064, .013 * ground.y + .96 * uvFlow.y);
-      float stream = texture2D(weather, trail + .047 * knot).g;
-      float threads = smoothstep(.46, .74, stream) * (1. - smoothstep(.04, .38, uvFlow.y));
-      vec3 tint = mix(vec3(.39, .142, .076), vec3(1.16, .541, .198), .76 * fine + .24 * threads);
-      float density = (.236 * veil + .29 * threads) * smoothstep(.0, .065, uvFlow.y);
-    #else
-      vec3 tint = vec3(.53, .763, .792);
-      float density = .21 * veil * smoothstep(.0, .15, uvFlow.y);
-    #endif
+    vec2 trail = vec2(.0067 * ground.x - seconds * .064, .013 * ground.y + .96 * uvFlow.y);
+    float stream = texture2D(weather, trail + .047 * knot).g;
+    float threads = smoothstep(.46, .74, stream) * (1. - smoothstep(.04, .38, uvFlow.y));
+    vec3 tint = mix(vec3(.39, .142, .076), vec3(1.16, .541, .198), .76 * fine + .24 * threads);
+    float density = (.236 * veil + .29 * threads) * smoothstep(.0, .065, uvFlow.y);
     gl_FragColor = vec4(tint, density * strength * edge * ship);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `
 
-function wind(THREE, material, random, place) {
-  const count = place === 'rocky' ? 46 : 24
+function wind(THREE, material, random) {
+  const count = 46
   const data = new Float32Array(count*4)
   for (let i = 0; i < count; ++i) {
     data[4*i] = random()
-    data[4*i+1] = place === 'rocky' ? 105 - 277*random() : -178 - random()*126
+    data[4*i+1] = 105 - 277*random()
     data[4*i+2] = 18 + 49*random()
     data[4*i+3] = random()
   }
@@ -1123,6 +1431,8 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
   const { geometry, elevation } = landscape(THREE, place, noise)
   const shade = contactShade(THREE, place)
   const contacts = estuary ? null : contactShade(THREE, place, true)
+  const growth = estuary && seedRandom(terrainSeed ^ 0x54494445)
+  const plain = estuary && floodplain(THREE, growth)
   const uniforms = {
     seconds: { value: 0 },
     settled: { value: 1 },
@@ -1134,6 +1444,11 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
   if (contacts) {
     uniforms.contacts = { value: contacts.texture }
     uniforms.gravel = { value: gravelMap(THREE, seedRandom(terrainSeed ^ 0x47524954)) }
+  } else {
+    uniforms.marsh = { value: plain.texture }
+    uniforms.clover = { value: cloverMap(THREE, growth) }
+    uniforms.sedge = { value: sedgeMap(THREE, growth) }
+    uniforms.soundings = { value: shoals(THREE, elevation) }
   }
   if (moon) uniforms.divisions = { value: iceMap(THREE, random) }
   const objects = [], materials = new Set()
@@ -1163,17 +1478,21 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
   add('Talus', stones(THREE, stone, random, elevation, shade, place))
   const scree = contacts && add('Scree', scatter(THREE, stone, seedRandom(terrainSeed ^ 0x524f434b), shade, contacts, moon))
   if (place === 'rocky') add('Caprock', new THREE.Mesh(buttes(THREE, random, elevation), stone))
+  let grass, wisps
   if (estuary) {
     const water = new THREE.PlaneGeometry(14800, 14800).rotateX(-Math.PI/2).translate(0, -.38, 0)
     add('Lagoon', new THREE.Mesh(water, shader(terrainVertex, terrainFragment, { OPEN_WATER: 1 })))
     add('Shore pine', grove(THREE, shader(treeVertex, treeFragment), random, elevation, shade))
+    // The listening station provides the moving brine mist. Use the sixth
+    // draw for low, wind-stirred grass along the service lead.
+    const blades = shader(sedgeVertex, sedgeFragment, {}, { side: THREE.DoubleSide })
+    grass = add('Sedge', tussocks(THREE, blades, growth, plain))
   }
-  let wisps
-  if (!moon) {
+  if (place === 'rocky') {
     const drift = shader(driftVertex, driftFragment, {}, {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     })
-    wisps = add('Wind', wind(THREE, drift, random, place))
+    wisps = add('Wind', wind(THREE, drift, random))
   }
   let disposed = false
   return {
@@ -1182,6 +1501,7 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
       if (disposed) return
       const altitude = camera?.position?.y ?? 0
       if (scree) scree.visible = altitude < 145
+      if (grass) grass.visible = altitude < 47
       if (wisps) {
         uniforms.nearGround.value = 1 - smooth(22, 102, altitude)
         wisps.visible = uniforms.nearGround.value > 0
