@@ -1123,6 +1123,7 @@
    "host": "bay"
   }
  ],
+ "overhaulDeck": 6.06,
  "escapePod": {
   "station": 34.475,
   "width": 3.8,

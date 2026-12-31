@@ -52,7 +52,7 @@ function modelPlan(){
  assert(gates.every(d=>d.width>=.8 && d.title && d.group))
  assert.equal(gates.filter(d=>d.kind==='external').length,2)
  for(const z of ship.isolation)assert.deepEqual(gates.filter(g=>g.z===z && g.kind==='pressure').map(g=>g.x),[-4.55,4.55])
- const result={gates,freight:ship.freight,tubes:ship.tubes,magazine:ship.magazine,missionBays:ship.missionBays,escapePod:ship.escapePod,overhauls:ship.overhauls,
+ const result={gates,freight:ship.freight,tubes:ship.tubes,magazine:ship.magazine,missionBays:ship.missionBays,overhaulDeck:ship.overhaulDeck,escapePod:ship.escapePod,overhauls:ship.overhauls,
   sentries:ship.sentries,orbital:ship.orbital,probeBanks:[-1,1].map(chart.probePlan),atmospheric:ship.atmospheric,tip:ship.tip,wingCells:wingCells(),stairs:stairFlight(),
   stations:crew.bridgeStations,torch:torchPlan(1).vertices,bridge:ship.bridge,lift:ship.lift,areas}
  assert.deepEqual(areas.map(r=>r.id).sort(),Object.keys(ship.rooms).sort())

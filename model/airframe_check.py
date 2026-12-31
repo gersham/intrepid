@@ -55,6 +55,53 @@ def check_forward_skin():
  assert .07<closest<2,('Service tray standoff',closest)
  print('Fore lift to gear well, fairing continuous. Minimum tray inset (mm)',round(closest*1000,1))
 
+def check_topside():
+ # Sample the assembled airframe, including panel reveals. The first face
+ # seen from outside must be the skin, never pipework or a service rack.
+ from stations import physical,local
+ from atelier_hull_skins import MANTLE
+ lines='Airframe / Coolant trays'
+ rack='Machinery / Deck services'
+ start,end=physical(51.4),physical(69.4)
+ low,high=[-15.,14.5,2.3],[15.,end+.1,10.]
+ parts=boxes(lambda p:p.startswith('Airframe /') or p==rack,low,high)
+ skin=bvh(parts)
+ labels=parts[2]
+ def strike(origin,ray):
+  point,_,index,_=skin.ray_cast(origin,ray)
+  assert point is not None,('Open upper plating',origin,ray)
+  part,mat=labels[index]
+  assert part not in (lines,rack) and mat!='cu',('Exposed services',origin,part,mat)
+  return point.z
+ # The three pipes under each removable cover run along a folded slope.
+ # Follow the actual loft all the way to the junction with the tail fairing.
+ closest=1.
+ for side in (-1,1):
+  for y in np.arange(start+.01,end,.035):
+   u=np.linspace(3.012,3.138,25)
+   section=MANTLE.at([(q,local(y)) for q in u])
+   for x,_,z in section:
+    top=strike((side*x,y,12.),(0,0,-1))
+    assert top>z-.178,('Unlined coolant channel',side*x,y,z,top)
+  # Inspect each cabinet across the change in height aft of Bay A.
+  for x in np.arange(2.16,3.69,.035):
+   for y in np.arange(59.22,61.56,.035):
+    assert strike((x*side,y,12.),(0,0,-1))>5.78,('Low sill',x*side,y)
+  # Shallow lines of sight across the rack end, drive lip and rail foot.
+  for target,view in [((4.704,15.865,2.617),(2.6,.77,1.)),
+                      ((2.831,44.042,5.104),(-1.05,-1.33,1.)),
+                      ((4.33,60.314,5.771),(-1.05,-1.33,1.)),
+                      ((6.554,58.819,5.102),(-2.6,.77,1.))]:
+   sign=np.array([side,1.,1.])
+   ray=np.array(view)*sign
+   top=strike(np.array(target)*sign+ray*3,-ray)
+   assert top>target[2]+.02,('Gap at panel joint',side,target,top)
+ pipes,_,_=boxes(lambda p:p==lines)
+ for x,y,z in pipes:
+  closest=min(closest,strike((x,y,12.),(0,0,-1))-z)
+ assert .05<closest<.5,('Coolant cover clearance',closest)
+ print('Wing root covers and dorsal sockets closed. Minimum line recess (mm)',round(closest*1000,1))
+
 def check_wings():
  # Measure thickness on the assembled skin, including wear strips and
  # both faces of the outboard panels. Stay clear of the tip instruments.
@@ -209,6 +256,7 @@ if __name__=='__main__':
    with frame(mirror=s):structure.intake(s)
  check_outline()
  check_forward_skin()
+ check_topside()
  check_wings()
  check_fins()
  check_intakes()

@@ -234,8 +234,21 @@ def missiles(slot,index,y):
         with frame((0,0,3.198)):round_model(n)
  part('Machinery / Magazine / Frame '+slot)
  with frame((0,y,5.475)):
-  box((0,0,-.009),(.089,d,.139),'metal',.009)
-  box((0,0,-.009),(w,.089,.139),'metal',.009)
+  box((0,0,.03),(.112,d,.216),'metal',.006)
+  box((0,0,.03),(w,.112,.216),'metal',.006)
+  # Perimeter seals underlap the lid edges, closing the sightline to the
+  # cartridge floor while leaving the surrounding sockets interchangeable.
+  for s in (-1,1):
+   box(((sw+.009)*s,0,.057),(.158,d-.01,.162),'black',.005)
+   box((0,(sl+.009)*s,.057),(2*sw-.14,.158,.162),'black',.005)
+   # A narrow crown fills the last gap up to the rubber shoe, clear
+   # of the deeper stiffening plate on the underside of each leaf.
+   box((sw*s,0,.144),(.092,2*sl+.092,.014),'black',.002)
+   box((0,sl*s,.144),(2*sw-.092,.092,.014),'black',.002)
+   # The cut corners of the pressed leaves land on clipped corner webs.
+   for t in (-1,1):
+    web=[(t*(sw-u),s*(sl-v)) for u,v in ((.058,.058),(.203,.058),(.058,.203))]
+    prism(web if t==s else web[::-1],-.024,.118,'black',.003)
  for j in [-1,1]:
   for i in [-1,1]:cover(i,j,1+index*4+(2 if j==1 else 0)+(1 if i==1 else 0),y)
 

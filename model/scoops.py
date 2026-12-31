@@ -92,7 +92,8 @@ def lip(length):
   box((length/2,.026,sign*.518),(length-.17,.054,.053),'tungsten',.007)
   box((length/2,.168,sign*.684),(length-.085,.285,.032),'blueblk',.004)
  for x in (a-.059,b+.059):
-  box((x,-.199,0),(.117,.506,1.035),'steel',.011)
+  # Return the jamb under the rolled lip, outside the blade sweep.
+  box((x,-.073,0),(.117,.758,1.035),'steel',.009)
  # Staggered stator vanes and deep backing in a single continuous throat.
  box(((a+b)/2,-.512,0),(b-a+.075,.068,1.123),'void',.017)
  for j in range(15):

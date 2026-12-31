@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { inside } from './control/deck.js'
 import { tubeContains, tubeEye } from './control/trunks.js'
 import { presets } from './presets.js'
+import { covers } from './control/mission.js'
 
 const read = path => readFileSync(new URL(path, import.meta.url))
 const json = path => JSON.parse(read(path))
@@ -64,13 +65,21 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
 test('plan, interchangeable cartridges and hinge axes agree at both dorsal stations', () => {
   const {missionBays, magazine} = ship
   assert.deepEqual(plan.missionBays, missionBays)
-  for (const [i, {id, station}] of missionBays.entries()) {
+  assert.equal(plan.overhaulDeck,ship.overhaulDeck)
+  for (const [i, {id, station, rise}] of missionBays.entries()) {
     const slot = plan.areas.find(a => a.id === (i ? 'magazineB' : 'magazine'))
     assert.equal(slot.y, station)
     const modules = names.filter(n => meta.modules[n]?.bay === id)
     const lids = meta.doors.filter(d => modules.includes(d.name))
     assert.equal(lids.length, magazine.doors)
-    for (const {pivot, gate} of lids) {
+    for (const {pivot, gate, name} of lids) {
+      const cover = covers.find(c => c.id===gate)
+      assert.ok(Math.abs(cover.y-(magazine.roof+rise+.403))<1e-6)
+      if (id==='A') {
+        assert.ok(Math.abs(pivot[1]+.056-ship.overhaulDeck)<.001,gate)
+        assert.ok(Math.abs(meta.bounds[name][1][1]-ship.overhaulDeck)<.004,name)
+        assert.ok(Math.abs(cover.y-ship.overhaulDeck)<.001,gate)
+      }
       const j = Number(gate.slice(3)) - (i * magazine.doors + 1)
       assert.ok(j >= 0 && j < magazine.doors)
       assert.ok(Math.abs(pivot[2]-station-(j < 2 ? -.5 : .5)*magazine.doorSpan[1]) < .001, gate)
@@ -80,7 +89,8 @@ test('plan, interchangeable cartridges and hinge axes agree at both dorsal stati
       const [lo,hi] = meta.bounds[body]
       assert.ok(Math.abs(.5*(lo[2]+hi[2])-station)<.001,body+' is off centre')
       assert.ok(lo[2]>=station-magazine.length/2-.001 && hi[2]<=station+magazine.length/2+.001,body)
-      assert.ok(lo[1]>=magazine.base-.001 && lo[1]>ship.crewHeight,body)
+      assert.ok(lo[1]>=magazine.base+rise-.001 && lo[1]>ship.crewHeight,body)
+      if(id==='A' && pack==='survey') assert.ok(Math.abs(hi[1]-ship.overhaulDeck)<.003,body)
     }
   }
   const gap = ship.stations.at(-1)-missionBays.at(-1).station-(magazine.length+.663)/2
@@ -165,6 +175,7 @@ test('shared fitting links preserve each commanded position at a valid camera', 
     ['#auxseat?shopSeats=1', {shopSeats:true}],
     ['#deckplan?bunks=1&bridgeSeats=1&shopSeats=1', {bunks:true,bridgeSeats:true,shopSeats:true}],
     ['#loadingplan?cargo=0&ramp=0', {cargo:false,ramp:false}],
+    ['#rampfoot?ramp=0', {ramp:false}],
     ['#apron?cargo=1', {cargo:true}],
     ['#magazine?doors=0', {doors:false}],
     ['#boarding?lift=0', {lift:false}],

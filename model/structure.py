@@ -121,10 +121,20 @@ def voids():
       for y in (51.376,53.92,56.536,59.066,61.85,64.325,66.765,68.985,hinge-.256):
        r=rise if y>55 else 0
        box((2.935,y,3.105+r),(1.462,.165,.128),'metal',.02)
-       box((3.527,y,4.04+r),(.161,.162,2.021),'iron',.012)
-       bar((3.491,y,3.177+r),(2.237,y,4.988+r),.151,.122,'steel',.017)
+       # The first high-bay brace sits ahead of the sloping deck. Its
+       # foot is high enough for the hoist, its head below the socket bed.
+       short=55<y<57
+       head=5.79 if short else 5.0505+r
+       start=3.0295+r
+       box((3.527,y,(start+head)/2),(.161,.162,head-start),'iron',.012)
+       bar((3.491,y,3.177+r),(2.237,y,5.345 if short else 4.988+r),.151,.122,'steel',.017)
       for k in range(14):
-       box((2.705,52.056+1.37*k,4.354+(rise if k>2 else 0)),(.873,1.293,.745),'iron',.041,.068)
+       # Step the cabinets up *after* the socket, allowing for the front
+       # edge of each cabinet rather than just its centre.
+       centre,height=4.354+(rise if k>4 else 0),.745
+       if k==3:centre,height=5.061,.614
+       if k==4:centre=5.58
+       box((2.705,52.056+1.37*k,centre),(.873,1.293,height),'iron',.041,.068)
       # Power distribution cabinets move to the gap between sockets.
       first,last=[module_station(v['station']) for v in SHIP['missionBays']]
       centre=(first+last)*.5

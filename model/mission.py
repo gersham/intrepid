@@ -43,6 +43,8 @@ def machinery():
     # The access deck continues aft from the reactor pair to the far
     # edge of the forward cartridge. The step up to B starts beyond it.
     plate([(-4,43.45,5.59),(4,43.45,5.59),(4,44.04,CROWN),(-4,44.04,CROWN)],'tile',.097,.005,Z)
+    # Underlap between the last nose panel and the toe of the deck ramp.
+    box((0,43.45,5.461),(7.95,.29,.081),'iron',.01)
     for i in (-1,1):
         bar((i*3.696,43.45,5.592),(i*3.696,44.04,CROWN+.002),.043,.007,'mustard')
     for y0,y1,ids in ((44.04,48.394,[0]),(48.394,55.4,[1,2])):
@@ -105,6 +107,9 @@ def shoulders():
     with frame((0,y,CROWN)):
         traced(w+.069,d+.069,.104,.001,'iron',.028)
     for s in (-1,1):
+        # The rail begins to climb over the high bay before the deck
+        # does. Bridge that short recess behind its inboard flange.
+        box((s*4.077,step-.75,CROWN+.01),(.19,4.60,.474),'iron',.008)
         for x,breadth,mat in [(3.694,.045,'mustard'),(3.83,.016,'iron'),(2.413,.031,'iron')]:
             box((s*x,(fore+step)*.5,CROWN+.001),(breadth,step-fore,.002),mat)
         for t in np.arange(fore+.27,step,.606):
@@ -112,6 +117,9 @@ def shoulders():
     sheet([(-width,slope),(width,slope),(width,stern),(-width,stern)],holes[1:],crown(stern),crown(stern)-.221,'iron')
     plate([(-width,step,crown(step)),(width,step,crown(step)),(width,slope,crown(slope)),
            (-width,slope,crown(slope))],'tile',.14,.009,Z)
+    # The cut corners of both cheeks share a continuous backing strip
+    # under the foot of the slope, including the gap beside each socket.
+    box((0,step,CROWN-.088),(7.95,.189,.107),'iron',.006)
     # Box girders carry the sockets without moving the workshop ceiling.
     for i in (-1,1):
         x=i*2.083

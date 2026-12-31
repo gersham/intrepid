@@ -70,6 +70,25 @@ def door_check():
    parts.append(tree)
  print('Sweep clashes',len(misses),misses.most_common(6))
  return not misses
+def check_deck():
+ # Test the fabricated face, including all four moving leaves, in the same
+ # coordinates as the reactor covers. Allow the thin stencils to stand proud.
+ top=SHIP['overhaulDeck']
+ def high(path,mat=None):
+  return max(z for (p,m,*_),(v,_,_) in data.items() if p==path and (not mat or m==mat) for x,y,z in v)
+ assert abs(high('Airframe / Overhaul deck','shell')-top)<.00001
+ assert high('Airframe / Magazine / Coaming A')<=top
+ import outfitting as o
+ if o.loadout()[0]=='survey':
+  assert top-.002<high('Airframe / Survey A')<=top
+  return
+ for i in range(1,5):
+  key=f'Airframe / Magazine / Lid {i:02d}'
+  assert abs(high(key,'tile')-top)<.00001,key
+  assert high(key)<top+.003,key
+  assert abs(o.HINGES[key][1][2]+.056-top)<.00001,key
+ print('Bay A cover faces on overhaul plane',top,'m')
+
 def report(flight):
  from render import exterior,interiors
  from outfitting import HINGES
@@ -101,6 +120,7 @@ def report(flight):
   assert pos[:,2].min()>m['base']+rise and pos[:,2].max()<m['roof']+rise
   assert np.abs(pos[:,0]).max()<w and np.abs(pos[:,1]+y).max()<d
  print('Total',len(rounds),'rounds;',len(HINGES),'doors')
+ check_deck()
  assert door_check()
 if __name__=='__main__':
  for flight in [True,False]:report(flight)
