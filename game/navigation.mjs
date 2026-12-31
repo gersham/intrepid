@@ -4,15 +4,16 @@ export const GATE_RANGE = 650
 export const GATE_SPEED = 45
 export const TRANSIT_SECONDS = 6
 
-// Both campaign corridors and sandbox transfers end in open flight.
+// The berth is on Caldera. Only open flight sectors can be jump endpoints.
+export const ITINERARY = Object.freeze(['orbit', 'jovian', 'rocky', 'moon', 'rings', 'earth'])
 export const SECTORS = Object.freeze({
-  orbit: 'Caldera orbit', rings: 'Rings', belt: 'Asteroid belt', moon: 'Moon',
-  deep: 'Deep space', earth: 'Earth', jovian: 'Jovian orbit',
-  rocky: 'Rocky world', atmosphere: 'Upper atmosphere'
+  orbit: 'Caldera', jovian: 'Pelagos', rocky: 'Vesper', moon: 'Nacre',
+  rings: 'Rings', earth: 'Earth', belt: 'Asteroid belt', deep: 'Deep space',
+  atmosphere: 'Upper atmosphere'
 })
 
 export function initNavigation(s) {
-  s.nav = { destination: 'rings', jumping: false, progress: 0 }
+  s.nav = { destination: ITINERARY[1], jumping: false, progress: 0 }
 }
 
 export function shipSpeed(s) {
@@ -42,11 +43,42 @@ export function courseHazard(s, target) {
 const blocked = reason => ({ ok: false, reason })
 const isSector = to => typeof to === 'string' && Object.hasOwn(SECTORS, to)
 
-export function jumpStatus(s) {
-  if (s.nav.jumping) return blocked('Transit in progress.')
-  if (s.landed) return blocked('Launch from the berth first.')
-  if (s.view === 'walk') return blocked('Return to the helm to jump.')
-  const to = s.mission?.jumpTo
+// The chart is intentionally usable while the shell has paused the clock.
+// Resolve simultaneous states in order: a surface walk must never look like
+// an interior walk (which offers a shortcut to the command seat).
+export function flightHold(s) {
+  if (s.mission?.result && s.mission.result !== 'playing') return 'ended'
+  if (s.nav.jumping || s.place === 'warp') return 'transit'
+  if (s.approach?.active) return 'approach'
+  if (s.scoop?.active) return 'scoop'
+  if (s.voyage?.outside) return 'outside'
+  if (s.view === 'walk') return 'walk'
+  if (s.voyage?.docked) return 'docked'
+  if (s.place === 'berth') return 'berth'
+  if (s.landed || s.voyage?.landedAt) return 'landed'
+  return ''
+}
+
+const holds = {
+  ended: 'Voyage complete.',
+  transit: 'Transit in progress.',
+  approach: 'Wait for the approach manoeuvre to finish.',
+  scoop: 'Finish the collection pass before jumping.',
+  outside: 'Return to the lift and board Intrepid first.',
+  walk: 'Return to the helm to jump.',
+  docked: 'Undock before setting out for the exit buoy.',
+  berth: 'Launch from the berth first.',
+  landed: 'Launch from the surface first.'
+}
+
+// A chart selection can supply a sandbox jump. In the campaign only orders
+// can release a corridor; inspecting a future stop cannot unlock a shortcut.
+const destination = (s, place) => s.mode === 'sandbox' && place !== undefined ? place : s.mission?.jumpTo
+
+export function jumpStatus(s, place) {
+  const hold = flightHold(s)
+  if (hold) return blocked(holds[hold])
+  const to = destination(s,place)
   if (!isSector(to) || to === s.place) {
     return blocked(s.mode === 'sandbox' ? 'Open the navigation plot to choose a sector.' : 'No outbound course. Follow local orders.')
   }
@@ -61,18 +93,29 @@ export function jumpStatus(s) {
   return { ok: true, reason: 'Inside the corridor. Clear to jump.' }
 }
 
+const transfers = new Set(['dock','undock','land','launch','scoop','disembark','board','takeoff','travel'])
+
 export function tickNavigation(s, dt, input) {
+  if (s.paused || !(dt > 0)) return
   const nav = s.nav
   if (!nav.jumping) {
     if (isSector(s.mission?.jumpTo)) nav.destination = s.mission.jumpTo
-    if (!input?.actions?.some(a => a?.type === 'jump')) return
-    const status = jumpStatus(s)
+    if (!Array.isArray(input?.actions)) return
+    const order = input.actions.find(a => a?.type === 'jump')
+    if (!order) return
+    const status = jumpStatus(s,order.place)
+    // Approach and scoop may not have consumed this tick's commands yet.
+    if (status.ok && input.actions.some(a => transfers.has(a?.type))) {
+      s.events.push({ type: 'log', tone: 'warn', text: 'Finish the local manoeuvre before jumping.' })
+      return
+    }
     if (!status.ok) {
       s.events.push({ type: 'log', tone: 'warn', text: status.reason })
       return
     }
     // Lock the course at ignition. A mission update or resuming from a save
     // must not redirect an active jump or fire its departure cues twice.
+    nav.destination = destination(s,order.place)
     nav.jumping = true
     nav.progress = 0
     s.events.push({ type: 'jump', p: [...s.flight.p] },
