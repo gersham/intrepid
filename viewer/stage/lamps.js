@@ -12,7 +12,7 @@ const capacity = 6;
 const hatch = design.cargoHatches;
 const swing = MathUtils.degToRad(hatch.swing);
 const [pinX, pinZ] = hatch.pivot;
-const bound = (n, hi) => MathUtils.clamp(Math.floor(n * density), 1, hi - 2);
+const bound = (n, hi, scale = density) => MathUtils.clamp(Math.floor(n * scale), 1, hi - 2);
 
 function prepare(light) {
   const p = new Vector3().fromArray(light.position);
@@ -37,14 +37,15 @@ function prepare(light) {
 }
 
 function bake(lights) {
-  const nx = span.x * density, ny = span.y * density, nz = span.z * density;
+  const nx = span.x * density, ny = span.y * density, nz = Math.min(256, span.z * density);
+  const stations = nz / span.z;
   const sums = new Float32Array(nx * ny * nz * 3);
   for (const { p, aim, cone, rgb, radius2, invRange2, range } of lights) {
     const x0 = bound(p.x - min.x - range, nx), x1 = bound(p.x - min.x + range, nx);
     const y0 = bound(p.y - min.y - range, ny), y1 = bound(p.y - min.y + range, ny);
-    const z0 = bound(p.z - min.z - range, nz), z1 = bound(p.z - min.z + range, nz);
+    const z0 = bound(p.z - min.z - range, nz, stations), z1 = bound(p.z - min.z + range, nz, stations);
     for (let z = z0; z <= z1; ++z) {
-      const dz = min.z + (z + 0.5) / density - p.z;
+      const dz = min.z + (z + 0.5) / stations - p.z;
       for (let y = y0; y <= y1; ++y) {
         const dy = min.y + (y + 0.5) / density - p.y;
         const yz = dz * dz + dy * dy;

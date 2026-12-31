@@ -364,11 +364,15 @@ function writeGate(g,open){
  if(open===!g.closed)changedDoors.delete(g.key)
  else changedDoors.set(g.key,open)
 }
+const supplyCovers={fuelP:'Port · Dry carbon',fuelS:'Starboard · Torch water',
+ reactP:'Port · M–AM canister',reactS:'Starboard · M–AM canister'}
+let canisterView=false
 function planGate(key){
- if(key==='fuelP'||key==='fuelS'){
+ if(Object.hasOwn(supplyCovers,key)){
+  canisterView=key.startsWith('react')
   const open=!!changedDoors.get(key)
   writeGate({key,closed:true},!open)
-  return (key==='fuelP'?'Port · Dry carbon':'Starboard · Torch water')+' · '+(open?'sealed':'open')
+  return supplyCovers[key]+' · '+(open?'sealed':'open')
  }
  const all=doorSchedule(),g=all.find(item=>item.key===key)
  if(!g)return ''
@@ -445,8 +449,8 @@ function sheetSVG(data,factor=4){
 // centres. Only the two overhead branches climb above the hold deckheads.
 function tubeRoute(t){
  const k=7.66,X=y=>33+y*k,Y=x=>192+x*3.19
- const insideX=x=>192+x*7.66
- const route=(points,c)=>rule(trace(points.map(([x,y])=>[X(y),insideX(x)])),c,t.width*k)
+ const insideX=Y
+ const route=(points,c)=>rule(trace(points.map(([x,y])=>[X(y),insideX(x)])),c,t.width*3.19)
  let out=subTitle(24,99,'01   /   UPPER RUNS','start')+micro(696,99,'BOW AT LEFT     /     METRES FROM DATUM',muted,'end')
  out+=fillPath(trace([...s.hullHalfWidths.map(([y,w])=>[X(y),Y(-w)]),...s.hullHalfWidths.toReversed().map(([y,w])=>[X(y),Y(w)])],true),'#112a39','#38556b',1)
  for(let n=10;n<=80;n+=10)out+=rule(`M${X(n)} 129V254`,'#28495b',1)
@@ -463,8 +467,8 @@ function tubeRoute(t){
  out+=rule(`M${X(t.bow)} 185v14`,glass,2)
  out+=font(X(t.bow),164,'Bow trunk',13,paper)+micro(X(t.bow),179,'06.38',glass)
  out+=font(X(31),182,'Avionics crossing',12,aqua)+rule(`M${X(37.4)} 178h19`,aqua,1.2)
- out+=font(X(70),184,'Twin aft runs',13,paper)+micro(X(70),202,'UP TO +4.665 m',glass)
- out+=font(X(t.tail),192,'82.84',12,glass)
+ out+=font(X(70),155,'Twin aft runs',13,paper)+micro(X(70),239,'UP TO +4.665 m',glass)
+ out+=font(X(t.tail)-3,196,t.tail.toFixed(2),11,glass,'end')
  out+=font(25,282,'Enter from either supply aisle. Four ladders connect both levels.',12.4,paper,'start')
  out+=micro(695,282,'TAIL CLEARANCE   1.06 m',amber,'end')
  return out+rule('M23 302H697')
@@ -529,7 +533,7 @@ function fuelSheet(){
  const q=s.fuelPorts
  const cut=(x,y,w,h,c)=>trace([[x+c,y],[x+w-c,y],[x+w,y+c],[x+w,y+h-c],
      [x+w-c,y+h],[x+c,y+h],[x,y+h-c],[x,y+c]],true)
- let out=subTitle(24,103,'01   /   FROM THE KEEL','start')
+ let out=subTitle(24,103,'01   /   TORCH SUPPLY','start')
     +micro(696,103,'SELECT A COVER TO OPERATE IT',muted,'end')
  const k=151,w=q.length*k,h=q.width*k
  for(const side of [-1,1]){
@@ -610,7 +614,44 @@ function fuelSheet(){
    'Each panel slides '+Math.round(q.slide*1000)+' mm into its sleeve. The socket stays recessed.'
   ][step],12.5,paper)
  }
- out+=micro(24,781,'KEEL OFFSET   ±'+q.offset.toFixed(3)+' m',muted,'start')
+ out+=micro(24,781,'STA '+q.station.toFixed(2)+'   /   ±'+q.offset.toFixed(3)+' m',muted,'start')
    +micro(696,781,'OPENING   '+q.length.toFixed(3)+' × '+q.width.toFixed(3)+' m',muted,'end')
+ const r=s.reactantPorts,p=s.systems.power,rk=155
+ out+=rule('M24 805H696')+subTitle(24,835,'03   /   REACTANT CANISTERS','start')
+   +micro(696,835,'STA '+r.station.toFixed(3)+'   /   ±'+r.offset.toFixed(3)+' m',muted,'end')
+ for(const side of [-1,1]){
+  const tag=side<0?'P 01':'S 02',key=side<0?'reactP':'reactS',title=side<0?'PORT':'STARBOARD'
+  const open=changedDoors.get(key)===true,c=open?aqua:amber,state=open?'OPEN':'SEALED'
+  const w=r.length*rk,h=r.width*rk,x=360+side*169
+  let face=fillPath(cut(-149,-76,298,152,14),'#132d3f','#4a6578',1.5)
+   +fillPath(cut(-w/2,-h/2,w,h,11),'#07141f',muted,1.2)
+  if(open){
+   for(const [radius,colour,rim] of [[.404,'#20394b',muted],[.367,'#102332',paper],[.326,'#36516a',muted],[.276,'#14273a',glass],[.245,ink,amber],[.19,'#31495b',muted],[.166,'#101f2d',amber]])
+    face+=dot(0,0,radius*rk,colour,rim,1.4)
+   for(let j=0;j<12;j++){
+    const lock=j%3===0
+    face+='<g transform="rotate('+j*30+')">'+dot(0,-.347*rk,1.7,muted)
+     +(lock?roundBox(-7,-50,14,9,2,ink,muted,1)+rule('M-4 -45h8',amber,2):'')+'</g>'
+   }
+   for(const d of [-1,1])face+=roundBox(-8,d*18-3,16,6,1,amber)
+   face+=font(0,4,'M–AM',11,paper,'middle',true)
+  }
+  for(const sign of [-1,1]){
+   const u=sign*(open?r.slide*rk:0)
+   face+='<g transform="translate('+u+' 0)">'
+     +'<g transform="scale('+sign+' 1)">'+fillPath(trace([[1,-h/2+2],[w/2-12,-h/2+2],[w/2-2,-h/2+12],[w/2-2,h/2-12],[w/2-12,h/2-2],[1,h/2-2]],true),'#203e54','#57768b',1)
+     +roundBox(7,-29,51,58,4,'#0e2334')+rule('M13 -14h38',amber,1.5)
+     +fillPath('M11 47h11l7 10H18ZM32 47h11l7 10H39Z',amber)+'</g>'
+     +font(sign*33,4,sign<0?'M–AM':tag,13,paper,'middle',true)
+     +micro(sign*33,18,sign<0?'PLANT':'LOCK',amber,'middle',8)+'</g>'
+  }
+  face+=dot(-39,95,3.5,c)+subTitle(-26,99,state,'start',c)
+  out+=subTitle(x,868,title+'     /     '+tag,'middle',paper)
+     +'<g class="sheet-gate" data-gate="'+key+'" data-open="'+Number(open)+'" transform="translate('+x+' 962)"><title>'+title+' · M–AM '+tag+' · '+state+'</title>'
+     +face+roundBox(-150,-77,300,155,10,'transparent')+'</g>'
+ }
+ out+=font(360,1095,'Each plant takes one sealed cartridge with '+(p.antimatterKg/p.plants).toFixed(1)+' kg of antimatter and '+(p.matterKg/p.plants).toFixed(1)+' kg of matter.',13,paper)
+   +micro(24,1126,'TRAVEL    '+Math.round(r.setback*1000)+' mm IN   /   '+Math.round(r.slide*1000)+' mm ASIDE',muted,'start')
+   +micro(696,1126,'OPENING   '+r.length.toFixed(3)+' × '+r.width.toFixed(3)+' m',muted,'end')
  return out
 }

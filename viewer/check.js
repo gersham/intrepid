@@ -720,6 +720,95 @@ async function test(){
    console.log('Verified ladder keyboard and touch controls at all four shafts, both decks and two bay lock cycles.')
    action('id','orbit')
  }
+ if (process.env.HANDLING) {
+  const {roofLift:lock, crossroads:{rescue:axis}} = JSON.parse(readFileSync('../ship.json'))
+  const {hatch,cargoRig,vehicle}=model.handling
+  const boxes=cargoRig.filter(r=>r.role==='lower'||r.role==='upper')
+  const byRole=role=>hatch.filter(r=>r.role===role)
+  const platen=byRole('platen')[0]
+  const tick=(seconds,label)=>{
+   for(let j=0;j<Math.round(seconds*30);j++){
+    model.update(1/30,state)
+    controls.update(1/30,state)
+    Object.assign(state,controls.read())
+    if(state.zone==='roof'){
+     const released=byRole('outer').some(r=>r.node.position.y>r.pivot[1]+.001)
+     const closed=byRole('inner').every(r=>Math.abs(r.node.position.x-r.pivot[0])<1e-5)
+     assert(!released||closed,'outer gate moved with the inner hatch unsealed')
+     if(state.roofProgress<1)assert(Math.abs(camera.position.y-platen.node.position.y-1.54)<.002,'roof rider lost contact')
+    }
+   }
+   queued(performance.now())
+   result.ui.update(state)
+   if(label)snap(label)
+  }
+  const key=(name,down)=>window.dispatchEvent(new window.KeyboardEvent(down?'keydown':'keyup',{
+   code:'Key'+name.toUpperCase(),key:name,bubbles:true,cancelable:true}))
+  const press=keyName=>{key(keyName,true);key(keyName,false)}
+  action('id','rescue')
+  tick(3)
+  assert.equal(state.zone,'deck')
+  assert(Math.abs(axis-camera.position.z)<.05)
+  press('l')
+  tick(lock.seconds*.55,'lock-inner')
+  assert(state.landed&&state.roofUp&&state.zone==='roof')
+  assert.equal(platen.node.position.y,lock.lock)
+  tick(lock.seconds*.5,'lock-roof')
+  assert.equal(state.roofProgress,1)
+  assert.equal(platen.node.position.y,lock.roof)
+  assert(camera.getWorldDirection(new Vector3()).y<0,'the guided lift view must show the weather deck')
+  key('w',true)
+  tick(.8)
+  key('w',false)
+  tick(.4,'lock-walk')
+  assert(axis-camera.position.z>.53)
+  press('l')
+  tick(.25)
+  assert(state.roofUp,'cannot lower the lift while off the platform')
+  key('s',true)
+  for(let step=0;step<130 && camera.position.z<axis-.23;step++)tick(1/30)
+  key('s',false)
+  press('l')
+  tick(lock.seconds+1)
+  assert(!state.roofUp&&state.roofProgress===0&&state.zone==='deck')
+  assert(Math.abs(camera.position.z-axis)<.02)
+  action('id','hoists')
+  tick(6)
+  const seek=progress=>{
+   const input=doc.querySelector('.iv-transfer input')
+   input.value=String(Math.round(progress*1440))
+   input.dispatchEvent(new window.Event('input',{bubbles:true}))
+   assert(!state.loadingRun)
+  }
+  seek(.37)
+  tick(.2,'apron-cargo')
+  assert(state.handling&&state.landed&&!vehicle.visible)
+  const position=state.handlingAt
+  assert(state.tally.count>0&&state.tally.count<24)
+  doc.querySelector('[data-change-hoist]').click()
+  tick(3,'crane-travel')
+  assert.equal(state.id,'gantry')
+  assert.equal(state.handlingAt,position)
+  doc.querySelector('[data-run-hoist]').click()
+  tick(.5)
+  assert(state.loadingRun&&state.handlingAt>position)
+  seek(1)
+  tick(.2,'cargo-complete')
+  assert.equal(state.tally.count,24)
+  assert.equal(doc.querySelector('.iv-transfer output').value,'24 / 24')
+  assert.equal(boxes.filter(b=>b.node.visible).length,24)
+  for(const r of cargoRig.filter(r=>['seat','upper'].includes(r.role))){
+   assert(r.heads.length>=4)
+   assert.equal(r.turn,Math.PI/2)
+  }
+  doc.querySelector('[data-run-hoist]').click()
+  tick(.3)
+  assert(state.loadingRun&&state.tally.count===0)
+  action('id','loadingplan?load=apc')
+  tick(3)
+  assert(!state.handling&&vehicle.visible&&boxes.every(b=>!b.node.visible))
+  console.log('Roof lift ride, roof walk, return interlock, hoist playback, camera change, 24 cases, twistlocks and carrier exchange passed.')
+ }
  if(process.env.GATES) {
   const tick=(seconds,label)=>{
     for(let j=0;j<seconds*30;j++){

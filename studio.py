@@ -1,6 +1,7 @@
 """Intrepid SC-07. Reproduce the illustrated plan, viewer, native scenes and photographs."""
 from pathlib import Path
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -169,12 +170,33 @@ def main():
         run(PY, '-Bu', 'model/clearance.py', INTREPID_MAGAZINE='16')
     elif opts.task == 'locations':
         run('node', 'site/build.mjs')
-        run('node', 'viewer/build.mjs', '--test', 'orbit', WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1', FOREDECK='1', PREFIX='loc-')
+        frames=ROOT/'renders/realtime'
         final=ROOT/'renders/final'
         final.mkdir(parents=True, exist_ok=True)
-        frames=ROOT/'renders/realtime'
-        for image in [*frames.glob('loc-world-*.png'),frames/'loc-intake-jovian.png',frames/'loc-intake-earth.png']:
-            dest=final/image.name.removeprefix('loc-')
+        # Record the moving lift and freight gear with the same controls the crew
+        # use. Keep the capture names independent of the published plate numbers.
+        operations={
+            'docking':'dockring',
+            'stores':'fieldteam',
+            'supplys':'pickaisle',
+            'apron-cargo':'sternlift',
+            'cargo-complete':'tierlocks',
+            'bowtrunk':'forebus',
+            'tailtrunk':'aftruns',
+            'lock-inner':'weathergate',
+            'lock-roof':'roofwalk',
+            'canistersopen':'plantfeed',
+        }
+        run('node', 'viewer/build.mjs', '--test', 'orbit', 'docking', 'stores', 'supplys', 'bowtrunk', 'tailtrunk',
+            WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1', FOREDECK='1', REFUEL='1', HANDLING='1', PREFIX='loc-')
+        catalogue=json.loads((ROOT/'site/catalogue.json').read_text())
+        for plate in catalogue:
+            name=plate['id']
+            if plate['group']=='Worlds' or name in ('intake-jovian','intake-earth'):
+                operations[name]=name
+        for capture,plate in operations.items():
+            image=frames/f'loc-{capture}.png'
+            dest=final/f'{plate}.png'
             temp=dest.with_suffix('.tmp')
             shutil.copyfile(image, temp)
             temp.replace(dest)

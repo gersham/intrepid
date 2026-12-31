@@ -20,7 +20,15 @@ For future translation or navigation work, follow [Flight and navigation](../FLI
 
 ## Maintenance access
 
-At a corridor ladder, `E` goes up and `Q` goes down. Both the on-screen controls and the ladder itself can initiate the climb. `control/tubes.js` derives the two U-shaped routes and four shaft centres from the ship data. The active tube level owns the crawl height and collision bounds until the traveller returns to the crew passage. Keep the overhead and bilge connected at the transverse crossing above and below avionics.
+Each combined storeroom has one passage door and two ladder shafts. At a ladder, `E` goes up and `Q` goes down. Both the on-screen controls and the ladder itself can initiate the climb. `control/tubes.js` derives the climb limits and crawl paths from the ship data. Both levels cross at avionics. A single upper run continues forward, and the port and starboard runs climb over the freight beams to the stern. Return to the stores to leave the shafts.
+
+The roof lift is a separate route. At `#rescue`, `L` starts a fourteen-second transit from the junction. The platform stops inside the lock while the inner gate seals. Only then may the two outer leaves unseat. Return the rider to the ring before descent. The roof and ground lifts have separate controls and interlocks.
+
+## Freight and ship sound
+
+The default scene carries the APC. `#stowage` selects 24 containers. `#hoists` and `#gantry` share a loading position, including the four deck locks and four tier locks per stack. The centre positions occupy the carrier bay, so never display the carrier in freight trim. `HANDLING=1` in the offscreen rig checks the roof ride, gate sequence, unloading apron, both hoist views and return to the carrier.
+
+Ship ambience starts on user input. Use `N` for sound and the volume control for level. On a change of compartment, crossfade the sound beds and update the machinery level. Underway the torch rumble follows flight state. Keep the cabin, maintenance and exterior zones distinct.
 
 ## Locations and pressure doors
 
@@ -68,4 +76,6 @@ The twin turret is fitted by default. The viewer uses `turret` to control visibi
 
 ## Ground fuel ports
 
-The two ventral covers have separate gate IDs `fuelP` and `fuelS`. Each gate controls two leaves. The manifest expresses the inward and longitudinal vectors in world metres. Use the linear `time` fraction for the two smooth steps, with `release` as their common stop. The reversed motion brings the leaves together before seating them. Neither cover accepts a command in flight. A ground-only link such as `#refuel?open=fuelS` opens the starboard socket. The apron control also works from a walk below either coupling.
+The four ventral covers are independent. Port `fuelP` takes carbon and starboard `fuelS` takes water. `reactP` and `reactS` serve the two plant cartridges. Each cover has two leaves. The manifest expresses the inward and longitudinal vectors in world metres. Use the linear `time` fraction for the two smooth steps, with `release` as their common stop. The reversed motion brings the leaves together before seating them.
+
+The ground-only links `#refuel?open=fuelS` and `#canisters?open=reactS` expose the starboard fittings separately. Use the same gate state for picking on the apron, the Doors panel and the corresponding plan. All four covers seal on departure.

@@ -1,5 +1,5 @@
 // Positions are percentages of the longitudinal camera frame, bow to the left.
-export const stations = [
+export const inspectionStations = tail => [
   {label:'Boarding', title:'A lift through the keel', x:6.6, y:70, photo:'descent', drawing:'lift', camera:'boarding',
    text:'The forward airlock travels 4.68 m between the crew deck and the ground. The car picks up the armoured shoe on its descent, then extends a small tread for the last step onto the apron.'},
   {label:'Medical', title:'A short transfer from the lift', x:12.2, y:46, photo:'medical', drawing:'clinic', camera:'med',
@@ -15,5 +15,5 @@ export const stations = [
   {label:'Vehicle bay', title:'A direct route to the ground', x:78, y:62, photo:'hold', drawing:'vehicle-bay', camera:'hold?env=berth',
    text:'Walk down either stair to the carrier. For a freight run, drive the carrier down the ramp, then extend both side cranes. The third crane serves the centre hold. With two tiers under the 6.60 m overhead, the centre bay takes 12 TEU and each side hold takes six.'},
   {label:'Tail', title:'Storage above the ramp', x:89.5, y:35, photo:'tailcut', drawing:'tankage', camera:'tailtanks',
-   text:'The aft ramp moves under a fixed overhang. Twenty-four tanks occupy the spaces between its trusses, adding 132.94 m³ of liner volume above the freight rails.'}
+   text:`The ramp swings down beneath a fixed overhang. Its trusses carry ${tail.count} tanks with a combined internal volume of ${tail.cells.reduce((v,c)=>v+c.volume,0).toFixed(3)} m³. The freight hoists run below them.`}
 ]

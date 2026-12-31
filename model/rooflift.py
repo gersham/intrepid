@@ -135,6 +135,16 @@ def lock():
        cyl((0,.028,.077*i-.037),.055,.013,'metal',Y,24,.002)
        cyl((0,.036,.077*i-.037),.044,.009,'amberL' if i>0 else 'tealL',Y,24,.002)
        for s in (-1,1):bar((s*.023,.042,i*.064-.037),(0,.042,i*.089-.037),.006,.003,'black',up=Y)
+  # Small caged luminaires in the head ring wash the pressure face.
+  # Aim above the rider's eyes and leave the platen and shoes clear.
+  for j in range(8):
+   with frame(turn=22.5+j*45):
+    box((.592,0,4.711),(.026,.148,.065),'iron',.004,.008)
+    box((.577,0,4.711),(.005,.118,.036),'black',.002)
+    box((.573,0,4.712),(.004,.097,.018),'silkL' if j%2 else 'amberL',.001)
+    for k in (-1,1):box((.571,k*.032,4.712),(.004,.005,.034),'iron',.001)
+    if j%2:
+     light('Lock head ring',(.529,0,4.709),(.117,0,5.022),3.6,DAY,.138,.039)
   light('Dorsal lock',(-.391,-.107,4.418),(0,.19,3.237),6.8,CW,.27,.11)
 
 

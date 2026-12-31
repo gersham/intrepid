@@ -2,17 +2,19 @@ import { Data3DTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mat
 import { design } from './stations.js';
 import plan from '../../model/plan.json' with { type: 'json' };
 
-// World-space light probes for the inhabited part of the ship. Fold the long
-// axis at its midpoint, duplicating one slice on either side of the fold. This
-// keeps every dimension within WebGL 2's minimum 256-texel 3D texture limit.
+// Pack three longitudinal runs vertically. One overlapping slice per end
+// keeps filtering continuous at each seam. The wider torch rooms and the
+// raised trunk over the hoists now fit a 144 × 180 × 174 texture, below the
+// WebGL 2 minimum limit of 256 texels on every axis.
 const density = 6;
 // Include the whole swing of each leaf and the recessed seal and hinge arms.
 const { pivot: [pinX, pinZ], inner, face } = design.cargoHatches;
 const sweepRadius = Math.hypot(pinX - inner, pinZ - face);
 export const cabinLength = 2 * Math.ceil((pinZ + sweepRadius + 0.35) / 2);
 // Include the upper service grates and the inboard walls of both torches.
-export const cabinWidth = 20, cabinHeight = 8;
+export const cabinWidth = 24, cabinHeight = 10, cabinRuns = 3;
 const nx = cabinWidth * density, ny = cabinHeight * density, nz = cabinLength * density;
+const runDepth = nz / cabinRuns;
 const slice = nx * ny;
 const origin = new Vector3(-cabinWidth / 2, -3, 0);
 const voxels = 2 * density, stride = 2 * nx, plane = stride * 2 * ny;
@@ -150,7 +152,9 @@ export function profile(light) {
     if (light.group?.includes('Workshop')) power = 0.64;
     if (/Medical|laboratory/.test(light.group)) { power = 0.24; exponent = 11; }
   } else if (screen) { power = 0.24; exponent = 3; }
-  else if (light.name === 'Shelf wash') { power = .55; exponent = 3; }
+  else if (light.name === 'Lock head ring') { power = .68; exponent = 2; }
+  else if (light.name === 'Shelf wash') { power = .77; exponent = 2; }
+  else if (light.name === 'Bin strip') { power = .47; exponent = 4; }
   else if (light.name === 'Cargo pin') { power = 0.23; exponent = 2; }
   else if (light.name === 'Command pool') { power = 2.15; exponent = 4; }
   else if (light.name === 'Diagnostic') { power = 1.03; exponent = 8; }
@@ -199,7 +203,7 @@ function ceilingMap(emitters) {
 }
 
 function probeTexture(data, name) {
-  const texture = new Data3DTexture(data, nx * 2, ny, nz / 2 + 2);
+  const texture = new Data3DTexture(data, nx, ny * cabinRuns, runDepth + 2);
   texture.name = 'Intrepid / ' + name;
   texture.magFilter = texture.minFilter = LinearFilter;
   texture.needsUpdate = true;
@@ -317,20 +321,21 @@ export function makeCabin(ship, groups, lights, depth, furniture) {
   // their spill tight to the hatch, even as the split leaves slide away.
   for (const gate of plan.gates) {
     if (!gate.id.startsWith('shaft')) continue;
-    const side = Math.sign(gate.x);
-    const sign = new Vector3(gate.x - side * .26, gate.y + 2.116, gate.z);
-    const aim = new Vector3(side * .3, -1, 0).normalize();
+    // The four gates face into the store aisle from opposite ends.
+    const inward = Math.sign(design.tubes.ladders[0] + design.tubes.ladders[1] - 2 * gate.z);
+    const sign = new Vector3(gate.x, gate.y + 2.116, gate.z + inward * .26);
+    const aim = new Vector3(0, -1, -inward * .3).normalize();
     add(sign, new Vector3(.96, 1.11, 1.34), 1.56, .13, aim, 4);
   }
 
-  const cells = nx * 2 * ny * (nz / 2 + 2);
+  const cells = slice * cabinRuns * (runDepth + 2);
   const flux = new Uint8ClampedArray(cells * 4), direction = new Uint8ClampedArray(cells * 4);
-  for (let side = 0; side < 2; ++side) {
-    for (let z = 0; z < nz / 2 + 2; ++z) {
-      const layer = Math.max(0, Math.min(z - 1 + side * nz / 2, nz - 1));
+  for (let run = 0; run < cabinRuns; ++run) {
+    for (let z = 0; z < runDepth + 2; ++z) {
+      const layer = Math.max(0, Math.min(z - 1 + run * runDepth, nz - 1));
       for (let y = 0; y < ny; ++y) {
         let i = (layer * slice + y * nx) * 7;
-        let j = ((z * ny + y) * 2 + side) * nx * 4;
+        let j = ((z * cabinRuns + run) * ny + y) * nx * 4;
         for (let x = 0; x < nx; ++x, i += 7, j += 4) {
           const energy = sums[i + 6];
           if (!energy) continue;
@@ -358,9 +363,10 @@ export function makeCabin(ship, groups, lights, depth, furniture) {
 export const cabinPars = /* glsl */ `
   uniform highp sampler3D cabinFlux, cabinDirection;
   vec3 probeCoords(vec3 p) {
-    float halfShip = step(${cabinLength / 2}.0, p.z);
-    vec3 p0 = clamp(p - vec3(${origin.x}.0, ${origin.y}.0, 0.0), vec3(0.09), vec3(${(cabinWidth - .09).toFixed(2)}, ${(cabinHeight - .09).toFixed(2)}, ${(cabinLength - .09).toFixed(2)}));
-    return vec3((p0.x + halfShip * ${cabinWidth}.0) / ${2 * cabinWidth}.0, p0.y / ${cabinHeight}.0,
-                ((p0.z - halfShip * ${cabinLength / 2}.0) * ${density}.0 + 1.0) / ${nz / 2 + 2}.0);
+    vec3 q = clamp((p - vec3(${origin.x}.0, ${origin.y}.0, 0.0)) * ${density}.0,
+                   vec3(0.54), vec3(${nx}.0, ${ny}.0, ${nz}.0) - 0.54);
+    float run = floor(q.z / ${runDepth}.0);
+    return vec3(q.x, q.y + run * ${ny}.0, q.z - run * ${runDepth}.0 + 1.0)
+         / vec3(${nx}.0, ${ny * cabinRuns}.0, ${runDepth + 2}.0);
   }
 `;

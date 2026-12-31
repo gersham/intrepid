@@ -87,6 +87,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
 
   let mode, ghost, lastSection, inspectingTanks = false, disposed = false;
   let yaw = 0, pitch = 0, radius = 1, eyeHeight = EYE;
+  let roofArrivalPitch;
   let transition, wheel = 0, anchorX = 0, anchorY = 0;
   let stickX = 0, stickZ = 0, lastTap, lastTouch = -Infinity;
 
@@ -338,12 +339,16 @@ export function createControls({ canvas, camera, state, action, pick, activate }
       doc.exitPointerLock();
     }
     const end = view(eye, aim, preset.fov);
+    // Only the guided lift shot starts looking steeply up at the upper gate.
+    // Hand the view back immediately on manual look or a free walk.
+    roofArrivalPitch = preset.id === 'rescue' && !reduced?.matches ? end.pitch : undefined;
     // Walking shots are cuts. A camera flight to another room could cross
     // sealed bulkheads or dwell inside the ship's structure.
     arrive(end, instant || !previous || previous === 'walk' || mode === 'walk');
   }
 
   function teleport(position) {
+    roofArrivalPitch = undefined;
     if (position?.length !== 3 || !Array.from(position).every(Number.isFinite)) return;
     clearTube();
     stand();
@@ -363,6 +368,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
   }
 
   function rotate(horizontal, vertical, rise = 0) {
+    if (horizontal || vertical) roofArrivalPitch = undefined;
     if (mode === 'walk') {
       if (state.chase) {
         state.chase.azimuth = wrap(state.chase.azimuth - horizontal);
@@ -549,6 +555,12 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     const p = camera.position;
     if(state.zone==='roof'){
       ride(state,p,delta.x,delta.z,EYE)
+      if (roofArrivalPitch !== undefined) {
+        // Bring the foredeck into view as the platen clears the upper ring.
+        const t = clamp((state.roofProgress - .80) / .20, 0, 1);
+        if (state.roofUp) pitch = roofArrivalPitch + (-.24 - roofArrivalPitch) * t * t * (3 - 2 * t);
+        if (!state.roofUp || state.roofProgress === 1) roofArrivalPitch = undefined;
+      }
     } else if(state.zone==='pod'){
       const centre=design.escapePod.station;
       p.x=clamp(p.x+delta.x,-.36,.36);

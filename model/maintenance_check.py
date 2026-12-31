@@ -24,10 +24,13 @@ def torches():
   room=sh.box(edge,q['fore'],offset,q['aft'])
   assert room.distance(sh.Polygon(tank[key]))>=SHIP['fuel']['clearance']-1e-6
  for side in (-1,1):
-  lo,hi=sorted((side*5.327,side*9.286))
+  # Measure the aisle and the inspection recess from this fit's engine
+  # centreline. A fixed clip box misses the jacket on the wider freight fit.
+  face=offset-sample(q['casing'],y)
+  lo,hi=sorted((side*5.327,side*(face-.40)))
   through=obstructions((lo,y-.348,.235),(hi,y+.348,1.831),('Crew deck / Doors /',))
   assert not through,('blocked torch access',side,through)
-  lo,hi=sorted((side*7.25,side*10.59))
+  lo,hi=sorted((side*edge,side*(offset-.40)))
   hits=obstructions((lo,q['fore'],0),(hi,q['aft'],2.5),('Crew deck /','Airframe /'))
   assert not hits,('service recess intersects systems',side,hits)
   casing=boxes(lambda k:k=='Airframe / Coil packs',(lo,q['fore'],.2),(hi,q['aft'],2.2))
@@ -36,7 +39,7 @@ def torches():
   assert engine.overlap(service),'inspection bosses must join the torch'
   for z in np.linspace(q['fore']+.14,q['aft']-.14,29):
    target=offset-sample(q['casing'],z)
-   point=engine.ray_cast((side*edge,z,1.25),(side,0,0),4)[0]
+   point=engine.ray_cast((side*edge,z,1.25),(side,0,0),offset-edge)[0]
    assert point is not None and abs(abs(point.x)-target)<.001,(side,z,point,target)
   print('S' if side>0 else 'P','29 casing sections agree to 1 mm. Unobstructed aisle, no tank, fittings touch the jacket.')
 

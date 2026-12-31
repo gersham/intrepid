@@ -7,7 +7,7 @@ import {dirname} from 'node:path'
 import {fmt} from '../docs/field.mjs'
 import {chart} from './chart.mjs'
 import {drawings} from './drawings.mjs'
-import {stations} from './stations.mjs'
+import {inspectionStations} from './stations.mjs'
 import {flightRatings} from '../web/flight.mjs'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
@@ -87,7 +87,7 @@ assert.equal(byId.size,photos.length)
 const hero = ['orbit','trailing','parked','winghead']
 const medium = new Set([...hero,'cellcut','cellclosed','deck','world-orbit-rocky','section'])
 const groups = ['All',...new Set(photos.map(p=>p.group))]
-const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','strut-main','guestnight','trailing','cellcut','hold','world-command-rocky'].map(k=>byId.get(k))
+const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','guestnight','sternlift','weathergate','tierlocks','world-command-rocky','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
 const gallery = [...new Set([...chosen,...photos])]
 const camera = route => {
   assert(viewRoute(route),'Bad camera '+route)
@@ -128,6 +128,7 @@ const register = Object.entries(drawings).map(([name,rows],g)=>{
 }).join('\n')
 assert.equal(count,allSheets.size)
 const prints = ['main','airframe'].map(key=>`<a href="diagrams/${key}.svg" data-open="plate/${key}"><img loading="lazy" src="diagrams/${key}.svg" alt="${e(allSheets.get(key)[2])}" width="720" height="${key==='main'?1352:1124}"><span>${e(allSheets.get(key)[1])} ${icon('expand')}</span></a>`).join('')
+const stations=inspectionStations(tanks.groups.find(g=>g.view==='tailtanks'))
 assert.equal(stations.filter(s=>s.primary).length,1)
 const points = stations.map(({x,y,label},i)=>`<button class="point" data-station="${i}" style="left:${x}%;top:${y}%" aria-label="Inspect ${e(label)}" aria-pressed="${Boolean(stations[i].primary)}">${pad(i)}</button>`).join('')
 const tabs = stations.map(({label},i)=>`<button data-station="${i}" aria-pressed="${Boolean(stations[i].primary)}" aria-controls="station-${i}"><b>${pad(i)}</b>${e(label)}</button>`).join('')
@@ -156,6 +157,7 @@ const vehicle=centre.lanes.length*centre.stations.length*tiers
 const teu=2*perHold+vehicle
 assert.equal(teu,24)
 const {sum}=tanks
+const bots=ship.maintenanceBots
 const data = {
   'Flight systems': [
     ['Jump drive',jumpRating+' c · '+ship.systems.jump.drawGW+' GW · Velocity retained','jump'],
@@ -189,7 +191,7 @@ const data = {
     ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m · Rear ramp','hold?env=berth'],
     ['Freight capacity',teu+' TEU · '+perHold+' port, '+vehicle+' centre, '+perHold+' starboard · Two tiers','stowage'],
     ['Loading gear','Three overhead cranes · Four flush deck locks per stack','hoists'],
-    ['Damage control','Four H6 repair units · Eight D8 crawlers · Twin charging bays','store'],
+    ['Damage control',(bots.bays*bots.humanoidsPerBay)+' H6 repair units · '+(bots.bays*bots.spidersPerBay)+' D8 crawlers · '+bots.bays+' charging bays','store'],
     ['Dorsal lift','Junction to upper hull via the attic airlock','rescue'],
     ['Vehicle bay',ship.bayWidth+' m wide · '+ship.bayHeight+' m high','bayplan'],
     ['Access points',plan.gates.length+' mapped doors and hatches','deckplan'],

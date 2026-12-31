@@ -69,6 +69,17 @@ def rescue():
             with frame(mirror=side):
                 seg=half(.596)
                 loft([(x,y,0.) for x,y in seg],[(x,y,level+y*RESCUE_RISE-.013) for x,y in seg],'steel',.0014)
+                # Mark the underside for the rider. Keep the outer 40 mm of
+                # the pressure face flat for the annular seal.
+                prism(half(.55,.012),-.0028,-.0003,'navy',.0008)
+                box((.035,0,-.0036),(.015,.933,.0013),'mustard')
+                for j in (-1,1):
+                    box((.236,.328*j,-.0036),(.292,.014,.0012),'steel')
+                    box((.112,.328*j,-.0046),(.04,.014,.0012),'amberL')
+                    for x in (.103,.363):
+                        cyl((x,.276*j,-.0039),.014,.0025,'titanium',Z,8)
+                label('UPPER' if side<0 else 'GATE',(.233,-.159,-.0038),.062,'stencil',X*side,Y,1,.11,.282)
+                label('DR 01' if side<0 else 'LOCK',(.231,-.227,-.0038),.026,'mustard',X*side,Y,1,.21,.194)
                 with frame((0,0,level),m=shear):
                     prism(half(.611),-.014,-.006,'titanium',.0014)
                     prism(half(.602,.004),-.006,-.0018,'navy',.002)

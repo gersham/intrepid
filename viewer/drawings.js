@@ -36,6 +36,7 @@ function sheetHash(state){
     else if(state.fitting==='shopSeats')sheet='workshop'
     else if(state.fitting==='bunks')sheet='guest'
   }
+  if(sheet==='refuel'&&state.id==='canisters')return '#refuel?view=canisters'
   if(sheet==='airframe' && state.id!=='foredeck')return '#airframe?view='+state.id
   if(sheet==='bridge' && state.bridgeSeats)return '#bridge-seats'
   if(sheet==='workshop' && state.shopSeats)return '#workshop-seats'

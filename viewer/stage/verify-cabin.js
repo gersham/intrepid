@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Scene, Vector3 } from 'three';
 import { makeDepthPass } from './depth.js';
-import { cabinLength, cabinWidth, cabinHeight } from './cabin.js';
+import { cabinLength, cabinWidth, cabinHeight, cabinRuns } from './cabin.js';
 import { makeLamps } from './lamps.js';
 import { makeWear } from './wear.js';
 import { design, rampStation } from './stations.js';
 
-const seam = cabinLength / 2;
+const seam = cabinLength / cabinRuns;
+const seams = Array.from({ length: cabinRuns - 1 }, (_, n) => (n + 1) * seam);
 const room = new Group(), ship = new Group(), scene = new Scene();
 room.name = 'room';
 room.userData.section = 'Crew deck / Test';
@@ -63,8 +64,9 @@ const rig = makeLamps([
     target:[2.14 * side, -2.793, rampStation + 1.5],
     color:[1, .789, .552], power:85, size:.45, sy:.31,
   })),
-  practical(-9.52, 56),
-  practical(0, 15), practical(4, 15), practical(1, seam), practical(-3, bay, 'POINT'),
+  practical(-10.61, 56),
+  { ...practical(4.53, 64), position:[4.53,5.61,64], target:[4.53,4.71,64] },
+  practical(0, 15), practical(4, 15), ...seams.map(z => practical(1, z)), practical(-3, bay, 'POINT'),
   practical(centre, sill), practical(-centre, sill),
   ...[-3, 0, 3, 6].map(x => practical(x, 49)),
   { ...practical(0, screen, 'AREA'), name: 'Bridge panorama glow', position: [0, 1.4, screen],
@@ -80,10 +82,10 @@ function read(image, x, y, z) {
 }
 function probe(x, y, z, field = cabinFlux) {
   const image = field.value.image;
-  const density = image.height / cabinHeight;
-  return read(image,
-    Math.floor((x + cabinWidth / 2) * density) + (z >= seam ? image.width / 2 : 0),
-    Math.floor((y + 3) * density), Math.floor((z % seam) * density) + 1);
+  const density = image.width / cabinWidth;
+  const layer = Math.floor(z * density), run = Math.floor(layer / (image.depth - 2));
+  return read(image, Math.floor((x + cabinWidth / 2) * density),
+    Math.floor((y + 3) * density) + run * image.height / cabinRuns, layer % (image.depth - 2) + 1);
 }
 
 for (const x of [centre, -centre]) {
@@ -93,17 +95,18 @@ for (const x of [centre, -centre]) {
 const [warm, mid, cool] = probe(0, 1.32, rampStation + 3.43);
 assert(warm > mid && mid > cool && cool > 0, 'The cargo lights reach the lintel above a closed ramp');
 for (const z of design.tubes.ladders) for (const sign of [-1, 1]) {
-  const [red, , blue] = probe(sign * 5.22, 1.69, z);
+  const [red, , blue] = probe(sign * design.tubes.x, 1.69, z + Math.sign(48 - z) * (design.tubes.width/2 + .11));
   assert(blue > red && red > 0, 'The ladder sign lights its hatch on both sides');
 }
 const { pivot: [pinX, pinZ], face, swing } = design.cargoHatches;
 assert(probe(5.88, 3.47, 45)[0], 'Light must reach above the ceiling of the crew deck');
-assert(probe(-9.52, 1.22, 56)[0], 'The torch inspection recess is inside the probe volume');
+assert(probe(4.53, 5.11, 64)[0], 'The high aft tube receives task lighting');
+assert(probe(-10.61, 1.22, 56)[0], 'The torch inspection recess is inside the probe volume');
 assert(cabinLength > pinZ + Math.hypot(pinX - inner, face - pinZ));
 assert(cabinCeiling.value.image.height === cabinLength * 6);
 const coarse = rig.uniforms.lampField.value.image;
 assert(Math.max(coarse.width, coarse.height, coarse.depth) <= 256);
-assert(coarse.depth / 3 >= cabinLength);
+assert.equal(coarse.depth, Math.min(256, Math.max(cabinLength, Math.ceil(design.engine.throat + design.engine.nozzle + 6)) * 3));
 const front = probe(0, 1.4, screen + Math.SQRT2)[0], oblique = probe(1, 1.4, screen + 1)[0];
 assert(oblique > front * .4 && oblique < front, 'The curved screen has a wide working cone');
 const lit = probe(4, 0.22, 15);
@@ -124,11 +127,14 @@ assert(cabinCeiling.value.image.data.some((value, i) => i % 4 === 0 && value > 0
 for (const field of [cabinFlux, cabinDirection]) {
   const image = field.value.image;
   assert(Math.max(image.width, image.height, image.depth) <= 256);
-  assert(probe(1, 0.3, seam, field)[3], 'The seam test must sample a lit area');
-  for (let z = 0; z < 2; z++) {
-    for (let y = 0; y < image.height; y++) {
-      for (let x = 0; x < image.width / 2; x++) {
-        assert.deepEqual(read(image, x, y, image.depth - 2 + z), read(image, x + image.width / 2, y, z));
+  const rows = image.height / cabinRuns;
+  for (const [run, station] of seams.entries()) {
+    assert(probe(1, 0.3, station, field)[3], 'The seam test must sample a lit area');
+    for (let z = 0; z < 2; z++) {
+      for (let y = run * rows; y < (run + 1) * rows; y++) {
+        for (let x = 0; x < image.width; x++) {
+          assert.deepEqual(read(image, x, y, image.depth - 2 + z), read(image, x, y + rows, z));
+        }
       }
     }
   }

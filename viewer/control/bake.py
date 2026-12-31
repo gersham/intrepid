@@ -81,7 +81,8 @@ def routes():
             start = (spec["storeStations"][1]+spec["storeStations"][2])/2
             yield f"{name} shaft {i+1}", [(door, start), (aisle, start), (aisle, at)]
         torch = spec["engineering"]["torchDoor"]
-        yield name + " torch aisle", [(door, torch), (side*9.025, torch)]
+        casing = spec["engine"]["offset"] - kit.sample(spec["torchAccess"]["casing"], torch)
+        yield name + " torch aisle", [(door, torch), (side*(casing-.66), torch)]
         shop = spec["engineering"]["door"]
         yield name + " workshop", [(door, shop), (side*3.12, shop)]
         eva = spec["crossroads"]["suitDoor"]

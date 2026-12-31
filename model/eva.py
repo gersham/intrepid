@@ -194,11 +194,14 @@ def torch_access(i):
    box((edge+width*.5,y,1.25),(width,.096,2.506),'iron',.009)
    for z in (.162,2.352):
     box((edge+width*.5,y,z),(width,.214,.203),'metal',.012)
-  for sign in [-1,1]:
-   box((8.195,mid+sign*.531,.012),(2.276,.03,.014),'safety')
-   box((8.173,mid+sign*.59,.019),(2.268,.052,.036),'iron',.008)
+  # Run the floor marks to the inspection boundary regardless of offset.
+  stop=offset-radius(mid)-.34
+  for sign in (-1,1):
+   length=stop-(edge-.194)
+   box((stop-length/2,mid+sign*.531,.012),(length,.03,.014),'safety')
+   box((stop-length/2,mid+sign*.59,.019),(length,.052,.036),'iron',.008)
   for j in range(7):
-   bar((9.135,mid-.479+j*.143,.018),(9.396,mid-.411+j*.143,.018),.058,.008,'safety')
+   bar((stop-.197,mid-.479+j*.143,.018),(stop+.064,mid-.411+j*.143,.018),.058,.008,'safety')
   # The circular bands are centred on the actual engine axis. The inboard
   # edges become the pressure flanges, with bolts and a flush inspection port.
   with frame((offset,0,1.25)):
@@ -223,7 +226,7 @@ def torch_access(i):
     t=k*tau/12
     fastener((-r-.151,mid+.392*cos(t),.392*sin(t)),-X,.021)
   ceilinglight(8.36,mid,2.389,.203,1.216,'softL',33,WW)
-  light('Torch inspection',(8.916,mid,2.187),(9.473,mid,1.249),14,CW,.274,.642)
+  light('Torch inspection',(stop-.411,mid,2.187),(stop+.146,mid,1.249),14,CW,.274,.642)
  with frame((i*(offset-radius(mid)-.197),mid,1.25),turn=90*i):
   label('TORCH',(0,.003,.056),.090,'paint',X,Z,1,.134,.528)
   label('01   /   PORT' if i<0 else '02   /   STBD',(0,.003,-.071),.037,'sign',X,Z,1,.172,.469)
@@ -274,7 +277,11 @@ def shelving(a,b,edge,i,bank):
   for x in (-length*.24,length*.24):
    box((x,.374,2.227),(.684,.124,.044),'iron',.006)
    box((x,.396,2.203),(.602,.049,.006),'silkL',.001)
-   light('Shelf wash',(x,.472,2.158),(x,.222,1.24),7,WW,.582,.079)
+   light('Shelf wash',(x,.582,2.13),(x,.254,1.181),10,WW,.582,.079)
+   # A narrow shielded strip beneath the middle shelf lights the pick labels.
+   box((x,.344,1.519),(.487,.032,.018),'iron',.003)
+   box((x,.346,1.508),(.451,.021,.004),'silkL',.001)
+   light('Bin strip',(x,.444,1.481),(x,.205,.972),3.6,DAY,.439,.033)
   for k in range(count+1):
    x=pitch*(k-count/2)
    for y in (-.315,.312):

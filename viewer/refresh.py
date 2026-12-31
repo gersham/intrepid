@@ -132,6 +132,10 @@ def bundle_and_verify():
     run('node', 'build.mjs', '--single', directory=viewer)
     run('node', '--test', '--test-reporter=spec', 'interface/test.mjs', 'refresh.test.mjs', 'control/surface.test.mjs', 'control/gates.test.mjs', 'control/handling.test.mjs', 'sound/test.mjs',
         directory=viewer)
+    cabin = STAGE / 'renders/work/cabin-probes.cjs'
+    run(MODULES / '.bin/esbuild', 'stage/verify-cabin.js', '--bundle', '--platform=node',
+        '--format=cjs', '--log-level=warning', f'--outfile={cabin}', directory=viewer)
+    run('node', str(cabin), directory=viewer)
     motion = STAGE / 'renders/work/motion.mjs'
     run(MODULES / '.bin/esbuild', 'motion.test.mjs', '--bundle', '--platform=node',
         '--format=esm', '--log-level=warning', f'--outfile={motion}', directory=viewer)
