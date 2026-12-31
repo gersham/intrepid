@@ -10,6 +10,8 @@ def rib(w,y,floor=0,industrial=False):
    bar((x,0,1.84),(x-.314*i,0,2.23),.148,.137,m,.019,X)
    bar((x-.3*i,0,2.225),(.0,0,2.267),.153,.136,m,.023,X)
    bar((x,0,.32),(x-.084*i,0,.08),.148,.142,m,.025,X)
+   # A low socket beneath the raking toe, inside the existing rib width.
+   box((x-.084*i,0,.045),(.128,.176,.090),'metal',.006,.021)
    for z in [.259,1.73]:
     box((x,0,z),(.147,.186,.126),'black',.024,.034)
     box((x,0,z),(.156,.192,.012),'orange' if industrial else 'silt',.002,.036)
@@ -33,6 +35,8 @@ def corridor(x,a,b,w,doorsL=(),doorsR=(),industrial=False):
       box((x0,mid,z),(.147,l-.162,th),mat,.017,.043)
      for z in [.216,.418]:
       tube((x0-side*.069,pos+.135,z),(x0-side*.069,pos+l-.135,z),.021,'cu',10)
+     for end in (pos+.136,pos+l-.136):
+      box((x0-side*.064,end,.317),(.054,.049,.261),'steel',.004,.008)
      if l>.82:box((x0-side*.074,mid,.109),(.015,.12,.017),'safety' if industrial else 'silt')
      if l>1.02:
       with frame((x0,mid,0),turn=side*90):
@@ -44,14 +48,21 @@ def corridor(x,a,b,w,doorsL=(),doorsR=(),industrial=False):
         fbox((xx,.045,1.19),step-.153,1.229,.022,'resin' if industrial else 'wall',.009,.076)
         if step>.57:
          wallGrille(xx,.062,.747,step*.58,.162,4)
-         label('S-'+str(round(mid+j)).zfill(2),(xx,.0595,1.62),.033,'paint' if industrial else 'ink',X,Z,1)
-         box((xx,.059,1.581),(.115,.0025,.0055),'orange')
+         # A station mark on alternate covers. Local X runs forward on
+         # the port wall, and the bypasses use the aft module datum.
+         if j%2==0:
+          station=mid+side*xx+(SHIFT if industrial else 0)
+          prefix='P' if x<0 else 'S' if x>0 else 'C'
+          label(f'{prefix}-{station:02.0f}',(xx,.0595,1.62),.043,'paint' if industrial else 'ink',X,Z,1)
+          box((xx,.059,1.581),(.144,.0025,.0055),'orange')
          for i in [-1,1]:
           for m in [-1,1]:screw(xx+i*(step/2-.159),.069,1.23+m*.46)
     pos=y+q*.5
    for j in range(3):
     xx=side*(w/2-.132-.107*j)
-    tube((xx,a+.017,2.292),(xx,b-.019,2.292),.053,['cu','rim','rubber'][j],12)
+    tube((xx,a+.137,2.292),(xx,b-.137,2.292),.053,['cu','rim','rubber'][j],12)
+   for y in (a+.137,b-.137):
+    box((side*(w/2-.239),y,2.370),(.364,.084,.264),'steel',.007,.021)
   # One recessed downlight in alternate ceiling pans. Isolate the pools and
   # leave the diagonal shoulder members and side walls unlit.
   n=max(1,round((b-a)/2.16));step=(b-a)/n

@@ -131,11 +131,20 @@ def transverse():
    with frame((4.18,b-.057,-1.199)):
     fbox((0,0,0),.72,2.404,.143,'steel',.023,.085)
     fbox((0,.083,.01),.657,2.229,.049,'black',.014,.104)
+    # Fixed suppression bottles sit in a foot channel, with a common
+    # discharge header. Keep the middle of the pair free of pipework.
+    box((0,.164,-.746),(.544,.153,.037),'iron',.005,.014)
+    for h in (-.627,.496):
+     box((0,.117,h),(.579,.043,.074),'steel',.005)
+     for x in (-.264,.264):fastener((x,.141,h),Y,.012)
+    tube((0,.096,.812),(0,.178,.812),.026,'steel',10)
     for j in [-1,1]:
      cyl((j*.133,.13,-.032),.105,1.398,'red',Z,20,.021)
      for h in [-.627,.496]:cyl((j*.133,.132,h),.117,.055,'iron',Z,20,.009)
      cyl((j*.133,.137,.718),.051,.131,'brass',Z,16)
-    with frame(mirror=side):label('FIRE   /   CO2',(0,.145,.926),.051,'paint',X,Z,1,.116)
+     hose([(j*.133,.137,.774),(j*.124,.153,.804),(j*.078,.167,.812),(0,.167,.812)],.014,'nickel',8,3)
+     cyl((j*.133,.191,.728),.028,.042,'steel',Y,8)
+    with frame(mirror=side):label('FIRE   /   CO2',(0,.109,.926),.051,'paint',X,Z,1,.116)
     strip(0,.108,1.064,.564,'softL',False,.02)
    box((4.926,b-.052,-1.246),(.781,.133,2.505),'iron',.012)
    for x in (.65,2.35,4.38):
@@ -235,10 +244,11 @@ def stair_guard(top,foot,d,r):
  for x,a,b in [(x0+radius,pi/2,angle),(x1-radius,angle,-pi/2)]:
   z=pitch(x)+h-radius/math.cos(angle)
   ends.append(z)
-  for j in range(13):
-   t=lerp(a,b,j/12)
+  steps=math.ceil(abs(a-b)/radians(12))
+  for j in range(steps+1):
+   t=lerp(a,b,j/steps)
    n=Z*cos(t)-X*sin(t);p=V((x,0,z))+n*radius
-   rows.append([p+(Y*u+n*v)*.028 for u,v in polar(16)])
+   rows.append([p+(Y*u+n*v)*.028 for u,v in polar(12)])
  shell(rows,'safety')
  for j,k in enumerate((.25,2.5,runs/2,runs-2.5,runs-.25)):
   x=top-k*d;deck=-math.ceil(k)*r
@@ -264,6 +274,13 @@ def stairs(s):
   warning((top+.096,0,.0055),8,.131,.121,90)
   box((top+.025,0,-.06),(.056,w,.11),'metal',.007,.014)
   box((top+.013,0,-.008),(.026,w-.04,.018),'safety',.003)
+  # Tie the upper shoes to each other and to the underside of the
+  # cantilevered landing. The open risers and walking line stay clear.
+  box((top+.195,0,-.145),(.138,w-.384,.068),'steel',.006)
+  box((top+.195,0,-.175),(.186,w-.405,.014),'metal',.003)
+  for j in (-1,1):
+   box((top+.195,j*(w/2-.208),-.153),(.207,.027,.084),'iron',.004,.012)
+   for dx in (-.072,.072):fastener((top+.195+dx,j*(w/2-.208),-.196),-Z,.010)
   for k in range(1,n):
    end='head' if k==1 else 'foot' if k==n-1 else ''
    with frame((top-k*d,0,-k*r)):

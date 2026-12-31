@@ -6,6 +6,9 @@ from share import shared
 
 def rack(num):
  """Data node: slim sleds behind a flush frame, with one full-width panel at eye level."""
+ def slot(x,y,z,w,h):
+  # Opaque punched slots. Only the dark face is visible on a closed sled.
+  plate([(x-w/2,y,z-h/2),(x+w/2,y,z-h/2),(x+w/2,y,z+h/2),(x-w/2,y,z+h/2)],'void',0,normal=Y)
  box((0,-.02,1.181),(.967,.80,2.248),'carbon',.02,.03)
  for i in [-1,1]:
   sbox((.458*i,.40,1.189),.052,2.268,.10,'metal',.014,.006)
@@ -14,7 +17,8 @@ def rack(num):
   sbox((0,.405,z),.86,h,.085,'iron',.018,.006)
  label('NODE  '+str(num).zfill(2),(-.30,.4495,2.17),.045,'paint',X,Z,1)
  indicator(.27,.4425,2.17,'tealL' if num%5 else 'amberL',.10)
- for k in range(9):box((0,.4485,.075+.0125*k),(.62,.003,.005),'void')
+ # Only the slots above the common toe rail are exposed.
+ for k in range(4):slot(0,.450,.149+.0125*k,.62,.005)
  rng=Random(num*7)
  z=.235
  while z<2.06:
@@ -23,30 +27,36 @@ def rack(num):
   h=.088
   if z+h>1.0-.001 and z<1.0:z=1.0;continue
   c=z+h/2;kind=rng.randrange(4)
-  sbox((0,.412,c),.85,h-.008,.055,['resin','iron','resin','steel'][kind],.007,.003)
+  fbox((0,.412,c),.85,h-.008,.055,['resin','iron','resin','steel'][kind],.003,.007)
   for s in (-1,1):
    box((s*.392,.4445,c),(.014,.014,.056),'black',.003);fastener((s*.418,.4405,c),Y,.0045)
   if kind<2:
    # Ventilated sled: slotted face, activity lamps no bigger than they need to be.
-   for j in range(20):box((-.33+j*.0215,.4402,c),(.0095,.002,.05),'void')
+   for j in range(18):slot(-.333+j*.0215,.4412,c,.0095,.05)
   elif kind==2:
-   for j in range(4):sbox((-.265+j*.125,.4405,c),.112,.058,.006,'black',.004,.0015);box((-.265+j*.125,.4442,c-.018),(.05,.0012,.003),'steel')
+   for j in range(4):
+    x=-.298+j*.098
+    fbox((x,.4405,c),.089,.058,.006,'black',.0015,.004)
+    box((x,.444,c-.018),(.05,.0012,.003),'steel')
   else:
-   for j in range(12):
-    box((-.30+j*.033,.4402,c-.012),(.022,.002,.018),'void')
-  # Twelve independent data buses. Stagger the pulses between adjacent
+   for j in range(12):slot(-.337+j*.033,.4412,c-.012,.022,.018)
+  # Sixteen independent data buses. Stagger the pulses between adjacent
   # sockets. A solid link lamp keeps dark sleds legible between bursts.
-  sbox((.231,.443,c),.291,.062,.008,'void',.005,.001)
+  fbox((.231,.443,c),.291,.062,.008,'void',.001,.005)
   for j in range(10):
    m='busLed'+str((num*7+j*5+kind+int(c*119)+rng.randrange(3))%16)
    x=.111+j*.0264
    box((x,.448,c+.012),(.014,.003,.011),m)
    if j%3!=2:box((x,.448,c-.012),(.014,.003,.008),'dim' if j%3 else 'busLed'+str(rng.randrange(16)))
-  box((.07,.445,c),(.019,.006,.039),'tealL' if kind!=1 else 'amberL')
+  box((.07,.443,c),(.019,.009,.039),'tealL' if kind!=1 else 'amberL')
   z+=.0915
+ # Individually dressed leads enter the roof through one strain relief.
+ box((-.298,-.291,2.419),(.332,.120,.176),'iron',.005,.017)
  for j in range(4):
   x=.239-.08*j
-  hose([(x,.32,2.238),(x,.40,2.373),(x-.318,.36,2.393),(x-.417,-.291,2.451)],.0165,'cu' if j==0 else 'black',8)
+  hose([(x,.32,2.238),(x,.40,2.373),(x-.13,.36,2.412),(x-.374,.085,2.423),
+        (x-.417,-.248,2.420)],.0165,'cu' if j==0 else 'black',8,3)
+  cyl((x-.417,-.224,2.420),.026,.032,'steel',Y,8)
 def avionics():
  part('Crew deck / Avionics')
  roomdeck(-3.8,3.8,34.4,38,'deck',True)
@@ -57,14 +67,21 @@ def avionics():
   with frame((0,35.019+2.364*j,0),turn=180*j):
    for k in range(6):
     with frame((-2.775+k*1.1,0,0)):rack(j*6+k+1)
-   for z in [.077,2.284]:
-    box((0,.025,z),(6.72,.961,.116),'steel',.023,.072)
+   # Extend the lower extrusion to the deck. Keep the illuminated trim
+   # and the upper bearing surface at their existing heights.
+   for z,centre,h in [(.077,.0675,.135),(2.284,2.284,.116)]:
+    box((0,.025,centre),(6.72,.961,h),'steel',.023,.072)
     box((0,.5075,z),(6.361,.006,.007),'cyanL' if z<1 else 'softL')
-   for i in range(4):
-    tube((-3.575,1.497-.114*i,2.393),(3.575,1.497-.114*i,2.39),.05,'steel' if i%2 else 'cu',12)
    for k in range(3):
     x=(k-1)*2.18
     ceilinglight(x,.722,2.301,1.658,.106,'softL',11,CW if j else COOL)
+ # Both banks share the same cable tray. Lay the lines on one pitch so
+ # the innermost pipes of the opposing racks cannot interpenetrate.
+ for i in range(6):
+  y=36.2+(i-2.5)*.125
+  cyl((0,y,2.392),.05,7.15,'steel' if i%2 else 'cu',X,12)
+ for x in (-3.548,0,3.548):
+  box((x,36.2,2.418),(.096,.847,.174),'iron',.006,.019)
  for z in [34.773,37.644]:box((0,z,.011),(7.12,.012,.009),'orange')
  box((0,36.2,.013),(7.5,.866,.021),'grip',.008,.048)
  for i in [-1,1]:box((0,36.2+.402*i,.026),(7.444,.023,.01),'rim',.003)
@@ -72,7 +89,10 @@ def avionics():
   x=(k-3)*1.087
   box((x,36.2,2.267),(.115,1.518,.106),'iron',.017,.029)
   if k%2:
-   hose([(x-.368,36.12,2.397),(x-.118,36.338,2.211),(x+.344,36.219,2.139),(x+.626,35.809,2.337)],.028,'rubber')
+   hose([(x-.368,36.1375,2.391),(x-.218,36.226,2.209),(x+.304,36.161,2.171),
+         (x+.575,35.954,2.226),(x+.626,35.8875,2.386)],.028,'rubber')
+   for dx,y in ((-.368,36.1375),(.626,35.8875)):
+    box((x+dx,y,2.345),(.104,.109,.111),'steel',.006,.013)
 def manifold(r,z,heat=False):
  cyl((0,0,z),r,.336,'iron',Z,32,.026)
  ring((0,0,z),r+.061,r-.072,.103,'amberL' if heat else 'cyanL',Z,40,.013)
@@ -175,7 +195,7 @@ def _power_train():
     if i<0:console('jump',0,1.234)
     if i>0:
      console('jump',-2.136,1.026)
-     fbox((0,.218,1.416),2.949,.709,.073,'black',.019,.069)
+     fbox((0,.196,1.416),2.949,.709,.118,'black',.019,.069)
      label("JUMP    /    %d C"%SPEC['systems']['jump']['ratingC'],(-.0,.257,1.487),.105,'paint',X,Z,1)
      label('GRAVITY  INTERLOCK',(0,.257,1.33),.036,'safety',X,Z,1)
      for j in [-1,1]:strip(1.55*j,.19,1.421,.56,'cyanL',True,.012)
@@ -190,14 +210,16 @@ def _power_train():
      console('plant'+('P' if i<0 else 'S'),0,1.064)
      for k in [-1,1]:
       for z in range(-2,5,2):
-       hose([(1.171*k,-.174,z),(1.364*k,-.628,z),(1.35*k,-1.206,z+.34),(1.092*k,-1.496,z+.683)],.092,'cu',10)
+       hose([(1.171*k,-.174,z),(1.364*k,-.628,z),(1.35*k,-1.206,z+.34),
+             (1.092*k,-1.496,z+.683),(.764*k,-1.716,z+.736)],.092,'cu',10,3)
    with frame((-1.471*i,0,0),turn=i*90):
     for j in range(4):
      x=(j-1.5)*1.247
      box((x,0,1.245),(1.177,.153,7.976),'iron',.063,.073)
+     for k in (-1,1):
+      cyl((x+k*.471,.096,1.245),.069,7.91,'cu' if k>0 else 'metal',Z,12)
      for z in [-1.356,1.24,3.891]:
       for k in [-1,1]:
-       cyl((x+k*.471,.096,z),.069,2.531,'cu' if k>0 else 'metal',Z,12)
        for l in [-1,1]:cyl((x+.471*k,.096,z+l*.732),.087,.084,'black',Z,12)
       fbox((x,.068,z),.779,2.314,.109,'navy',.021,.107)
       for k in [-1,1]:wallGrille(x,.127,z+.687*k,.579,.543,8)
@@ -219,6 +241,7 @@ def _power_train():
    ceilinglight(x,y,2.369,.823,.127,'softL',17,COOL if y<44 else WW)
  for i in [-1,1]:
   for k in range(3):tube((i*(.127+.104*k),43.758,2.376),(i*(.127+.104*k),49.443,2.376),.043,'metal' if k else 'cu',12)
+  for y in (43.813,49.388):box((i*.231,y,2.412),(.321,.117,.185),'iron',.006,.018)
  for j in range(4):
   ceilinglight(0,44.623+j*1.286,2.231,.086,.714,'softL',9,WW if j%2 else CW)
   box((0,44.623+j*1.286,2.344),(.843,1.131,.122),'iron',.01,.066)
