@@ -213,6 +213,91 @@ try {
 }
 const geometry = {skip:!T && 'Requires the viewer Three.js dependency'}
 
+test('the axial seal sits at the flight contact with a clear 58 by 30 metre corridor', geometry, t => {
+  const root = new T.Group(), world = createWorld(T,root)
+  t.after(world.dispose)
+  const triangle = new T.Triangle(), matrix = new T.Matrix4(), instance = new T.Matrix4()
+  const yaw = { orbit:-.48, jovian:-.86, earth:.28, deep:.44 }
+  for (const place of ports) {
+    const s = flight(place), station = byId(s,'station'), k = station.r/220
+    s.voyage = {docked:true}
+    world.update(s,0)
+    root.updateMatrixWorld(true)
+    const port = root.getObjectByName('station')
+    assert.equal(port.rotation.y,yaw[place])
+    assert.deepEqual(port.scale.toArray(),[k,k,k])
+    const toPort = port.matrixWorld.clone().invert()
+    const eye = port.localToWorld(new T.Vector3(0,0,150))
+    const forward = new T.Vector3(0,0,-1).transformDirection(port.matrixWorld)
+    const [hit] = new T.Raycaster(eye,forward).intersectObject(port)
+    assert.ok(hit && Math.abs(hit.point.applyMatrix4(toPort).z-29) < 1e-5,place)
+
+    // The port scales with its contact sphere but the spacecraft doesn't.
+    // Check complete triangles, including cross-braces and instanced lamps.
+    const lane = new T.Box3(new T.Vector3(-29/k,-15/k,29.01),new T.Vector3(29/k,15/k,150))
+    port.traverse(mesh => {
+      if (!mesh.isMesh) return
+      const {index,attributes:{position}} = mesh.geometry
+      for (let j = 0; j < (mesh.isInstancedMesh ? mesh.count : 1); j++) {
+        matrix.multiplyMatrices(toPort,mesh.matrixWorld)
+        if (mesh.isInstancedMesh) {
+          mesh.getMatrixAt(j,instance)
+          matrix.multiply(instance)
+        }
+        for (let i = 0; i < index.count; i += 3) {
+          triangle.a.fromBufferAttribute(position,index.getX(i)).applyMatrix4(matrix)
+          triangle.b.fromBufferAttribute(position,index.getX(i+1)).applyMatrix4(matrix)
+          triangle.c.fromBufferAttribute(position,index.getX(i+2)).applyMatrix4(matrix)
+          if (lane.intersectsTriangle(triangle)) assert.fail(place+' obstructed by '+mesh.parent.name)
+        }
+      }
+    })
+  }
+})
+
+test('the berth camera sees the hull and the locking cam reverses with clearance', geometry, t => {
+  const root = new T.Group(), world = createWorld(T,root)
+  t.after(world.dispose)
+  const lens = new T.PerspectiveCamera(58,16/9,.25,62000)
+  const ray = new T.Raycaster()
+  for (const place of ports) {
+    const s = flight(place), k = byId(s,'station').r/220
+    s.approach = {active:true,kind:'dock',clearance:16}
+    world.update(s,0)
+    const port = root.getObjectByName('station'), cam = port.getObjectByName('Locking cam')
+    const open = cam.position.z
+    s.approach.clearance = 8
+    world.update(s,0)
+    const halfway = cam.position.z, angle = cam.rotation.z
+    s.approach.active = false
+    s.voyage = {docked:true}
+    world.update(s,0)
+    root.updateMatrixWorld(true)
+    assert.ok(open < halfway && halfway < cam.position.z && angle < cam.rotation.z)
+
+    // Station-local lens just inboard of the middle rib, looking out at
+    // the moored ship. Sample the nose, wingtips, fin and aft corners.
+    const point = (x,y,z) => new T.Vector3(x,y,z).applyMatrix4(port.matrixWorld)
+    lens.position.copy(point(24,14,26))
+    lens.lookAt(point(0,1,54))
+    lens.updateMatrixWorld()
+    for (const [x,y,z] of [[0,0,.9],[-22.6,0,68],[22.6,0,68],[0,10,62],[-12,-2,89],[12,-2,89]]) {
+      const target = point(x/k,y/k,29+z/k)
+      const delta = target.clone().sub(lens.position)
+      ray.far = delta.length()-.01
+      ray.set(lens.position,delta.normalize())
+      assert.equal(ray.intersectObject(port).length,0,place)
+      const screen = target.project(lens)
+      assert.ok(Math.abs(screen.x)<1 && Math.abs(screen.y)<1 && Math.abs(screen.z)<1,place)
+    }
+    s.voyage.docked = false
+    s.approach = {active:true,kind:'undock',clearance:8}
+    world.update(s,0)
+    assert.equal(cam.position.z,halfway)
+    assert.equal(cam.rotation.z,angle)
+  }
+})
+
 test('moving port traffic clears the yard and every local transfer lane', geometry, t => {
   const root = new T.Group(), world = createWorld(T,root)
   t.after(world.dispose)
