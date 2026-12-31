@@ -1,7 +1,8 @@
 import { Box3, BufferAttribute, BufferGeometry, Frustum, Matrix4, Vector3 } from 'three';
 import { design, rampStation, rampToe } from './stations.js';
+import { cellAt, inCell, leafBit } from './sight.js';
 
-const { bayStairs, isolation, cargoHatches } = design;
+const { bayStairs, isolation, cargoHatches, crossroads } = design;
 const bulkhead = isolation.at(-1);
 const halfWidth = cargoHatches.pivot[0] + 1;
 const openings = new Box3(new Vector3(-halfWidth, cargoHatches.sill - 1, rampStation - 1),
@@ -12,6 +13,8 @@ const openings = new Box3(new Vector3(-halfWidth, cargoHatches.sill - 1, rampSta
 // complete triangles crossing a boundary, a guard band around the pressure
 // shell, the entire roof and everything beyond the ramp (including through
 // the side hatches). Never trim the passages, their windows or moving parts.
+// The torch rooms open off the lock through a shutter in the side wall, so
+// the wings are only out of sight from the stairheads aft.
 function baySubset(source, world, outpost) {
   const { index, attributes: { position } } = source;
   if (!index || source.groups.length || index.count < 3000) return;
@@ -20,8 +23,8 @@ function baySubset(source, world, outpost) {
   for (let i = 0; i < position.count; ++i) {
     v.fromBufferAttribute(position, i).applyMatrix4(world);
     if (v.z >= openings.min.z) continue;
-    outside[i] = outpost ? 1 :
-      (v.z < bulkhead - 2 ? 1 : 0) | (v.x < -halfWidth ? 2 : 0) | (v.x > halfWidth ? 4 : 0);
+    outside[i] = outpost ? 1 : v.z < bulkhead - 2 ? 1 : v.z < bayStairs.fore ? 0 :
+      (v.x < -halfWidth ? 2 : 0) | (v.x > halfWidth ? 4 : 0);
   }
   const src = index.array, dst = new src.constructor(index.count);
   let count = 0;
@@ -42,11 +45,30 @@ function baySubset(source, world, outpost) {
   return geometry;
 }
 
+// Can any point of a box be seen through a rectangular opening? The hole
+// lies across one axis at `plane`, facing `side`. Compare the box with the
+// four planes from the eye through its edges. Conservative for every box.
+const axes = ['x', 'y', 'z'];
+export function throughOpening(eye, box, hole) {
+  const { axis, plane, side } = hole;
+  const reach = (eye[axis] - plane) * side;
+  // Standing in the opening, or with the box straddling it.
+  if (reach < .5 || (side > 0 ? box.max[axis] >= plane : box.min[axis] <= plane)) return reach > -.5;
+  const near = (side > 0 ? eye[axis] - box.max[axis] : box.min[axis] - eye[axis]) / reach;
+  const far = (side > 0 ? eye[axis] - box.min[axis] : box.max[axis] - eye[axis]) / reach;
+  for (const k of axes) {
+    if (k === axis) continue;
+    const lo = hole.min[k] - eye[k], hi = hole.max[k] - eye[k];
+    if (box.max[k] < eye[k] + lo * (lo < 0 ? far : near) || box.min[k] > eye[k] + hi * (hi > 0 ? far : near)) return false;
+  }
+  return true;
+}
+
 // Looking forward from engineering, the only sightlines to earlier crew
-// compartments run down the two straight passages. Project each opening
-// back to both ends of the box. Keep the *same* passage through each
-// bulkhead, including the glass of closed doors and the far junction.
-const stations = [...isolation, design.stations.find(z => z > design.crossroads.rescue)];
+// compartments run down the two straight passages. Keep the *same* passage
+// through each bulkhead, including the glass of closed doors and the far
+// junction.
+const stations = [...isolation, design.stations.find(z => z > crossroads.rescue)];
 const clearance = design.passage / 2 + .1;
 function downAisle(eye, box, centre) {
   for (const z of stations) {
@@ -64,22 +86,49 @@ function throughPassage(eye, box) {
   return downAisle(eye, box, -bayStairs.entry) || downAisle(eye, box, bayStairs.entry);
 }
 
+// Fittings outside the pressure shell that no point of the deck can see. An
+// ID buffer from every part of the floor, with the doors open and shut, is
+// the evidence. The escape pod and the overhaul deck do show, close by.
+const outboard = /^(Airframe \/ (Magazine|Survey [AB]|Watch posts|Atmosphere processors|Orbital |Atmospheric |Foredeck turret)|Machinery \/ (Magazine|Wing systems))/;
+const beside = /^((Airframe|Machinery) \/ Escape |Airframe \/ Overhaul deck)/;
 // Keep unknown groups, the articulated stern, lower gear and underbody.
 // The latter are visible underneath the ramp on approach from the apron.
-const upperWorks = /^(Roof lift \/|Crew deck \/ Fore lift|Airframe \/ (Magazine|Survey [AB]|Watch posts|Atmosphere processors|Escape pod|Overhaul deck|Orbital |Atmospheric |Foredeck turret)|Machinery \/ (Magazine|Escape |Wing systems))/;
+const upperWorks = /^(Roof lift \/|Crew deck \/ Fore lift)/;
 const underbody = /^Airframe \/ (Tip emitters|Ventral|Fuel covers|Boarding socket|Landing |Doors)/;
 const shell = /^(Airframe \/ (Hull|Stern)|Crew deck \/ Jeffries tubes|Machinery \/ (Deck services|Tanks \/ .+))$/;
 const rooms = /^(Crew deck \/ (Workshop|Transit \/ .+|Pressure frames)|Vehicle deck \/ (Hold|Survey APC))$/;
+// Compartments with no opening to the outside. The others can be seen from
+// the ground through the stern or through a docking port on their own side.
+const enclosed = /^(Crew deck \/ (Command|Accommodation|Science|Avionics|Service runs)|Machinery \/ (Jump drive|Water recovery|Stern lattice))/;
+const aft = /^(Crew deck \/ (Workshop|Transit \/|Pressure frames)|Vehicle deck \/ Survey APC|Load \/)/;
+const docking = /^Crew deck \/ (Transit \/|Pressure frames|(Port|Starboard) EVA)/;
+const storeroom = /^Crew deck \/ (Port|Starboard) stores$/;
+// These reach the belly. The stores only show from right underneath, the
+// power plants hang low enough to break the skyline from further along.
+const below = /^(Crew deck \/ (Port|Starboard) stores|Machinery \/ Power plants)$/;
+// Stowed behind closed covers for as long as the ship flies.
+const stowed = /^Airframe \/ (Landing gear|Ramp actuator)/;
+const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
 
 export function makeWalkView(ship, meta, apron) {
   const sliders = new Map((meta.gates ?? []).map(part => [part.name, part]));
   const frustum = new Frustum(), view = new Matrix4();
-  const fore = [], upper = [], lower = [], doors = [], fixed = [], hidden = [], swapped = [];
+  const fore = [], upper = [], lower = [], outer = [], near = [], closed = [], inner = [], lift = [], gear = [], pods = [];
+  const doors = [], fixed = [], hidden = [], swapped = [], ports = [];
+  const stern = { axis: 'z', plane: rampStation, side: 1, min: openings.min, max: openings.max };
+  // The two stairheads are the only way from the bay to the crew deck doors.
+  const heads = [-1, 1].map(side => ({ axis: 'z', plane: bayStairs.fore, side: 1,
+    min: new Vector3(side * bayStairs.entry - clearance, -.2, 0), max: new Vector3(side * bayStairs.entry + clearance, 2.4, 0) }));
+  const release = new Map((meta.mechanisms ?? []).map(part => [part.name, part.gate]));
   const hide = node => {
     if (node.visible) {
       hidden.push(node);
       node.visible = false;
     }
+  };
+  const box = name => {
+    const b = meta.bounds?.[name];
+    return b && new Box3(new Vector3(...b[0]), new Vector3(...b[1]));
   };
   function collect(node, trim, store = false) {
     node.traverse(mesh => {
@@ -98,19 +147,37 @@ export function makeWalkView(ship, meta, apron) {
   ship.traverse(node => {
     const area = meta.groups?.[node.name];
     if (!area) return;
-    const slider = sliders.get(node.name), box = meta.bounds?.[node.name];
-    if (slider && box) {
-      const bounds = new Box3(new Vector3(...box[0]), new Vector3(...box[1]));
+    const slider = sliders.get(node.name), bounds = box(node.name);
+    if (slider && bounds) {
       // The manifest box is at the exported rest pose. Include the entire
       // stroke, in either direction, without taking ownership of the door.
       const delta = new Vector3(...slider.delta);
       bounds.union(bounds.clone().translate(delta.multiplyScalar(slider.rest ? -1 : 1))).expandByScalar(.02);
-      doors.push({ node, bounds, internal: area.startsWith('Crew deck /') });
+      const internal = !area.startsWith('Airframe /');
+      doors.push({ node, bounds, internal, crew: area.startsWith('Crew deck /'), bit: leafBit(node.name) });
+      if (!internal) {
+        // Both plugs of a docking port. The deck is visible past their glass.
+        const side = Math.sign(bounds.min.x + bounds.max.x);
+        let port = ports.find(p => p.side === side);
+        if (!port) ports.push(port = { axis: 'x', side, plane: Infinity * side, min: bounds.min.clone(), max: bounds.max.clone() });
+        port.plane = side > 0 ? Math.min(port.plane, bounds.min.x) : Math.max(port.plane, bounds.max.x);
+        port.min.min(bounds.min);
+        port.max.max(bounds.max);
+      }
     }
+    const store = storeroom.test(area);
     if (/^(Load|Vehicle deck) \/|^Machinery \/ Magazine /.test(area)) fore.push(node);
     if (upperWorks.test(area)) upper.push(node);
+    if (area.startsWith('Crew deck / Fore lift')) lift.push(node);
+    if (stowed.test(area)) gear.push(node);
+    if (berthed.test(area) && release.has(node.name)) pods.push({ node, gate: release.get(node.name) });
     if (underbody.test(area)) lower.push(node);
-    const store = /^Crew deck \/ (Port|Starboard) stores$/.test(area);
+    if (outboard.test(area)) outer.push(node);
+    if (beside.test(area) && bounds) near.push({ node, bounds: bounds.expandByScalar(8) });
+    if (enclosed.test(area)) closed.push(node);
+    else if (!slider && bounds && (aft.test(area) || docking.test(area) || below.test(area)))
+      inner.push({ node, bounds: bounds.expandByScalar(.1), stern: aft.test(area), port: docking.test(area), moves: /^(Load|Vehicle deck) \//.test(area),
+        under: below.test(area) ? bounds.clone().expandByVector(store ? new Vector3(2, 8, 2) : new Vector3(28, 8, 28)) : null });
     const trim = shell.test(area);
     if (store || trim || rooms.test(area)) collect(node, trim, store);
   });
@@ -119,27 +186,67 @@ export function makeWalkView(ship, meta, apron) {
     collect(apron, true);
   }
 
+  // The ship from outside, walking or in orbit. Its interior can only be
+  // seen through the stern while that stands open, and the docking ports.
+  function exterior(eye, state) {
+    const open = !!state.landed && (state.rampProgress > 0 || state.pose?.cargo > 0);
+    const docked = bounds => ports.some(hole => throughOpening(eye, bounds, hole));
+    for (const { node, bounds, crew, internal } of doors) {
+      if (!internal || docked(bounds)) continue;
+      if (!open || !throughOpening(eye, bounds, stern) || (crew && !(heads.some(hole => throughOpening(eye, bounds, hole)) &&
+          (bounds.max.z >= bulkhead || throughPassage(eye, bounds))))) hide(node);
+    }
+    if (state.mode === 'orbit') {
+      if (!state.landed) for (const node of gear) hide(node);
+      for (const { node, gate } of pods) if (!state.gateIndex?.[gate]?.progress) hide(node);
+      if (!open) for (const { node, moves } of inner) if (moves) hide(node);
+      return;
+    }
+    for (const node of closed) hide(node);
+    // The belly plug hides the fore lift until its car starts down.
+    if (!state.lockProgress) for (const node of lift) hide(node);
+    // The load rig moves its own cargo.
+    for (const { node, bounds, stern: astern, port, moves, under } of inner) {
+      if (moves ? open : under?.containsPoint(eye) || (port && docked(bounds)) ||
+          (astern && open && throughOpening(eye, bounds, stern))) continue;
+      hide(node);
+    }
+  }
+
   return {
     prepare(camera, eye, state) {
-      if (state.mode !== 'walk' || state.ghost || state.climb || state.seat) return;
+      if (state.ghost || state.climb || state.seat) return;
+      if (state.mode === 'orbit') {
+        // An orbit camera can be flown into the ship.
+        if (Math.abs(eye.x) > 18 || eye.y > 12 || eye.y < -8 || eye.z < -10 || eye.z > rampToe + 5) exterior(eye, state);
+        return;
+      }
+      if (state.mode !== 'walk') return;
       const deck = state.zone === 'deck';
       if (!deck && state.zone !== 'ramp' && state.zone !== 'apron') return;
+      const cell = deck ? cellAt(state, eye) : null;
       const x = Math.abs(eye.x);
       const bay = deck && eye.z >= bulkhead + .5 &&
         x <= (eye.z < bayStairs.fore ? bayStairs.entry + clearance : design.cargoEdge);
       const lane = !deck && x < design.ramp[0] / 2 && eye.z >= rampStation - 1 && eye.z < rampToe + 5;
-      const forward = deck && eye.z < design.crossroads.rescue;
-      if (bay || (lane && !state.gates?.some(g => g.kind === 'mission' && g.progress > 0)))
-        for (const node of upper) hide(node);
+      const forward = deck && eye.z < crossroads.rescue;
+      const above = bay || (lane && !state.gates?.some(g => g.kind === 'mission' && g.progress > 0));
+      if (cell || above) {
+        for (const node of outer) hide(node);
+        for (const { node, bounds } of near) if (above || !bounds.containsPoint(eye)) hide(node);
+      }
+      if (above) for (const node of upper) hide(node);
       if (bay) for (const node of lower) hide(node);
       if (forward) for (const node of fore) hide(node);
+      if (!deck) exterior(eye, state);
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
         camera.coordinateSystem, camera.reversedDepth);
       if (apron && bay && !frustum.intersectsBox(openings)) hide(apron);
-      for (const { node, bounds, internal } of doors) {
+      for (const { node, bounds, crew, bit } of doors) {
         if (!node.visible) continue;
-        if (!frustum.intersectsBox(bounds) || (forward && bounds.min.z > isolation[0]) ||
-            ((bay || lane) && internal && !throughPassage(eye, bounds))) hide(node);
+        if (!frustum.intersectsBox(bounds) || ((bay || lane) && crew && !throughPassage(eye, bounds)) ||
+            (bit < 0 ? forward && bounds.min.z > isolation[0]
+              : cell && !inCell(cell, bit) && bounds.distanceToPoint(eye) > 1.55)) hide(node);
       }
       for (const entry of fixed) {
         const { node, mesh, bounds, subset, store } = entry;

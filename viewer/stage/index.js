@@ -2,7 +2,7 @@ import {
   AgXToneMapping, Box3, Color, DirectionalLight, HemisphereLight, MathUtils, Matrix3, Matrix4, PCFShadowMap, Quaternion,
   Plane, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import visibility from '../payload/visibility.json' with { type: 'json' };
+import { cellAt, inCell, sectionBit } from './sight.js';
 import { makeEnvironment, makeGrain } from './textures.js';
 import { makeBerth } from './berth.js';
 import { makeSky } from './sky.js';
@@ -160,7 +160,6 @@ function trackGroups(ship, meta, furniture) {
       if (name && !furniture.has(name)) return name;
     }
   }
-  const inCell = (cells, index) => index >= 0 && !!(cells[index >>> 5] & (1 << (index & 31)));
   let holdIndex = -1;
   ship.traverse(node => {
     const area = meta.groups?.[node.name] ?? node.userData.section;
@@ -192,10 +191,10 @@ function trackGroups(ship, meta, furniture) {
     const owner = dynamic ? enclosingRoom(area) : node.name;
     const box = meta.bounds?.[owner];
     if (!box) return;
-    const index = visibility.names.indexOf(owner);
+    const index = sectionBit(owner);
     if (area === 'Vehicle deck / Hold') holdIndex = index;
     groups.push({
-      area, index, extra: dynamic ? visibility.names.indexOf(node.name) : -1,
+      area, index, extra: dynamic ? sectionBit(node.name) : -1,
       node, visible: node.visible, bounds: new Box3(new Vector3(...box[0]), new Vector3(...box[1])),
       exterior: hatch || area.startsWith('Airframe /') || area.startsWith('Machinery / Magazine') || area === 'Machinery / Escape dock',
       shell: area === 'Airframe / Hull' || area === 'Airframe / Stern',
@@ -214,8 +213,7 @@ function trackGroups(ship, meta, furniture) {
     // Ray-tested at eye height. Unknown cells, free flight, changed assets
     // and walk locations close to a section keep conservative visibility.
     const outside=state.landed&&state.mode==='walk'&&state.zone!=='deck'&&state.zone!=='tube'
-    const cells = state.mode === 'walk' && !outside && !state.seat && !state.climb && state.zone!=='tube' && state.zone!=='pod' && !state.ghost && Math.abs(eye.x) < 12
-      ? visibility.cells[Math.floor(eye.x * 2) + 32 + 64 * Math.floor(eye.z * 2)] : null;
+    const cells = cellAt(state, eye);
     // The visibility bake has a sealed stern. Include sightlines through
     // either hatch and the ramp from the hold, stairheads and workshop.
     const seesHold = cells && inCell(cells, holdIndex);
@@ -294,7 +292,7 @@ export function createStage({ canvas, camera: eyes, state }) {
   let lamps, finish, groups, walkView, tankCut, exhaust, previousMode, berth, lockPhase;
   let belt, slipstream, displays, rockfield;
   let high = state.quality === 'high', seconds = 0, previousPlace;
-  let width = canvas.width || 1, height = canvas.height || 1, dpr = 1;
+  let width = canvas.width || 1, height = canvas.height || 1, dpr = 1, filtered = true;
 
   function mount(ship, meta = {}, apron = null) {
     rockfield=meta.terrain;
@@ -405,11 +403,11 @@ export function createStage({ canvas, camera: eyes, state }) {
     rig.update(mode, high, cabin, place, seconds, false, indoors ? undefined : axes, face);
     if (cut || indoors) renderer.shadowMap.needsUpdate = false;
     if (!indoors || current.ghost) sky.prepareWeather(renderer, camera, size, high, hdr);
-    if (walkView && current.mode === 'walk' && !inspection) {
+    if (walkView && (current.mode === 'walk' || current.mode === 'orbit') && !inspection) {
       try {
         // Never filter casters when refreshing the shared exterior shadow.
-        if (!renderer.shadowMap.needsUpdate) walkView.prepare(camera, eye, current);
-        depth.update(indoors || current.zone === 'ramp' || (current.zone === 'apron' && eye.z > rampStation - 1));
+        if (filtered && !renderer.shadowMap.needsUpdate) walkView.prepare(camera, eye, current);
+        depth.update(current.mode === 'walk' && (indoors || current.zone === 'ramp' || (current.zone === 'apron' && eye.z > rampStation - 1)));
         draw(camera, cabin);
       } finally {
         walkView.restore();
@@ -443,5 +441,6 @@ export function createStage({ canvas, camera: eyes, state }) {
   }
 
   resize(width, height);
-  return { scene, renderer, mount, resize, render, dispose, setPlanet: sky.setPlanet };
+  // The regression test draws each view without the visibility filter too.
+  return { scene, renderer, mount, resize, render, dispose, setPlanet: sky.setPlanet, filter(on) { filtered = on; } };
 }

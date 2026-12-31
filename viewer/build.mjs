@@ -64,7 +64,7 @@ if(qa){
  await esbuild.build({...options,plugins,entryPoints:['check.js'],outfile:out,platform:'node',format:'cjs',
    loader:{...options.loader,'.css':'empty'},external:['node-gles-webgl2','pngjs','happy-dom','gltf-validator']})
  const r=spawnSync(process.execPath,[out,...process.argv.slice(process.argv.indexOf('--test')+1)],{
-   stdio:'inherit',env:{...process.env,NODE_PATH:nodePaths.join(':'),EGL_PLATFORM:'surfaceless'}})
+   stdio:'inherit',env:{...process.env,NODE_PATH:[process.env.NODE_PATH,...nodePaths].filter(Boolean).join(':'),EGL_PLATFORM:'surfaceless'}})
  if(r.error) throw r.error
  if(r.status!==0){console.error('Test failed',r.signal||r.status);process.exit(1)}
 }

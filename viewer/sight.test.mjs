@@ -1,0 +1,138 @@
+// Every render-time visibility rule, on against off, compared per pixel.
+// From viewer/, with the deployed GLB in payload/:
+//   WIDTH=640 HEIGHT=360 SIGHT=1 node build.mjs --test
+// SIGHT is the stride through the deck cells: 1 for the release check, or
+// for example 6 for a quick look. SIGHT_ONLY=deck,bay,apron,orbit selects
+// parts, and SIGHT_DIR keeps the pairs that differ.
+import assert from 'node:assert/strict'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {PNG} from 'pngjs'
+import visibility from './payload/visibility.json' with {type:'json'}
+import design from '../ship.json' with {type:'json'}
+
+const cube=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
+
+export function sightCheck({stage,state,camera,action,model,controls},gl,canvas){
+  const env=process.env,stride=Math.max(1,Number(env.SIGHT)||1)
+  const only=(env.SIGHT_ONLY||'deck,bay,apron,orbit').split(',')
+  const W=canvas.width,H=canvas.height
+  const full=Buffer.alloc(W*H*4),kept=Buffer.alloc(W*H*4)
+  // Hairline gaps between hull panels can show a pixel of a room behind them.
+  const limit=Math.max(6,W*H*.0001)
+  const total={frames:0,changed:0,peak:0,draws:[0,0],triangles:[0,0]},failures=[]
+  let saved=0
+  function image(buffer,filtered){
+    stage.filter(filtered)
+    stage.render(0,state)
+    gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
+    total.draws[+filtered]+=stage.renderer.info.render.calls
+    total.triangles[+filtered]+=stage.renderer.info.render.triangles
+    assert.equal(gl.getError(),gl.NO_ERROR)
+  }
+  function compare(label){
+    image(full,false)
+    image(kept,true)
+    let count=0,worst=0
+    for(let i=0;i<full.length;i+=4){
+      const d=Math.max(Math.abs(full[i]-kept[i]),Math.abs(full[i+1]-kept[i+1]),Math.abs(full[i+2]-kept[i+2]))
+      if(d>4)count++
+      if(d>worst)worst=d
+    }
+    total.frames++
+    total.changed+=count
+    total.peak=Math.max(total.peak,count)
+    if(count<=limit)return
+    failures.push(label)
+    console.log('Out of sight, but visible:',label,count,'px, worst',worst)
+    if(!env.SIGHT_DIR||saved++>=24)return
+    mkdirSync(env.SIGHT_DIR,{recursive:true})
+    for(const [tag,pixels] of [['full',full],['kept',kept]]){
+      const png=new PNG({width:W,height:H})
+      for(let y=0;y<H;y++)png.data.set(pixels.subarray(y*W*4,(y+1)*W*4),(H-1-y)*W*4)
+      writeFileSync(env.SIGHT_DIR+'/'+label.replace(/[^\w.-]+/g,'_')+'-'+tag+'.png',PNG.sync.write(png))
+    }
+  }
+  function settle(id,seconds=8){
+    action('id',id)
+    for(let t=0;t<seconds;t+=1/20){model.update(1/20,state);controls.update(1/20,state);Object.assign(state,controls.read())}
+    stage.render(0,state)
+  }
+  // Hold every leaf at one point of its stroke. The interlocks forbid some
+  // of these states, which makes them a superset of what a walk can show.
+  function leaves(progress){
+    for(const g of state.gates){
+      if(g.kind==='external'||g.id==='ramp'||g.kind==='cargo'||g.kind==='mission'||g.kind==='cover'||g.kind==='lift')continue
+      g.open=progress>0
+      g.progress=g.time=progress
+    }
+    for(const {node,gate,delta,rest} of model.sliders){
+      const t=state.gateIndex[gate].progress
+      node.position.fromArray(delta).multiplyScalar(t-rest)
+      node.visible=t<1
+    }
+  }
+  function look(label,position,zone,views=cube,fov=91){
+    state.zone=zone
+    camera.fov=fov
+    camera.updateProjectionMatrix()
+    camera.position.set(...position)
+    for(const [x,y,z] of views){
+      camera.up.set(0,y&&!x&&!z?0:1,y&&!x&&!z?1:0)
+      camera.lookAt(position[0]+x,position[1]+y,position[2]+z)
+      camera.updateMatrixWorld()
+      compare([label,position.map(v=>+v.toFixed(2)),[x,y,z]].join(' '))
+    }
+    camera.up.set(0,1,0)
+  }
+  const {bayStairs:s}=design
+  const floor=(x,z)=>z<s.fore?0:z>=s.aft?design.bayElevation:design.bayElevation*Math.min(1,Math.max(0,(s.top-Math.abs(x))/(s.top-s.bottom)))
+  if(only.includes('deck')){
+    const cells=Object.keys(visibility.cells).map(k=>[(k%64-32+.5)/2,(Math.floor(k/64)+.5)/2])
+    for(const [place,progress,offset] of [['earth',0,0],['earth',.5,5],['berth',.5,11]]){
+      settle('lounge?env='+place)
+      leaves(progress)
+      for(let i=offset;i<cells.length;i+=17*stride){
+        const [x,z]=cells[i]
+        look('deck '+place+' '+progress,[x,floor(x,z)+1.54,z],'deck')
+      }
+    }
+  }
+  if(only.includes('bay')){
+    const lock=[design.engineering.torchDoor,56.02,57.2,57.8,58.7,59.48,59.63]
+    for(const [id,progress] of [['stairs?env=earth&shut=ramp',0],['stairs?env=earth&shut=ramp',1],['stairs?env=berth&open=cargoP,cargoS',.5],['stairs?env=berth&load=freight&shut=ramp',.5],['walkout?open=ramp',0]])for(const side of [-1,1]){
+      settle(id)
+      leaves(progress)
+      const spots=[...lock.map(z=>[4.55,1.54,z]),[3.8,1.54,60.3],[2.6,.42,60.3],[1.35,-.8,60.3],[0,-.96,60.3],[3,-1,62.3],[3,-1,67],[5.19,-1,73.2],[6.3,-1,73.2],[7,-1,79.49],[0,-.96,74.2]]
+      for(const [i,[x,y,z]] of spots.entries())if(i%Math.min(stride,3)===0)look('bay '+id+' '+progress,[x*side,y,z],'deck')
+    }
+  }
+  if(only.includes('apron')){
+    for(const id of ['walkout?open=ramp','walkout?shut=ramp','walkout?open=ramp,cargoP,cargoS'])for(const progress of [0,.5]){
+      settle(id)
+      leaves(progress)
+      if(state.rampProgress)for(const x of [0,1.6,3.1])for(const [y,z] of [[-1.15,75.5],[-2.1,77.5],[-3.2,80]])look('ramp '+id+' '+progress,[x,y,z],'ramp')
+      const spots=[]
+      for(const z of [-12,-2,8,20,28,34,42,50,60,68,76,81,84,88,96,104])for(const x of [-30,-19,-11,-5,0,3.3,8,14,24])spots.push([x,-3.455,z])
+      for(let i=progress?1:0;i<spots.length;i+=2*stride)look('apron '+id+' '+progress,spots[i],'apron',[[1,.12,0],[-1,.12,0],[0,1,0],[0,.12,1],[0,.12,-1]])
+    }
+  }
+  if(only.includes('orbit')){
+    for(const id of ['orbit?env=earth','orbit?env=jovian']){
+      settle(id)
+      const mode=state.mode
+      assert.equal(mode,'orbit')
+      for(let i=0;i<120;i+=stride){
+        const y=1-2*(i+.5)/120,a=i*2.399963,q=Math.sqrt(1-y*y),d=[36,60,96][i%3]
+        const p=[Math.cos(a)*q*d,1+y*d*.8,38+Math.sin(a)*q*d*1.2]
+        if(Math.abs(p[0])<18&&p[1]<12&&p[1]>-8&&p[2]>-10&&p[2]<86)continue
+        look('orbit '+id,p,state.zone,[[-p[0],1-p[1],38-p[2]]],50)
+      }
+    }
+  }
+  stage.filter(true)
+  const mean=(k,i)=>Math.round(total[k][i]/total.frames)
+  console.log('Visibility:',total.frames,'pairs,',failures.length,'over',limit.toFixed(0)+'px, peak',total.peak+'px,',(1e6*total.changed/(total.frames*W*H)).toFixed(2),'changed per million.',
+    'Mean draws',mean('draws',0),'->',mean('draws',1),'triangles',mean('triangles',0),'->',mean('triangles',1))
+  assert.deepEqual(failures,[],'A visibility rule hid something in sight')
+  assert(total.changed<total.frames*W*H*2e-5)
+}
