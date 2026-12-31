@@ -150,6 +150,39 @@ button,a{color:inherit;font:inherit}button{cursor:pointer}button:disabled{cursor
 .log .locks i{display:block;height:23px;border:1px solid #345064}
 .log .locks .reserved{background:repeating-linear-gradient(135deg,#eead57 0 3px,#523b1d 3px 6px)}
 .log .locks .full{background:#60cabe}
+
+/* Logbook / port quotations */
+.log .documents .trade-board{max-height:min(61vh,620px);padding-right:8px}
+.log .trade-route{display:grid;grid-template-columns:minmax(0,1fr) 33px minmax(0,1fr);gap:9px;align-items:end}
+.log .trade-route label{color:#8dabbd;text-transform:uppercase;letter-spacing:.12em;font:600 11px var(--game-mono)}
+.log .trade-route :is(select,button){display:block;width:100%;height:33px;border:1px solid #416477;font:600 17px Deck,Arial;background:#092535;color:#e3edf7;margin-top:4px;cursor:pointer;border-radius:2px;padding:0 9px}
+.log .trade-route button{font:21px Arial;padding:0;color:var(--cyan)}
+.log .trade-route :is(select,button):hover{border-color:var(--cyan)}
+.log .load-order{margin:12px 0 9px;padding:9px 12px;border-left:2px solid var(--gilt);background:#362a205c;font:600 16px Deck,Arial}
+.log .load-order div{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font:12px var(--game-mono);color:#e0c5a4}
+.log .load-order b{color:var(--gilt);font:600 21px Deck,Arial}
+.log .trade-quote table{width:100%;table-layout:fixed;border-collapse:collapse;font:13px var(--game-mono);text-align:right;font-variant-numeric:tabular-nums}
+.log .trade-quote th,.log .trade-quote td{padding:6px 3px;border-bottom:1px solid var(--line)}
+.log .trade-quote th:first-child{width:41%;text-align:left}
+.log .trade-quote thead{color:#8dabbd;font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+.log .trade-quote tbody th{font:600 16px Deck,Arial}
+.log .trade-quote .gain{color:var(--cyan)}
+.log .trade-quote .loss{color:#e39b83}
+.log .trade-quote .fuel-line{background:#79b8bc0f}
+.log .trade-quote p{color:#a7bdcd;font-size:13px;line-height:1.4}
+@media(max-width:850px){
+  .log .file-nav{gap:3px}
+  .log .file-nav button{padding-inline:3px;font-size:11px;letter-spacing:.02em}
+  .log .documents .trade-board{max-height:55vh}
+  .log .trade-route :is(select,button){padding:0 3px}
+}
+@media(max-width:630px){
+  .log .documents .scroll.trade-board{max-height:none}
+  .log .load-order div{font-size:11px}
+  .log .load-order b{font-size:19px}
+  .log .trade-quote th,.log .trade-quote td{padding-block:4px}
+}
+
 @media(max-width:630px){.log .documents .scroll{max-height:32vh}.log .file-nav{margin-bottom:9px}}
 @media(max-height:550px){.log .deck button{min-height:38px;padding:7px 11px}.log .lead{font-size:13px}.log .columns{gap:16px}.log .documents .scroll{max-height:46vh}}
 

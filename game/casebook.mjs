@@ -2,6 +2,7 @@ import {activeMail,mailNext,mailBrief,mailNotes} from './dead-letter.mjs'
 import {watchLead,watchNotes} from './shipboard.mjs'
 import {fieldWork} from './low-water.mjs'
 import {hold,GOODS,PORTS,CAPACITY} from './trade.mjs'
+import {bindMarkets} from './freight.mjs'
 
 // The transcript rolls over during a long flight. Reconstruct the notebooks
 // from physical discoveries, so a solved clue is always available to read.
@@ -116,14 +117,16 @@ export function bindCasebook(root,s,radio,make,file=0){
   label(jobs,'Ledger')
   jobs.append(make('p','',t.deliveries+' hauls delivered   ·   '+t.sold+' TEU sold   ·   '+t.profit+' cr net trade'))
   if(!t.contract&&bay.free>1)jobs.append(make('p','','The exchange at each station offers a sealed two-container haul. No deposit required.'))
-  const panes=[radio,observations,jobs]
+  const markets=make('section','scroll journal trade-board')
+  const panes=[radio,observations,jobs,markets]
   function show(i){
+    if(panes[i]===markets&&!markets.firstChild)bindMarkets(markets,s,make)
     panes.forEach((p,j)=>{
       p.hidden=j!==i
       nav.children[j].setAttribute('aria-pressed',String(i===j))
     })
   }
-  for(const [i,name] of ['Radio','Case file','Cargo'].entries()){
+  for(const [i,name] of ['Radio','Case file','Cargo','Markets'].entries()){
     const b=make('button','',name)
     b.type='button'
     b.dataset.file=String(i)

@@ -212,6 +212,11 @@ function checkFrame(id) {
   writeFileSync(path+'.png',PNG.sync.write(pic,{deflateLevel:3}))
   writeFileSync(path+'-hud.png',hud.toBuffer('image/png'))
   const copy=doc.body.cloneNode(true)
+  // The live value of a select is not in the HTML fragment by default.
+  const selects=doc.querySelectorAll('select')
+  copy.querySelectorAll('select').forEach((select,i)=>{
+    for(const option of select.options)option.toggleAttribute('selected',option.value===selects[i].value)
+  })
   for(const el of copy.querySelectorAll('canvas')){
     const img=doc.createElement('img')
     img.id=el.id
@@ -324,6 +329,19 @@ async function test(){
   frame()
   assert.equal(app.read().page,'logbook')
   checkFrame('logbook')
+  const wire=doc.querySelector('#logbook [data-file="3"]')
+  wire.click()
+  const market=doc.querySelector('#logbook .trade-board')
+  const from=market.querySelector('[data-port="from"]'),to=market.querySelector('[data-port="to"]')
+  assert.equal(from.value,'orbit')
+  assert.equal(to.value,'jovian')
+  assert.ok(market.textContent.includes('Torch fuel'))
+  checkFrame('route-plan')
+  market.querySelector('button').click()
+  assert.equal(to.value,'orbit')
+  from.value='orbit'
+  from.dispatchEvent(new doc.defaultView.Event('change'))
+  assert.equal(to.value,'jovian')
   doc.querySelector('[data-do="station-lounge"]').click()
   frame()
   assert.equal(get().view,'walk')

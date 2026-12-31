@@ -441,7 +441,10 @@ def run(options, browser):
             shot("workshop")
             press("i")
             shown("#caution")
+            page.wait_for_timeout(3300)
+            shot("weld")
             gone("#caution", 45000)
+            shot("sealed")
             press("c")
             shown(ordinary)
             press("v")
@@ -675,6 +678,15 @@ def run(options, browser):
         press("l")
         shown("#logbook [data-do=station-lounge]")
         shot("restored")
+        click("#logbook [data-file='3']")
+        shown("#logbook .trade-board table")
+        assert page.locator("#logbook [data-port=from]").input_value() == "orbit"
+        assert page.locator("#logbook [data-port=to]").input_value() == "jovian"
+        shot("markets")
+        click("#logbook .trade-route button")
+        page.select_option("#logbook [data-port=to]", "deep")
+        assert page.locator("#logbook [data-port=from]").input_value() == "jovian"
+        assert "+22" in page.locator("#logbook .fuel-line").inner_text()
         click("#logbook [data-do=station-lounge]")
         shown("#actions [data-do=station-bay]")
         shot("lounge")

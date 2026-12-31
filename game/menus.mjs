@@ -184,9 +184,9 @@ const reference = `<div class="drm-keys">${controls.map(([name, rows]) => `<sect
     </div>`).join('')}</dl></section>`).join('')}
   </div>
   <div class="drm-notes">
-    <p><b>Enter</b> Use the highlighted action. Dock to trade at the Exchange.
+    <p><b>Enter</b> Use the highlighted action. L → Markets compares ports. Dock to trade at the Exchange.
       On foot, press I or Enter to inspect. Outside, N opens the site map and F switches your light.</p>
-    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight. Y seals a breach.</p>
+    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight. Y isolates a breach. H sends Patch.</p>
     <p class="drm-optional">Free play only · <kbd>K</kbd> starts a skirmish. <kbd>Space</kbd> fires guns. <kbd>R</kbd> launches a missile.</p>
   </div>`
 

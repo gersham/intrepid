@@ -42,7 +42,7 @@ Mara has the watch whenever you leave the chair. **L** lists the crew stations. 
 
 ## Cargo and gas
 
-The patrol fit leaves **eight TEU** free alongside the APC. Bonded cargo takes space the moment you accept a contract. The destination pays automatically when the collar seals. Ordinary freight is yours to sell. Check your cost against the local bid before unloading. **L** opens the manifest.
+The patrol fit leaves **eight TEU** free alongside the APC. Bonded cargo takes space the moment you accept a contract. The destination pays automatically when the collar seals. Ordinary freight is yours to sell. Check your cost against the local bid before unloading. **L** opens the manifest. Under **Markets**, pick two ports to compare their prices. The purser puts together a load using the loose credits and empty locks aboard. The table shows the price of the first unit. Additional units move the price, so a mixed load can pay better than eight of a kind. The tally excludes the cost of the flight. The exchange still needs your order before anything moves.
 
 At Pelagos, target the collection stream. Slow down, select **Scoop fuel**, then keep the indicator inside the collection band. **G** will fly the pass if the upper winds are too strong. To deliver a Caldera consignment, pick **Pelagos Anchorage** on the local chart and fly to the station before leaving the system.
 
