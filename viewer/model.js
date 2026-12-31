@@ -1,7 +1,9 @@
-import { Vector3, Vector2, Raycaster, MathUtils } from 'three'
+import { Vector3, Vector2, Quaternion, Raycaster, MathUtils } from 'three'
 import { inAtmosphere } from './environments.js'
+import { tankInspection } from './tanks.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/decoder'
+import design from '../ship.json' with {type:'json'}
 import meta from './payload/manifest.json' with {type:'json'}
 import {initializeGates, advanceGates, liftGates, refreshGates, gateAtPoint} from './control/gates.js'
 
@@ -58,7 +60,10 @@ export async function loadBinary(progress) {
 export async function parseShip(binary) {
   await MeshoptDecoder.ready
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const {scene}=await loader.parseAsync(binary, '')
+  const {scene,scenes}=await loader.parseAsync(binary, '')
+  // Keep the default glTF scene usable in external viewers. Fittings from
+  // the alternate scene join the same coordinate system for live swaps.
+  for(const alternate of scenes)if(alternate!==scene)scene.add(...[...alternate.children])
   scene.updateMatrixWorld(true)
   return scene
 }
@@ -175,14 +180,47 @@ export function bindShip(ship,state) {
     }
   }
   const sliders=mount(meta.gates??[])
+  const mechanisms=mount(meta.mechanisms??[])
+  const packs=Object.entries(meta.modules??{}).map(([name,slot])=>({...slot,node:ship.getObjectByName(name)}))
+  const q=new Quaternion(), up=new Vector3(0,1,0), bearing=new Vector3()
+  function refit(state) {
+    for(const e of packs)e.node.visible=state.packs[e.bay]===e.pack
+    for(const {node,gate,pivot,steps,host} of mechanisms){
+      const t=state.gateIndex[gate].time
+      node.position.fromArray(pivot)
+      node.quaternion.identity()
+      for(const step of steps){
+        const f=MathUtils.smoothstep(t,step.start,step.end)
+        if(step.by)node.position.addScaledVector(v.fromArray(step.by),f)
+        else node.quaternion.premultiply(q.setFromAxisAngle(v.fromArray(step.axis),step.angle*f))
+      }
+      if(host==='separate')node.position.y-=design.escapePod.release*state.gateIndex.separate.progress
+    }
+  }
+  // The contact plane for every shoe was solved against the quantized
+  // terrain in the GLB manifest. Springs take up the vertical stroke.
+  function tread(e) {
+    const [rise,a,b]=e.bed
+    const p=bearing.fromArray(e.contact), n=e.node
+    if(e.spring){
+      const k=1-rise/meta.terrain.travel
+      n.scale[e.axis==='z'?'x':'y']=k
+      n.position.y=p.y+(n.position.y-p.y)*k
+    }else{
+      q.setFromUnitVectors(up,v.set(-a,1,-b).normalize())
+      n.quaternion.premultiply(q)
+      n.position.sub(p).applyQuaternion(q).add(p)
+      n.position.y+=rise
+    }
+  }
   const gateNodes=new Map()
-  for(const part of [...sliders,...fuel])gateNodes.set(part.node,part.gate)
+  for(const part of [...sliders,...fuel,...mechanisms])gateNodes.set(part.node,part.gate)
   cargo.forEach(part=>gateNodes.set(part.node,part.pivot[0]<0?'cargoP':'cargoS'))
-  doors.forEach((part,k)=>gateNodes.set(part.node,'lid'+(k+1)))
+  doors.forEach((part,k)=>gateNodes.set(part.node,part.gate??'lid'+(k+1)))
   for(const part of lock)if(part.action==='close'||part.action==='open')
     gateNodes.set(part.node,part.action==='close'?'upper':'lower')
   if(leaf)gateNodes.set(leaf.node,'ramp')
-  let first=true, cycle=state.lift?1:0, deployed=null
+  let first=true, cycle=state.lift?1:0, deployed=null, onRocks=false
   function landing(dt,state) {
     const landed=!!state.landed
     const arrive=!!state.dockArrival
@@ -191,12 +229,16 @@ export function bindShip(ship,state) {
     state.dockArrival=false
     if(arrive)cycle=0
     ramp(dt,state,landed!==deployed||arrive)
-    if(landed!==deployed){
+    const rough=landed&&!!state.rough
+    if(landed!==deployed||rough!==onRocks){
+      onRocks=rough
       for(const e of arms){
         if(e.leaf||e.stroke!==undefined)continue
         e.node.position.fromArray(e.pivot)
+        if(e.contact){e.node.quaternion.identity();e.node.scale.setScalar(1)}
         if(e.delta && landed)e.node.position.add(v.fromArray(e.delta))
         if(e.axis)e.node.rotation[e.axis]=landed?e.angle:0
+        if(rough&&e.contact)tread(e)
       }
       deployed=landed
     }
@@ -222,6 +264,7 @@ export function bindShip(ship,state) {
     return {node,group}
   })
   const pointer=new Vector2(),ray=new Raycaster(),targets=[]
+  const collectMesh = m => { if(m.isMesh) targets.push(m) }
   function rayHit(event,camera,canvas) {
     const rect=canvas.getBoundingClientRect()
     if(state.locked)pointer.set(0,0)
@@ -229,14 +272,19 @@ export function bindShip(ship,state) {
     ray.setFromCamera(pointer,camera)
     // Raycaster traverses children of invisible containers. Collect the visible meshes explicitly.
     targets.length=0
-    ship.traverseVisible(m=>{ if(m.isMesh) targets.push(m) })
+    // Inspection visibility is scoped to the render pass. Between frames
+    // only the chosen jackets should be double-click or double-tap targets.
+    const inspection=tankInspection(state)
+    if(inspection) {
+      for(const {node,group} of areas) if(inspection.tanks.has(group))node.traverseVisible(collectMesh)
+    } else ship.traverseVisible(collectMesh)
     return ray.intersectObjects(targets,false).find(hit=>state.mode!=='cutaway'||hit.point.y<=state.section+.001)
   }
   function pick(event,camera,canvas) {
     return rayHit(event,camera,canvas)?.point??null
   }
   function pickGate(event,camera,canvas,hit=rayHit(event,camera,canvas)) {
-    if(!hit||state.mode==='walk'&&hit.distance>6)return null
+    if(!hit||tankInspection(state)||state.mode==='walk'&&hit.distance>6)return null
     for(let obj=hit.object;obj;obj=obj.parent){
       if(obj===panel&&state.mode==='walk'&&!state.ghost)return 'carCall'
       if(gateNodes.has(obj))return gateNodes.get(obj)
@@ -260,6 +308,7 @@ export function bindShip(ship,state) {
       maxCargo=Math.max(maxCargo,amount)
     }
     state.pose.cargo=maxCargo
+    refit(state)
     for(const d of doors)d.node.rotation.z=d.angle*byId[gateNodes.get(d.node)].progress
     // Clear the lip before sliding behind the fixed belly armour. Keep
     // the mesh inside its sleeve, even when viewed from below the skin.
@@ -276,7 +325,7 @@ export function bindShip(ship,state) {
     }
     refreshGates(state)
   }
-  return {doors,arms,lock,cargo,cabin,areas,sliders,scoops,fuel,consoles,update,pick,pickGate,rayHit}
+  return {doors,arms,mechanisms,packs,lock,cargo,cabin,areas,sliders,scoops,fuel,consoles,update,pick,pickGate,rayHit}
 }
 export {meta}
 

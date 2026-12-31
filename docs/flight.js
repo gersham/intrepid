@@ -40,7 +40,7 @@
   }
   for (const button of all('[data-station]'))
     button.addEventListener('click',()=>inspect(button.dataset.station))
-  inspect('2')
+  inspect(one('.station-tabs [aria-pressed=true]').dataset.station)
 
   const more = one('#more')
   const pageSize = 12
@@ -132,6 +132,49 @@
   // Pasted fragments also work, even for images beyond the current grid page.
   const pointers = new Map()
   let start=null, pinch=0, lastTap=null
+  // Keep one history entry when switching sightlines at the same location,
+  // or comparing the same fitting in different positions.
+  const angles=one('#angles')
+  const matches=new Map()
+  function pair(list){
+    const choices=list.map(([key,name])=>[entries.get('photo/'+key),name])
+    if(choices.every(([item])=>item))for(const [item] of choices)matches.set(item,choices)
+  }
+  for(const item of photos){
+    const prefix='photo/world-orbit-'
+    if(!item.dataset.open.startsWith(prefix))continue
+    const id=item.dataset.open.slice(prefix.length)
+    pair([['world-orbit-'+id,'Exterior'],['world-command-'+id,'Bridge'],['world-lounge-'+id,'Lounge']])
+  }
+  pair([['cellclosed','Jacket'],['cellcut','Section']])
+  pair([['intake-earth','Sealed'],['intake-jovian','Open']])
+  pair([['refuel','Sealed'],['refuelmid','Travel'],['refuelopen','Open']])
+  pair([['strut-main','Down'],['strut-partial','Travel'],['strut-stow','Stowed']])
+  pair([['strut-nose','Level'],['strut-nosebed','Rock']])
+  function sightlines(item){
+    const choices=matches.get(item)
+    if(!choices){
+      if(angles.contains(document.activeElement))one('#visit').focus()
+      show(angles,false)
+      return
+    }
+    while(angles.children.length<choices.length){
+      const button=document.createElement('button')
+      button.type='button'
+      button.setAttribute('aria-controls','light-img')
+      angles.append(button)
+    }
+    Array.from(angles.children).forEach((button,i)=>{
+      if(i>=choices.length&&button===document.activeElement)angles.firstElementChild.focus()
+      show(button,i<choices.length)
+      if(i>=choices.length)return
+      const [target,label]=choices[i]
+      button.textContent=label
+      press(button,target===item)
+      button.onclick=()=>{if(target!==active)replace(target)}
+    })
+    show(angles,true)
+  }
   function present(item, group){
     if(!item)return
     const isDrawing=item.classList.contains('plate')
@@ -148,13 +191,14 @@
     one('#visit').href=visit
     one('#visit span').textContent=isDrawing?'Interactive plan':'View in 3D'
     one('#original').href=item.href
+    sightlines(item)
     image.alt=title+' — '+caption
     image.src=item.href
     if(!dialog.open)dialog.showModal()
     magnify(1)
   }
-  function move(delta){
-    const item=sequence[wrap(sequence.indexOf(active)+delta,sequence.length)]
+  function move(delta){replace(sequence[wrap(sequence.indexOf(active)+delta,sequence.length)])}
+  function replace(item){
     history.replaceState(history.state,'','#'+item.dataset.open)
     present(item)
   }

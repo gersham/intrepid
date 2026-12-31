@@ -48,11 +48,15 @@ Doubling exhaust velocity halves thrust and quarters propellant flow. At a stead
 
 Grav plates provide deck gravity and inertial compensation. The separate null-g system supports planetary hover and approximately −0.5 g of acceleration in the ship’s sign convention. The compensation limit is unspecified. Neither system erases external velocity or reduces the mass used for torch calculations.
 
-## Combined storage in the service refit
+## Installed storage
 
 All **137 propulsion tanks** carry a flooded bed of graphite pellets. A screen retains the solids while water flows through them. A pellet meter and a separate water pickup allow either feed to vary without keeping a slurry suspended. The six forward crew tanks share neither circuit.
 
-The refit measurements integrate four sections of each liner, allowing 80 mm for structure and insulation on propulsion tanks and 40 mm on crew tanks. Count each wing bank once. The fixed tail above and aft of the ramp carries 24 of the propulsion vessels. The [load planner](https://gersham.github.io/intrepid/refuel/#load) uses these figures. The illustrated 3D hull predates the new tank interiors.
+The [tank register](docs/diagrams/tankage.csv) integrates four sections of each liner, allowing 80 mm for structure and insulation on propulsion tanks and 40 mm on crew tanks. Count each wing bank once. The fixed tail above and aft of the ramp carries 24 of the propulsion vessels. The [load planner](https://gersham.github.io/intrepid/refuel/#load) uses these figures.
+
+Follow [A23C on the plan](https://gersham.github.io/intrepid/plans.html#tankage?tank=A23C) to its [upper hull mount](https://gersham.github.io/intrepid/viewer/#attictanks?tank=A23C). The [section through its jacket](https://gersham.github.io/intrepid/refuel/#a23c) shows how 2,324 litres of water fit between the pellets. Another 3,370 litres outside the bed bring A23C’s total to 5,694 litres.
+
+The separate crew system holds 27,131 litres at 98% fill. Counting both systems gives **579,059 litres** of water aboard. Only the 551,928 litres in the propulsion tanks contribute to torch endurance.
 
 | Bank | Vessels | Net interior | Reference mass |
 | --- | ---: | ---: | ---: |

@@ -46,6 +46,14 @@ def expand(path):
                    SCALE=accessor(np.tile(scale,(n,1)).astype('<f4')))
    node.setdefault('extensions',{})[EXT]=dict(attributes=attributes)
    total+=n
+ # Keep the two optional cartridges available as a second scene so the
+ # default scene imports cleanly with the paired missile loadout.
+ main=doc['scenes'][doc.get('scene',0)]
+ alternatives=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('payload')=='survey']
+ if alternatives:
+  assert len(alternatives)==2,alternatives
+  main['nodes']=[i for i in main['nodes'] if i not in alternatives]
+  doc['scenes'].append(dict(name='Survey cartridges',nodes=alternatives))
  if total:
   for key in ('extensionsUsed','extensionsRequired'):
    if EXT not in doc.setdefault(key,[]):doc[key].append(EXT)

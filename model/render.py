@@ -65,6 +65,7 @@ aft_cameras={
  'crossover':((5.819,36.222,3.642),(-3.993,36.204,3.532),15,0),
 }
 inside={
+ 'autodoctor':((-1.196,8.437,1.377),(-2.492,6.142,.816),19.84,0),
  'medical':((-1.318,9.043,1.564),(-2.125,5.602,1.255),17,0),
  'lab':((1.198,8.971,1.53),(2.115,5.836,1.209),16,0),
  'specimens':((1.242,5.106,1.464),(2.724,6.623,1.306),19,0),
@@ -92,6 +93,7 @@ inside={
  'wet':((1.81,17.84,1.562),(1.682,16.357,.945),11.383,0),
  'head':((.43,27.93,1.527),(2.88,27.928,1.204),13.592,0),
  'headinside':((1.093,28.142,1.426),(2.352,27.5,1.071),11.743,0),
+ 'nameplate':((2.663,14.086,1.701),(4.444,14.731,1.532),36.85,0),
  'mess':((.782,15.594,1.469),(-1.266,11.76,1.239),15.4,0),
  'lounge':((-.737,10.834,1.466),(2.263,14.347,1.133),16,0),
  'galley':((1.57,14.798,1.573),(2.427,10.472,1.203),19.6,0),
@@ -219,7 +221,7 @@ cams.update({
 })
 trials={
  'scooping':cams['scoop'],
- 'nosepad':((-6.78,28.47,-4.16),(0,35.2,-3.53),34.45,0),
+ 'nosepad':((-6.78,24.77,-4.16),(0,31.5,-3.53),34.45,0),
  'sole':((-3.23,-2.928,-4.367),(0,2.01,-1.349),39.,3.5),
  'foredeck':((-6.64,9.92,9.13),(0,16.31,5.47),42.5,-4),
  'prow':((-12.6,-10.4,11.8),(0,13.2,4.015),34,-5.3),
@@ -307,6 +309,36 @@ def settings(args):
   scene.cycles.device='GPU';scene.cycles.denoising_use_gpu=True
 space_shots=(set(trials)-{'sole','nosepad'})|{'vista','vista2','vista3','vista4','vista5','feed','radome','quarter','wing','aperture','wells','hatches','battery','array','exhaust','bow','orbit','rear','burn','dorsal','belly','ventral','astern','survey','scoop','profile','glide','pursuit','ring','outbound','drift','trailing','patrol','limb','sundown','cold','portside'}
 space_shots.update(('sternmark','rescuelid','sideaft','transom','elevons','tailbelly','sensorface','chine','foreline','stabilizers','wingline','winghead','intakeline','intakeside','intakeopen','intakepass'))
+cams.update({
+ 'guardtop':((19.615,60.622,5.347),(16.603,64.301,3.493),42.,4.),
+ 'guardlow':((-20.496,58.116,-2.259),(-16.625,61.645,-.49),30.,-2.5),
+ 'guarddetail':((18.62,62.55,4.75),(16.62,64.364,3.825),46.,2.),
+ 'probeclose':((9.97,6.79,4.12),(6.345,5.812,3.176),40.1,8.),
+ 'orbitalrack':((-25.673,-4.66,10.736),(-3.291,10.286,2.496),34.36,4.6),
+ 'orbitalout':((-25.673,-4.66,10.736),(-3.291,10.286,2.496),34.36,4.6),
+ 'orbitalmid':((-14.298,4.722,8.007),(-3.48,9.312,3.156),31.63,-3.15),
+ 'orbitalprobe':((14.77,2.928,7.103),(6.042,8.95,3.125),35.25,-4.77),
+ 'orbitalpair':((-.012,-14.45,17.9),(0,5.57,2.16),28.85,0),
+ 'quadrack':((-3.19,28.643,8.681),(0.,24.329,4.89),38.,-9.),
+ 'quadout':((-5.07,30.31,11.81),(0,24.1,6.622),22.5,-4.),
+ 'quadflight':((1.713,19.404,8.619),(1.4,21.991,7.843),48.,7.),
+ 'bays':((16.618,70.453,22.944),(0,65.008,5.25),34.17,2),
+ 'baydoors':((-13.176,70.513,25.972),(0.,64.713,5.917),33.17,-6),
+ 'payload':((4.157,78.384,13.198),(0,72.378,5.54),45.,-13),
+ 'overhaul':((6.51,56.3,12.353),(.025,49.51,5.794),35.,-4),
+ 'overhaulopen':((4.635,54.491,14.39),(.15,49.028,6.432),23.5,7.),
+ 'rescuedeck':((-.493,35.768,1.788),(0,34.454,.014),27.3,0),
+ 'rescueopen':((.196,34.872,1.474),(0,34.446,-.441),24.,0),
+ 'lifeboat':((-.014,35.633,-.869),(.052,34.186,-1.293),12.38,0),
+ 'eject':((11.974,21.591,-9.775),(.002,34.521,-5.316),38.5,-7),
+ 'capsule':((5.89,27.431,-4.683),(0.,34.505,-7.52),39.,-4.),
+ 'bellyseal':((-3.674,29.444,-8.207),(0,34.144,-2.552),35.67,0),
+})
+cams['guardclosed']=cams['guardtop']
+inside.update({key:cams[key] for key in ('rescuedeck','rescueopen','lifeboat')})
+space_shots.update(('probeclose','orbitalrack','orbitalout','orbitalmid','orbitalprobe','orbitalpair'))
+space_shots.update(('eject','capsule','bellyseal','bays','baydoors','payload','overhaul','overhaulopen'))
+
 def interiors():
  passages.forepass();living.mess();quarters.quarters();quarters.wash()
  science.medical();science.lab();science.lift()
@@ -314,11 +346,17 @@ def interiors():
   command.bridge();passages.sidepass();eva.build();tubes.build()
   systems.avionics();systems.major();workshop.workshop();hangar.build()
  with loft_section():structure.build()
+ import tank_art
+ tank_art.build()
  gates.build()
 def exterior(flight,turret=True):
  with loft_section():
   hull.exterior(flight);armour.detail();trim.detail();fairings.build();undercarriage.gear(flight)
- import stabilizers
+ import escape,stabilizers,mission
+ escape.build()
+ mission.machinery();mission.shoulders();mission.orbital();mission.atmosphere()
+ import watchposts
+ watchposts.build()
  stabilizers.build()
  if turret:
   import foredeck
@@ -370,6 +408,10 @@ def build(name,args):
  else:
   scene.world=bpy.data.worlds.new('Interior');scene.world.color=(.012,.026,.046)
  print('Generated',len(data),'batches',sum(len(v[0]) for v in data.values()),'verts',time.time()-t,flush=True)
+ if 'guardlow' in (getattr(args,'shots',None) or (name,)):
+  part('Outpost / Apron bounce')
+  light('Apron bounce',(-19.1,59,-2.97),(-16.61,61.9,-.528),460,(.89,.93,1),3.4)
+  light('Apron return',(-13.24,63.46,-2.144),(-16.61,61.9,-.528),287,(1,.78,.6),1.74)
  bake(material)
  if args.stage in ('inside','flight','pad','master'):watch_lighting()
  outfitting.attach_lids()
@@ -378,6 +420,8 @@ def build(name,args):
  gates.attach()
  scoops.attach()
  fuel_hatches.attach()
+ import mechanisms
+ mechanisms.attach()
  gates.pose()
  drop.attach()
  if args.stage in ('pad','master'):
@@ -407,7 +451,9 @@ def run():
   scene.cycles.adaptive_min_samples=min(16,args.samples)
  if args.clip_as and args.stage!='cutaway':p.error('--clip-as requires --stage cutaway')
  build(args.clip_as or args.shots[0],args)
+ bounce=bpy.data.collections.get('Outpost / Apron bounce')
  for name in args.shots:
+  if bounce is not None:bounce.hide_render=name!='guardlow'
   # Preserve detail in the shaded skid wells without brightening the apron views.
   scene.view_settings.exposure=args.exposure+(.6 if name in ('skids','undercarriage','sole','refuel','refuelopen','refuelmid','refuelprofile') else 0)
   scene.render.resolution_y=round(args.width*sections.ratios.get(name,9/16))
@@ -415,7 +461,10 @@ def run():
   if args.stage in ('pad','master'):
    import ramp_motion
    ramp_motion.pose({'shutramp':0,'midramp':.5,'sealbay':0,'sealaft':0}.get(name,1))
-  outfitting.doors(1 if name in ['wells','battery','opencut'] else 0)
+  import mechanisms
+  import mission
+  mechanisms.pose(mission.photograph(name))
+  outfitting.doors(1 if name in ['wells','battery','opencut','baydoors'] else 0)
   folding.pose(bunks=int(name in ('guestnight','bunks','guestbeds','cabinplan')),seats=int(name in ('auxopen','jumpopen','jumppair')))
   cargo_hatches.pose(1 if name in ('cargoopen','cargoarc','cargolane','cargoback','cargowide','loadcut') else 0)
   gates.pose(closed={'fwdP','fwdS','innerS','lockS'} if name in {'containment','dockopen'} else {'bridgeP'} if name=='sealed' else {'baylockS'} if name=='stairs' else (),

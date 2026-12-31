@@ -77,7 +77,7 @@ function checkNumbers(ship){
   }
 }
 
-export function checkGuides({base,text,verify,settings,Window,ship,fingerprint}){
+export function checkGuides({register,base,text,verify,settings,Window,ship,fingerprint}){
   checkNumbers(ship)
   const pages=['refuel','power'].map(id=>{
     const source=text(id+'/index.html')
@@ -91,7 +91,7 @@ export function checkGuides({base,text,verify,settings,Window,ship,fingerprint})
     assert.equal(ids.size,all('[id]').length,'Duplicate id on '+id)
     assert.equal(all('h1').length,1)
     const chapters=all('.chapters a').map(el=>el.getAttribute('href').slice(1))
-    assert.deepEqual(chapters,all('main section[id]').map(el=>el.id))
+    assert.deepEqual(chapters,all('main h2').map(el=>el.closest('section[id]').id))
     assert.deepEqual(all('.kicker span').map(el=>el.textContent),chapters.map((_,i)=>'0'+(i+1)))
     assert.equal(all('img:not([alt])').length,0)
     assert.equal(all('.schematic[role="img"]').length,3)
@@ -137,6 +137,36 @@ export function checkGuides({base,text,verify,settings,Window,ship,fingerprint})
     assert.deepEqual(readings(),expected,'Hydration changed the worked example')
     assert.equal(all('[data-interactive][hidden]').length,0)
     if(id==='refuel'){
+      assert.equal(one('#tank-code').options.length,143)
+      assert.equal(one('#tank-code').value,'A23C')
+      assert.equal(one('#tank-water').textContent,'5,694 L')
+      assert.equal(one('#tank-carbon').textContent,'5,927 kg')
+      for(const {view,cells} of register.groups)for(const c of cells){
+        one('#tank-code').value=c.id
+        one('#tank-code').dispatchEvent(new win.Event('change'))
+        assert.equal(one('#tank-view').href,base+'viewer/#'+view+'?tank='+c.id)
+        assert.equal(one('#tank-plan').href,base+'plans.html#tankage?tank='+c.id)
+        assert.equal(one('#tank-name').textContent,c.id+' · '+c.bank)
+        assert.equal(one('#carbon-row').hidden,!c.carbon)
+        assert.equal(one('#water-use').textContent,c.carbon?'Torch water':'Crew water')
+        assert.equal(one('#tank-water').textContent,Math.round(c.water*1000).toLocaleString('en-US')+' L')
+        assert.equal(one('#tank-carbon').textContent,Math.round(c.carbon).toLocaleString('en-US')+' kg')
+        verify(one('#tank-plan').href)
+        verify(one('#tank-view').href)
+      }
+      const coverage=pct=>{
+        assert.equal(one('.compare-print').style.getPropertyValue('--split'),pct+'%')
+        assert.equal(one('#tank-split').getAttribute('aria-valuetext'),pct+'% jacket, '+(100-pct)+'% section')
+        assert.equal(all('.split-options [aria-pressed=true]').length,1)
+      }
+      coverage(62)
+      for(const pct of [0,100,62]){
+        one('[data-split="'+pct+'"]').click()
+        coverage(pct)
+      }
+      set('#tank-split',27)
+      coverage(27)
+      assert.equal(one('.split-options [aria-pressed=true]').textContent,'Split')
       assert.equal(value('total'),'1,125.4 t')
       assert.equal(value('untilCap'),'56.4 s')
       assert.equal(value('acceleration'),'9.60 g')

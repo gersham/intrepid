@@ -104,8 +104,8 @@ def mantle():
     # two faces is the intersection of the 32 and 58 degree planes.
     for y,x,h,lip,run in (
             (0.,.75,4.080,2.34,1.065),
-            (2.,.85,4.16,2.739,1.18),
-            (16.,1.52,4.66,5.392,1.94),
+            (2.,.85,4.16,SHIP['orbital']['shoulder'][0][1],1.18),
+            (16.,1.52,4.66,SHIP['orbital']['shoulder'][1][1],1.94),
             (29.,2.02,4.96,7.097,2.24),
             (42.,3.71,5.62,9.56,2.43)):
         x3=lip-run
@@ -189,21 +189,21 @@ def bonnet():
 
 def heat_shield():
     rows=[]
-    for y,w,lo,hi in [(61.15,1.70,5.15,5.62),(65.,2.32,5.05,6.54),
-                      (77.4,2.60,5.,6.54),(86.,1.86,4.93,5.695)]:
+    # The stern shield rises behind the aft pack, starting on the ramp frame.
+    aft=SHIP['stations'][-1]
+    for y,w,lo,hi in [(aft,2.51,5.05,5.512),(aft+2.4,2.60,5.,6.54),
+                      (86.,1.86,4.93,5.695)]:
         cut=(hi-lo)*.79*CHAMFER
         rows.append((y,[(-w,lo),(-.93*w,hi-.79*(hi-lo)),(-.93*w+cut,hi),
                        (-.21*w,hi),(.21*w,hi),(.93*w-cut,hi),
                        (.93*w,hi-.79*(hi-lo)),(w,lo)]))
-    # Make room for the four diagonal lattice members at 64 and 65 m.
-    rows=[(y,relieve(section,.58) if y<66. else section) for y,section in rows]
     return Folded(rows,edge=.018)
 
 
 def flank():
-    rows=[]
+    rows=[(0.,[(2.35,2.59),(2.363,2.24),(2.363,1.34),(2.363,.42),(2.35,.09)])]
     from kit import world_beam
-    for y in (1.4,16.,29.,42.,51.,60.2):
+    for y in (12.35,16.,29.,42.,51.,60.2):
         b=world_beam(y)
         # Straight slabs between the shoulder and the keel return.
         # The root transition is cut at the intake, outside the sliding port.
@@ -231,11 +231,13 @@ def deck(S, end):
 
 
 def trough(tail):
-    """Keep the radiator seats in module coordinates and clear the crossbeam."""
+    """Support the overhaul deck and clear the two mission cartridge coamings."""
     sections=[
         (30.4,[(1.9,5.05),(2.0,5.2),(2.7,5.26),(3.1,5.05)]),(34,[(2.05,5.15),(2.2,5.75),(3.45,5.84),(4.0,5.2)]),
-        (40,[(2.05,5.25),(2.25,5.98),(4.0,6.06),(4.6,5.3)]),(47,[(2.1,5.25),(2.36,5.95),(4.0,6.0),(4.7,5.2)]),
-        (51,[(2.62,5.15),(2.85,5.8),(3.95,5.86),(4.6,5.2)]),(57,[(2.68,5.15),(2.86,5.72),(3.9,5.78),(4.5,5.2)]),
+        (39.45,[(2.05,5.22),(2.25,5.6),(4.,5.6),(4.58,5.35)]),
+        (40.04,[(2.05,5.25),(2.25,6.06),(4.,6.06),(4.6,5.3)]),
+        (49.95,[(2.15,5.25),(2.42,6.06),(4.,6.06),(4.68,5.21)]),
+        (51.4,[(2.62,5.15),(2.85,5.78),(4.,5.78),(4.6,5.2)]),(57,[(2.68,5.15),(2.86,5.72),(3.9,5.78),(4.5,5.2)]),
         (63,[(2.2,5.15),(2.45,5.66),(3.7,5.7),(4.3,5.2)]),(69,[(2.3,5.1),(2.6,5.6),(3.8,5.62),(4.4,5.2)]),
         (71+tail,[(2.3,4.9),(2.6,5.4),(3.9,5.42),(4.5,5.0)])
     ]
@@ -243,8 +245,6 @@ def trough(tail):
     for station,points in sections:
         p=np.array(points,dtype=float)
         p[1:3,1]=max(p[1:3,1])
-        # Relieve the hidden return where it passes the 43.07 m beam.
-        if station==40:p[0]+=(p[1]-p[0])*.085
         rows.append((physical(station),p))
     return Folded(rows,edge=.016)
 

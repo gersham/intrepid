@@ -38,16 +38,56 @@ views.update({
  'section':((-132,_centre,1),(0,_centre,1),_length+4,0),
  'habcut':((-8.3,_q-4.85,42),(0,_q,0),25.23,68.5),
  'cabinplan':((0,_q,47),(0,_q,0),15.67,-90),
+ 'probecut':((-6.53,9.16,33),(0,9.16,3.096),14.55,0),
  'staircut':((0,_stairs['station']+27,1.194),(0,_stairs['station'],.117),14.53,0),
  'loadcut':((0,70.88,48),(0,70.88,-.65),24.45,-90),
+ 'fuelcut':((-78,50,103),(0,42.3,1.21),93.1,0),
+ 'tailcut':((-12,107,26),(0,78.6,2.663),24.7,0),
+ 'watercut':((-17,7.42,26),(0,10.67,-.815),20.48,0),
+ 'wingcut':((42,57.8,32),(13.08,58.23,1.263),31.8,0),
+ 'atticcut':((-32,77,43),(0,51.43,3.64),43.12,0),
+ 'keelcut':((-55,41,-79),(0,36.2,-1.09),40.72,0),
 })
+# Look across both removable cartridges. The compact option occupies one plinth.
+if SHIP['magazine']['perDoor']==9:
+ _a,_b=(slot['station'] for slot in SHIP['missionBays'])
+ _mid=.5*(_a+_b)
+ _run=(_b-_a)+SHIP['magazine']['length']
+ views.update({
+  'placement':((-28,_mid+.3,3.55),(0,_mid,2.207),_run+4.9,0),
+  'magcut':((-17,_mid-5.4,9.7),(0,_mid,4.072),_run+2.7,0),
+  'opencut':((-12,_mid-6.1,17.8),(0,_mid,4.018),_run+3.12,0),
+ })
+# A transverse slice just aft of each probe pair. Look forward so that
+# port and starboard agree with the deck plan.
+bowsections=dict(zip(('noseframe','probestation','loungeframe'),SHIP['orbital']['stations'],strict=True))
+for (key,at),span in zip(bowsections.items(),(8.827,10.825,12.61),strict=True):
+ views[key]=((1.124,at+31,3.896),(0,at,1.428),span,0)
+# Leave the complete reservoirs, ribs and service heads above the section
+# plane. Cut the rest of the airframe to the sill of each installation.
+storage_planes={'fuelcut':-.228,'tailcut':1.145,'watercut':-1.576,'wingcut':.42,'atticcut':2.38,'keelcut':-.083}
 sideshots={'liftcut','socketcut','section','sectionfore','sectionaft','drives','hangarcut','placement','magcut'}
 def setup(name):
  part('Section / Lights')
  scene.world=bpy.data.worlds.new('Section');scene.world.color=(.011,.016,.029)
  scene.world.use_nodes=True;scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.009,.018,.031,1.)
  scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.77
- if name in sideshots:
+ if name in storage_planes:
+  _,(x,y,z),span,_=views[name]
+  side=-1 if name=='keelcut' else 1
+  light('Sun',(-26,22,49*side),(0,46,-1),4.81,(1,.914,.813),8,kind='SUN')
+  light('Sheen',(17,59,25*side),(0,44,0),2.1,(.492,.682,1),13,kind='SUN')
+  light('Panel reflection',(x+span*.32,y-span*.18,z+side*span*.42),(x,y,z),
+        3.68*span**2,(.7,.866,1),span*.64,span*.077)
+  light('Raking reflection',(x-span*.2,y+span*.52,z+side*span*.16),(x,y,z),
+        2.46*span**2,(1,.771,.537),span*.41,span*.148)
+ elif name in bowsections:
+  at=bowsections[name]
+  light('Dorsal rim',(-3.76,at+3.422,9.1),(0,at-1.92,4.),2035,(.53,.746,1),5.3,2.72)
+  light('Bay key',(-5,at+9,6.7),(0,at,1.8),1700,(.98,.93,.86),4.4,3.15)
+  light('Starboard edge',(5,at+4,3.8),(1.1,at,.98),820,(.56,.76,1),2.45,2.41)
+  light('Trunk',(.5,at+6,-2.1),(0,at,.32),537,(.68,.78,.98),2.71,1.46)
+ elif name in sideshots:
   light('Key',(-31,31,25),(0,44,0),4.8,(1,.89,.76),7,kind='SUN')
   light('Bounce',(-40,45,0),(0,40,2.1),1.91,(.519,.696,1),13,kind='SUN')
  else:
@@ -55,13 +95,15 @@ def setup(name):
   light('Bounce',(34,65,61),(0,41,0),2.26,(.478,.687,1),14,kind='SUN')
 def clip(name):
  longitudinal=name in sideshots
- transverse=name=='staircut'
+ transverse=name=='staircut' or name in bowsections
  lock_section=name in {'liftcut','socketcut'}
  keyhole=name in {'section','sectionfore'}
  if lock_section or keyhole:bpy.context.view_layer.update()
  # For the side plate cut through the port bunks / seats / plant, clear of the keel.
  axis=1 if transverse else 0 if longitudinal else 2
  normal=V((0,-1,0)) if transverse else V((-1,0,0)) if longitudinal else V((0,0,1))
+ above=axis==2 and name!='keelcut'
+ if name=='keelcut':normal=-Z
  bm=bmesh.new()
  paths={o:c.name for c in bpy.data.collections for o in c.objects if o.type=='MESH'}
  for obj in list(bpy.data.objects):
@@ -73,7 +115,30 @@ def clip(name):
   if name=='opencut':continue
   if name=='reactors' and not (path.startswith('Machinery / Jump') or path.startswith('Machinery / Power') or path.startswith('Crew deck / Service')):
    obj.hide_render=True;continue
-  if transverse:
+  if name in storage_planes:
+   if path.startswith('Machinery / Tanks / '):
+    if name=='watercut' and not path.endswith('Fresh water'):obj.hide_render=True
+    if name=='atticcut' and not path.endswith('Upper hull'):obj.hide_render=True
+    if name=='keelcut' and not path.endswith('Lower hull'):obj.hide_render=True
+    continue
+   if name in ('tailcut','fuelcut') and 'Stern lattice' in path:continue
+   if name in ('wingcut','fuelcut') and ('reserves' in path or 'air separation' in path or 'Coil packs' in path):continue
+   if name in ('atticcut','fuelcut') and path.startswith(('Machinery / Power plant', 'Machinery / Jump drive', 'Machinery / Magazine /')):continue
+   if name=='watercut' and path.startswith('Airframe / Boarding socket'):continue
+   if name=='atticcut' and 'Deck services' in path:continue
+   if name=='keelcut' and path.startswith(('Airframe / Landing gear','Machinery / Escape','Airframe / Escape')):continue
+   limit=storage_planes[name]
+   if name in ('fuelcut','watercut') and path=='Machinery / Deck services':limit=-.743
+  elif name=='probecut':
+   # Strip the upper cowl. Keep the six stowed craft intact with
+   # the centre service run and the lips of their launch trays in cut.
+   if path.startswith('Airframe / Orbital drone'):continue
+   limit=SHIP['orbital']['height']+.178
+  elif name in bowsections:
+   limit=-bowsections[name]-.834
+   if name=='probestation' and (path.startswith(('Crew deck','Machinery / Deck services')) and 'Orbital' not in path):
+    limit=-8.814
+  elif transverse:
    limit=-_stairs['aft']-.15
   elif longitudinal:
    limit=-1.943
@@ -106,7 +171,9 @@ def clip(name):
    if path.startswith('Airframe'):limit=1.434
    if 'Wing machinery' in path or 'Plasma torches' in path:limit=1.298
    if 'Coil packs' in path:continue
-   if 'reserves' in path or 'air separation' in path:continue
+   if 'reserves' in path or 'air separation' in path or path=='Machinery / Tanks / Wings':continue
+   if path in ('Machinery / Tanks / Upper hull','Machinery / Tanks / Fixed tail'):
+    obj.hide_render=True;continue
    if 'Jump drive' in path or 'Power plant' in path:limit=1.837
    if 'Survey APC' in path:continue
    if 'freight' in path or 'Hold' in path:limit=.744
@@ -116,9 +183,9 @@ def clip(name):
   if not len(pos):continue
   if not np.isfinite(pos).all():raise ValueError('Check model coordinates in '+obj.name)
   v=pos[axis::3]
-  if (v.min()>limit if axis==2 else v.max()<limit):
+  if (v.min()>limit if above else v.max()<limit):
    obj.hide_render=True;continue
-  if (v.max()<=limit if axis==2 else v.min()>=limit):continue
+  if (v.max()<=limit if above else v.min()>=limit):continue
   if os.environ.get('SECTION_LOG'):print('SLICE',obj.name,len(mesh.vertices),flush=True)
   bm.free();bm=bmesh.new();bm.from_mesh(mesh)
   co=V((0,0,0));co[axis]=limit
@@ -130,4 +197,4 @@ def clip(name):
   bm.to_mesh(mesh);mesh.update()
  bm.free()
 
-ratios={'habcut':.775,'cabinplan':.881,'bridgecut':.664,'staircut':.523,'loadcut':.756,'liftcut':.825,'socketcut':.825,'placement':.631,'magcut':.644,'section':.208,'sectionfore':.328,'sectionaft':.298,'drives':.594,'foreplan':.516,'aftplan':.927,'axon':.588,'plan':.559,'bridge':.496,'stations':.519,'social':.5,'living':.509,'port':.44,'rear':.433}
+ratios={'fuelcut':.486,'tailcut':.681,'watercut':.672,'wingcut':.518,'atticcut':.624,'keelcut':.537,'noseframe':.841,'probestation':.742,'loungeframe':.701,'probecut':.756,'habcut':.775,'cabinplan':.881,'bridgecut':.664,'staircut':.523,'loadcut':.756,'liftcut':.825,'socketcut':.825,'placement':.631,'magcut':.644,'section':.208,'sectionfore':.328,'sectionaft':.298,'drives':.594,'foreplan':.516,'aftplan':.927,'axon':.588,'plan':.559,'bridge':.496,'stations':.519,'social':.5,'living':.509,'port':.44,'rear':.433}

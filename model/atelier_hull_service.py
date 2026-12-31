@@ -99,6 +99,8 @@ def fuel_port(S,side,h):
   with frame((0,0,-.118),m=Matrix.Diagonal((.927,.912,.352,1))):coupling(side)
 
 def coupling(side):
+  dry=side<0
+  collar='mustard' if dry else 'ice'
   box((0,0,-.067),(1.776,1.426,.111),'steel',.012,.225)
   box((0,0,-.012),(1.687,1.342,.014),'mustard',.003,.209)
   box((0,0,-.004),(1.627,1.284,.014),'navy',.003,.188)
@@ -106,22 +108,34 @@ def coupling(side):
    for t in (-1,1):fastener((s*.693,t*.484,.006),Z,.028)
    box((s*.587,-.492,.005),(.049,.139,.005),'mustard')
   label('FUEL   /   '+('P 01' if side<0 else 'S 02'),(0,-.489,.014),.138,'stencil',X,-Y,1,.10,1.036)
-  label('GROUND FILL',(0,.54,.014),.069,'mustard',X,-Y,1,.18,.862)
+  label('DRY CARBON' if dry else 'TORCH WATER',(0,.54,.014),.069,collar,X,-Y,1,.18,.862)
   with frame((0,.057,0)):
    # Machined seat, three indexed bayonet lugs and a spring-loaded poppet.
    cyl((0,0,.013),.386,.037,'black',n=56,bv=.007)
-   ring((0,0,.036),.361,.296,.041,'mustard',n=56,bv=.005)
+   ring((0,0,.036),.361,.296,.041,collar,n=56,bv=.005)
    ring((0,0,.055),.294,.212,.08,'tungsten',n=56,bv=.006)
    ring((0,0,.104),.269,.218,.063,'nickel',n=56,bv=.005)
    ring((0,0,.074),.217,.182,.1,'black',n=56,bv=.004)
-   cyl((0,0,.05),.182,.051,'brass',n=48,bv=.006)
-   cyl((0,0,.08),.137,.029,'steel',n=40,bv=.005)
-   ring((0,0,.096),.116,.093,.012,'titanium',n=40,bv=.002)
-   cyl((0,0,.103),.06,.032,'brass',n=6,bv=.004)
+   if dry:
+    # Split dust gate in the wide pellet transfer bore.
+    cyl((0,0,.053),.182,.065,'carbon',n=44,bv=.003)
+    for sign in (-1,1):
+     with frame(mirror=sign):
+      arc=[(.17*cos(a*pi/24),.17*sin(a*pi/24)) for a in range(-11,12)]
+      prism([(.004,-.166),*arc,(.004,.166)],.085,.101,'titanium',.002)
+      box((.037,0,.106),(.043,.221,.011),'steel',.002,.014)
+      for y in (-.077,.077):cyl((.037,y,.116),.013,.01,'nickel',Z,6)
+   else:
+    cyl((0,0,.05),.182,.051,'brass',n=48,bv=.006)
+    cyl((0,0,.08),.137,.029,'steel',n=40,bv=.005)
+    ring((0,0,.096),.116,.093,.012,'titanium',n=40,bv=.002)
+    cyl((0,0,.103),.06,.032,'brass',n=6,bv=.004)
    for a in range(0,360,120):
     with frame(turn=a):
-     box((0,.283,.097),(.134,.095,.077),'brass',.009,.022)
-     box((0,.293,.137),(.077,.041,.007),'ochre',.001)
+     # Offset master key prevents a hose seating on the wrong socket.
+     master=a==(120 if dry else 240)
+     box((0,.283,.097),(.193 if master else .126,.095,.077),'brass',.009,.022)
+     box((0,.293,.137),(.138 if master else .077,.041,.007),collar,.001)
      if a:fastener((0,-.327,.058),Z,.023)
    prism([(-.036,-.349),(.036,-.349),(0,-.305)],.056,.06,'stencil')
   # Ground lead on the left, captive dust cap and its short safety cable

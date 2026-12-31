@@ -1,47 +1,6 @@
 """Secondary hull hardware and painted maintenance callouts."""
 from hull import *
 from armour import prop_label,crest
-def sill(sign):
- part('Airframe / Fore arrays')
- with along((2.17,.36,1.24),(beam(12),12,1.24)) as l:
-  with frame(m=basis(X,-Y,Z)):
-   # Zircon baffles keep the antenna rail distinctly segmented along the nose.
-   for j in range(3):
-    x=1.217+j*2.183
-    box((x,.478,.062),(1.932,.262,.863),'iron',.054,.166)
-    box((x,.612,.063),(1.688,.068,.663),'black',.017,.064)
-    for k in range(6):
-     with frame((x-.661+k*.267,.672,.066),roll=-16):
-      box((0,0,0),(.163,.108,.56),'metal',.022,.017)
-      box((0,.061,0),(.046,.03,.441),'rim',.006)
-    for k in [-1,1]:box((x+k*.907,.614,.081),(.061,.043,.436),'tile',.007)
-    box((x,.623,-.336),(.57,.046,.067),'orange' if j==2 else 'titanium',.007)
-   x=8.451
-   box((x,.452,.013),(3.313,.326,.843),'black',.045,.156)
-   box((x,.617,.014),(3.032,.083,.693),'navy',.021,.066)
-   label('SENSOR   /   07',(x,.666,.072),.228,'stencil',-X*sign,Z,1,tracking=.167)
-   label('STATIC  SENSITIVE',(x,.666,-.205),.079,'mustard',-X*sign,Z,1,tracking=.257)
-   for k in [-1,1]:
-    x0=x+1.429*k
-    for t in [-1,1]:fastener((x0,.668,.226*t),Y,.023)
-   for k in range(3):
-    box((10.238+k*.157,.49,.072),(.083,.167,.743),'orange' if k<2 else 'tile',.011)
-   tube((.373,.459,-.572),(l-.61,.459,-.572),.102,'titanium',12)
-   for k in range(12):
-    x=.441+k*.913
-    cyl((x,.459,-.572),.125,.136,'black',X,12,.013)
-   box((.994,.461,-.702),(.956,.237,.257),'iron',.019,.061)
-   for j in [-1,1]:
-    box((.97+.219*j,.592,-.704),(.319,.038,.087),'whiteL',.012)
- for y in [6.267,12.674]:
-  x=beam(y)-.167
-  with frame((x,y,2.636),turn=79.27,pitch=-33):
-   box((0,0,0),(1.574,.62,.256),'metal',.031,.105)
-   box((0,0,.131),(1.404,.515,.058),'carbon',.014,.076)
-   for j in [-1,1]:
-    cyl((.371*j,0,.16),.194,.048,'steel',Z,16,.009)
-    ring((.371*j,0,.189),.174,.14,.033,'nickel',n=16)
-    cyl((.371*j,0,.182),.141,.023,'void',Z,16)
 def underside(sign):
  from ramp_motion import WEB
  part('Airframe / Stern returns')
@@ -94,5 +53,4 @@ def underside(sign):
 def detail():
  for i in [-1,1]:
   with frame(mirror=i):
-   sill(i)
    with frame((0,SPEC['stations'][-1]-67,0)):underside(i)

@@ -104,6 +104,21 @@ export function move(p, dx, dz, gates) {
     // each shut or moving door to the same sweep, so a sprint cannot tunnel
     // through it and an oblique approach slides naturally along the panel.
     if (gates) for (const g of gates) {
+      if (g.id === 'podHatch' && (g.open || g.time > 0)) {
+        // Swept disc against the circular lip, including a boot clearance.
+        const x = p.x - g.x, z = p.z - g.z, r = g.width / 2 + .2;
+        const dot = dx*x + dz*z, a = length*length;
+        const d = dot*dot - a*(x*x + z*z - r*r);
+        if (d >= 0 && dot < 0) {
+          const t = Math.max(0, (-dot-Math.sqrt(d))/a);
+          if (t <= time) {
+            const u = x+t*dx, v = z+t*dz, h = Math.hypot(u, v) || 1;
+            time = t;
+            hit = {tx: -v/h, tz: u/h};
+          }
+        }
+        continue;
+      }
       if (!g.passage || (g.open && g.progress === 1)) continue;
       const across = g.axis === 'x';
       const dir = across ? dz : dx;

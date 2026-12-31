@@ -45,7 +45,7 @@ def runner_details(x,y1,y2,width,industrial=False):
      bar((.032*i,-.22,.012),(.172*i,-.114,.012),.037,.007,'silt',.001)
 def bridge_deck():
  part('Crew deck / Command / Service deck')
- runner_details(0,27.30,31.42,1.32)
+ runner_details(0,27.30,module_station(SHIP['escapePod']['station'])-.697,1.32)
  for s in [-1,1]:
   with frame(mirror=s):
    # Flush cable trench outboard of the seats, broken for the exits.

@@ -25,7 +25,7 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
   assert.equal(binary.readUInt32LE(end) + end + 8, binary.length)
   assert.ok(gltf.extensionsRequired.includes('EXT_meshopt_compression'))
   assert.ok(gltf.buffers.every(buffer => !buffer.uri))
-  assert.equal(meta.doors.length, ship.magazine.doors)
+  assert.equal(meta.doors.length, ship.magazine.doors*ship.missionBays.length)
   assert.ok(meta.lights.length > 0)
   assert.deepEqual(json('payload/visibility.json').names, names)
   for (const name of names) {
@@ -58,6 +58,32 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
     const node = gltf.nodes.find(n => n.name === name)
     assert.ok(node.translation.every((x, i) => Math.abs(x - pivot[i]) < .001), name)
   }
+})
+
+test('plan, interchangeable cartridges and hinge axes agree at both dorsal stations', () => {
+  const {missionBays, magazine} = ship
+  assert.deepEqual(plan.missionBays, missionBays)
+  for (const [i, {id, station}] of missionBays.entries()) {
+    const slot = plan.areas.find(a => a.id === (i ? 'magazineB' : 'magazine'))
+    assert.equal(slot.y, station)
+    const modules = names.filter(n => meta.modules[n]?.bay === id)
+    const lids = meta.doors.filter(d => modules.includes(d.name))
+    assert.equal(lids.length, magazine.doors)
+    for (const {pivot, gate} of lids) {
+      const j = Number(gate.slice(3)) - (i * magazine.doors + 1)
+      assert.ok(j >= 0 && j < magazine.doors)
+      assert.ok(Math.abs(pivot[2]-station-(j < 2 ? -.5 : .5)*magazine.doorSpan[1]) < .001, gate)
+    }
+    for (const pack of ['missiles', 'survey']) {
+      const body = modules.find(n => !lids.some(d => d.name===n) && meta.modules[n].pack===pack)
+      const [lo,hi] = meta.bounds[body]
+      assert.ok(Math.abs(.5*(lo[2]+hi[2])-station)<.001,body+' is off centre')
+      assert.ok(lo[2]>=station-magazine.length/2-.001 && hi[2]<=station+magazine.length/2+.001,body)
+      assert.ok(lo[1]>=magazine.base-.001 && lo[1]>ship.crewHeight,body)
+    }
+  }
+  const gap = ship.stations.at(-1)-missionBays.at(-1).station-(magazine.length+.663)/2
+  assert.ok(gap>=.048 && gap<.049, 'aft coaming to fixed stern shield')
 })
 
 function primitives(node) {
@@ -103,7 +129,10 @@ test('all camera starts, passages, stairs and cargo extensions match the ship', 
   const hold = names.find(n => meta.groups[n] === 'Vehicle deck / Hold')
   assert.ok(meta.bounds[hold][1][2] >= ship.cargoEnd - .01)
   for (const p of presets) {
-    if (p.tube) {
+    if(p.pod){
+      assert.ok(Math.abs(p.eye[2]-ship.escapePod.station)<ship.escapePod.length/2)
+      assert.ok(p.eye[1]<ship.escapePod.top && p.eye[1]>ship.escapePod.base)
+    } else if (p.tube) {
       assert.ok(tubeContains(p.eye[0],p.eye[2]),p.id)
       assert.ok(Math.abs(p.eye[1]-ship.tubes[p.tube]-.747)<.003,p.id)
     } else if (p.mode === 'walk') assert.ok(inside(p.eye[0], p.eye[2]), p.id)

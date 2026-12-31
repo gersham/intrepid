@@ -13,6 +13,8 @@ def pair():
   for side in (-1,1):
    with frame(mirror=side):structure.reservoirs(side)
   hull.nacelles(True)
+ import tank_art
+ tank_art.build('F')
 
 def torches():
  tank=json.loads((ROOT/'model/plan.json').read_text())['wingCells']

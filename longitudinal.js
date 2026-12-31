@@ -25,9 +25,9 @@ function hullSection(){
  const plate=(d,f,c='#94adbe',w=.055)=>fillPath(d,f,c,w)
  // The centre deck folds independently of the keel at the rescue trunk.
  const roof=[[0,-s.bow.deckAtZero],[2,-4.225],[16,-4.725],[20,-4.8173],[29,-5.082],
-             [42,-5.59],[51.5,-5.60],[55,-5.52],[61,-5.45]]
+             [42,-5.59],[51.5,-5.60],[55,-5.52],[61,-5.512],[hinge,-5.512],[hinge+2.4,-6.54],[86,-5.695]]
  const keel=s.mechanicalDepths.slice(2).toReversed()
- const outline=[...roof,...s.tailProfile.slice(1),[hinge,-s.bayElevation],[hinge,2.704],...keel,[6.1,mechanicalDepth(6.1)],[3.775,1.449],[.224,1.449],[.092,1.529],[-.05,1.49],[0,1.42]]
+ const outline=[...roof,...s.tailProfile.slice(2),[hinge,-s.bayElevation],[hinge,2.704],...keel,[6.1,mechanicalDepth(6.1)],[3.775,1.449],[.224,1.449],[.092,1.529],[-.05,1.49],[0,1.42]]
  let out=shellProjection('mount',12.64,-6.13,1,.048)
  out+=plate(trace(outline,true),'#1c3446','#a8c5d3',.109)+bowProfile()
  const m=selectedMagazine()
@@ -49,8 +49,14 @@ function hullSection(){
   return upper?`<g transform="translate(0 ${-ceiling}) scale(1 -1)">${d}</g>`:d
  }
  for(const [a,b] of [[4,10],[10,16],[16,cabin],[cabin,junctionFore],[junction,bridge],[bridge,core]])out+=lattice(a,b,true)
- for(const [a,b] of [[4,10],[10,16],[16,cabin],[cabin,s.noseGear.wellFore],[s.noseGear.wellAft,core],[plants,s.mainGear.wellFore]])out+=lattice(a,b,false)
- for(const [a,b] of [[plants,m.station-m.length/2],[m.station+m.length/2,bay]])out+=lattice(a,b,true)
+ for(const [a,b] of [[4,10],[10,16],[16,cabin],[cabin,s.noseGear.wellFore],[s.escapePod.station+s.escapePod.length/2+.16,core],[plants,s.mainGear.wellFore]])out+=lattice(a,b,false)
+ let upperStart=plants
+ for(const slot of missionPacks()){
+  const stop=slot.station-slot.length/2
+  if(stop-upperStart>.68)out+=lattice(upperStart,stop,true)
+  upperStart=slot.station+slot.length/2
+ }
+ if(hinge-upperStart>.68)out+=lattice(upperStart,hinge,true)
  for(const [id,a,b] of [['lock',bow,fore],['med',fore,lab],['mess',lab,mess],['capt',mess,cabin],['guest',cabin,junctionFore],['join',junctionFore,junction],['bridge',junction,bridge],['core',bridge,core],['eng',plants,workshop]])
   out+=roomGroup(id,plate(box(a,-ceiling,b-a,ceiling),active(id)?'#4b3a2e':id==='join'?'#165052':'#153945'))
  const shaft=s.crossroads.rescue,topH=5.082+(shaft-29)*.508/13
@@ -92,7 +98,7 @@ function hullSection(){
  // The wider nose recess passes below both operator footwells.
  const nose=gearPose(1,true),{wellFore,wellAft}=nose
  out+=plate(`M${wellFore} .298H${wellAft}V${mechanicalDepth(wellAft)+.081}L${wellFore} ${mechanicalDepth(wellFore)+.08}Z`,'#102331','none')
- out+=gearMount(nose)+gearLeg(nose)
+ out+=gearMount(nose)+gearLeg(nose)+groupAt(s.escapePod.station,0,1,podSide())
  const [,wellStart,,wellEnd]=seats.well,drop=seats.wellDepth
  out+=fillPath(box(wellStart,-.064,wellEnd-wellStart,drop+.091),'#142e3d')
  out+=line(`M${wellStart} 0v${drop}H${wellEnd}V0`,aqua,.075)
@@ -127,8 +133,22 @@ function hullSection(){
  out+=line(`M${workshop} -2.018V-.804`,glass,.176)
  // Project the two side handrails onto the centre landing at deck 02.
  for(const i of [-1,1])out+=line(`M${s.bayStairs.station+i*.545} 2.37V1.397`,amber,.05)
- out+=magazineProfile()
  out+=vehicleElevation(closed)
+ out+=magazineProfile()
+ for(const port of s.overhauls.filter(p=>p.x<=0))
+  out+=roundBox(port.station-port.length*.5,-5.728,port.length,.203,.065,'#435566',glass,.055)
+ const q=s.atmospheric
+ out+=roundBox(q.station-q.length*.5,-4.922,q.length,4.922-q.base,.086,'#1e474a',aqua,.054)
+ for(let j=0;j<q.rows;j++)out+=roundBox(q.station+(j-1.5)*q.pitch-.369,-4.84,.738,.296,.058,'#426369',aqua,.041)
+ // Outline the outboard trays above the unbroken cabin ceiling.
+ const probes=s.orbital
+ for(const at of probes.stations){
+  const [w,h]=probes.well
+  const body=roundBox(at-w/2,-probes.height-h/2,w,h,.091,'#163743',aqua,.055)
+    +roundBox(at-.74,-probes.height-.399,1.48,.798,.089,'#10212c','#86a8b4',.048)
+    +line('M'+(at-.406)+' '+(-probes.height)+'h.812m-.409 -.31v.62',aqua,.059)
+  out+=roomGroup('probeP',body)
+ }
  const x=s.landingGear[1][1],main={...gearPose(1),pivot:x,x,side:true}
  out+=plate(box(main.wellFore,.12,main.wellAft-main.wellFore,mechanicalDepth(x)-.12),'#102331','none')+gearMount(main)+gearLeg(main)
  out+=line(`M-3 ${g}H90`,'#6990a5',.071)
@@ -160,8 +180,8 @@ function longitudinal(){
  const stop=liftPose(liftProgress),mode=stop.car===1?'Lowered':stop.car===0?'Stowed':'In transit'
  let body=strip('all',188,-2.65,86.65,[
   [2,'Lift',99,-3.59],[10.89,'Mess',99,-4.54],[17.93,'Turret',99,-6.02,0,amber],[24.9,'Office',99,-4.61],[34,'Bridge',99,-5.03],[45.4,'Jump',99,-5.5],
-  [51.4,'Plant',99,-5.5],[m.station,m.doors*m.perDoor+' cells',99,-5.88,0,amber],[67,'Twin fins  '+s.stabilizers.cant+'°',99,-8.55,0,aqua],[85,'Tail',99,-5.1],
-  [s.landingGear[0][1],'Nose gear',242,5],[s.landingGear[1][1],'Main gear × 2',242,5],[75.3,'Hinge  75.00',242,2.6,0,amber]])
+  [51.4,'Plant',99,-5.5],[m.station,missionPacks().length*m.doors*m.perDoor+' cells',99,-5.88,-1,amber],[70,'Fins  '+s.stabilizers.cant+'°',99,-8.55,0,aqua],[85,'Tail',99,-5.1],
+  [s.orbital.stations[1],'Probe trays',242,-s.orbital.height,19,aqua],[s.landingGear[0][1],'Nose gear',242,5],[s.landingGear[1][1],'Main gear × 2',242,5],[75.3,'Hinge  75.00',242,2.6,0,amber]])
  body+=rule('M22 251H698M22 531H698')
  body+=subTitle(24,274,'01    /    HABITATION & COMMAND','start')
  body+=micro(696,274,'FORE LOCK    /    '+mode.toUpperCase(),aqua,'end')
@@ -169,12 +189,12 @@ function longitudinal(){
   [2,'Airlock',298,-3.61],[7,'Med bay',298,-4.07],[11.78,'Mess',298,-4.58],[17.93,'Twin turret',298,-6.02,0,amber],
   [24.9,'Guest office',298,-4.96,-7],[29.775,'Rescue',298,-5.11,0,amber],[34.08,'Bridge',298,-5.28],[40,'Avionics',298,-5.38,-3],
   [-1.27,'Sensors',516,1.14,14],[5.22,'Underfloor services',516,1.54,27],
-  [18.25,'Captain',516,.02,-13],[24.46,bunkProgress===1?'Bunks down':bunkProgress?'Bunks moving':'Bunks folded',516,2.11,-27],[29.76,'Junction',516,2.34,-12],[s.landingGear[0][1],'Nose gear',516,5,19]])
+  [18.25,'Captain',516,.02,-13],[24.46,bunkProgress===1?'Bunks down':bunkProgress?'Bunks moving':'Bunks folded',516,2.11,-27],[s.landingGear[0][1],'Nose gear',516,5,-9],[s.escapePod.station,'Escape pod',516,2.36,29,amber]])
  body+=subTitle(24,555,'02    /    PROPULSION & VEHICLE DECK','start')
  body+=micro(696,555,'RAMP    /    '+(closed?'RAISED':'LOWERED'),aqua,'end')
  body+=strip('aft',684,41.55,86.95,[
-  [45.4,'Jump drive',580,-5.5],[51.4,'Plant 01',580,-5.5],[m.station,'Magazine',580,-5.81,0,amber],
-  [68,'14 m hold',580,-5.34],[84,'Fixed stern',580,-5.13],[47.6,'Service',777,2.98],
+  [45.4,'Jump drive',580,-5.5],[51.4,'Plant 01',580,-5.5],[m.station,compact?'Compact fit':'Bay A + B',580,-5.81,0,amber],
+  [71,'Spine',580,-5.93,0,aqua],[84,'Fixed stern',580,-5.13],[47.6,'Service',777,2.98],
   [s.landingGear[1][1],'Main gear',777,5,-18],[60.3,'Landing',777,2.5,20,aqua],[68,'Floor  −2.50 m',777,2.5],
   [77.5,closed?'Ramp raised':'Ramp lowered',777,closed?.6:3.72,0,amber]])
  return body

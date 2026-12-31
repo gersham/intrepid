@@ -12,7 +12,7 @@ A preset in the Landed group activates the apron and landing mechanisms. A local
 
 ## Seating and flight
 
-The glTF export supplies 37 seat anchors in deck coordinates. `control/seats.js` constrains selection by distance, compartment and gaze. The controller keeps a standing position for exit, deploys a folded seat before boarding and inhibits stowage while occupied. Shared routes accept `seat=captain` or any other seat ID and optionally `chase=1` in flight. The pilot shortcut goes to the captain’s chair.
+The glTF export supplies 37 seat anchors in deck coordinates. The six additional pod seats follow the capsule vertically by `podDrop(state)`. `control/seats.js` constrains selection by distance, compartment and gaze. The controller keeps a standing position for exit, deploys a folded seat before boarding and inhibits stowage while occupied. Shared routes accept `seat=captain` or any other seat ID and optionally `chase=1` in flight. The pilot shortcut goes to the captain’s chair.
 
 In flight, `control/flight.js` integrates pitch, heading and bank into the attitude quaternion. The stage applies the inverse rotation to the surroundings and feeds while cabin geometry and collision surfaces remain in deck coordinates. The chase camera holds the horizon level. Touch and keyboard inputs share the same axes. Landing clears attitude and disables steering. These controls do not integrate translation.
 
@@ -30,6 +30,12 @@ The viewer keeps the location separate from its camera. `environments.js` suppli
 
 The plan uses `sealed` and `released`, while the 3D viewer uses `shut` and `open`. The values are comma-separated IDs relative to the default configuration of each opening. Never serialize a partially open moving leaf as a safe destination.
 
+## Mission equipment
+
+`control/mission.js` builds the mission controls from `ship.json`. Slots A and B have four covers apiece and default to matching missile cartridges. A swap must reset the selected bank and preserve the other. An unfitted cover cannot open. Close both pod hatches before separation and keep the capsule seated on the ground. A flight location clears the wing mounts.
+
+The six orbital probes live under the sloping bow skin, three to each side. Use the assembled stations directly. Odd numbers are port and even numbers starboard. The hatch unseats and slides aft first. The probe travels only on X until the bank is clear, then turns around its own centre. Keep `probeplan` above the vehicles and below the roof. A shared view restores explicit per-probe choices over the camera defaults. The eight atmospheric drones use a separate control and common foredeck opening.
+
 ## State and actions
 
 - `app.js` owns state. Camera changes, keyboard shortcuts and interface actions go through `go` and `action`. An action sets a target, while `model.js` moves individual hinge nodes and updates normalized `state.pose` values each frame.
@@ -37,6 +43,12 @@ The plan uses `sealed` and `released`, while the 3D viewer uses `shut` and `open
 - `createUI` builds the picker, section control, route map, help and contextual buttons. It sends actions and projects the current state into the interface. Both the button and shortcut must agree with the availability check in the app. Each of the three fitting groups retains its deployment when changing cameras.
 - `createStage` owns the renderer, sky, lighting, shadows and clipping. `mount` receives the ship, manifest and berth. `feeds.js` uses local orbital footage for Earth with a still fallback. In other locations `stage/displays.js` renders two exterior camera feeds, each with a view frustum that excludes the ship.
 - Every input listener, renderer resource, media URL and pending animation must be releasable on disposal. Keep the scene and UI update loops independent of page navigation.
+
+## Tank selection
+
+The plan accepts a tank code in its fragment, for example `#tankage?tank=A23C`. The corresponding camera is `#attictanks?tank=A23C`. Only select codes that belong to the visible bank. The general `tankage` camera accepts all 143. The five bank cameras are `attictanks` (A), `keeltanks` (K), `tailtanks` (T), `wingtanks` (F) and `water` (W). The six W vessels serve the crew.
+
+[The layout generator](tank_layout.py) derives each jacket’s four sections from the installed tank frames. [The picking table](tank-table.js) stores the swept contours in millimetres, plus internal cubic metres, kilograms of graphite and litres of water. Use [vesselFor and vesselAt](tanks.js) for route and pointer selection. The drawing link carries the code back to the plan. A wing tank appears in both plan projections and contributes to the inventory once.
 
 ## Generated files
 

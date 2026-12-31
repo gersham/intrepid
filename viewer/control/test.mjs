@@ -11,6 +11,8 @@ import { move, place, inside, floorHeight } from './deck.js';
 import { travel, glide, apronLimit } from './hull.js';
 import { initializeGates, advanceGates, refreshGates, isolate } from './gates.js';
 import { shafts, tubeContains, moveTube } from './tubes.js';
+import { podSeats } from './seats.js';
+import { viewHash, viewRoute } from '../routes.js';
 import { createControls } from './index.js';
 import { presets, forAspect } from '../presets.js';
 
@@ -114,6 +116,12 @@ test('steps follow both recessed operator floors, the raised command platform an
     assert.ok(Math.abs(q.x) < 1.12, 'cylindrical lift wall');
     assert.ok(!inside(side, 3.53), 'no route around the lift');
   }
+});
+
+test('the autodoctor transfer aisle stays clear from the spine to the scanner and back', () => {
+  const middle = [-1.435, 7.5], arch = [-1.435, 5.26], spine = [0, 7.5];
+  route(spine, middle, arch, middle, [-2.2, 8.1], middle, spine);
+  assert.equal(inside(-2.278, 6.111), false, 'cradle footprint');
 });
 
 test('all four cabins, private ensuites and shared head are reachable from the spine', () => {
@@ -289,6 +297,35 @@ test('orbit preserves vertical field of view and keeps the bow up at the pole', 
   reduced.c.go(orbit);
   reduced.c.go(deckplan);
   vectorNear(reduced.camera.position, deckplan.eye);
+});
+
+test('tank cameras clear the ship in both orientations and restore apron clearance on return', () => {
+  const { c, camera, state, run } = setup();
+  const apron = viewRoute('#apron').preset;
+  for (const aspect of [16 / 9, 9 / 19.5]) {
+    state.landed = true;
+    c.go(forAspect(apron, aspect), true);
+    for (const id of ['tankage', 'tailtanks', 'attictanks', 'keeltanks', 'wingtanks', 'water']) {
+      const { preset } = viewRoute('#' + id);
+      assert.equal(viewHash(preset, {}), '#' + id);
+      assert.equal(preset.mode, 'cutaway');
+      const p = forAspect(preset, aspect);
+      state.section = p.section;
+      c.go(p);
+      run(1);
+      vectorNear(camera.position, p.eye);
+      assert.equal(travel(camera.position, camera.position), 1, id);
+      assert.equal(camera.position.y < p.target[1], id === 'keeltanks');
+      assert.ok(state.landed);
+    }
+    state.section = -.05;
+    c.go(forAspect(viewRoute('#keeltanks').preset, aspect), true);
+    assert.ok(camera.position.y < apronLimit);
+    c.go(forAspect(apron, aspect));
+    assert.ok(camera.position.y > apronLimit);
+    assert.equal(travel(camera.position, camera.position, Infinity, undefined, true), 1);
+  }
+  c.dispose();
 });
 
 test('fixed-rate spin, orbit drag, right pan, wheel anchor and inspection focus', () => {
@@ -621,8 +658,9 @@ test('fully zoomed exterior cameras complete a turn in either direction without 
   const { c, camera, run, down, up, state } = setup();
   const narrowApron = forAspect(exterior.find(p => p.id === 'apron'), .31);
   const narrowFreight = forAspect(exterior.find(p => p.id === 'hatches'), .31);
-  for (const p of [...exterior, narrowApron, narrowFreight]) {
-    const fps = p === narrowFreight ? 24 : 60;
+  const portraitFreight = forAspect(exterior.find(p => p.id === 'hatches'), .71);
+  for (const p of [...exterior, narrowApron, narrowFreight, portraitFreight]) {
+    const fps = p === narrowFreight ? 24 : p === portraitFreight ? 90 : 60;
     state.landed = p.group === 'Landed';
     for (const sign of [-1, 1]) {
       c.go(p, true);
@@ -649,6 +687,23 @@ test('fully zoomed exterior cameras complete a turn in either direction without 
     }
   }
 });
+
+test('flights from the pod to the forward sections stay above the uncut bow',()=>{
+  const {c,camera,state}=setup()
+  const from=flight.find(p=>p.id==='eject')
+  state.landed=false
+  for(const id of ['quarters','probeplan','habitation']){
+    const end=flight.find(p=>p.id===id)
+    c.go(from,true)
+    state.section=end.section??1.75
+    c.go(end)
+    for(let k=0;k<48;k++){
+      c.update(1/60)
+      assert.equal(travel(camera.position,camera.position),1,id+' frame '+k)
+    }
+    vectorNear(camera.position,end.eye)
+  }
+})
 
 test('all close-up resets and preset changes land safely at wide and phone aspect ratios', () => {
   const { c, camera, state, run, down, up } = setup();
@@ -1104,3 +1159,43 @@ test('crawl runs turn at avionics, block shortcuts and stay on their own level',
   }
 });
 
+
+test('all six pod stations follow separation and restore the aisle on the correct side of the seal', () => {
+  const { c, state, camera, run, down, up } = setup({ reduced:true });
+  const pod = presets.find(p=>p.id==='lifeboat');
+  const stroke = ship.escapePod.release;
+  Object.assign(state,{mode:'walk',landed:false,zone:'deck'});
+  initializeGates(state);
+  const gate = state.gateIndex.separate;
+  c.go(bridge,true);
+  assert.equal(podSeats.length,6);
+  assert.ok(!c.sit(podSeats[0].id));
+  c.go(pod,true);
+  assert.equal(state.zone,'pod');
+  const boarding = camera.position.clone();
+  for(const [i,seat] of podSeats.entries()) {
+    assert.ok(c.sit(seat.id),seat.id);
+    c.chase(true);
+    assert.ok(!state.chase);
+    const route = viewRoute(viewHash(pod,state));
+    assert.equal(route.seat?.id,seat.id);
+    assert.ok(!viewRoute('#bridge?seat='+seat.id).seat);
+    assert.ok(!viewRoute('#lifeboat?seat='+seat.id+'&chase=1').chase);
+    const end = i%2===0 ? 1 : 0;
+    gate.open=!!end;
+    for(let j=1;j<=10;j++) {
+      const t = gate.progress = end ? j/10 : 1-j/10;
+      run(.05);
+      vectorNear(camera.position,[seat.eye[0],seat.eye[1]-t*stroke,seat.eye[2]]);
+    }
+    assert.ok(c.stand());
+    vectorNear(camera.position,[boarding.x,boarding.y-end*stroke,boarding.z]);
+  }
+  down('KeyW'); down('KeyD'); run(5); up('KeyW'); up('KeyD');
+  assert.ok(Math.abs(camera.position.x)<=.36);
+  assert.ok(Math.abs(camera.position.z-ship.escapePod.station)<=1.100001);
+  c.go(bridge,true);
+  assert.equal(state.zone,'deck');
+  assert.ok(!state.seat);
+  c.dispose();
+});

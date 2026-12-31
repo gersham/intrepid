@@ -29,8 +29,10 @@ def obstructions(lo,hi,omit=()):
 def door_check():
  from mathutils.bvhtree import BVHTree
  from outfitting import HINGES
+ if not HINGES:return True
  m=SHIP['magazine'];w,d,y=m['width']*.5,m['length']*.5,m['station']
- low=np.array([-w-.71,-y-d-.15,5.34]);high=np.array([w+.71,-y+d+.15,8.2])
+ stations=[aft_station(p[1]) for _,p in HINGES.values()]
+ low=np.array([-w-.71,-max(stations)-d-.15,5.34]);high=np.array([w+.71,-min(stations)+d+.15,8.2])
  obstacles=[];labels=[];faces=[];lids={k:([],[]) for k in HINGES}
  for (path,mat,*_),(verts,fs,_) in data.items():
   if path in lids:
@@ -74,18 +76,29 @@ def report(flight):
  data.clear();lights.clear();HINGES.clear()
  exterior(flight);interiors()
  m=SHIP['magazine'];w,d,y=m['width']*.5,m['length']*.5,m['station']
- bad=obstructions((-w,y-d,m['base']),(w,y+d,8),('Airframe / Magazine','Machinery / Magazine'))
- print('Flight' if flight else 'Ground',m['perDoor']*4,'bay',bad,flush=True)
- assert not bad
+ import outfitting
+ choices=outfitting.loadout()
+ for bay,choice in zip(outfitting.BAYS,choices):
+  if choice=='blank':continue
+  y=m['station'] if outfitting.COMPACT else bay['station']
+  bad=obstructions((-w,y-d,m['base']),(w,y+d,8),('Airframe / Magazine','Machinery / Magazine','Airframe / Survey '+bay['id']))
+  print('Flight' if flight else 'Ground',choice,'bay',bay['id'],y,'m',bad,flush=True)
+  assert not bad
  rounds=defaultdict(list)
  for (partname,*_),(vs,_,_) in data.items():
   if 'Magazine / Round ' in partname:rounds[partname].extend(vs)
- assert len(rounds)==m['doors']*m['perDoor'] and len(HINGES)==m['doors']==4
+ count=choices.count('missiles')
+ assert len(rounds)==m['doors']*m['perDoor']*count and len(HINGES)==m['doors']*count and m['doors']==4
  for name,points in rounds.items():
+  n=int(name.split()[-1])-1
+  idx=n//(m['doors']*m['perDoor'])
+  assert choices[idx]=='missiles'
+  y=m['station'] if outfitting.COMPACT else outfitting.BAYS[idx]['station']
   pos=np.asarray(points)
   assert abs(np.ptp(pos[:,2])-m['missileLength'])<.0001,name
   assert pos[:,2].min()>m['base'] and pos[:,2].max()<m['roof']
   assert np.abs(pos[:,0]).max()<w and np.abs(pos[:,1]+y).max()<d
+ print('Total',len(rounds),'rounds;',len(HINGES),'doors')
  assert door_check()
 if __name__=='__main__':
  for flight in [True,False]:report(flight)

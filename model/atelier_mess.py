@@ -46,6 +46,51 @@ def contours(cx,cz,h):
   a=drape(HAB.pos,*offset(ccw(p),0).T,np.full(72,h),True);w=.0011 if k%3 else .0021
   b=drape(HAB.pos,*offset(ccw(p),w).T,np.full(72,h),True)
   geom([*map(tuple,a),*map(tuple,b)],sides(72),'burnt' if k==4 else 'slate')
+def builder_plate():
+ """Cast letters and a compass rose on a satin enamel ground. Local +Z faces the room."""
+ # The wood slats land behind the plate. A narrow shadow joint and a
+ # brushed return on the perimeter catch the light under the upper cove.
+ fillet((0,0,.013),1.323,.342,.042,.049,'aniline',.008,7)
+ fillet((0,0,.036),1.301,.322,.017,.042,'brass',.006,7)
+ fillet((0,0,.045),1.275,.297,.013,.034,'blueblk',.004,6)
+ for s in (-1,1):
+  for t in (-1,1):cap((s*.604,t*.113,.052),.0075,Z,'brass')
+ # An open sight ring with a long north point and split orbital track.
+ with frame((-.451,0,.05)):
+  ring((0,0,.005),.091,.086,.008,'brass',Z,64,.001)
+  for d in (0,90,180,270):
+   with frame(turn=d):
+    reach=.122 if d==0 else .105 if d==180 else .11
+    for s,metal in ((-1,'gold'),(1,'brass')):
+     with frame(mirror=s):
+      pts=[(.0007,.013),(.028,.027),(.0007,reach)]
+      skin(pts,flat,.018,.001,metal,.0011,step=.15,edge='cu')
+  cyl((0,0,.009),.016,.019,'nickel',Z,24,.002)
+  cyl((0,0,.019),.009,.004,'navy',Z,20,.001)
+  for d in (45,135,225,315):
+   with frame(turn=d):fillet((0,.082,.009),.006,.034,.014,.002,'nickel',.001,2)
+ fillet((-.291,0,.053),.004,.188,.006,.001,'brass',.001,2)
+ # Preserve the counters in P, R and D. Form a rolled highlight along
+ # every contour and a darker 10 mm return, visible from the passage.
+ letters=[glyph(1,c) for c in 'INTREPID']
+ caph=fonts[1]['OS/2'].sCapHeight
+ spacing=.24*caph
+ scale=min(.104/caph,.78/(sum(adv for adv,_ in letters)+7*spacing))
+ x=.126-.5*scale*(sum(adv for adv,_ in letters)+7*spacing)
+ for advance,tris in letters:
+  paths=sh.union_all([sh.Polygon([(x+u*scale,.028+scale*(v-.5*caph)) for u,v in tri]) for tri in tris])
+  for p in sh.get_parts(paths):
+   outline=list(p.exterior.coords)[:-1]
+   counters=[list(h.coords)[:-1] for h in p.interiors]
+   skin(outline,flat,.065,.050,'creamTin',.0019,counters,.16,edge='brass')
+  x+=(advance+spacing)*scale
+ label('SC  07     /     DEEP  SURVEY',(.126,-.079,.0545),.018,'linen',X,Y,1,.267,.535)
+ for s in (-1,1):
+  fillet((.126+s*.309,-.079,.054),.127,.004,.006,.001,'brass',.001,2)
+ # The low hood conceals the strip from seated eye level.
+ fillet((0,.225,.046),1.099,.022,.086,.009,'aniline',.004,5)
+ fillet((0,.213,.075),1.01,.006,.009,.002,'coveL',.001)
+ light('Lounge nameplate',(0,.203,.081),(0,-.067,.043),3.25,(1,.765,.49),1.017,.016)
 def recessed_wall(length,port):
  """Pressed cabin lining: a quilted wainscot, one deep ledge and a clean upper shell."""
  l=length;w=1.72;R=HAB.rise
@@ -72,6 +117,8 @@ def recessed_wall(length,port):
    else:
     for k in range(26):
      HAB.skin(rect(x+(k-12.5)*.0535,R(1.53),.04,.60,.006,2),'wood',cap=.026,bevel=.003,step=.15)
+    if j==2:
+     with HAB.on(x,1.54,.025):builder_plate()
   else:
    # A deep niche with a leather-lined floor.
    nx=x+(.0 if j else .02);nw,nh=.98,.46
@@ -286,13 +333,20 @@ def dining_table():
  limb([((0,-1.1,.695),.44,.05,.3),((0,1.1,.695),.44,.05,.3)],'slate',X,ends=.5)
  for s in (-1,1):bar((s*.3,-.95,.683),(s*.3,.95,.683),.008,.007,'coveL')
  light('Lounge table underlight',(0,0,.67),(0,0,.1),1.3,(1,.6,.33),.6,1.9)
- spun((0,0,0),1.16,2.906,[(.71,.27,.11),(.713,.24,.12),(.728,.09,.15),(.738,.03,.166),(.744,.008,.17),(.749,.001,.172),(.754,0,.172),(.771,0,.172),(.778,.002,.171),(.784,.007,.167),(.787,.016,.158),(.788,.028,.148)],'linen',11)
- aperture((0,0,.7615),1.1605,2.9065,[(-.003,0,.172),(-.002,-.0006,.172),(.002,-.0006,.172),(.003,0,.172)],'burnt',11)
- # The inlay has its own metal lip and is worn at the place settings.
- aperture((0,0,.788),.90,2.62,[(-.001,0,.1),(.0007,.0004,.1),(.0007,.0034,.097),(-.001,.0038,.097)],'steel',8)
- fillet((0,0,.7872),.892,2.612,.0026,.096,'slate',.0008,8)
- for i in (-1,1):
-  label('INTREPID   /   SC 07',(0,i*1.37,.7884),.011,'slate',X*i,Y*i,1,.2)
+ # A continuous return, not a full-width cap immediately below the
+ # slate. The recessed bed is 22 mm below the load surface even after
+ # GLB quantisation. The edge stripe gets its own channel as well.
+ rim=[(.71,.27,.11),(.713,.24,.12),(.728,.09,.15),(.738,.03,.166),
+      (.744,.008,.17),(.749,.001,.172),(.754,0,.172),(.757,0,.172),
+      (.758,.006,.166),(.765,.006,.166),(.766,0,.172),(.771,0,.172),
+      (.778,.002,.171),(.784,.007,.167),(.787,.016,.158),(.788,.028,.148)]
+ rows=[[(x,y,z) for x,y in corners(1.16-2*s,2.906-2*s,r,11)] for z,s,r in rim]
+ for w,d,z,r in [(.934,2.654,.788,.116),(.925,2.645,.787,.112),(.922,2.642,.785,.11),(.922,2.642,.767,.11)]:
+  rows.append([(x,y,z) for x,y in corners(w,d,r,11)])
+ shell(rows,'linen')
+ aperture((0,0,.7615),1.16,2.906,[(-.0035,.006,.166),(-.0025,0,.172),(.0025,0,.172),(.0035,.006,.166)],'burnt',11)
+ aperture((0,0,.789),.92,2.64,[(-.024,0,.109),(-.002,0,.109),(0,.002,.107),(0,.009,.100),(-.002,.011,.098),(-.024,.011,.098)],'titanium',11)
+ fillet((0,0,.776),.896,2.616,.026,.097,'slate',.0025,11)
 def pantry():
  """Aft wall of the mess: two lit stores in a single pressing."""
  with frame((-2.404,10.327,0)):
@@ -453,8 +507,8 @@ def settee():
 def low_table():
  with frame((2.417,13.767,.023)):
   spun((0,0,0),.46,.28,[(0,0,.15),(.012,0,.15),(.02,.006,.145),(.024,.05,.11),(.05,.09,.075),(.25,.075,.09),(.29,.02,.14),(.30,.0,.15)],'slate',8)
-  spun((0,0,0),.98,.56,[(.302,.17,.09),(.306,.13,.11),(.330,.03,.145),(.338,.008,.155),(.344,0,.158),(.362,0,.158),(.369,.002,.157),(.373,.009,.15)],'joinery',9)
-  fillet((0,0,.3735),0.90,.48,.004,.115,'wood',.0015,9)
+  spun((0,0,0),.98,.56,[(.302,.17,.09),(.306,.13,.11),(.330,.03,.145),(.338,.008,.155),(.344,0,.158),(.362,0,.158),(.369,.002,.157),(.373,.009,.15),(.373,.034,.122),(.371,.039,.116),(.35,.039,.116)],'joinery',9)
+  fillet((0,0,.3605),.90,.48,.03,.115,'wood',.002,9)
   from living import tablet,mug
   tablet((-.20,-.03,.3755),.29,6,7)
   for s in (-1,1):aperture((s*.34,.12,.3755),.12,.12,[(-.001,0,.0598),(.001,.0008,.059),(.001,.005,.055),(-.001,.006,.054)],'steel',9)

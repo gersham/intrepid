@@ -35,7 +35,6 @@ def sideRoom(side,a,b,name,aperture,accent='teal',deck='walk',start=.8,edge=.22,
   box((side*(start+.156),center+j*(clear/2+.057),1.372),(.008,.009,.41),accent,.002)
  with frame(((start+.092)*side,center,0),turn=-90*side):
   fbox((0,.02,2.24),clear+.08,.32,.103,'iron',.01,.065)
-  label('SPINE',(0,.086,2.247),.077,'sign',X,Z,1)
   rocker((clear/2+.294,.126,1.21))
 def spow(v,k):return copysign(abs(v)**k,v)
 def pad(p,w,d,h,mat,soft=.36,wrinkle=0,n=28,m=12):

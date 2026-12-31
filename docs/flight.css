@@ -77,13 +77,15 @@ h1{font-size:clamp(90px,8.7vw,174px);line-height:.96;letter-spacing:.014em;margi
 .lede{font-size:clamp(17px,1.35vw,23px);line-height:1.49;width:clamp(272px,24.5vw,415px);color:#d2dbe2}
 .headline .actions{margin-top:34px}
 .photo-control{position:absolute;bottom:24px;right:0;color:var(--paper);font-size:11px;letter-spacing:.08em;background:#070e17d1;gap:0}
+/* Reserve the longest portrait name so the controls stay put when the view changes. */
+.enhanced .photo-control{min-width:calc(132px + 17.5em)}
 .photo-control>*{height:42px;flex-shrink:0}
 .photo-control button,.photo-control a,.light-tools button,.light-tools a,.light-stage button{display:flex;align-items:center;justify-content:center;width:44px}
 .photo-control button,.photo-control a{border:1px solid var(--bright)}
 .photo-control button+button{border-left:none}
 .photo-control a{border-right:0}
 .photo-control .ico{width:18px}
-.camera{color:var(--quiet);gap:6px;white-space:nowrap;padding:0 14px 0 4px;border-block:1px solid var(--bright)}
+.camera{flex-grow:1;color:var(--quiet);gap:6px;white-space:nowrap;padding:0 14px 0 4px;border-block:1px solid var(--bright)}
 #pno{color:var(--amber)}
 #pname{color:var(--paper);padding-left:10px}
 .facts{border-block:1px solid var(--line);background:#0c141e}
@@ -140,8 +142,8 @@ details[open] summary b{color:var(--amber)}
 .datum i:after{left:auto;right:0}
 .point{position:absolute;transform:translate(-50%,-50%);border:1px solid var(--paper);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--night);font:700 14px var(--mono)}
 .point[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:var(--night);outline:1px solid var(--amber);outline-offset:5px}
-.station-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-block:1px solid var(--line)}
-.station-tabs button{display:flex;gap:12px;align-items:center;justify-content:center;min-height:58px;border-bottom:2px solid transparent;font:700 clamp(16px,1.25vw,22px) var(--sans);color:var(--copy)}
+.station-tabs{display:flex;flex-wrap:wrap;border-block:1px solid var(--line)}
+.station-tabs button{display:flex;gap:8px;flex:0 0 12.5%;height:58px;align-items:center;justify-content:center;min-height:58px;border-bottom:2px solid transparent;font:700 clamp(16px,1.25vw,22px) var(--sans);color:var(--copy)}
 .station-tabs button[aria-pressed=true]{border-color:var(--amber);color:var(--paper);background:#f8b3340a}
 .station-tabs button[aria-pressed=true] b{color:var(--amber)}
 .station-info article{display:grid;grid-template-columns:35% 1fr;gap:clamp(27px,4.6vw,76px);align-items:center;padding-block:38px}
@@ -150,7 +152,17 @@ details[open] summary b{color:var(--amber)}
 .sample .ico,.print .ico{position:absolute;bottom:10px;right:10px;background:#07121cd4;width:36px;height:36px;padding:9px}
 .station-info p{max-width:66ch;margin-block:14px}
 .station-info .actions{font-size:16px;color:var(--amber)}
-.instruments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vw;border-top:1px solid var(--bright);padding-top:34px}
+.instruments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vw}
+.fit-note{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(26px,6vw,88px);margin-block:8px 42px;border-block:1px solid var(--bright);padding:32px 0}
+.fit-note span{display:block;font:12px/1.45 var(--mono);color:var(--amber);margin-bottom:12px;text-transform:uppercase;letter-spacing:.09em}
+.fit-note h3{font-size:clamp(30px,3vw,48px);margin-bottom:12px}
+.fit-note p{max-width:72ch;margin-bottom:0;font-size:clamp(16px,1.15vw,19px);line-height:1.6}
+.fit-links{display:grid;gap:4px}
+.fit-links a,.tank-links a{color:var(--amber);font-size:16px}
+.tank-links{margin-top:26px;padding-block:12px;display:flex;gap:0 34px;flex-wrap:wrap;align-items:center;border-block:1px solid var(--line)}
+.instruments dt a{color:var(--paper);display:inline-flex;align-items:center;gap:7px;min-height:28px}
+.instruments dt .ico{width:15px;height:15px;color:var(--amber)}
+.instruments dt a:hover{color:var(--amber)}
 .instruments h3{font-size:24px;margin-bottom:18px;text-transform:uppercase;letter-spacing:.036em}
 .instruments dl div{padding:12px 0;border-top:1px solid var(--line)}
 .instruments dt{font:12px/1.45 var(--mono);letter-spacing:.025em;color:var(--quiet);margin-bottom:4px}
@@ -181,8 +193,7 @@ details[open] summary b{color:var(--amber)}
 .filters button[aria-pressed=true]{color:var(--amber);border-color:currentColor}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,2.1vw,40px) clamp(14px,1.25vw,24px)}
 .print{background:#06121e;aspect-ratio:16/9}
-.print img{width:100%;height:100%;object-fit:cover}
-.photo[data-group="Cutaways"] img{object-fit:contain}
+.print img{width:100%;height:100%;object-fit:contain}
 .legend{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:11px}
 .legend span{font:700 clamp(16px,1.2vw,19px)/1.2 var(--sans)}
 .legend small{color:var(--quiet);font-size:10px;letter-spacing:.06em;white-space:nowrap}
@@ -226,6 +237,33 @@ html:has(dialog[open]){overflow:hidden}
 .caption h3{font-size:26px;margin-bottom:6px}
 .caption p{font-size:15px;line-height:1.4;max-width:85ch;margin:0}
 .caption a{flex:none;color:var(--amber)}
+.caption>div:first-child{min-width:0}
+#angles{display:flex;gap:0;border:1px solid var(--bright);margin-left:auto;flex:none}
+#angles button{min-height:42px;padding:0 14px;font:700 15px var(--sans);color:var(--copy)}
+#angles button+button{border-left:1px solid var(--line)}
+#angles button[aria-pressed=true]{color:var(--night);background:var(--amber)}
+#angles button:hover:not([aria-pressed=true]){background:#1c2e3c;color:white}
+@media(max-width:1120px){
+  .station-tabs button{flex-basis:25%}
+  .station-tabs button:nth-child(n+5){border-top:1px solid var(--line)}
+}
+@media(max-width:940px){
+  .caption:has(#angles:not([hidden])){display:grid;grid-template-columns:1fr auto;gap:12px;max-height:40dvh;overflow:auto}
+  .caption:has(#angles:not([hidden]))>div:first-child{grid-column:1/-1}
+  #angles{margin-left:0;width:fit-content}
+}
+@media(max-width:720px){
+  .fit-note{grid-template-columns:1fr;gap:16px;padding-block:24px;margin-bottom:26px}
+  .fit-links{grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:0 22px}
+  .point:not([aria-pressed=true]){display:none}
+  .caption:has(#angles:not([hidden])){gap:8px}
+  #angles button{padding:0 10px}
+}
+@media(max-width:485px){
+  .caption:has(#angles:not([hidden])){display:block}
+  #angles{margin:10px 0 1px;width:100%}
+  #angles button{flex:1;font-size:14px}
+}
 @media(hover:hover){
   .button:hover{background:#ffd383;border-color:#ffd383}
   .button.outline:hover,.entry:hover,.light-tools button:not(#close):enabled:hover,.light-tools a:hover,.light-stage button:hover,.photo-control :is(button,a):hover{background:var(--inset);color:var(--amber);border-color:var(--amber)}
@@ -263,7 +301,7 @@ html:has(dialog[open]){overflow:hidden}
   .plot figcaption,.plot-foot{padding:13px}
   .plot-foot{gap:22px}
   .station-info article{grid-template-columns:39% 1fr;gap:30px}
-  .station-tabs button{gap:8px}
+  .station-tabs button{gap:5px}
   .station-info .actions .link{min-height:36px}
   .station-info p{margin-block:12px}
   .legend{gap:4px;align-items:start;flex-direction:column}
@@ -298,7 +336,7 @@ html:has(dialog[open]){overflow:hidden}
   .lede{width:auto;max-width:41ch;text-wrap:balance;font-size:19px}
   h1{font-size:clamp(74px,14vw,112px)}
   .point{width:34px;height:34px;font-size:12px}
-  .station-tabs button{flex-direction:column;gap:6px;min-height:67px}
+  .station-tabs button{flex-direction:column;gap:6px;height:67px;min-height:67px}
   .station-tabs b{font-size:11px}
   .brief{grid-template-columns:1fr;gap:32px}
   .brief h2 br{display:none}
@@ -379,6 +417,7 @@ html:has(dialog[open]){overflow:hidden}
   h2{font-size:clamp(39px,11.5vw,55px)}
   .camera{font-size:10px;padding-right:10px;gap:3px}
   .photo-control{right:0;bottom:calc(100% + 2px)}
+  .enhanced .photo-control{min-width:184px}
   .photo-control>*{height:38px}
   .photo-control button,.photo-control a{width:38px}
   .photo-control #pname{display:none}
@@ -401,8 +440,9 @@ html:has(dialog[open]){overflow:hidden}
   .point{height:30px;width:30px;font-size:10px;top:50%!important}
   .point[aria-pressed=true]{outline-offset:2px}
   .datum{gap:6px;bottom:-25px}
-  .station-tabs{display:flex;flex-wrap:wrap;justify-content:flex-start;padding:6px 0;gap:1px 12px}
-  .station-tabs button{width:max-content;min-height:42px;flex-direction:row;gap:5px;font-size:14px}
+  .station-tabs{padding:6px 0;row-gap:1px}
+  .station-tabs button{flex-basis:50%;justify-content:flex-start;height:44px;min-height:44px;flex-direction:row;gap:8px;font-size:15px}
+  .station-tabs button:nth-child(n+3){border-top:1px solid var(--line)}
   .station-tabs button b{font-size:10px}
   .instruments dl{gap:0 16px}
   .instruments dt{font-size:11px}
@@ -454,7 +494,6 @@ html:has(dialog[open]){overflow:hidden}
   .facts dt{letter-spacing:0;font-size:8.5px}
   .plot figcaption span:last-child{display:none}
   .plot-foot{font-size:9px;gap:12px}
-  .station-tabs{column-gap:9px}
   .filters{column-gap:14px}
   .index li .plate .ico{display:none}
   #original{display:none}

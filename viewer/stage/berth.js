@@ -1,5 +1,5 @@
 import {
-  Group, Mesh, PlaneGeometry, MeshStandardMaterial, Texture, SRGBColorSpace,
+  Group, Mesh, BufferGeometry, Float32BufferAttribute, PlaneGeometry, MeshStandardMaterial, Texture, SRGBColorSpace,
   RepeatWrapping, SpotLight, FogExp2, MathUtils
 } from 'three'
 import { exteriorLayer } from './worlds.js'
@@ -15,6 +15,7 @@ const markings = /* glsl */ `
   varying vec2 pApron;
   uniform sampler2D berthDetail;
   uniform float airlockDrop, rampContact;
+  uniform vec2 bedding;
   float band(float t, float b) {
     float width = max(0.00045, fwidth(t));
     return 1.0-smoothstep(b-width*.5,b+width*.5, abs(t));
@@ -31,6 +32,8 @@ const markings = /* glsl */ `
 const paint = /* glsl */ `
   vec2 p=pApron;
   vec2 q=vec2(abs(p.x),p.y);
+  if(all(lessThan(abs(q-vec2(${metres(noseX)},${metres(noseZ)})),bedding)) ||
+     all(lessThan(abs(q-vec2(${metres(mainX)},${metres(mainZ)})),bedding))) discard;
   // The apron itself stays put. The loading lane, lamps and surface party
   // are laid out relative to the ship's ramp hinge in outpost.boarding().
   float aft=p.y-${metres(rampStation)};
@@ -65,7 +68,33 @@ const paint = /* glsl */ `
   rimLight+=falloff(vec2(q.x-26.,abs(mod(p.y,10.)-5.)-3.53),vec2(.58,.92));
   diffuseColor.rgb*=damp*(1.-min(.8,ambientDrop))*(1.-min(.899,contact));
 `
-export function makeBerth(scene, grain, apron) {
+// Reconstruct the same triangles as the contact solver, including the
+// diagonal direction. The outer edge of every tray returns to apron level.
+export function terrainPatch({width:w,depth:d,step,heights,centres},i) {
+  const bytes=Uint8Array.from(atob(heights[i]),s=>s.charCodeAt(0))
+  const view=new DataView(bytes.buffer)
+  const p=[], colors=[], uv=[], faces=[]
+  const [cx,cz]=centres[i]
+  for(let row=0;row<=d;row++)for(let col=0;col<=w;col++){
+    const n=row*(w+1)+col, h=view.getInt16(n*2,true)*.0001
+    const x=cx+(col-w*.5)*step, z=cz+(row-d*.5)*step
+    const rock=.88+h*1.72+.075*Math.sin(x*3.72+z*6.3)+.032*Math.cos(z*19+x*12.8)
+    const shade=.65+.35*MathUtils.smoothstep(h,-.069,.027)
+    p.push(x,groundY+h,z)
+    colors.push(rock*shade,rock*shade*.874,rock*shade*.741)
+    uv.push(x*.15,z*.15)
+    if(col<w&&row<d)faces.push(n,n+w+2,n+1,n,n+w+1,n+w+2)
+  }
+  const geo=new BufferGeometry()
+  geo.setAttribute('position',new Float32BufferAttribute(p,3))
+  geo.setAttribute('color',new Float32BufferAttribute(colors,3))
+  geo.setAttribute('uv',new Float32BufferAttribute(uv,2))
+  geo.setIndex(faces)
+  geo.computeVertexNormals()
+  return geo
+}
+
+export function makeBerth(scene, grain, apron, field) {
   const group=new Group()
   group.name='Survey berth'
   group.visible=false
@@ -83,7 +112,29 @@ export function makeBerth(scene, grain, apron) {
     soil.map=terrain;soil.bumpMap=terrain;soil.bumpScale=.061;soil.needsUpdate=true
   }).catch(()=>{})
   const drop={value:0}, contact={value:0}
+  const trays=new Group(), bedding={value:new Float32Array(2)}
+  group.add(trays)
+  trays.visible=false
+  function rocks(enabled){
+    if(!field || trays.visible===enabled)return
+    if(enabled&&!trays.children.length){
+      const mat=new MeshStandardMaterial({color:0x766e68,roughness:.873,vertexColors:true,bumpMap:grain,bumpScale:.034})
+      materials.push(mat)
+      for(let i=0;i<field.centres.length;i++){
+        const patch=terrainPatch(field,i)
+        geometry.push(patch)
+        const mesh=new Mesh(patch,mat)
+        mesh.receiveShadow=true
+        mesh.castShadow=true
+        trays.add(mesh)
+      }
+    }
+    trays.visible=enabled
+    bedding.value[0]=enabled?field.step*field.width*.5:0
+    bedding.value[1]=enabled?field.step*field.depth*.5:0
+  }
   soil.onBeforeCompile = p=>{
+    p.uniforms.bedding=bedding
     p.uniforms.berthDetail={value:grain}
     p.uniforms.airlockDrop=drop
     p.uniforms.rampContact=contact
@@ -144,7 +195,8 @@ export function makeBerth(scene, grain, apron) {
   scene.add(group)
   const fog=new FogExp2(0x17283c,.0057)
   return {
-    update(visible,height=0,ramp=0) {
+    update(visible,height=0,ramp=0,rough=false) {
+      rocks(!!(visible&&rough))
       group.visible=visible
       scene.fog=visible?fog:null
       returnLight.intensity=47*(1-MathUtils.smoothstep(height,1.28,2.95))

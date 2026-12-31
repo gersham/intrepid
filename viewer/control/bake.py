@@ -379,7 +379,7 @@ def collect_model():
     kit.label = lambda *args, **kwargs: None
     import interior
     interior.flatdeck = deck
-    import render, realtime, cargo_hatches, drop, folding, wetroom
+    import render, realtime, cargo_hatches, drop, folding, wetroom, escape
     global seat_hinges, bunk_hinges
     seat_hinges, bunk_hinges = folding.crashseat.HINGES, folding.BUNKS
     rigs.update(realtime.ARMS)
@@ -408,6 +408,10 @@ def collect_model():
     cells["tips", 0] = tips
     seatmap.start()
     render.interiors()
+    # The coaming and both leaves complete the bridge floor when closed.
+    # The runtime sweep excludes the open circular bore before each stride.
+    half = escape.PATCH
+    floors[0].append(sh.box(-half, escape.Y0-half, half, escape.Y0+half))
     folding_clearance(folding.rig())
 
 

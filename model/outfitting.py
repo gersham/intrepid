@@ -1,9 +1,12 @@
-"""Intrepid's recessed optical tips and the sealed dorsal equipment bay above engineering."""
+"""Intrepid's recessed optical tips and interchangeable dorsal mission cartridges."""
 from kit import *
 from hull import grill
 from press import fillet,spun,aperture
 from interior import fbox
 from share import shared
+from hardware import slab,barrel,sections
+from hatches import outline
+import share
 from mathutils import Matrix
 M=SPEC['magazine']
 TIP=SPEC['tip']
@@ -110,23 +113,19 @@ def round_body():
   with frame(turn=90*k):
    box((0,.164,.833),(.019,.015,.761),'silt',.003)
    box((0,.172,1.145),(.055,.013,.056),'carbon',.003)
-def cover(side,row,i):
+def cover(side,row,i,station):
  # Each of the four lids moves as a parented assembly about its actual outboard knuckle.
- w,d=M['doorSpan'];pivot=(side*w,M['station']+d*row*.5,5.763)
+ w,d=M['doorSpan'];pivot=(side*w,station+d*row*.5,5.763)
  group='Airframe / Magazine / Lid '+str(i).zfill(2)
  HINGES[group]=(side,((w+.096)*side,pivot[1],5.819))
  part(group)
  with frame(pivot,mirror=side):
   with frame((-w*.5,0,0)):
    fillet((0,0,-.062),w-.031,d-.043,.137,.081,'black',.012)
-   # The top is a single swaged titanium pressing with a turned-down edge and inset face.
-   spun((0,0,0),w-.043,d-.046,[
-    (-.042,.029,.061),(-.042,.015,.069),(-.035,.003,.077),(-.025,0,.08),
-    (.013,0,.08),(.023,.004,.082),(.031,.009,.083),
-    (.119,.079,.093),(.127,.089,.094),(.13,.095,.098),(.13,.119,.084),
-    (.127,.125,.08),(.113,.136,.079),(.11,.142,.079),(.11,.152,.071)],'tile',8)
-   aperture((0,0,.082),w-.155,d-.158,[(0,.004,.087),(.016,.011,.09),(.021,.016,.09),
-     (.021,.019,.089),(.019,.021,.089),(.011,.02,.09)],'tungsten')
+   # Faceted armour pressing: one broad bevel round a flat, quiet field.
+   slab(w-.043,d-.046,.13,-.042,.09,'tile',.004,.038)
+   geom([(x,y,.0906) for x,y in cut(w-.34,d-.34,.11)],[tuple(range(8))],'shell')
+   with frame((0,0,.0)):outline(w-.322,d-.322,.116,.0909,.011,'black')
    fillet((0,0,-.125),w-.112,d-.124,.039,.064,'iron',.009)
    for a in CELL:
     for j in CELL:
@@ -134,20 +133,16 @@ def cover(side,row,i):
      cyl((x,y,-.16),.262,.066,'black',Z,20,.011)
      ring((x,y,-.206),.219,.178,.043,'tungsten',n=24,bv=.004)
      cyl((x,y,-.186),.143,.03,'ceramic2',Z,24,.006)
-   for a in [-1,1]:
-    for j in [-1,1]:fastener(((w/2-.216)*a,(d/2-.219)*j,.115),Z,.026)
-   label(str(i).zfill(2),(-.067,-.094,.114),.325,'primer',X*side,-Y,1,.071)
-   label('VLS  /  KEEP CLEAR',(-.063,.215,.114),.056,'flake',X*side,-Y,1,.108,.802)
-   for k in range(6):
-    with frame((-.279+.107*k,.406,.115),turn=29):
-     box((0,0,0),(.069,.126,.009),'ochre' if k%2 else 'ink')
-   for t in [-1,1]:
-    box((w/2-.215,.219*t,.122),(.092,.338,.057),'tungsten',.013,.021)
-    box((w/2-.215,.222*t,.15),(.047,.169,.036),'black',.006,.009)
+   with frame((-w*.5+.36,d*.5-.31,0)):
+    label(str(i).zfill(2),(0,0,.092),.15,'stencil',X*side,-Y,1,.03,.3)
+   box((-w*.5+.36,d*.5-.42,.0916),(.2,.014,.002),'mustard')
+   # A single recessed latch on the free edge.
+   for q,l,z,m in ((.07,.36,.0912,'black'),(.044,.31,.0922,'tungsten')):
+    geom([(x-w*.5+.105,y,z) for x,y in cut(q,l,.014)],[tuple(range(8))],m)
   for s in [-1,1]:
-   box((-.012,d*.341*s,.044),(.238,.158,.095),'iron',.022,.021)
-   cyl((.096,d*.341*s,.056),.072,.197,'titanium',Y,20,.008)
-   cyl((.096,d*.341*s,.056),.036,.209,'steel',Y,20,.005)
+   box((-.012,d*.341*s,.044),(.238,.158,.085),'navy',.012,.03)
+   cyl((.096,d*.341*s,.056),.056,.197,'steel',Y,24,.005)
+   cyl((.096,d*.341*s,.056),.03,.205,'black',Y,16)
 def attach_lids():
  for name,(side,pivot) in HINGES.items():
   pivot=(pivot[0],aft_station(pivot[1]),pivot[2])
@@ -168,20 +163,50 @@ def launch_cell():
  for z in [3.157,3.483,4.21,4.986,5.298]:
   ring((0,0,z),.273,.211,.082,'steel' if z<5 else 'tungsten',n=28,bv=.008)
  for z in [3.412,4.243,4.932,5.363]:
-  ring((0,0,z),.257,.222,.03,'metal' if z<5 else 'ochre',n=28,bv=.003)
+  ring((0,0,z),.257,.222,.03,'metal' if z<5 else 'steel',n=28,bv=.003)
  ring((0,0,5.397),.266,.214,.041,'rim',n=28,bv=.004)
+ # Four plain cleats hold a sealed fly-through cap on every cell.
  for m in range(4):
   with frame(turn=90*m+45):
-   box((.265,0,5.373),(.081,.076,.121),'steel',.008,.015)
-   fastener((.26,0,5.442),Z,.019)
- ring((0,0,5.301),.214,.199,.021,'goldL',n=28)
- point((0,0,5.332),.397,(1,.667,.343),.12)
+   box((.262,0,5.385),(.06,.07,.08),'steel',.006,.014)
+ barrel([(5.36,.2135),(5.402,.2135),(5.413,.196),(5.4135,.03),(5.4135,.004)],'shell',32,Z)
+ for a in (0,90):
+  with frame(turn=a+45):box((0,0,5.4142),(.37,.0065,.0016),'black')
+ with frame(turn=20):box((0,-.172,5.4142),(.045,.012,.002),'mustard')
  cyl((0,0,3.061),.206,.066,'void',n=24)
+BAYS=SHIP['missionBays']
+COMPACT=M['perDoor']==4
+
+def loadout():
+ if COMPACT:return ['missiles','blank']
+ variants=os.environ.get('INTREPID_LOADOUT',','.join(slot['default'] for slot in BAYS)).lower().split(',')
+ if len(variants)!=len(BAYS) or any(key not in ('missiles','survey') for key in variants):
+  raise ValueError('INTREPID_LOADOUT takes one missiles or survey entry per bay, separated by a comma')
+ return variants
+
 def magazine():
- w,d=M['width'],M['length'];h=M['roof']-M['base'];y=M['station']
+ for index,(bay,choice) in enumerate(zip(BAYS,loadout())):
+  slot=bay['id']
+  y=module_station(bay['station'])
+  if COMPACT and index==0:y=M['station']
+  if choice=='blank':
+   part('Airframe / Blank insert')
+   box((0,y,5.531),(4.557,5.428,.24),'tile',.032,.126)
+   continue
+  coaming(slot,y)
+  if choice=='missiles' or share.WEB:missiles(slot,index,y)
+  if choice=='survey' or share.WEB:
+   from survey_payload import survey
+   part('Airframe / Survey '+slot)
+   with frame((0,y,0)):
+    shared('Survey instrument',survey)
+    label(slot,(.412,1.475,5.817),.141,'mustard',X,-Y,1,.128,.145)
+
+def missiles(slot,index,y):
+ w,d=M['width'],M['length'];h=M['roof']-M['base']
  sw,sl=M['doorSpan'];dx,dy=M['pitch']
  with frame((0,y,0)):
-  part('Machinery / Magazine / Containment')
+  part('Machinery / Magazine / Containment '+slot)
   box((0,0,M['base']+.067),(w,d,.134),'iron',.022,.046)
   for s in [-1,1]:
    box((s*(w/2-.048),0,4.239),(.092,d,2.501),'steel',.019,.034)
@@ -192,7 +217,7 @@ def magazine():
   box((0,0,(M['roof']+M['base'])/2),(w-.202,.094,h),'metal',.009)
   for j in [-1,1]:
    for i in [-1,1]:
-    bay=1+(1 if j==1 else 0)*2+(1 if i==1 else 0)
+    bay=index*4+1+(1 if j==1 else 0)*2+(1 if i==1 else 0)
     with frame((i*sw/2,j*sl/2,0)):
      for row,ky in enumerate(CELL):
       for col,kx in enumerate(CELL):
@@ -201,29 +226,31 @@ def magazine():
         part(f'Machinery / Magazine / Cells {bay:02d}')
         shared('Launch cell',launch_cell)
         with frame((0,0,3.198)):round_model(n)
- part('Airframe / Magazine / Coaming')
+ part('Machinery / Magazine / Frame '+slot)
+ with frame((0,y,5.475)):
+  box((0,0,-.009),(.089,d,.139),'metal',.009)
+  box((0,0,-.009),(w,.089,.139),'metal',.009)
+ for j in [-1,1]:
+  for i in [-1,1]:cover(i,j,1+index*4+(2 if j==1 else 0)+(1 if i==1 else 0),y)
+
+def coaming(slot,y):
+ w,d=M['width'],M['length']
+ sw,sl=M['doorSpan']
+ part('Airframe / Magazine / Coaming '+slot)
  with frame((0,y,5.475)):
   for s in [-1,1]:
    box((s*(w/2+.095),0,.026),(.379,d+.663,.25),'iron',.032,.093)
    box((0,s*(d/2+.033),.023),(w+.096,.292,.207),'steel',.031,.061)
    box((0,s*(d/2+.061),.146),(w-.287,.136,.125),'tungsten',.017,.03)
-   for k in range(9):
-    x=(k-4)*.237
-    box((x,s*(d/2+.062),.208),(.142,.066,.021),'black' if k in [0,1,4,7,8] else 'ochre',.004)
+   box((0,s*(d/2+.061),.2095),(w-.62,.018,.003),'mustard')
    for k in range(6):
     yy=(k-2.5)*(d+.188)/6
     box(((w/2+.171)*s,yy,.174),(.133,d/6-.032,.161),'silt',.021,.058)
     box(((w/2+.171)*s,yy,.252),(.089,.387,.014),'metal',.003)
-    fastener(((w/2+.171)*s,yy,.263),Z,.021)
    for k in [-1,1]:
     for m in [-1,1]:
      # Knuckles occupy free portions of the pin line beside the moving barrels.
      for off in [-.16,.16]:
       yy=k*sl*.5+m*(sl*.341+off)
       box(((sw+.107)*s,yy,.227),(.098,.097,.24),'iron',.013,.016)
-      cyl(((sw+.096)*s,yy,.344),.068,.107,'tungsten',Y,20,.008)
-  box((0,0,-.009),(.089,d,.139),'metal',.009)
-  box((0,0,-.009),(w,.089,.139),'metal',.009)
- for j in [-1,1]:
-  for i in [-1,1]:cover(i,j,1+(2 if j==1 else 0)+(1 if i==1 else 0))
-
+      cyl(((sw+.096)*s,yy,.344),.054,.107,'tungsten',Y,24,.005)

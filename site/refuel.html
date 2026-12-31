@@ -8,7 +8,7 @@
         <p>On a gas giant, send free hydrogen straight from the separator to the torches. Split the methane and send that hydrogen along too. Keep the carbon for the long climb out. Over an ocean, take the shorter route and stow purified water.</p>
         <h3>Two ways to feed a torch</h3>
         <p>A <a href="#stores">screened bed</a> holds graphite pellets in water. Drain and meter pellets into a vaporiser, or inject a fine stream of water and flash it to steam. The hot flow dissociates and ionises before acceleration. A hydrogen stream can bypass the tanks while the scoops are open.</p>
-        <div class="annotation"><b>Design status</b> The wing shutters, service ports and torches are aboard the 3D ship. The combined tanks use measured liner volumes from the service refit, ahead of the illustrated ship. The refinery, pickup hose and feed machinery shown here are proposed systems.</div>
+        <div class="annotation"><b>Design status</b> Inspect the <a href="#a23c">section through A23C</a> or locate any of the <a href="#register">143 installed tanks</a> on the plan and the 3D ship. The refinery, pickup hose and feed machinery are proposed systems.</div>
       </div>
       <figure class="drawing">
         <fieldset class="selector" data-interactive hidden>
@@ -39,8 +39,8 @@
         </div>
         <div class="stack">
           <figure>
-            {{photo:scoop}}
-            <figcaption><span>Plate A</span> With the shutters closed, the intake follows the leading edge. Both banks have to clear before the compressor takes a full bite.</figcaption>
+            {{photo:intake-jovian}}
+            <figcaption><span>Plate A</span> In the cloud bands, the two banks of shutters slide clear of the intake. Compare the <a href="../#photo/intake-earth">sealed leading edge</a> in orbit.</figcaption>
           </figure>
           <div class="actions"><a class="link" href="../viewer/#intake?env=jovian">{{ICON:cube}} Inspect the wing {{ICON:upRight}}</a><a class="link" href="../plans.html#scoops">Shutter drawing {{ICON:upRight}}</a></div>
           <div class="reaction">
@@ -100,7 +100,7 @@
           <figcaption><span>Fig. 02</span> Proposed surface pickup. The bow view shows a calm interval. Set air gap and hose length from the highest crest and lowest trough.</figcaption>
         </figure>
         <figure>{{photo:refuelopen}}
-          <figcaption><span>Plate B</span> The existing starboard coupling with the cover open. The refit adds keyed connectors. A sea pickup would need a separate raw-water line.</figcaption>
+          <figcaption><span>Plate B</span> The open cover reveals the starboard torch-water socket. Its key differs from the port fitting. A sea pickup would need a separate raw-water line.</figcaption>
         </figure>
         <div class="actions"><a class="link" href="../viewer/#refuel?open=fuelS">{{ICON:cube}} Open S 02 {{ICON:upRight}}</a><a class="link" href="../plans.html#refuel">Keyed couplings {{ICON:upRight}}</a></div>
         <div class="annotation"><b>At the dock</b> Port <strong>P 01</strong> takes dry carbon pellets. Starboard <strong>S 02</strong> takes torch water. Neither connects to the crew’s freshwater system. Airborne hydrogen feeds the torches directly.</div>
@@ -158,6 +158,63 @@
         <figcaption><span>Fig. 03</span> Reference proportions in one liner. The bed occupies half the tank. The water in its pores counts towards the liquid load once. The outlets are schematic.</figcaption>
       </figure>
     </div>
+    <section class="tank-bench lower" id="a23c" aria-labelledby="cell-title">
+      <div class="story">
+        <span class="label">Upper hull &nbsp; / &nbsp; Centreline</span>
+        <h3 id="cell-title">Inside A23C</h3>
+        <p class="standfirst">Slide the jacket away to see how the screen holds graphite in place as water moves through the bed.</p>
+        <p>A23C carries <strong>{{WATER}}</strong> of water at reference fill. Of that, {{FREE}} sits outside the bed and {{PORES}} fills the gaps between pellets.</p>
+        <div class="actions">
+          <a class="link" href="../viewer/#attictanks?tank=A23C">{{ICON:cube}} A23C in 3D {{ICON:upRight}}</a>
+          <a class="link" href="../plans.html#tankage?tank=A23C">On the plan {{ICON:upRight}}</a>
+        </div>
+      </div>
+      <figure class="inspection">
+        <div class="compare-print">
+          {{JACKETS}}
+          <div class="split-control" data-interactive hidden>
+            <input type="range" min="0" max="100" step="1" value="62" id="tank-split" aria-label="A23C jacket coverage" aria-describedby="split-help">
+            <span class="split-rule" aria-hidden="true"><b>{{ICON:left}}{{ICON:right}}</b></span>
+          </div>
+        </div>
+        <div class="split-options" role="group" aria-label="A23C photograph" data-interactive hidden>
+          <button type="button" data-split="100" aria-pressed="false">Jacket</button>
+          <button type="button" data-split="62" aria-pressed="true">Split</button>
+          <button type="button" data-split="0" aria-pressed="false">Section</button>
+        </div>
+        <figcaption id="split-help"><span>Plate C</span> <span class="drag-hint" data-interactive hidden>Drag across the tank or use the arrow keys.</span> The pellets are enlarged to show the gaps. Open the full <a href="../#photo/cellclosed">jacket</a> or <a href="../#photo/cellcut">section</a>.</figcaption>
+      </figure>
+    </section>
+    <section class="tank-register lower" id="register" aria-labelledby="register-title">
+      <div class="split">
+        <div class="story">
+          <span class="label">Tank register &nbsp; / &nbsp; 143 vessels</span>
+          <h3 id="register-title">Find a tank</h3>
+          <p>The first letter identifies the bank. The last puts the tank to port (P), starboard (S) or on the centreline (C). Stations measure distance aft in metres. A wing tank appears on two levels of the plan and counts once.</p>
+          <figure>{{photo:fuelcut}}
+            <figcaption><span>Plate D</span> Gold and teal mark the two propulsion feeds. The six blue tanks under the forward deck carry <strong>27,131 L</strong> for the crew.</figcaption>
+          </figure>
+        </div>
+        <div class="tank-card">
+          <label for="tank-code" data-interactive hidden>Tank code <select id="tank-code">{{TANK_OPTIONS}}</select></label>
+          <div aria-live="polite" aria-atomic="true">
+            <h4 id="tank-name">A23C · Upper hull</h4>
+            <dl class="values">
+              <div><dt>Stations</dt><dd id="tank-position">{{POSITION}}</dd></div>
+              <div><dt>Inside liner</dt><dd id="tank-volume">{{LINER}}</dd></div>
+              <div id="carbon-row"><dt>Graphite</dt><dd id="tank-carbon">{{GRAPHITE}}</dd></div>
+              <div><dt id="water-use">Torch water</dt><dd id="tank-water">{{WATER}}</dd></div>
+            </dl>
+          </div>
+          <div class="actions">
+            <a class="link" id="tank-view" href="../viewer/#attictanks?tank=A23C">{{ICON:cube}} <span>A23C in 3D</span> {{ICON:upRight}}</a>
+            <a class="link" id="tank-plan" href="../plans.html#tankage?tank=A23C"><span>A23C on plan</span> {{ICON:upRight}}</a>
+          </div>
+          <a class="link ledger-download" href="../diagrams/tankage.csv" download="tankage.csv">{{ICON:down}} All 143 tanks <small>CSV</small></a>
+        </div>
+      </div>
+      <div class="tank-banks">{{BANK_PRINTS}}</div>
+    </section>
     <div class="split lower">
       <div class="story">
         <h3>How much room is left?</h3>

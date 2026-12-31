@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
+import { initializeGates, refreshGates } from '../control/gates.js'
+import { fitPack, orbits, portProbes, starboardProbes, services } from '../control/mission.js'
 import { presets, keys } from '../presets.js'
 import { environments } from '../environments.js'
 import { cabinPresets } from '../control/cabins.js'
@@ -139,6 +141,7 @@ test('all supplied cameras, labels, positions, active rows and shortcuts', t => 
     assert.equal(find('[aria-current=true]').dataset.id, preset.id)
     assert.equal(find('[data-mode][aria-pressed=true]').dataset.mode, preset.mode)
     assert.equal(find('.iv-locator').hidden, preset.mode !== 'walk')
+    assert.equal(find('[data-covers]').hidden, preset.mode === 'walk' || !!preset.tanks)
     if (preset.mode === 'walk') assert.notEqual(find('figcaption').textContent, 'Off deck', preset.id)
     for (const el of all('[data-in]')) {
       assert.equal(el.hidden, !el.dataset.in.split(' ').includes(preset.mode))
@@ -418,7 +421,9 @@ test('search by title, group, mode or ID previews without moving and Enter visit
     ['bridge plan', 'commandplan'], ['workshop plan', 'shopplan'], ['crew', 'crew'], ['freight hatches', 'hatches'],
     ['cargo doors', 'hatches'], ['jump seats', 'jumpseats'], ['crash seats', 'auxseat'],
     ['lower stairs', 'crossstairs'], ['skids', 'gear'], ['undercarriage', 'gear'], ['flight wing', 'wing'],
-    ['outer wing','wingline'], ['front elevation','winghead'], ['tail fins','stabilizers'], ['tail profile','transom'], ['gas intake','intake']
+    ['outer wing','wingline'], ['front elevation','winghead'], ['tail fins','stabilizers'], ['tail profile','transom'], ['gas intake','intake'],
+    ['graphite','tankage'], ['flooded bed','tankage'], ['tail tanks','tailtanks'], ['attic tanks','attictanks'],
+    ['lower hull tanks','keeltanks'], ['wing tanks','wingtanks'], ['crew water','water']
   ]) {
     enterQuery(f, text)
     const preset = presets.find(p => p.id === id)
@@ -945,6 +950,54 @@ test('local plans operate the correct fittings and Walk enters the space below',
   }
 })
 
+test('tank inspections link to the tank plan and Walk reaches the adjacent compartment', t => {
+  const { click, all, find, events } = fixture(t)
+  for (const [id, walk] of [
+    ['tankage','grating'], ['tailtanks','ramp'], ['attictanks','overhead'],
+    ['keeltanks','bilge'], ['wingtanks','torchS'], ['water','mess']
+  ]) {
+    click('.iv-mission')
+    click(`[data-shot="${id}"]`)
+    assert.equal(find('.iv-category b').textContent, 'Tankage')
+    assert.equal(find('.iv-section').hidden, false)
+    for (const link of all('[data-plan]')) assert.equal(link.getAttribute('href'), '../plans.html#tankage')
+    click('[data-mode=walk]')
+    assert.deepEqual(events.at(-1), ['id', walk])
+    click('[data-mode=cutaway]')
+    assert.deepEqual(events.at(-1), ['id', id])
+  }
+})
+
+test('vessel selector follows the bank and links the 3D outline to the plan', t => {
+  const { window, click, find, all, events, update } = fixture(t, { tank:'' })
+  const picker = find('#iv-tank')
+  assert.ok(picker.parentElement.hidden)
+  for (const [id, count] of Object.entries({tankage:143,tailtanks:24,attictanks:46,wingtanks:34,keeltanks:33,water:6})) {
+    update({id, mode:'cutaway', tank:''})
+    assert.ok(!picker.parentElement.hidden)
+    assert.equal(picker.options.length,count+1)
+    assert.ok(find('[data-tool="doors"]').parentElement.hidden)
+    const selected=picker.options[1].value
+    picker.value=selected
+    picker.dispatchEvent(new window.Event('change'))
+    assert.deepEqual(events.at(-1),['tank',selected])
+    assert.equal(find('.iv-category b').textContent,selected)
+    assert.match(find('.iv-title').textContent,selected.startsWith('W')?/crew water/:/kg C/)
+    for(const link of all('[data-plan]'))assert.equal(link.getAttribute('href'),'../plans.html#tankage?tank='+selected)
+    picker.value=''
+    picker.dispatchEvent(new window.Event('change'))
+    assert.equal(find('.iv-category b').textContent,'Tankage')
+  }
+  update({id:'attictanks',mode:'cutaway',tank:'A23C'})
+  assert.equal(find('.iv-category span').textContent,'11.62 m³')
+  assert.equal(find('.iv-title').textContent,'5,927 kg C · 5,694 L')
+  click('.iv-help')
+  assert.match(find('.iv-intro p').textContent,/5,927 kg graphite and 5,694 L of torch water/)
+  update({id:'orbit',mode:'orbit',tank:''})
+  assert.ok(picker.parentElement.hidden)
+  assert.ok(!find('[data-tool="doors"]').parentElement.hidden)
+})
+
 test('loading plan offers independent cargo and ramp controls with a route to the rollers', t => {
   const { update, click, events, find } = fixture(t)
   const preset = presets.find(p => p.id === 'loadingplan')
@@ -1380,6 +1433,21 @@ test('door list counts down only at a full stop and explains the occupied hold',
 })
 
 
+test('the ladder prompt stays one compact row outside the full-height toolbar', t => {
+  for (const [width,height] of [[320,568],[667,375],[768,1024],[1440,900]]) {
+    const shaft={gate:'shaftP1',name:'P1'}
+    const {find,window,update}=fixture(t,{id:'ladderp',mode:'walk',ladder:shaft},presets,{width,height})
+    for(const locked of [true,false]){
+      update({locked})
+      const bar=window.getComputedStyle(find('.iv-ladder'))
+      assert.equal(bar.height,'auto',width+' x '+height+' captured='+locked)
+      assert.equal(bar.flexWrap||'nowrap','nowrap')
+      const button=window.getComputedStyle(find('[data-climb=up]'))
+      assert.ok(parseInt(button.minHeight,10)>=38)
+    }
+  }
+})
+
 test('ladder controls follow the current landing, accept touch and remain idle at rest', t => {
   const shaft={gate:'shaftP1',name:'P1'}
   const g={id:shaft.gate,title:'Port ladder 01',kind:'pressure',group:'Jeffries tubes',open:false,progress:0,blocked:''}
@@ -1412,3 +1480,48 @@ test('ladder controls follow the current landing, accept touch and remain idle a
   assert(bar.hidden)
 })
 
+
+test('Mission works by keyboard and touch and keeps shared door controls in sync', t => {
+  for(const width of [320,768,1366]){
+    const f=fixture(t,{},presets,{width,height:720})
+    initializeGates(f.state)
+    refreshGates(f.state)
+    f.key('m')
+    const panel=f.find('#iv-mission')
+    assert.equal(panel.hidden,false)
+    const status=()=>f.find('[data-capacity]').textContent
+    assert.equal(status(),'72 cells · 0 survey')
+    for(const bay of ['A','B']){
+      const control='[data-pack="'+bay+' survey"]'
+      f.click(control)
+      assert.deepEqual(f.events.at(-1),['pack',[bay,'survey']])
+      fitPack(f.state,bay,'survey')
+      refreshGates(f.state)
+      f.update({})
+      assert.equal(f.find(control).getAttribute('aria-pressed'),'true')
+      assert.equal(status(),bay==='A'?'36 cells · 1 survey':'0 cells · 2 survey')
+      assert.equal(f.find('[data-shot="magazine"]').disabled,bay==='B')
+    }
+    const cycle=ids=>'[data-run="'+ids.join(' ')+'"]'
+    for(const ids of [orbits,portProbes,starboardProbes,services,['quad'],['separate'],['podHatch']]){
+      f.click(cycle(ids))
+      assert.deepEqual(f.events.at(-1),['equipment',ids])
+    }
+    const guard=f.find(cycle(['guard']))
+    assert(guard.disabled)
+    f.state.landed=true
+    refreshGates(f.state)
+    f.update({})
+    assert(!guard.disabled)
+    assert(f.find(cycle(['separate'])).disabled)
+    guard.click()
+    assert.deepEqual(f.events.at(-1),['equipment',['guard']])
+    f.click('[data-shot="guardlow"]')
+    assert.equal(f.state.id,'guardlow')
+    assert(panel.hidden)
+    f.click('.iv-mission')
+    assert(!panel.hidden)
+    f.key('Escape')
+    assert(panel.hidden)
+  }
+})

@@ -66,17 +66,17 @@
         <div class="orders">
           <details name="phase" open data-point="1">
             <summary><b>01</b> Land on the west shelf {{ICON:plus}}</summary>
-            <p>Take a second bearing from orbit. The basin floor is soft, so set the skids on the basalt shelf. Keep one crew member aboard and put two in the carrier.</p>
-            <a href="viewer/#orbit?env=rocky">Fly over the plateau {{ICON:upRight}}</a>
+            <p>Send two orbital probes past opposite sides of the ridge. If both get the same recording, take a bearing on the transmitter. The basin floor is soft. Set the articulated shoes on the basalt shelf.</p>
+            <a href="viewer/#orbitalpair?env=rocky">Inspect the probe banks {{ICON:upRight}}</a>
           </details>
           <details name="phase" data-point="2">
             <summary><b>02</b> Check the relay {{ICON:plus}}</summary>
-            <p>Drive to the saddle. Use the relay as a landmark, and look for tracks along the dry streambed. Leave it transmitting until both suit radios answer.</p>
-            <a href="viewer/#hold?env=berth">Inspect the carrier {{ICON:upRight}}</a>
+            <p>Keep one crew member aboard and send two in the carrier. Fly the quadcopters along the dry streambed ahead of them. Leave the relay transmitting until both suit radios answer.</p>
+            <a href="viewer/#quadout">Launch the quadcopters {{ICON:upRight}}</a>
           </details>
           <details name="phase" data-point="3">
             <summary><b>03</b> Bring both surveyors back {{ICON:plus}}</summary>
-            <p>Check the camp east of the saddle. Return along the marked route. Keep medical ready beside the forward lift and lower both bunks in the guest office.</p>
+            <p>Check the camp east of the saddle. Return along the marked route. Park the autodoctor’s arms clear of the transfer aisle beside the lift and lower both bunks in the guest office.</p>
             <a href="viewer/#guest?bunks=1">See the guest berths {{ICON:upRight}}</a>
           </details>
         </div>
@@ -103,7 +103,22 @@
       </div>
       <div class="station-tabs" role="group" aria-label="Inspect a ship section">{{TABS}}</div>
       <div class="station-info" aria-live="polite">{{STATIONS}}</div>
+      <div class="fit-note">
+        <div><span>Order 41 &nbsp; / &nbsp; Survey fit</span><h3>Put the aft bay to work</h3>
+          <p>Intrepid normally carries two 36-cell missile packs. For the search, fit the aft socket with a survey cartridge. Let it map the ridge while the six bow probes listen for the team’s radios. Keep the four wing sentries stowed until touchdown.</p>
+        </div>
+        <div class="fit-links">
+          <a class="link" href="viewer/#payload?bayA=missiles&amp;bayB=survey">{{ICON:cube}} Inspect the survey fit {{ICON:upRight}}</a>
+          <a class="link" href="plans.html#launch-deck">Launch deck plan {{ICON:upRight}}</a>
+          <a class="link" href="viewer/#rescueopen">Bridge escape route {{ICON:upRight}}</a>
+        </div>
+      </div>
       <div class="instruments">{{READOUT}}</div>
+      <nav class="tank-links" aria-label="Tankage">
+        <a class="link" href="refuel/#a23c">Inside tank A23C {{ICON:right}}</a>
+        <a class="link" href="plans.html#tankage?tank=A23C">Locate on plan {{ICON:upRight}}</a>
+        <a class="link" href="diagrams/tankage.csv" download="tankage.csv">{{ICON:down}} 143-tank register · CSV</a>
+      </nav>
       <nav class="manuals" aria-label="Technical field guides">
         <a href="refuel/">
           <img src="photos/world-orbit-jovian-sm.webp" width="736" height="414" alt="" loading="lazy">
@@ -126,7 +141,7 @@
     </div>
     <div class="drawing-room">
       <div>
-        <p class="note">Choose a drawing to enlarge it. In the interactive plans, select a room or move a fitting, then follow <strong>3D viewer</strong> to see it aboard the ship.</p>
+        <p class="note">Choose a drawing to enlarge it. In the interactive plans, select a room, pick a tank or move a fitting, then follow <strong>3D viewer</strong> to see it aboard the ship.</p>
         <div class="index">{{SHEETS}}</div>
       </div>
       <div class="print-set">{{PRINTS}}</div>
@@ -184,6 +199,7 @@
   </div>
   <div class="caption">
     <div aria-live="polite" aria-atomic="true"><h3 id="light-title"></h3><p id="light-text"></p></div>
+    <div id="angles" role="group" aria-label="Matching photographs" hidden></div>
     <a class="link" id="visit"><span></span>{{ICON:upRight}}</a>
   </div>
 </dialog>

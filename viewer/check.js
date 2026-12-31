@@ -6,8 +6,9 @@ import jpeg from 'jpeg-js'
 import {PNG} from 'pngjs'
 import {createWebGLRenderingContext} from 'node-gles-webgl2'
 import {validateBytes} from 'gltf-validator'
-import {Box3, Matrix4, Vector3} from 'three'
+import {Box3, Matrix4, Raycaster, Vector3} from 'three'
 import {presets,byId} from './presets.js'
+import {vessels,vesselAt} from './tanks.js'
 import {environments} from './environments.js'
 import {viewHash,viewRoute} from './routes.js'
 import {viewer} from './app.js'
@@ -91,10 +92,31 @@ function extent(root) {
  })
  return box
 }
+// Check the packed, simplified geometry, where a full-width slab beneath a
+// thin decorative surface can quantize onto the same depth sample in motion.
+function verifyTables(lounge) {
+ const down=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,.019)
+ let samples=0
+ for(const [name,x,z,h,xs,zs] of [
+  ['Mess',-2.404,12.942,.789,[-.313,-.17,-.043,.064,.231,.316],[-1.216,-1.114,1.114,1.216]],
+  ['Lounge',2.777,13.897,.3985,[-.343,-.18,.08,.19],[.124,.185]]
+ ]){
+  for(const u of xs)for(const v of zs){
+   down.ray.origin.set(x+u,h+.006,z+v)
+   const hits=down.intersectObject(lounge,true)
+   const label=name+' table '+[u,v]+': '+hits.map(hit=>hit.object.material.name+' '+hit.point.y.toFixed(5)).join(', ')
+   assert.ok(hits.length && Math.abs(hits[0].point.y-h)<.0016,label)
+   assert.equal(hits.length,1,label)
+   samples++
+  }
+ }
+ console.log('Verified',samples,'exposed points across the two recessed tabletops in the packed ship.')
+}
+
 async function test(){
- assert.equal(meta.doors.length,4)
+ assert.equal(meta.doors.length,8)
  assert.equal(presets.length,byId.size)
- assert.deepEqual(presets.filter(p=>p.mode==='walk'&&!(p.tube?tubeContains:inside)(p.eye[0],p.eye[2])).map(p=>p.id),[])
+ assert.deepEqual(presets.filter(p=>p.mode==='walk'&&!p.pod&&!(p.tube?tubeContains:inside)(p.eye[0],p.eye[2])).map(p=>p.id),[])
  console.log('Preset starts',presets.length,'clear')
  if(process.env.VALIDATE) {
   const fn=process.env.VALIDATE==='raw'?'../renders/work/Intrepid-ao.glb':'payload/Intrepid.glb'
@@ -141,6 +163,7 @@ async function test(){
   const [lo,hi]=meta.bounds[a.node.name]
   assert.ok(new Vector3(...lo).distanceTo(bounds.min)<.01&&new Vector3(...hi).distanceTo(bounds.max)<.01,a.group+' has incorrect bounds')
  }
+ verifyTables(model.areas.find(a=>a.group==='Crew deck / Accommodation / Lounge').node)
  const snap=id=>{
   const data=new Uint8Array(W*H*4)
   gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data)
@@ -205,8 +228,14 @@ async function test(){
   const p=byId.get(id.replace(/-(closed|unfold)$/,''))
   assert.ok(p,'Unknown camera '+id)
   action('id',p.id)
+  // A missing bank can still produce a plausible frame of the lower hull.
+  if(p.tanks)for(const group of p.tanks){
+   const bank=model.areas.find(a=>a.group===group)
+   assert.ok(bank,id+' is missing '+group)
+   assert.ok(meta.bounds[bank.node.name][1][1]<=state.section,id+' clips '+group)
+  }
   if(id.endsWith('-closed')&&!['hatches','receiving','loadingplan'].includes(p.id))action(['boarding','sleeves'].includes(p.id)?'lift':p.id==='apron'?'ramp':'doors',false)
-  for(let i=0;i<(state.landed?148:40);i++) {
+  for(let i=0;i<(state.landed?148:state.gates.some(g=>g.kind==='mission'&&(g.open||g.time))?98:40);i++) {
    controls.update(.05,state)
    Object.assign(state,controls.read())
    model.update(.05,state)
@@ -231,8 +260,97 @@ async function test(){
    for(const d of members)assert.ok(Math.abs(d.node.rotation[d.axis]-(wanted?d.angle:0))<1e-6)
   }
   stage.render(.016,state)
-  if(p.id==='magazine')for(const d of model.doors)assert.ok(Math.abs(d.node.rotation.z-(state.doors?d.angle:0))<.0001)
+  if(p.id==='magazine')for(const d of model.doors)assert.ok(Math.abs(d.node.rotation.z-(state.gateIndex[d.gate].open?d.angle:0))<.0001)
   snap(id)
+  if(p.tanks && process.env.TANKS) {
+    const picker=doc.querySelector('#iv-tank')
+    const matching=vessels.filter(t=>p.tanks.has(t.group))
+    assert.equal(picker.options.length,1+matching.length)
+    const probe=camera.clone(),centre={clientX:W/2,clientY:H/2}
+    const visible=[]
+    for(const cell of matching) {
+      const c=new Vector3()
+      for(const row of cell.loft) for(let j=1;j<row.length;j+=2)c.add(new Vector3(row[j],row[j+1],row[0]))
+      c.multiplyScalar(.001/32)
+      if(id!=='tankage') {
+        probe.position.copy(c)
+        probe.position.y+=id==='keeltanks'?-7:7
+        probe.lookAt(c)
+        probe.updateMatrixWorld(true)
+        const point=model.rayHit(centre,probe,canvas)?.point
+        assert.equal(vesselAt(p,point)?.id,cell.id,'Jacket pick '+cell.id)
+      }
+      const v=c.project(camera)
+      const event={clientX:(1+v.x)*W/2,clientY:(1-v.y)*H/2,button:0,bubbles:true,pointerId:9}
+      if(vesselAt(p,model.rayHit(event,camera,canvas)?.point)===cell)visible.push({cell,event})
+    }
+    assert.ok(visible.length,id+' has no selectable tanks')
+    // Tap the end of each bank, then use the list to select another vessel.
+    for(const pointerType of ['mouse','touch']) {
+      const {cell,event}=pointerType==='mouse'?visible[0]:visible.at(-1)
+      for(const kind of ['pointerdown','pointerup'])
+        canvas.dispatchEvent(new window.PointerEvent(kind,{...event,pointerType}))
+      assert.equal(state.tank,cell.id)
+      assert.equal(viewRoute(location.hash).pose.tank,cell.id)
+      assert.equal(picker.value,cell.id)
+      assert.ok(doc.querySelector('[data-plan]').href.includes('#tankage?tank='+cell.id))
+    }
+    const sample=matching.find(c=>c.id==='A23C'||c.id==='T06S'||c.id==='K05P'||c.id==='F04S'||c.id==='W02C')||matching[0]
+    action('section',-3)
+    picker.value=sample.id
+    picker.dispatchEvent(new window.Event('change'))
+    assert.equal(state.tank,sample.id)
+    assert.equal(state.section,p.section)
+    stage.render(.016,state)
+    snap(id+'-selected')
+    assert.equal(ship.getObjectByName('Tank locator'),undefined)
+    action('tank','')
+    assert.equal(viewRoute(location.hash).pose.tank,undefined)
+    console.log('Checked',matching.length,'tank options and',visible.length,'unobstructed picks in',id)
+  }
+  if(id==='med' && process.env.VITALS) {
+   // The two readouts have different extents and UV crops. Find each on
+   // the actual frame, then check for a moving trace with the camera fixed.
+   // Both panels can share one draw call after batching. Classify each
+   // vertex by its height above the deck before projecting to the screen.
+   const panels=[new Box3(),new Box3()],point=new Vector3()
+   ship.traverseVisible(m=>{
+    if(!m.isMesh||m.material.name!=='lcd.9')return
+    const pos=m.geometry.attributes.position
+    for(let i=0;i<pos.count;i++){
+     point.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld)
+     panels[point.y>1?0:1].expandByPoint(point.project(camera))
+    }
+   })
+   assert.ok(panels.every(b=>!b.isEmpty()),'medical wall and footboard displays')
+   const read=()=>{const p=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,p);return p}
+   const start=read(),changed=new Set()
+   for(const dt of [1.7,2.3,1.5,2]){
+    stage.render(dt,state)
+    const after=read()
+    for(let i=0;i<after.length;i+=4){
+     if(Math.abs(after[i+1]-start[i+1])<8)continue
+     const x=(i/4%W+.5)*2/W-1,y=(Math.floor(i/4/W)+.5)*2/H-1
+     for(const b of panels)if(x>b.min.x&&x<b.max.x&&y>b.min.y&&y<b.max.y)changed.add(b)
+    }
+   }
+   assert.equal(changed.size,2,'both medical readouts should animate')
+   assert.equal(gl.getError(),gl.NO_ERROR)
+   console.log('Both medical displays show a moving trace in their projected bounds.')
+  }
+  if(id==='mess' && process.env.TABLEPASS) {
+   const old=camera.position.clone(),rot=camera.quaternion.clone()
+   for(let step=0;step<=8;step++) {
+    const t=step/8
+    camera.position.set(-.675+.32*t,1.475,15.1-4.11*t)
+    assert.ok(inside(camera.position.x,camera.position.z))
+    camera.lookAt(-2.404,.789,12.942)
+    stage.render(1/24,state)
+    snap('table-pass-'+step)
+   }
+   camera.position.copy(old)
+   camera.quaternion.copy(rot)
+  }
   if(process.env.VIEWCHECK && state.mode==='walk')mismatched+=verifyVisibility(id)
   if(process.env.BENCH){
    const n=Number(process.env.BENCH)
@@ -608,7 +726,7 @@ async function test(){
     click('#iv-gate-list [data-gate="'+id+'"]')
   }
   assert.equal(model.sliders.length,116)
-  assert.equal(state.gates.length,69)
+  assert.equal(state.gates.length,86)
   // Restore an open route after the independent walk and location sweeps.
   action('isolate',false)
   action('id','containment')
@@ -711,12 +829,21 @@ async function test(){
   change(aboard,true)
   change(loading,true)
   change(loading,false)
+  const equipment=state.gates.filter(g=>g.kind==='mission'&&g.id!=='separate')
+  change(equipment,true)
+  change(equipment,false)
   change([state.gateIndex.ramp],false)
   change([state.gateIndex.ramp],true)
   action('lift',true)
   tick(8)
   change([state.gateIndex.lower],false)
   change([state.gateIndex.lower],true)
+  action('id','orbit')
+  tick(2)
+  change([state.gateIndex.separate],true)
+  change([state.gateIndex.separate],false)
+  action('id','surface')
+  tick(2)
   assert.equal(tested.size,2*state.gates.length)
   action('id','command')
   tick(1)
@@ -785,7 +912,7 @@ async function test(){
   console.log('Verified mouse and touch calls in the cabin, indicators, rider return, automatic seals and shared door state.')
   action('id','orbit')
   tick(2.2)
-  console.log('Verified all 69 door buttons at both stops, 116 sliding leaves, 3D picking, local key and interlocks.')
+  console.log('Verified all 86 door and mission buttons at both stops, 116 sliding leaves, 3D picking, local key and interlocks.')
  }
  for(const id of (samples[0]==='all'?presets.map(p=>p.id):samples))show(id)
  assert.equal(mismatched,0,'Visibility mask removes geometry')

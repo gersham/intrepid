@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {viewRoute} from '../viewer/routes.js'
+import {tankRegister} from './tanks.mjs'
 import {presets} from '../viewer/presets.js'
 import {checkGuides} from './check-guides.mjs'
 import {drawings} from './drawings.mjs'
@@ -24,6 +25,10 @@ const links=new Set()
 const entries=new Set()
 const sheets=Object.values(drawings).flat().map(a=>a[0])
 const source=text('index.html')
+const register=tankRegister(local('diagrams/tankage.csv'))
+const tankIds=new Set(register.groups.flatMap(g=>g.cells.map(c=>c.id)))
+assert.equal(register.csv,text('diagrams/tankage.csv'))
+assert.equal(tankIds.size,143)
 const settings={disableJavaScriptFileLoading:true,disableJavaScriptEvaluation:true,disableCSSFileLoading:true,disableIframePageLoading:true}
 function fixture(hash=''){
   const window=new Window({url:base+hash,settings})
@@ -72,9 +77,21 @@ function verify(href,from=base){
     assert(route,href)
     const q=new URLSearchParams(fragment.split('?')[1])
     if(q.has('env'))assert.equal(route.environment,q.get('env'),href)
+    if(q.has('tank'))assert.equal(route.pose.tank,q.get('tank'),href)
+    for(const action of ['open','shut'])if(q.has(action)){
+      for(const gate of q.get(action).split(','))assert.equal(route.changes.get(gate),action==='open',href)
+    }
+    for(const bay of ['A','B'])if(q.has('bay'+bay))assert.equal(route.pose.packs[bay],q.get('bay'+bay),href)
     for(const key of ['bunks','bridgeSeats','shopSeats','doors','lift','cargo','ramp'])
       if(q.has(key))assert.equal(route.pose[key],q.get(key)==='1',href)
-  }else if(path==='plans.html')assert(sheets.includes(fragment),href)
+  }else if(path==='plans.html'){
+    const [drawing,query]=fragment.split('?')
+    assert(sheets.includes(drawing),href)
+    if(query){
+      const id=new URLSearchParams(query).get('tank')
+      assert(drawing==='tankage'&&tankIds.has(id)&&query==='tank='+id,href)
+    }
+  }
   else if(path==='index.html'){
     if(/^(?:photo|plate)\/[a-z0-9-]+$/.test(fragment))assert($('[data-open="'+fragment+'"]'),href)
     else assert(entries.has(fragment),href)
@@ -98,7 +115,9 @@ for(const sheet of sheets){
 for(const path of ['viewer/index.html','plans.html']){
   const page=text(path)
   for(const [,url] of page.slice(0,page.indexOf('<script>')).matchAll(/(?:src|href)="([^"]+)"/g))
-    verify(url,base+path)
+    if(path==='plans.html' && url.startsWith('data:text/csv;charset=utf-8;base64,')){
+      assert.equal(Buffer.from(url.split(',')[1],'base64').toString().replaceAll('\r\n','\n'),register.csv)
+    }else verify(url,base+path)
   assert(!/\.\.\/(?:films|renders)\/index\.html/.test(page))
 }
 const viewer=text('viewer/index.html')
@@ -117,7 +136,7 @@ for(const href of ['refuel/','power/']){
   assert($('#briefing a[href="'+href+'"]'))
   assert($('#systems a[href="'+href+'"]'))
 }
-checkGuides({base,text,verify,settings,Window,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),fingerprint})
+checkGuides({base,text,verify,settings,Window,register,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),fingerprint})
 const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb','photos/orbit-sm.webp'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
@@ -133,6 +152,11 @@ const click=s=>{const el=$(s);assert(el,'Missing '+s);el.click()}
 const key=(name,shiftKey=false)=>$('#lightbox').dispatchEvent(new window.KeyboardEvent('keydown',{key:name,shiftKey,bubbles:true,cancelable:true}))
 const visible=()=>all('.photo:not([hidden])')
 assert.equal(visible().length,12)
+assert.equal(all('.station-tabs button').length,8)
+assert.match($('.station-tabs [aria-pressed=true]').textContent,/Bridge/)
+assert.match($('.instruments').textContent,/2 × 36 cells by default/)
+assert.match($('.instruments').textContent,/27,131 L · Six isolated tanks/)
+assert.match($('.instruments').textContent,/574.456 t graphite · 551,928 L torch water/)
 click('#more')
 assert.equal(visible().length,24)
 for(const btn of all('.filters button')){
@@ -196,6 +220,29 @@ for(const [route,target] of [['#photo/world-orbit-rocky','viewer/#orbit?env=rock
     assert(!f.$('#lightbox').open)
     assert.equal(f.location.hash,route.startsWith('#plate')?'#plans':'#gallery')
   }
+  await f.window.happyDOM.close()
+}
+for(const [photo,choices] of [
+  ['cellcut',['cellclosed','cellcut']],
+  ['intake-earth',['intake-earth','intake-jovian']],
+  ['refuelopen',['refuel','refuelmid','refuelopen']],
+  ['strut-partial',['strut-main','strut-partial','strut-stow']],
+  ['world-orbit-rocky',['world-orbit-rocky','world-command-rocky','world-lounge-rocky']]
+]){
+  const f=fixture('#photo/'+photo)
+  f.evaluate()
+  assert(!f.$('#angles').hidden)
+  const buttons=f.all('#angles button:not([hidden])')
+  assert.equal(buttons.length,choices.length)
+  for(const [i,id] of choices.entries()){
+    buttons[i].click()
+    assert.equal(f.location.hash,'#photo/'+id)
+    assert.equal(f.$('#light-img').src,base+'photos/'+id+'.webp')
+    assert.equal(f.$('#angles [aria-pressed=true]'),buttons[i])
+    assert.equal(f.$('#visit').href,base+f.$('.photo[data-open="photo/'+id+'"]').dataset.visit)
+  }
+  f.$('#close').click()
+  assert.equal(f.location.hash,'#gallery')
   await f.window.happyDOM.close()
 }
 console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, history and deep links.')

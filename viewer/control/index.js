@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { flightControls } from './flight.js';
-import { findSeat, seatById } from './seats.js';
+import design from '../../ship.json' with {type:'json'};
+import { findSeat, seatById, podDrop } from './seats.js';
 import { compartment } from '../interface/deck.js';
 import { arriveTube, moveTube, ladderAt, beginClimb, advanceClimb } from './tubes.js';
 import { stepSurface } from './surface.js';
@@ -70,8 +71,12 @@ export function createControls({ canvas, camera, state, action, pick, activate }
   const pathEyes = Array.from({ length: PATH_STEPS + 1 }, () => new Vector3());
   const pose = { target: new Vector3() };
   const section = () => mode === 'cutaway' ? state.section : Infinity;
-  const landed = () => mode !== 'walk' && !!state.landed;
+  const landed = () => mode !== 'walk' && !!state.landed && !inspectingTanks;
   const clearance = (from, to) => travel(from, to, section(), undefined, landed());
+  // A preset change may lower the section plane before the flight starts.
+  // Fly around the entire physical hull, including the hidden bow roof.
+  // Hand navigation and focus moves can still enter an open section.
+  const flightClearance = (from, to) => travel(from, to, Infinity, undefined, landed());
   const locked = () => doc.pointerLockElement === canvas;
   const blocked = () => disposed || !mode || state.loading || state.error || doc.hidden;
   const held = key => Number(keys.has(key));
@@ -79,7 +84,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
   const oldTouchAction = canvas.style.touchAction;
   canvas.style.touchAction = 'none';
 
-  let mode, ghost, lastSection, disposed = false;
+  let mode, ghost, lastSection, inspectingTanks = false, disposed = false;
   let yaw = 0, pitch = 0, radius = 1, eyeHeight = EYE;
   let transition, wheel = 0, anchorX = 0, anchorY = 0;
   let stickX = 0, stickZ = 0, lastTap, lastTouch = -Infinity;
@@ -127,7 +132,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
       sample(pose, path, t);
       const eye = offset(pathEyes[i], pose.yaw, pose.pitch, pose.radius).add(pose.target);
       eye.y += path.rise * 4 * t * (1 - t);
-      if (clearance(pathEyes[i - 1], eye) < 1) return false;
+      if (flightClearance(pathEyes[i - 1], eye) < 1) return false;
     }
     return true;
   }
@@ -148,13 +153,51 @@ export function createControls({ canvas, camera, state, action, pick, activate }
         const t = i / PATH_STEPS;
         const eye = pathEyes[i].lerpVectors(start, finish, t).lerp(via, 3 * t * (1 - t));
         eye.y = low + (start.y - low) * (1 - t) ** 4 + (finish.y - low) * t ** 4;
-        if (clearance(pathEyes[i - 1], eye) < 1) continue route;
+        if (flightClearance(pathEyes[i - 1], eye) < 1) continue route;
       }
       path.rise = path.lift = 0;
       path.low = true;
       return true;
     }
-    return false;
+    // A close-up directly over a wing may have to go around its edge
+    // before descending. Work in free space only, and retain the bends
+    // as exact sample points for narrow screens and low frame rates.
+    const guides=[start,finish];
+    for(const sign of [1,-1]){
+      for(const z of [60,42,75,25]){
+        guides.push(new Vector3(sign*26,12,z),new Vector3(sign*26,low,z));
+      }
+      guides.push(new Vector3(sign*13,low,48),new Vector3(sign*13,low,76));
+    }
+    guides.push(new Vector3(0,15,27),new Vector3(0,15,65),new Vector3(0,low,47));
+    const cost=guides.map(()=>Infinity), prev=[], used=new Set();
+    cost[0]=0;
+    while(true){
+      let a=-1;
+      for(let i=0;i<guides.length;i++)
+        if(!used.has(i)&&cost[i]<(cost[a]??Infinity))a=i;
+      if(a===-1)return false;
+      if(a===1)break;
+      used.add(a);
+      for(let b=1;b<guides.length;b++){
+        const next=cost[a]+guides[a].distanceTo(guides[b]);
+        if(!used.has(b)&&next<cost[b]&&flightClearance(guides[a],guides[b])===1){
+          prev[b]=a;
+          cost[b]=next;
+        }
+      }
+    }
+    const route=[];
+    for(let b=1;b!==0;b=prev[b])route.unshift(b);
+    let begin=0;
+    route.forEach((b,j)=>{
+      const stop=clamp(Math.round(PATH_STEPS*cost[b]/cost[1]),begin+1,PATH_STEPS-route.length+j+1);
+      for(let k=begin+1;k<=stop;k++)pathEyes[k].lerpVectors(guides[prev[b]],guides[b],(k-begin)/(stop-begin));
+      begin=stop;
+    });
+    path.rise=path.lift=0;
+    path.low=true;
+    return true;
   }
 
   function apply(pose) {
@@ -187,7 +230,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
           path.rise = Math.max(8, path.rise * 2);
           continue;
         }
-        if (path.lift >= 65 || clearance(camera.position, camera.position) === 0) {
+        if (path.lift >= 65 || flightClearance(camera.position, camera.position) === 0) {
           if (landed() && clearLowPath(path)) break;
           apply(end);
           sync();
@@ -203,6 +246,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     if (!feet) return false;
     stop();
     camera.position.copy(feet.position);
+    if(state.seat?.pod)camera.position.y+=feet.drop-podDrop(state);
     yaw = feet.yaw;
     pitch = feet.pitch;
     eyeHeight = feet.height;
@@ -216,18 +260,20 @@ export function createControls({ canvas, camera, state, action, pick, activate }
 
   function sit(id, arrival = false) {
     const seat = seatById.get(id);
-    if (!seat || mode !== 'walk' || state.climb || state.ghost || state.zone !== 'deck') return false;
-    if (compartment(...camera.position.toArray()) !== seat.room) return false;
-    if (!arrival && camera.position.distanceTo(new Vector3().fromArray(seat.eye)) > 5.1) return false;
+    if (!seat || mode !== 'walk' || state.climb || state.ghost || state.zone !== (seat.pod?'pod':'deck')) return false;
+    if (!seat.pod && compartment(...camera.position.toArray()) !== seat.room) return false;
+    const p=new Vector3().fromArray(seat.eye), drop=seat.pod?podDrop(state):0;
+    p.y-=drop;
+    if (!arrival && camera.position.distanceTo(p) > 5.1) return false;
     stop();
     transition = undefined;
-    feet ??= { position: camera.position.clone(), yaw, pitch, height: eyeHeight, fov: camera.fov };
+    feet ??= { drop, position: camera.position.clone(), yaw, pitch, height: eyeHeight, fov: camera.fov };
     if (seat.fitting) state[seat.fitting] = true;
     state.seat = seat;
     yaw = seat.yaw;
     pitch = seat.pitch;
     setFov(seat.station ? 70 : 69);
-    camera.position.fromArray(seat.eye);
+    camera.position.copy(p);
     // Settle vertically over the pan. Do not interpolate a walk through
     // the desk, harness or other furniture on the way to the seat.
     settle = arrival || reduced?.matches ? 0 : .14;
@@ -237,7 +283,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
   }
 
   function chase(enabled) {
-    state.chase = enabled && state.seat && !state.landed ? { azimuth: -.135, elevation: .205 } : null;
+    state.chase = enabled && state.seat && !state.seat.pod && !state.landed ? { azimuth: -.135, elevation: .205 } : null;
   }
 
   function resetFlight() {
@@ -252,7 +298,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
   }
 
   function clearTube() {
-    if (state.zone === 'tube') state.zone = 'deck';
+    if (state.zone === 'tube'||state.zone==='pod') state.zone = 'deck';
     state.tubeLevel = state.climb = null;
   }
 
@@ -268,6 +314,10 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     stand();
     stop();
     const previous = mode;
+    // The tank cutaways remove the apron without changing the ship's
+    // location. Cut on the way back so a keel view never crosses the ground.
+    if (state.landed && inspectingTanks !== !!preset.tanks) instant = true;
+    inspectingTanks = !!preset.tanks;
     if (previous && previous !== 'walk') sync();
     mode = preset.mode;
     lastSection = section();
@@ -277,7 +327,11 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     if (landed()) clearArrival(eye, aim);
     if (mode === 'walk') {
       camera.position.copy(eye);
-      if (!ghost && !arriveTube(state, camera.position, preset.tube)) ground(true, true);
+      if(preset.pod){
+        state.zone='pod';
+        camera.position.y-=podDrop(state);
+        aim.y-=podDrop(state);
+      } else if (!ghost && !arriveTube(state, camera.position, preset.tube)) ground(true, true);
       eye.copy(camera.position);
     } else if (locked()) {
       doc.exitPointerLock();
@@ -346,7 +400,9 @@ export function createControls({ canvas, camera, state, action, pick, activate }
             const dx = -Math.cos(yaw) * Math.sign(horizontal);
             const dz = -Math.sin(yaw) * Math.sign(horizontal);
             const progress = (after.x - before.x) * dx + (after.z - before.z) * dz;
-            if (progress < .25 * step) {
+            // Compare the outward route as soon as the overhang absorbs
+            // most of the intended turn, before the camera stalls.
+            if (progress < .4 * step) {
               offset(delta, az, el, radius).add(target);
               delta.x -= Math.sin(az) * step;
               delta.z += Math.cos(az) * step;
@@ -458,10 +514,10 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     if (state.seat) {
       if (state.ghost) stand();
       else {
-        flight.update(dt, keys, stickX, stickZ);
+        if(!state.seat.pod)flight.update(dt, keys, stickX, stickZ);
         settle *= Math.exp(-13 * dt);
         if (settle < .0001) settle = 0;
-        camera.position.y = state.seat.eye[1] + settle;
+        camera.position.y = state.seat.eye[1] + settle - (state.seat.pod?podDrop(state):0);
         return;
       }
     }
@@ -473,12 +529,13 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     const right = held('KeyD') - held('KeyA') + stickX;
     const forward = held('KeyW') - held('KeyS') - stickZ;
     const up = ghost ? held('KeyE') - held('KeyQ') : 0;
+    if(state.zone==='pod') camera.position.y=-.869-podDrop(state);
     if (!right && !forward && !up && !velocity.lengthSq() && !state.landed) return;
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     const flat = forward * (ghost ? Math.cos(pitch) : 1);
     wish.set(right * cos + flat * sin, up + (ghost ? forward * Math.sin(pitch) : 0),
       right * sin - flat * cos);
-    const speed = state.zone === 'tube' ? (shift() ? 1.57 : .98) : ghost ? (shift() ? 11 : 4) : (shift() ? 4.8 : 2.25);
+    const speed = state.zone === 'pod' ? .91 : state.zone === 'tube' ? (shift() ? 1.57 : .98) : ghost ? (shift() ? 11 : 4) : (shift() ? 4.8 : 2.25);
     wish.clampLength(0, 1).multiplyScalar(speed);
     // Analytic integral of the smoothed velocity over the frame, so key
     // starts and stops cover the same distance at 30 Hz as at 120 Hz.
@@ -489,7 +546,11 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     if (velocity.lengthSq() < 1e-6) velocity.set(0, 0, 0);
 
     const p = camera.position;
-    if (state.zone === 'tube') {
+    if(state.zone==='pod'){
+      const centre=design.escapePod.station;
+      p.x=clamp(p.x+delta.x,-.36,.36);
+      p.z=clamp(p.z+delta.z,centre-1.10,centre+1.10);
+    } else if (state.zone === 'tube') {
       moveTube(p, delta.x, delta.z, state.tubeLevel);
     } else if (ghost) {
       p.add(delta);
@@ -533,7 +594,8 @@ export function createControls({ canvas, camera, state, action, pick, activate }
         return;
       }
       offset(after, pose.yaw, pose.pitch, pose.radius).add(pose.target);
-      if (clearance(camera.position, after) < 1) {
+      const test = transition.focus ? clearance : flightClearance;
+      if (test(camera.position, after) < 1) {
         if (!transition.focus) apply(transition.end);
         transition = undefined;
       } else {

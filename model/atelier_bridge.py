@@ -122,7 +122,14 @@ def deck_with_wells(fore,aft):
  """Crew deck in bays around the two operator wells."""
  a,b,c,d,h=WELL
  from interior import roomdeck
- roomdeck(-3.8,3.8,fore,c,'deck',True);roomdeck(-3.8,3.8,d,aft,'deck',True)
+ import escape
+ roomdeck(-3.8,3.8,fore,c,'deck',True)
+ u=module_station(escape.Y0);hatch=escape.PATCH
+ for x1,x2,lo,hi in [(-3.8,-hatch,d,aft),(hatch,3.8,d,aft),(-hatch,hatch,d,u-hatch),(-hatch,hatch,u+hatch,aft)]:
+  roomdeck(x1,x2,lo,hi,'deck',True)
+ # The ceiling runs over the aperture. The pod has two separate seals.
+ box((0,u,2.5585),(2*hatch,2*hatch,.117),'iron',.004)
+ escape.threshold()
  for x1,x2 in ((-3.8,-b),(-a,a),(b,3.8)):roomdeck(x1,x2,c,d,'deck',True)
  for s in (-1,1):well(s)
 def well(s):

@@ -4,11 +4,10 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {dirname} from 'node:path'
-import {publishGuides} from './guides.mjs'
+import {fmt} from '../docs/field.mjs'
 import {chart} from './chart.mjs'
 import {drawings} from './drawings.mjs'
 import {stations} from './stations.mjs'
-import {viewRoute} from '../viewer/routes.js'
 import {flightRatings} from '../web/flight.mjs'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
@@ -51,6 +50,15 @@ if(!flags.has('--briefing-only')){
   put(docs+'fonts/OFL.txt',read('model/assets/barlow-OFL.txt'))
 }
 
+// Routes and guide figures read the generated picking table. Load them only
+// after the vector build has refreshed it, even when it exists from a prior fit.
+const {viewRoute}=await import('../viewer/routes.js')
+const {tankRegister}=await import('./tanks.mjs')
+const {publishGuides}=await import('./guides.mjs')
+const ledgerPath=docs+'diagrams/tankage.csv'
+const tanks=tankRegister(flags.has('--briefing-only')?ledgerPath:'renders/sheets/tankage.csv')
+put(ledgerPath,tanks.csv)
+
 const icons = {
   cube:'M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5',
   upRight:'M5 19 19 5M5 5H19V19',
@@ -76,9 +84,9 @@ const photos = load('site/catalogue.json')
 const byId = new Map(photos.map(p=>[p.id,p]))
 assert.equal(byId.size,photos.length)
 const hero = ['orbit','trailing','parked','winghead']
-const medium = new Set([...hero,'deck','world-orbit-rocky','section'])
+const medium = new Set([...hero,'cellcut','cellclosed','deck','world-orbit-rocky','section'])
 const groups = ['All',...new Set(photos.map(p=>p.group))]
-const chosen = ['orbit','deck','boarding','axon','hold','trailing','guestnight','suit','core','winghead','crossstairs','world-orbit-rings'].map(k=>byId.get(k))
+const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','strut-main','guestnight','trailing','cellcut','hold','world-command-rocky'].map(k=>byId.get(k))
 const gallery = [...new Set([...chosen,...photos])]
 const camera = route => {
   assert(viewRoute(route),'Bad camera '+route)
@@ -115,12 +123,13 @@ const register = Object.entries(drawings).map(([name,rows],g)=>{
 }).join('\n')
 assert.equal(count,allSheets.size)
 const prints = ['main','airframe'].map(key=>`<a href="diagrams/${key}.svg" data-open="plate/${key}"><img loading="lazy" src="diagrams/${key}.svg" alt="${e(allSheets.get(key)[2])}" width="720" height="${key==='main'?1352:1124}"><span>${e(allSheets.get(key)[1])} ${icon('expand')}</span></a>`).join('')
-const points = stations.map(({x,y,label},i)=>`<button class="point" data-station="${i}" style="left:${x}%;top:${y}%" aria-label="Inspect ${e(label)}" aria-pressed="${i===2}">${pad(i)}</button>`).join('')
-const tabs = stations.map(({label},i)=>`<button data-station="${i}" aria-pressed="${i===2}" aria-controls="station-${i}"><b>${pad(i)}</b>${e(label)}</button>`).join('')
+assert.equal(stations.filter(s=>s.primary).length,1)
+const points = stations.map(({x,y,label},i)=>`<button class="point" data-station="${i}" style="left:${x}%;top:${y}%" aria-label="Inspect ${e(label)}" aria-pressed="${Boolean(stations[i].primary)}">${pad(i)}</button>`).join('')
+const tabs = stations.map(({label},i)=>`<button data-station="${i}" aria-pressed="${Boolean(stations[i].primary)}" aria-controls="station-${i}"><b>${pad(i)}</b>${e(label)}</button>`).join('')
 const sections = stations.map(({title,text,camera:route,photo,drawing},i)=>{
   assert(allSheets.has(drawing) && byId.has(photo))
   return `<article id="station-${i}">
-    <a class="sample" href="photos/${photo}.webp" data-open="photo/${photo}"><img src="photos/${photo}-sm.webp" alt="${e(byId.get(photo).caption)}" loading="lazy" width="736" height="414">${icon('expand')}</a>
+    <a class="sample" href="photos/${photo}.webp" data-open="photo/${photo}"><img src="photos/${photo}-sm.webp" alt="${e(byId.get(photo).caption)}" loading="lazy" width="${byId.get(photo).width}" height="${byId.get(photo).height}">${icon('expand')}</a>
     <div><h3>${e(title)}</h3><p>${e(text)}</p><div class="actions"><a class="link" href="${camera(route)}">View in 3D ${icon('upRight')}</a><a class="link" href="plans.html#${drawing}">Deck plan ${icon('upRight')}</a></div></div>
   </article>`
 }).join('\n')
@@ -128,34 +137,48 @@ const ship = load('ship.json')
 const plan = load('model/plan.json')
 const {torch} = ship.systems
 const {jumpRating,tidalLimit} = flightRatings(ship.systems)
-const {crew,engine,apc,magazine,bridge} = ship
+const {crew,engine,apc,magazine,bridge,missionBays,atmospheric,orbital,escapePod} = ship
 assert.equal(ship.tailProfile[2][0]+ship.bow.projection,88.2)
-assert.deepEqual([crew.complement,crew.guestBerths],[3,2])
+assert.deepEqual([crew.complement,crew.guestBerths,escapePod.seats],[3,2,6])
 assert.deepEqual([magazine.doors,magazine.perDoor],[4,9])
+assert.deepEqual(missionBays.map(b=>[b.id,b.station,b.default]),[['A',58,'missiles'],['B',72.4,'missiles']])
+assert.deepEqual([orbital.stations.length,atmospheric.columns,atmospheric.rows,ship.overhauls.length],[3,2,4,3])
 assert(read('docs/diagrams/airframe.svg','utf8').includes('45.61 m over fittings'))
+const cells=magazine.doors*magazine.perDoor
+const {sum}=tanks
 const data = {
   'Flight systems': [
-    ['Jump drive',jumpRating+' c · No propellant · Velocity retained'],
+    ['Jump drive',jumpRating+' c · No propellant · Velocity retained','jump'],
     ['Tidal limit','Below '+tidalLimit+' for each body along the entire route'],
-    ['Twin plasma torches',torch.units+' × '+torch.thrustMNEach+' MN · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g limit'],
-    ['Reaction mass',torch.propellant+' in combined tanks · Direct hydrogen feed'],
-    ['Power plants',torch.powerPlantType+' · Two full-height units'],
-    ['Gravity control','Deck gravity, inertial compensation and null-g hover']
+    ['Twin plasma torches',torch.units+' × '+torch.thrustMNEach+' MN · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g limit','torchplan'],
+    ['Reaction mass',torch.propellant+' · Direct hydrogen feed','intake?env=jovian'],
+    ['Power plants',torch.powerPlantType+' · Two full-height units','plant'],
+    ['Gravity control','Deck gravity, inertial compensation and null-g hover'],
+    ['Exhaust geometry',engine.louvres+' vanes per nozzle · Twin fins at '+ship.stabilizers.cant+'°','stern'],
+    ['Machinery access',ship.overhauls.length+' flush covers above drive and reactors','overhaulopen']
   ],
-  'Crew and payload': [
-    ['Bridge display',bridge.screen[0]+' × '+bridge.screen[1].toFixed(2)+' m'],
-    ['Folding seats',crew.jumpSeats+' bridge · '+crew.workshopSeats+' workshop'],
-    ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m'],
-    ['Vehicle bay',ship.bayWidth+' m wide · '+ship.bayHeight+' m high']
+  'Crew and stores': [
+    ['Complement',crew.complement+' crew · '+crew.guestBerths+' guest berths','quarters?bunks=1'],
+    ['Bridge display',bridge.screen[0]+' × '+bridge.screen[1].toFixed(2)+' m · '+crew.jumpSeats+' folding seats','commandplan?bridgeSeats=1'],
+    ['Workshop',crew.workshopSeats+' folding seats beside the observation windows','shopplan?shopSeats=1'],
+    ['Medical bay','Autodoctor · Scan arch and two instruments','med'],
+    ['Escape pod',escapePod.seats+' seats · Below the bridge at station '+escapePod.station+' m','lifeboat'],
+    ['Propulsion tanks','137 combined · '+fmt(sum('volume'),3)+' m³ internal','tankage'],
+    ['Reference load',fmt(sum('carbon')/1000,3)+' t graphite · '+fmt(sum('water')*1000,0)+' L torch water','attictanks?tank=A23C'],
+    ['Crew water',fmt(sum('water',true)*1000,0)+' L · Six isolated tanks','water']
   ],
-  'Hull and fittings': [
-    ['Access points',plan.gates.length+' mapped doors and hatches'],
-    ['Stabilizers','Twin fins · '+ship.stabilizers.cant+'° outward cant'],
-    ['Dorsal magazine',magazine.doors*magazine.perDoor+' cells · '+magazine.doors+' covers'],
-    ['Torch exhausts',engine.louvres+' vanes per nozzle']
+  'Mission equipment': [
+    ['Dorsal bays',missionBays.length+' × '+cells+' cells by default · '+missionBays.length*magazine.doors+' independent covers','magazine'],
+    ['Survey fit','Either bay accepts a survey cartridge in place of its missile pack','payload'],
+    ['Scouts',2*orbital.stations.length+' orbital probes · '+atmospheric.rows*atmospheric.columns+' quadcopters','orbitalpair'],
+    ['Sentry mounts','Four retractable wing posts · Landed only','guardlow'],
+    ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m · Rear ramp','hold?env=berth'],
+    ['Vehicle bay',ship.bayWidth+' m wide · '+ship.bayHeight+' m high','bayplan'],
+    ['Access points',plan.gates.length+' mapped doors and hatches','deckplan'],
+    ['Landing gear','Two folding main shoes · 46 articulated tread blocks in all','gearrock']
   ]
 }
-const metrics = Object.entries(data).map(([title,rows])=>`<section><h3>${e(title)}</h3><dl>${rows.map(([key,val])=>`<div><dt>${e(key)}</dt><dd>${e(val)}</dd></div>`).join('')}</dl></section>`).join('')
+const metrics = Object.entries(data).map(([title,rows])=>`<section><h3>${e(title)}</h3><dl>${rows.map(([key,val,route])=>`<div><dt>${route?`<a href="${camera(route)}" aria-label="${e(key)} in 3D">${e(key)} ${icon('upRight')}</a>`:e(key)}</dt><dd>${e(val)}</dd></div>`).join('')}</dl></section>`).join('')
 const slots = {
   JUMP_RATING:jumpRating, TORCH_G:torch.sustainedG,
   CSS:stamp('docs/flight.css'), JS:stamp('docs/flight.js'), CHART:chart(),
@@ -168,5 +191,5 @@ const page=read('site/briefing.html','utf8').replace(/\{\{(\w+)(?::(\w+))?\}\}/g
   return slots[slot]
 })
 put(docs+'index.html',page)
-publishGuides({put,stamp,icon,e,byId})
+publishGuides({put,stamp,icon,e,byId,register:tanks})
 console.log(`Built ${photos.length} photographs, ${count} sheets, ${stations.length} sections and two field guides.`)

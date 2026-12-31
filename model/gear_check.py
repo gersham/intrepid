@@ -2,7 +2,8 @@
 import realtime
 from kit import *
 import numpy as np
-from undercarriage import legs,ramp,belly,beam_leg,shoe,flap,gear_angles
+from undercarriage import legs,ramp,belly,beam_leg,shoe,flap,gear_angles,stays,runners
+import landing_pads as pads
 from ramp_check import boxes,bvh
 
 def points(flight):
@@ -18,7 +19,7 @@ def endpoints():
   result=(stowed[key]-pivot)@matrix.T+pivot+d.get('delta',0)
   low=result[:,1].min()
   err=np.max(abs(result-deployed[key]))
-  print(key,'max error',round(err,7),'lowest point',round(low,4))
+  if ' / Tread ' not in key and ' / Mount ' not in key:print(key,'max error',round(err,7),'lowest point',round(low,4))
   assert err<.00002 and low>=SPEC['groundElevation']-.00002
 
 def surrounding():
@@ -33,6 +34,8 @@ def surrounding():
     armour.belly(side);armour.settle()
     structure.reservoirs(side);structure.intake(side)
   legs(False);belly(True);structure.voids()
+ import escape
+ escape.build()
  with frame((0,SHIFT,0)):
   part('Crew deck / Command / Bridge')
   atelier_bridge.deck_with_wells(*SPEC['stations'][6:8])
@@ -43,7 +46,7 @@ def surrounding():
  gear=boxes(is_gear)
  n=SHIP['noseGear'];stairs=SHIP['bayStairs']
  occupants=boxes(lambda k:k.startswith(('Crew deck /','Machinery /','Vehicle deck /','Airframe / Coil',
-                                        'Airframe / Plasma','Airframe / Magazine')),
+                                        'Airframe / Plasma','Airframe / Escape','Airframe / Magazine')),
                  [-11,n['wellFore']-.2,-5.1],[11,stairs['fore']+.2,.01])
  hits=bvh(gear).overlap(bvh(occupants))
  assert not hits,(gear[2][hits[0][0]],occupants[2][hits[0][1]])
@@ -89,7 +92,11 @@ def components(nose):
  part('shoe');shoe(d)
  if not nose:
   for i,name in [(-1,'inboard'),(1,'outboard')]:part(name);flap(d,i)
- return [boxes(lambda label:label==n) for n in ['girder','shoe']+([] if nose else ['inboard','outboard'])]
+  for name in ('inboard','outboard'):
+   part(name+' slide');runners()
+   part(name+' stay');stays()
+ return [boxes(lambda label:label==n or label.startswith(n+' / ')) for n in ['girder','shoe']+
+         ([] if nose else ['inboard','outboard','inboard slide','inboard stay','outboard slide','outboard stay','shoe forward dog','shoe aft dog'])]
 
 def posed(k,meshes,t):
  nose=k==0
@@ -111,6 +118,14 @@ def posed(k,meshes,t):
   for i in [-1,1]:
    hinge=ankle+S@np.array([i*d['hingeOffset'],0,d['hingeHeight']-d['padDrop']])
    transforms.append((basis,hinge))
+  shift,elevation=pads.stay(t)
+  for i,(_,hinge) in zip((-1,1),transforms[2:]):
+   R=basis@np.diag([i,1,1])
+   origin=hinge+R@np.array([shift-d['hingeOffset'],0,pads.LOW-d['hingeHeight']])
+   transforms.append((R,origin))
+   transforms.append((R@np.asarray(rot(math.degrees(elevation),'Y'))[:3,:3],origin))
+  for sign,label in pads.DOGS:
+   transforms.append((S,ankle+S@np.array([0,sign*(pads.dog(t)-pads.dog(1)),0])))
  return [(mesh[0]@rotation.T+position,*mesh[1:]) for mesh,(rotation,position) in zip(meshes,transforms)]
 
 def plan_area(meshes):
@@ -162,7 +177,7 @@ def swept(k,obstacles):
  # and joint gaps each exceeds three of the old bounding rectangles.
  area,contact,count=plan_area(pads)
  assert area>=3*(2.8*3.36 if nose else 2.5*4.12)
- assert count==40 and contact>=3*(7.809 if nose else 8.444)
+ assert count==(48 if nose else 45) and contact>=3*(7.809 if nose else 8.444),(area,contact,count)
  print(('Nose','Port','Starboard')[k],size.round(3),'m,',round(area,3),'m² plan,',count,'blocks,',
        round(contact,3),'m² contact, 181 poses clear, stowed cover gap',round(cover,3),
        'm' if nose else f'm, minimum inboard gap {nearest:.3f} m to centre')
@@ -180,7 +195,7 @@ def as_built():
  areas=defaultdict(list)
  for obj in scene.objects:
   if obj.type!='MESH' or obj.data.materials[0].name.split('.')[-1]!='rubber':continue
-  name=obj.users_collection[0].name.split(' / ')[-1]
+  name=obj.users_collection[0].name.split(' / ')[2]
   mesh=obj.evaluated_get(deps).data
   v=np.empty(3*len(mesh.vertices),dtype='f');mesh.vertices.foreach_get('co',v)
   xyz=v.reshape(-1,3)
@@ -191,7 +206,7 @@ def as_built():
   blocks=[p for label,polys in areas.items() if label.startswith(name) for p in polys]
   contact=sh.union_all(blocks)
   previous=6.96108 if name=='Nose' else 7.44685
-  assert len(blocks)==40 and contact.area>=3*previous
+  assert len(blocks)==(48 if name=='Nose' else 45) and contact.area>=3*previous,(name,len(blocks),contact.area)
   print(name,'bevelled rubber',round(contact.area,3),'m²,',round(contact.area/previous,3),'× previous')
 
 if __name__=='__main__':

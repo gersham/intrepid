@@ -8,7 +8,8 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 ## Field guides
 
-- [Refuelling](https://gersham.github.io/intrepid/refuel/) follows a scoop pass and a water pickup. Compare gas giants and estimate a carbon and water load. The refit uses combined flooded pellet beds. The reference load excludes crew water and cargo. The hose and refinery are design concepts.
+- [Refuelling](https://gersham.github.io/intrepid/refuel/) follows a scoop pass and a water pickup. Compare gas giants and estimate a carbon and water load. All 137 propulsion tanks carry flooded pellet beds. The reference load excludes crew water and cargo. The hose and refinery are design concepts.
+- [Open tank A23C](https://gersham.github.io/intrepid/refuel/#a23c) to slide between the jacket and the cutaway. Pick one of the 143 tanks in the [register](https://gersham.github.io/intrepid/refuel/#register), follow its code between the [plan](https://gersham.github.io/intrepid/plans.html#tankage?tank=A23C) and the [viewer](https://gersham.github.io/intrepid/viewer/#attictanks?tank=A23C), or download the [CSV](docs/diagrams/tankage.csv).
 - [Power plants & jump drive](https://gersham.github.io/intrepid/power/) explores the two matter–antimatter plants, estimates their feed and tests jump tracks across the Earth–Moon system.
 
 ## Explore
@@ -16,6 +17,8 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 - [Orbit the hull](https://gersham.github.io/intrepid/viewer/#orbit) or [cut through the deck](https://gersham.github.io/intrepid/viewer/#deckplan). Drag to orbit and pinch or scroll to zoom.
 - [Board the bridge](https://gersham.github.io/intrepid/viewer/#command). Use the on-screen controls or WASD to move. **V** opens the camera list, **O** shows the doors and **?** opens the controls.
 - [Visit the guest office](https://gersham.github.io/intrepid/viewer/#guest?bunks=1) and press **U** to fold the berths. [Walk down the ramp](https://gersham.github.io/intrepid/viewer/#walkout) or [take the lift](https://gersham.github.io/intrepid/viewer/#ride).
+- Press **M** to open Mission. Fit a [survey cartridge](https://gersham.github.io/intrepid/viewer/#payload) in either of the two 36-cell bays. Follow a [bow probe](https://gersham.github.io/intrepid/viewer/#probeclose) or deploy the [eight quadcopters](https://gersham.github.io/intrepid/viewer/#quadout). The four [wing posts](https://gersham.github.io/intrepid/viewer/#guardlow) only deploy on the ground.
+- Enter the [six-seat escape pod](https://gersham.github.io/intrepid/viewer/#lifeboat) under the bridge. The pod can separate in flight once the bridge hatch is shut. The [escape plan](https://gersham.github.io/intrepid/plans.html#escape-pod) shows the trunk and both sets of seals.
 - The [interactive plans](https://gersham.github.io/intrepid/plans.html#main) carry room selection, hatches and deployed fittings into the corresponding 3D view. Use the index above each drawing to choose a part by name. On the drawing, move with the arrow keys and press **Enter** or **Space** to select a part or operate a door. The [vector sheets](docs/diagrams) are also available individually.
 - The [packed glTF model](docs/viewer/payload/Intrepid.glb) contains the hull, interior, materials and articulated parts. A reader must support meshopt compression and GPU instancing. The live viewer adds collision, environmental lighting, camera feeds and controls.
 
@@ -31,13 +34,15 @@ When changing a flight rule, update the [shared ratings](web/flight.mjs), [plan 
 
 The static site is in [docs](docs). Its links are relative to the project directory. Serve that directory over HTTP or HTTPS. A WebGL 2 context is needed for the 3D viewer. The briefing, photographs and plans work independently of it.
 
-The source has been exercised with Node.js 26 and CPython 3.13. The web build uses the checked-in mesh and prints. It does not require Blender or a running application service.
+The web build uses Node.js 26 and a Python 3 interpreter for the tank geometry. Set the PY environment variable if the interpreter is not named python3. The Python examples use CPython 3.13. The web build uses the checked-in mesh and prints. It does not require Blender or a running application service.
 
 ```sh
 npm ci --prefix viewer
 node site/build.mjs
 node site/check.mjs
 ```
+
+The [liner schedule](model/tank_frames.py) and [propellant model](model/tankage.py) supply the [drawing](tankage.js), [inventory](docs/diagrams/tankage.csv) and [guide readings](site/tanks.mjs). The [layout exporter](viewer/tank_layout.py) generates the [selection table](viewer/tank-table.js) for the viewer. The build checks the code, volume and load of every tank against the table. Regenerate these together when changing the geometry.
 
 The [refuel](site/refuel.html) and [power](site/power.html) templates share a [page generator](site/guides.mjs), [vector figures](site/field-figures.mjs) and [styles](docs/field.css). The [calculation module](docs/field.mjs) supplies the worked examples at build time and updates the same figures in the browser. The briefing-only build includes both guides.
 
@@ -69,7 +74,7 @@ node site/build.mjs --briefing-only
 node site/check.mjs
 ```
 
-The still groups include flight, landed, living, inside, sections and trials. The locations target captures the ten viewer environments with offscreen WebGL. For the large packed Blender scenes use `python studio.py native flight landed`. The camera groups and lighting are defined in [studio.py](studio.py). Lighting probes and material maps are retrieved and verified on demand by [the texture loader](model/assets/fetch.py). A new lighting or sampling pass can produce a different print.
+The still groups include flight, landed, living, inside, sections, mission, gear, tankage and trials. The [gear portraits](cinema/gear_portrait.py) show the treads on level and broken ground. The tankage group renders the matching jacket and section views of A23C. The sections group covers the five banks and the whole ship. The locations target captures the ten viewer environments with offscreen WebGL. For the large packed Blender scenes use `python studio.py native flight landed`. The camera groups and lighting are defined in [studio.py](studio.py). Lighting probes and material maps are retrieved and verified on demand by [the texture loader](model/assets/fetch.py). A new lighting or sampling pass can produce a different print.
 
 After changing the exterior, regenerate the native flight scene. [The airframe exporter](web/airframe.py) uses the Python requirements plus OpenCV to derive the five projections from the assembled mesh. The checked-in projections support vector builds without OpenCV. Use the `--sheets` option on the root drawing build for PNGs as well as SVGs, with librsvg installed.
 

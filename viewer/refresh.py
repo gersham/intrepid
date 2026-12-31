@@ -39,7 +39,9 @@ PAGE_INPUTS = ('viewer/*.js', 'viewer/*.mjs', 'viewer/package.json',
                'viewer/control/*.js', 'viewer/stage/*.js', 'viewer/interface/*.js',
                'viewer/*/*.mjs', 'viewer/*/*.css', 'viewer/payload/*.jpg',
                'viewer/payload/*.png', 'viewer/payload/*.webp', 'films/Intrepid-*-loop.mp4')
-PACKING = ('-cc', '-ce', 'ext', '-kn', '-km', '-ke', '-vp', '16', '-vn', '10',
+# Keep a floating-point mantissa on positions. Across an 88 m hull a
+# shared integer grid loses the fine lettering and the scanner's lining.
+PACKING = ('-cc', '-ce', 'ext', '-kn', '-km', '-ke', '-vpf', '-vp', '16', '-vn', '10',
            '-vt', '14', '-vc', '8')
 PYTHON = os.environ.get('PY') or sys.executable
 MODULES = Path((os.environ.get('NODE_PATH') or str(ROOT / 'viewer/node_modules')).split(os.pathsep)[0]).resolve()
@@ -93,6 +95,7 @@ def run(*args, directory=STAGE):
     env = dict(os.environ, OMP_NUM_THREADS='7', OPENBLAS_NUM_THREADS='1',
                PYTHONDONTWRITEBYTECODE='1', NODE_PATH=str(MODULES), INTREPID_VIEWER_STAGED='1')
     env.pop('INTREPID_MAGAZINE', None)
+    env.pop('INTREPID_LOADOUT', None)
     subprocess.run(args, cwd=directory, env=env, check=True)
 
 

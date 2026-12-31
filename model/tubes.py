@@ -56,7 +56,7 @@ def trunk(span,sign,warm,index):
        box((x,.068,.583),(.038,.031,.23),'carbon',.003)
        box((x,.088,.578),(.025,.014,.172),'titanium',.002)
       if (j+index)%3==1:
-       label(('HT' if warm else 'LV')+'   /   '+str(index*10+j).zfill(2),(0,.060,.67),.063,'paint',X,Z,1,.115,p-.52)
+       label(('HT' if warm else 'LV')+'   /   '+str(index*10+j).zfill(2),(0,.060,.67),.048,'paint',X,Z,1,.115,p-.52)
        box((0,.06,.567),(.25,.005,.009),'safety')
      for t in (-1,1):
       for z in [.31,.855]:cyl(((p/2-.135)*t,.05,z),.015,.026,'titanium',Y,6)
@@ -104,7 +104,7 @@ def endplate(name,warm):
  fbox((0,-.017,H/2),W,H,.041,'iron',.005,.029)
  fbox((0,.018,H/2),W-.154,H-.123,.052,'steel',.011,.093)
  fbox((0,.054,H/2),W-.189,H-.151,.026,'navy',.008,.091)
- label(name,(0,.069,.691),.076,'sign',X,Z,1,.118,.674)
+ label(name,(0,.069,.691),.053,'paint',X,Z,1,.118,.674)
  label('BILGE' if warm else 'OVERHEAD',(0,.069,.546),.039,'paint',X,Z,1,.14)
  box((0,.071,.852),(.285,.009,.021),'amberL' if warm else 'tealL',.003)
  for i in (-1,1):
@@ -142,10 +142,10 @@ def ladder(side,y,j):
     for u in (-.418,.418):
      box((u,.053,1.217),(.056,.057,3.204),'steel',.005)
      box((u,.088,1.17),(.034,.012,1.003),'safety')
-    fbox((0,.049,1.57),.632,.652,.038,'black',.01,.067)
-    label(mark,(0,.07,1.718),.128,'sign',X,Z,1)
-    label('UP     /   TOP',(0,.07,1.497),.042,'paint',X,Z,1,.11)
-    label('DN    /   BILGE',(0,.07,1.388),.042,'safety',X,Z,1,.11)
+    fbox((0,.049,1.57),.47,.35,.038,'navy',.006,.035)
+    label(mark,(0,.072,1.649),.068,'paint',X,Z,1)
+    label('UP     /   TOP',(0,.072,1.54),.032,'paint',X,Z,1,.11)
+    label('DN    /   BILGE',(0,.072,1.462),.032,'safety',X,Z,1,.11)
     for z in (.353,2.413):
      box((0,.044,z),(.424,.066,.084),'iron',.009)
      box((0,.079,z),(.343,.011,.028),'warmL' if z<1 else 'softL')
@@ -167,7 +167,7 @@ def ladder(side,y,j):
     for s in (-1,1):cyl((.18*s,.123,z),.026,.021,'safety',X,12)
    for z in [A+.717,B+.551,1.581]:
     fbox((-.409,.036,z),.169,.326,.03,'iron',.004,.021)
-    label(mark,(-.409,.052,z+.044),.058,'sign',X,Z,1)
+    label(mark,(-.409,.052,z+.044),.046,'paint',X,Z,1)
     box((-.409,.057,z-.062),(.084,.01,.016),'amberL' if z<0 else 'tealL')
   with frame((-side*R,0,0),turn=-side*90):
    for z0,z1 in [(A,-.009),(2.093,B+H)]:

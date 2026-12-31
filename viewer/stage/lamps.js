@@ -95,6 +95,7 @@ export function makeLamps(metadata = [], ship, groups, depth, furniture, leaf) {
   const uniforms = {
     ...makeCabin(ship, groups, lights, depth, furniture),
     cabinLight: { value: 0 },
+    escapeDrop: {value:0}, apronWash: {value:0}, workLights: {value:0},
     cargoOpen: { value: 0 },
     rampOpen: { value: 0 },
     rampRise: { value: closedRise },
@@ -111,7 +112,10 @@ export function makeLamps(metadata = [], ship, groups, depth, furniture, leaf) {
   // sources need individual, view-dependent GGX highlights during a walkthrough.
   // Rank slightly ahead of the eye and taper to the next candidate instead of
   // snapping a highlight off when two neighbouring fixtures swap rank.
-  function update(eye, forward, cabin, high, cargo = 0, ramp = 0) {
+  function update(eye, forward, cabin, high, cargo = 0, ramp = 0, pod = 0, landed=false, wing = 0) {
+    uniforms.escapeDrop.value=pod*design.escapePod.release;
+    uniforms.apronWash.value=landed?1:0;
+    uniforms.workLights.value=landed ? MathUtils.smoothstep(wing,.02,.42) : 0;
     uniforms.cabinLight.value = Number(cabin);
     // Rotate the free edge about the offset gooseneck, then project the
     // exposed width onto the opening. The second hatch is its mirror.
@@ -170,7 +174,7 @@ export function makeLamps(metadata = [], ship, groups, depth, furniture, leaf) {
 export const lampPars = /* glsl */ `
   ${cabinPars}
   uniform float cabinLight;
-  uniform float cargoOpen;
+  uniform float cargoOpen, escapeDrop, apronWash, workLights;
   uniform float rampOpen, rampRise;
   uniform sampler2D cabinCeiling;
   uniform highp sampler3D lampField;
@@ -212,6 +216,55 @@ export const lampPars = /* glsl */ `
 export const lampLighting = /* glsl */ `
   vec3 lowFrequency = texture(lampField, (vShipPoint - lampOrigin) * lampScale).rgb;
   vec3 N = transformNormalByInverseViewMatrix(geometryNormal, viewMatrix);
+  // The cove strips travel with the capsule. Evaluate their two finite
+  // segments in pod space so separation never leaves a light in the socket.
+  vec3 podPoint = vShipPoint + vec3(0., escapeDrop, -${metres(design.escapePod.station)});
+  if (cabinLight>0.0 && abs(podPoint.x)<1.82 && abs(podPoint.z)<1.41 &&
+      podPoint.y<-.328 && podPoint.y>-2.23) {
+    vec3 podView = transformNormalByInverseViewMatrix(geometryViewDir, viewMatrix);
+    vec3 outRay = reflect(-podView,N);
+    irradiance += vec3(.114,.138,.175);
+    for(int side=0;side<2;side++){
+      vec3 dir = vec3(float(side)*1.52-.76,-.545,clamp(podPoint.z,-.985,.985))-podPoint;
+      float d2=dot(dir,dir);
+      vec3 L=dir*inversesqrt(max(d2,.0001));
+      vec3 flux=vec3(2.24,1.61,.985)*(.25+.75*max(0.,L.y))/(.74+d2);
+      irradiance+=flux*(.186+max(0.,dot(L,N)));
+      radiance+=flux*(.08+.56*pow(max(0.,dot(L,outRay)),mix(24.,3.,material.roughness)));
+    }
+    lowFrequency=vec3(0.);
+  }
+  if(apronWash>0.0 && cabinLight<1.0 && vShipPoint.y<1.0) {
+    float down=1.-smoothstep(-3.6,1.0,vShipPoint.y);
+    float skirt=1.-smoothstep(.4,1.,N.y);
+    float pool=1.-smoothstep(.9,3.3,length(vec2(abs(vShipPoint.x)-${metres(design.sentries.offset)},vShipPoint.z-${metres(design.sentries.lower)})));
+    vec3 bounceLight=vec3(.195,.247,.32)*(.8*down+1.56*pool)*(.37+skirt);
+    irradiance+=bounceLight;
+    radiance+=bounceLight*.225;
+  }
+  // The two strips on the well returns light the moving links from
+  // underneath. Mirror the lower pair and fade the spill beyond the rim.
+  if(workLights>0.0 && cabinLight<1.0) {
+    vec3 p=vShipPoint;
+    p.x=abs(p.x)-${metres(design.sentries.offset)};
+    bool upper=p.y>1.4;
+    p.z-=upper?${metres(design.sentries.upper)}:${metres(design.sentries.lower)};
+    float radius2=dot(p.xz,p.xz);
+    if(radius2<6.25) {
+      float wash=workLights*(1.-smoothstep(1.3,6.25,radius2))*(1.-cabinLight);
+      vec3 view=transformNormalByInverseViewMatrix(geometryViewDir, viewMatrix);
+      vec3 reflected=reflect(-view,N);
+      for(int i=0;i<2;i++){
+        vec3 dir=vec3(float(i)*1.247-.6235,upper?2.453:.305,clamp(p.z,-.541,-.351))-p;
+        dir.x*=sign(vShipPoint.x);
+        float d2=dot(dir,dir);
+        vec3 L=dir*inversesqrt(max(d2,.0001));
+        vec3 flux=vec3(2.23,1.58,.94)*wash/(.46+d2);
+        irradiance+=flux*(.19+.75*max(0.,dot(N,L)));
+        radiance+=flux*(.095+.57*pow(max(0.,dot(reflected,L)),9.));
+      }
+    }
+  }
   if ((cargoOpen > 0.0 || rampOpen > 0.0) && vShipPoint.z > ${metres(rampStation - 3.75)}
       && vShipPoint.z < ${metres(hatch.face + .13)}) {
     irradiance += sternLight(vShipPoint, N);

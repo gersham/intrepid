@@ -5,8 +5,10 @@ from PIL import Image, ImageDraw, ImageFont
 from functools import cache
 from math import sin,cos,pi,tau
 import random
+import json
 
 ROOT=Path(__file__).parent/'assets'
+TORCH=json.loads((ROOT.parents[1]/'ship.json').read_text())['systems']['torch']
 MINT='#68e5ca';AQUA='#64d4fb';INK='#050e18';BASE='#0c1f2c';SUB='#163042'
 PAPER='#d6f0f5';AMBER='#ffb565';MUTED='#7094a6'
 
@@ -30,19 +32,19 @@ def card(system,side):
   charts=[('FIELD STABILITY',AQUA),('BUS RESERVE',MINT)]
   footer=['FIELD ARRAY','COIL BANKS','GRAVITY LOCK','FUEL FREE']
  elif system=='plant':
-  title='POWER PLANT  '+('01' if side=='P' else '02');sub='BUS BALANCE    /    CONVERSION';accent=AMBER
+  title='POWER PLANT  '+('01' if side=='P' else '02');sub='ANTIMATTER    /    CONVERSION';accent=AMBER
   primary,fill=('81.2',.812) if side=='P' else ('79.6',.796)
   scale='RATED OUTPUT';unit='%'
   samples=[('CONVERSION','97.4' if side=='P' else '97.1','%'),('BUS VOLTAGE','11.8','kV'),('COOLANT','323' if side=='P' else '322','K')]
   charts=[('POWER OUTPUT',AMBER),('THERMAL MARGIN',AQUA)]
-  footer=['MAIN BUS','AUXILIARY','CONVERTER','LOAD SHARE']
+  footer=['MAIN BUS','CONTAINMENT','CONVERTER','LOAD SHARE']
  else:
-  title='PLASMA TORCH';sub='DRIVE TEST    /    THERMAL PROFILE';accent=MINT
+  title='PLASMA TORCH';sub='FLOW TEST    /    TORCH PAIR';accent=MINT
   primary,fill=('98.3',.983) if side=='P' else ('98.6',.986)
   scale='JET EFFICIENCY';unit='%'
-  samples=[('PAIR RATING','20','g'),('INTAKE PURITY','99.7','%'),('NOZZLE SKIN','547' if side=='P' else '551','K')]
+  samples=[('THRUST LIMIT',str(TORCH['thrustMNEach']),'MN'),('SHIP LIMIT',str(TORCH['sustainedG']),'g'),('NOZZLE SKIN','547' if side=='P' else '551','K')]
   charts=[('INJECTOR PRESSURE',AMBER),('MAGNETIC CONFINEMENT',MINT)]
-  footer=['FEED PLENUM','IGNITION','CONFINEMENT','EXHAUST']
+  footer=['PELLET METER','WATER SCREEN','DIRECT H2','EXHAUST']
  box(0,0,1280,92,BASE);box(0,0,12,92,accent)
  text(40,46,title,43,PAPER,'lm',True)
  text(502,47,sub,25,accent)

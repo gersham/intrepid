@@ -1,6 +1,6 @@
 """Editable scene setup. Collections, cameras, materials and modifiers stay live in the file."""
 from kit import *
-import outfitting,sections,places,drop,ramp_motion,cargo_hatches,folding,gates,scoops,fuel_hatches
+import mechanisms, outfitting,sections,places,drop,ramp_motion,cargo_hatches,folding,gates,scoops,fuel_hatches
 
 def save(args):
  first=args.shots[0]
@@ -17,10 +17,20 @@ def save(args):
  scene['Guest berths']=SHIP['crew']['guestBerths']
  scene['Deck zero']='Crew deck, metres. Positive X is starboard. The bow points along positive Blender Y.'
  scene['Configuration']=args.stage
- scene['Magazine']=SPEC['magazine']['doors']*SPEC['magazine']['perDoor']
+ if args.stage in ('flight','master','pad'):
+  from tankage import register, SERVICE
+  cells=register()['cells']
+  for k,title in SERVICE.items():
+   items=[c for c in cells if c['kind']==k]
+   net=sum(c['volume'] for c in items)
+   stock=sum(c['massKg'] for c in items)*.001
+   scene[title]=f'{len(items)} vessels / {net:.3f} m³ net / {stock:.3f} t reference'
+  scene['Tank register']='See Machinery / Tanks and renders/sheets/tankage.csv. Crew water isolated.'
+ scene['Mission bays']=' / '.join(k['id']+' '+v for k,v in zip(SHIP['missionBays'],outfitting.loadout()))
+ scene['Magazine']=len(outfitting.HINGES)*SPEC['magazine']['perDoor']
  scene['Frame guide']='1 closed / 60–84 open / 144 closed'
  # Every door, its catches, seals and stencil share a physical hinge origin.
- if args.stage in ('master','pad','flight','orbit') and outfitting.HINGES:
+ if args.stage in ('master','pad','flight','orbit') and (outfitting.HINGES or mechanisms.ROOTS):
   scene.frame_start=1;scene.frame_end=144
   for name,frame,value in [('Secured',1,0),('Release',12,0),('Open',60,1),('Close',84,1),('Latched',132,0),('End',144,0)]:
    scene.timeline_markers.new(name,frame=frame)
@@ -73,6 +83,22 @@ def save(args):
    for marker,f in [('Atmosphere',t),('Intakes open',t+40),('Leave atmosphere',t+92),('Intakes sealed',t+132)]:
     scene.timeline_markers.new(marker,frame=f)
    scene['Intake shutters']=f'{t} orbital / {t+40}–{t+92} atmospheric / {t+132} orbital'
+  # A reversible demonstration for each system. The bridge hatch is
+  # already closed before the belly shield and capsule separate.
+  stages=[('Maintenance',[d['id'] for d in SHIP['overhauls']]),('Bridge escape hatch',['podHatch'])]
+  if args.stage in ('flight','orbit'):
+   stages+=[('Separation',['separate']),('Space drones',[f'orb{i}' for i in range(1,7)])]
+  else:
+   stages+=[('Wing security',['guard']),('Atmospheric drones',['quad'])]
+  guide=[]
+  for label,keys in stages:
+   zero=scene.frame_end
+   scene.frame_end=mechanisms.sequence(zero,keys)
+   peak=zero+69
+   scene.timeline_markers.new(label,frame=peak)
+   scene[label]=peak
+   guide.append(f'{label} at frame {peak}')
+  scene['Mission guide']=' / '.join(guide)
   scene.frame_set(72 if first in ('wells','battery','opencut') else 1)
  else:outfitting.doors(1 if first in ('wells','battery','opencut') else 0)
  for screen in bpy.data.screens:
@@ -111,14 +137,20 @@ The crew floor is at Z 0 m. The vehicle floor is at Z −2.5 m. The bow is +Y.
 Use crown, crossover and bilge to inspect the grated service runs. Four ladder
 shafts at stations 43.34 m and 52.76 m link these runs to the two passages.
 The torchservice and torchroom cameras look straight at the engine casings.
+Use autodoctor for the port scanner and nameplate for the brass plaque in the lounge.
+The crossstairs camera faces the enamel ship name between the two stair flights.
 Use rescuehatch and rescuelid to inspect the same shaft from below and above.
+The separate escape trunk on the bridge floor leads to the pod. The cameras
+rescuedeck, rescueopen and lifeboat look through it and along the seat aisle.
 The refuel camera looks up at the starboard cover. On the ground, scrub
 836–876 to uncover the socket and 948–988 to seal it. The avionics rack lamps
 change as the timeline plays. Engineering displays show a fixed diagnostic run.
-Scrub 1–144 to animate the four launch covers. At frame 72 the covers stand open.
+Scrub 1–144 to animate both banks of launch covers. At frame 72 the covers stand open.
 The battery and wells cameras look into the bay. Magazine capacity is ''')
  text.write(str(scene['Magazine'])+' cells.\n')
+ text.write(scene['Mission bays']+'\n'+scene.get('Mission guide','')+'\n')
  if args.stage in ('master','pad'):
+  text.write('During Wing security, use guardtop and guardlow to see the folding assemblies. Use guarddetail for the raised starboard unit.\n')
   text.write('The forward lift returns to the ship at 144–296 and deploys at 312–464. Use the descent or noseground camera.\n')
   text.write('The lower vehicle ramp closes at 480–630 and opens at 666–816. Watch the loadramp or march camera.\n')
   text.write('The two freight hatches swing outward over frames 816–888. They close over 936–1008. Use cargoopen or cargolane.\n')
@@ -127,6 +159,8 @@ The battery and wells cameras look into the bay. Magazine capacity is ''')
   text.write(f'Use jumpopen or auxopen at {start+36} for the six fold-down seats. The guestnight camera shows both bunks down at {start+164}.\n')
   text.write('The crew have one cabin each. The guest office converts without moving the desk or chairs. All four cabins have a private wet room.\n')
  if args.stage=='flight':
+  text.write('Use probeclose to inspect the optical head on the first starboard probe.\n')
+  text.write('Use orbitalpair for all six probes or orbitalout and orbitalprobe for the two sides. The three pairs slide horizontally out of the bow, then turn their optics outboard. The eject camera follows the separation preview.\n')
   text.write('Use the scoop camera at frame 424 to see the intake shutters retracted for atmospheric flight. At 516 both intakes are sealed.\n')
  text.write('''The walkable plan, procedural fabrication source and web version accompany this file.
 

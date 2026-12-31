@@ -122,8 +122,8 @@ def _glazing():
    trim(0,0,.41,.842,.599,'',True)
    box((0,.029,2.319),(.553,.093,.037),'softL',.007)
  with frame((0,56.764,0),turn=180):
-  fbox((0,0,2.221),2.269,.254,.147,'black',.017,.043)
-  label('VEHICLE   /   DECK  02',(0,.081,2.22),.103,'sign',X,Z,1)
+  fbox((0,0,2.221),1.31,.164,.147,'navy',.012,.026)
+  label('VEHICLE   /   DECK  02',(0,.077,2.22),.058,'paint',X,Z,1)
   for x in [-1.979,1.979]:
    monitor((x,.129,.985),.487,5,tilt=26,small=True)
 def workshop():
@@ -133,9 +133,9 @@ def workshop():
  wall((-3.8,fore),(3.8,fore),dark=True,utility=True)
  with frame((0,fore-.061,0),turn=180):
   fbox((0,0,1.196),2.36,1.896,.09,'iron',.021,.089)
-  fbox((0,.042,1.38),1.513,.621,.066,'black',.023,.067)
-  label('WORKSHOP   /   AFT',(0,.083,1.441),.131,'paint',X,Z,1)
-  label('ACCESS   VIA   SIDE   PASSAGES',(0,.083,1.248),.062,'safety',X,Z,1)
+  fbox((0,.042,1.38),1.109,.319,.066,'navy',.023,.067)
+  label('WORKSHOP   /   AFT',(0,.079,1.428),.071,'paint',X,Z,1)
+  label('ACCESS   VIA   SIDE   PASSAGES',(0,.079,1.309),.036,'safety',X,Z,1)
   strip(0,.036,1.965,1.718,'warmL',False)
  for i in [-1,1]:
   partition(3.8*i,fore,aft,[(SPEC['engineering']['door'],1.14)],-i,True)
@@ -169,7 +169,7 @@ def workshop():
   roller(3.158*i,54.044,0,i*90)
  fbox((0,51.095,1.36),2.723,1.846,.216,'black',.048,.124)
  monitor((0,51.287,1.384),2.159,10)
- label('ENGINEERING',(0,51.219,2.155),.065,'paint',X,Z,1,tracking=.28)
+ label('ENGINEERING',(0,51.207,2.155),.051,'paint',X,Z,1,tracking=.28)
  for i in [-1,1]:
   strip(i*1.248,51.211,1.361,1.474,'whiteL',True,.031)
   box((i*.634,53.189,2.393),(.857,4.593,.184),'metal',.033,.089)

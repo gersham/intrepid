@@ -163,6 +163,51 @@ export function routeCoords(id) {
   const {start,end,y}=tracks[id]
   return {from:290+start/2000,to:290+end/2000,y:280-y/2000}
 }
+// Keep the registered exposures on one fixed canvas. The native range owns
+// keyboard, touch and pointer input, including Home, End and small steps.
+function mountInspection(doc){
+  const one=selector=>doc.querySelector(selector)
+  const split=one('#tank-split'), frame=one('.compare-print')
+  const choices=Array.from(doc.querySelectorAll('[data-split]'))
+  const reveal=()=>{
+    const pct=Number(split.value)
+    frame.style.setProperty('--split',pct+'%')
+    split.setAttribute('aria-valuetext',pct+'% jacket, '+(100-pct)+'% section')
+    for(const button of choices){
+      const active=button.dataset.split==='62'?pct>0&&pct<100:pct===Number(button.dataset.split)
+      button.setAttribute('aria-pressed',String(active))
+    }
+  }
+  split.addEventListener('input',reveal)
+  for(const button of choices)button.addEventListener('click',()=>{
+    split.value=button.dataset.split
+    reveal()
+  })
+  reveal()
+
+  const picker=one('#tank-code'), plan=one('#tank-plan'), model=one('#tank-view')
+  picker.value=picker.querySelector('option[selected]').value
+  function inspect(){
+    const option=picker.options[picker.selectedIndex]
+    if(!option)return
+    const {value:id,dataset:t}=option
+    const fresh=id.startsWith('W')
+    one('#tank-name').textContent=option.textContent
+    one('#tank-position').textContent=fmt(+t.start,3)+'–'+fmt(+t.end,3)+' m'
+    one('#tank-volume').textContent=fmt(+t.volume,3)+' m³'
+    one('#carbon-row').hidden=fresh
+    one('#tank-carbon').textContent=fmt(+t.carbon,0)+' kg'
+    one('#water-use').textContent=fresh?'Crew water':'Torch water'
+    one('#tank-water').textContent=fmt(1000*t.water,0)+' L'
+    model.href='../viewer/#'+t.view+'?tank='+id
+    plan.href='../plans.html#tankage?tank='+id
+    model.querySelector('span').textContent=id+' in 3D'
+    plan.querySelector('span').textContent=id+' on plan'
+  }
+  picker.addEventListener('change',inspect)
+  inspect()
+}
+
 export function mountGuide(doc) {
   const one=selector=>doc.querySelector(selector)
   const all=selector=>Array.from(doc.querySelectorAll(selector))
@@ -174,6 +219,7 @@ export function mountGuide(doc) {
       }
     }
   }
+  if(one('#tank-split'))mountInspection(doc)
   if(one('#load-form')){
     const form=one('#load-form')
     const input=name=>form.querySelector('[name="'+name+'"]')

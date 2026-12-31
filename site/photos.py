@@ -25,9 +25,11 @@ def convert(entry):
     raw = source.read_bytes()
     if raw[:8] != b'\x89PNG\r\n\x1a\n' or struct.unpack('>II', raw[16:24]) != (entry['width'], entry['height']):
         raise ValueError(f'Confirm the new dimensions of {key} in the catalogue')
-    sizes = [('', 5120 if key=='section' else 3200 if entry['group']=='Cutaways' else 2880, 89),
+    # Preserve fine print in the tank sections and both registered A23C exposures.
+    width = {'Tankage': 4480, 'Cutaways': 3200}.get(entry['group'], 2880)
+    sizes = [('', 5120 if key == 'section' else width, 89),
              ('-sm', 736, 79)]
-    if key in ('orbit', 'trailing', 'parked', 'winghead', 'deck', 'world-orbit-rocky', 'section'):
+    if key in ('cellclosed', 'cellcut', 'orbit', 'trailing', 'parked', 'winghead', 'deck', 'world-orbit-rocky', 'section'):
         sizes.append(('-md', 1700 if key != 'section' else 2600, 86))
     digest = sha256(raw + str(sizes).encode() + Path(__file__).read_bytes()).hexdigest()
     for variant, width, quality in sizes:

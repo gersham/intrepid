@@ -92,7 +92,7 @@ function engineSheet(rooms){
  out+=dimension(686,Y(71),k*19,'19.00 m core',-90,muted,15)
  out+=font(360,Y(59.016),'ENGINEERING',11.2,muted)
  out+=font(360,Y(81.65)+28,'Exhausts at station 76.50',13,paper)
- // Full-size station data also drives the enlarged wet / dry boundary.
+ // Full-size station data also drives the enlarged tank / access boundary.
  out+=rule('M22 731H698')+subTitle(24,754,'STARBOARD    /    S4 SERVICE ACCESS','start')
  out+=micro(696,754,'PORT P4 MIRRORED',muted,'end')
  const l=52,u=x=>25+(x-3.8)*l,v=y=>775+(y-54)*l
@@ -102,8 +102,8 @@ function engineSheet(rooms){
   +groupAt(u(0),v(0),l,planGeometry(rooms,['stbd','baylockS','engineS','tankS1','storeS4'])+torchDetails()+storageDetails(id=>id==='storeS4')+line(wall,amber,.077))+'</g>'
  out+=font(u(6.26),v(54.65),'S4',14,aqua,'middle',true)
  out+=font(u(6.26),v(55),'ACCESS',11.5,aqua)
- for(const y of [54.45,58.51])out+=font(u(8.53),v(y),'FUEL',11.5,aqua,'middle',true)
- out+=leader(u(8.53),v(54.7),534,804,'Split fuel cells','0.30 m setback',aqua,'start',159,'tankS1')
+ for(const y of [54.45,58.51])out+=font(u(8.53),v(y),'TANKS',11.5,aqua,'middle',true)
+ out+=leader(u(8.53),v(54.7),534,804,'Combined tanks','0.30 m setback',aqua,'start',159,'tankS1')
  out+=leader(u(torchContact(mid)),v(mid),534,894,'Torch casing',fixed(aft-fore)+' m exposed',amber,'start',158,'engineS')
  out+=leader(u(8.42),v(aft-.18),534,980,'Diagnostic panel','Inside S4',glass,'start',160,'storeS4')
  out+=scaleBar(534,1041,l,2)
@@ -128,12 +128,12 @@ function intakeSheet(rooms){
  const k=61.4,oy=150-45*k,ox=94-9.1*k
  const X=x=>ox+k*x,Y=y=>oy+k*y
  let out=localPlan(rooms,['scoopS'],k,ox,oy)
- for(const [x,y,v,sub] of [[11.496,45.771,'Flush shutters','Retract into each lip'],[10.201,46.8,'Compressor','Atmospheric intake'],[11.565,48.539,'Water separator','Methane cracker alongside'],[12.562,50.214,'Service outlets','Water and carbon to storage']]){
+ for(const [x,y,v,sub] of [[11.496,45.771,'Flush shutters','Retract into each lip'],[10.201,46.8,'Compressor','Atmospheric intake'],[11.565,48.539,'Water separator','Methane cracker alongside'],[12.562,50.214,'Direct hydrogen feed','To torches during collection']]){
   out+=leader(X(x),Y(y),522,Y(y),v,sub,paper,'start',170,'scoopS')
  }
  out+=subTitle(29,107,'STARBOARD    /    FLOW AFT','start')
  out+=intakeState(313,false)+intakeState(515,true)
- out+=leader(X(8.637),Y(51.47),205,592,'Direct hydrogen feed','To the torches during collection only',aqua,'start',264)
+ out+=leader(X(8.637),Y(51.39),205,592,'Water and carbon recovery','Separate lines to combined tanks',aqua,'start',264)
  out+=dimension(44,Y(51.5),6.5*k,'6.50 m',-90)
  return out+scaleBar(535,591,k,2)
 }
@@ -400,7 +400,10 @@ function sheetBody(rooms){
   case 'torches':return engineSheet(rooms)
   case 'scoops':return intakeSheet(rooms)
   case 'refuel':return fuelSheet()
+  case 'tankage':return tankageSheet(rooms)
   case 'airframe':return outerPlate()
+  case 'rescue':return escapePlate()
+  case 'drones':return missionPlate()
   case 'arms':return groupAt(0,73,1,armament())
   case 'cuts':return groupAt(0,73,1,sections(rooms))
   case 'gear':return groupAt(0,73,1,gearSection())

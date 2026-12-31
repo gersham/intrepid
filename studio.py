@@ -12,6 +12,7 @@ ENV = dict(os.environ, PY=PY, PYTHONDONTWRITEBYTECODE='1')
 ENV.setdefault('NODE_PATH', str(ROOT / 'viewer/node_modules'))
 ENV.setdefault('OPENBLAS_NUM_THREADS', '1')
 ENV.pop('INTREPID_MAGAZINE', None)
+ENV.pop('INTREPID_LOADOUT', None)
 
 
 def run(*cmd, **env):
@@ -24,9 +25,13 @@ def run(*cmd, **env):
 TRIALS = 'rake foredeck forebeam'
 FLIGHT = 'orbit glide burn trailing rear dorsal patrol belly quarter radome wing aperture scoop exhaust hatches wells battery stabilizers wingline winghead intakeside intakeopen sensorface chine foreline sideaft transom tailbelly elevons sternmark rescuelid'
 LANDED = 'parked jetty apronbow low pier sunrise skids nosepad undercarriage groundcrew cargoclosed cargoopen cargoarc cargolane cargoback shield sole sleeves descent foothold sealaft sealbay refuel refuelmid refuelopen refuelprofile'
+OPTICS = 'probeclose orbitalpair'
+MODULES = 'bays baydoors overhaul orbitalrack orbitalmid orbitalout orbitalprobe eject capsule bellyseal'
+POSTS = 'guardtop guarddetail guardlow guardclosed quadrack quadout quadflight'
+RESCUE = 'rescuedeck rescueopen lifeboat'
 COMMAND = 'deck flightdeck watch command jumpclosed jumpopen jumppair bridge stations helm panoramic portdoor crossing spine'
 QUARTERS = 'captain captberth study captbath crew berths crewdesk crew2 crew2desk guest guestnight guestbeds office head headinside shower'
-INTERIOR = ('lounge social wardroom galley medical lab specimens lift liftbutton ready suit docking arsenal store corridor sealed containment grating '
+INTERIOR = ('lounge social nameplate wardroom table galley medical autodoctor lab specimens lift liftbutton ready suit docking arsenal store corridor sealed containment grating '
             'core service jump engineering workbench overlook auxseat auxopen hold garage apc lash clamp binder stairs crossstairs freight '
             'drivefore jumpstatus plantstatus plantcross torchroom torchservice torchface baylock rescuehatch freightentry ladder crown bilge crossover')
 NIGHT = 'loadramp shutramp midramp boarding rampdeck'
@@ -36,7 +41,9 @@ SECTIONS = (
     (3520, 68, 'aftplan holdcut'),
     (3200, 68, 'staircut'),
     (3520, 68, 'loadcut'),
-    *((3040, 68, shot) for shot in ('reactors', 'placement', 'magcut', 'liftcut', 'socketcut')),
+    (4480, 84, 'fuelcut'),
+    *((3400, 76, shot) for shot in ('tailcut','wingcut','watercut','atticcut','keelcut')),
+    *((3040, 68, shot) for shot in ('reactors', 'placement', 'magcut', 'probecut', 'noseframe', 'probestation', 'loungeframe', 'liftcut', 'socketcut')),
 )
 def stills(opts):
     from cinema.print_cameras import renderer
@@ -54,6 +61,25 @@ def stills(opts):
             batch(LANDED, '.16')
             batch(NIGHT, '.62', 'night')
             batch('noseground', '.16', 'field')
+        elif group == 'gear':
+            for angles, flags in (
+                ('main heel', ()), ('sole', ('--float',)), ('nose', ('--nose',)),
+                ('stow', ('--travel','0')), ('partial', ('--travel','.5')),
+                ('fault pivot slope bear', ('--rock',)), ('nosebed', ('--nose','--rock')),
+            ):
+                run(PY, '-Bu', 'cinema/gear_portrait.py', *angles.split(), '--prefix', 'strut-',
+                    '--width', '2880', '--samples', '56', '--out', 'renders/final', *flags, *opts.device)
+        elif group == 'tankage':
+            run(PY, '-Bu', 'cinema/tank_inspection.py', 'closed', 'section', '--publish', *opts.device)
+        elif group == 'mission':
+            batch(MODULES, '.09')
+            batch(RESCUE, '.19',samples=128)
+            run(PY,'-Bu','model/render.py','overhaulopen','--stage','flight','--width','2880','--samples','112',
+                '--out','final','--exposure','.09','--lighting','transit',*opts.device)
+            batch(OPTICS,'.16',lighting='survey')
+            batch(POSTS,'.22','day')
+            run(PY,'-Bu','model/render.py','payload','--stage','orbit','--lighting','polar','--width','2880',
+                '--samples','128','--out','final','--exposure','-.26',*opts.device,INTREPID_LOADOUT='missiles,survey')
         elif group == 'living':
             batch(COMMAND + ' ' + QUARTERS, '.19')
         elif group == 'inside':
@@ -87,7 +113,7 @@ def native(opts):
     for name in opts.groups:
         flight = name == 'flight'
         prefix = FLIGHT + ' bow dockopen foredeck rake forebeam sole refuel' if flight else LANDED + ' march ramp loadramp shutramp midramp boarding rampdeck noseground hatches wells battery foredeck transom sideaft tailbelly sternmark rescuelid'
-        cameras = ' '.join([prefix, COMMAND, QUARTERS, INTERIOR, 'pallets overview workshop living table freightaft hangar array sensors'])
+        cameras = ' '.join([prefix, MODULES + ' ' + OPTICS if flight else POSTS, RESCUE, 'overhaulopen', COMMAND, QUARTERS, INTERIOR, 'pallets overview workshop living table freightaft hangar array sensors'])
         dest = 'Intrepid-' + name + '.blend'
         work = 'renders/work/' + dest
         run(PY, '-Bu', 'model/render.py', *dict.fromkeys(cameras.split()),
@@ -108,7 +134,7 @@ def main():
     commands.add_parser('geometry', help='check fitting clearances, landing and ramp geometry')
     commands.add_parser('locations', help='record all viewer locations via offscreen WebGL 2')
     for cmd, engine, groups in [
-        ('stills', stills, ['flight','landed','living','inside','sections','options','studies','trials']),
+        ('stills', stills, ['flight','landed','living','inside','sections','options','studies','trials','mission','gear','tankage']),
         ('native', native, ['flight','landed']),
     ]:
         parser = commands.add_parser(cmd)
@@ -135,8 +161,12 @@ def main():
         run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs')
         run(PY, '-B', '-m', 'unittest', 'viewer.test_refresh')
     elif opts.task == 'geometry':
-        for script in ('refit_check','gear_check','hold_check','ramp_check','airframe_check','maintenance_check','fuel_check','lockcheck'):
+        for script in ('refit_check','gear_check','rock_check','mechanism_check','clearance','hold_check','ramp_check','airframe_check','maintenance_check','fuel_check','tank_check','lockcheck'):
             run(PY, '-Bu', f'model/{script}.py', *(['--full'] if script in ('lockcheck','fuel_check') else []))
+        # Cover both sockets and the optional shorter installation as well as
+        # the fitted pair, using the same bay locations as the rendered model.
+        run(PY, '-Bu', 'model/clearance.py', INTREPID_LOADOUT='survey,survey')
+        run(PY, '-Bu', 'model/clearance.py', INTREPID_MAGAZINE='16')
     elif opts.task == 'locations':
         run('node', 'site/build.mjs')
         run('node', 'viewer/build.mjs', '--test', 'orbit', WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1', FOREDECK='1', PREFIX='loc-')

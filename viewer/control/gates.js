@@ -4,15 +4,11 @@ import plan from '../../model/plan.json' with {type: 'json'}
 import ship from '../../ship.json' with {type: 'json'}
 import {canCargo, canSwing} from './surface.js'
 
-const {lift, cargoHatches:h, magazine, ramp, stations} = ship
+import {covers, equipment, fitted, defaultPacks, missionBlock, resetIncompatible} from './mission.js'
+
+const {lift, cargoHatches:h, ramp, stations} = ship
 const clamp = x => Math.max(0,Math.min(1,x))
 const smooth = t => t*t*(3-2*t)
-const covers = Array.from({length:magazine.doors},(_,k)=>({
-  id:'lid'+(k+1), title:(k<2?'Forward':'Aft')+' · '+(k%2?'starboard':'port'),
-  group:'Launch covers',kind:'cover',x:(k%2?1:-1)*magazine.doorSpan[0]/2,
-  y:magazine.roof,z:magazine.station+(k<2?-.5:.5)*magazine.doorSpan[1],
-  width:magazine.doorSpan[0],axis:'x',closed:true
-}))
 const aft = [-1,1].map(side=>({
   id:side<0?'cargoP':'cargoS',title:side<0?'Port cargo hatch':'Starboard cargo hatch',
   group:'External access',kind:'cargo',x:side*(h.inner+h.outer)*.5,y:h.sill,
@@ -28,7 +24,7 @@ const schedule = [...plan.gates,
     x:0,y:-lift.travel,z:lift.station-lift.radius,width:lift.clearDoor,axis:'x',closed:true},
   {id:'ramp',title:'Vehicle ramp',kind:'ramp',group:'External access',
     x:0,y:ship.bayElevation,z:stations.at(-1),width:ramp[0],axis:'x',closed:true},
-  ...aft,...fuel,...covers]
+  ...aft,...fuel,...covers,...equipment]
 const bank = {cargo:'cargo',doors:'cover'}
 const holdSeconds = 20
 const cycleSeconds = 1.35
@@ -41,9 +37,10 @@ const occupied = (g,x,z) => across(g,x,z)<g.width*.5+.18 &&
   (g.id==='upper'?z>3.01&&z<4.11:Math.abs(plane(g,x,z))<.314)
 export function initializeGates(s) {
   if(s.gates)return
+  s.packs??={...defaultPacks}
   s.gates=schedule.map((g,index)=>{
     const mark=interior(g)?(g.kind==='pressure'?'P':'D')+String(index+1).padStart(2,'0'):''
-    const open=g.kind==='cargo'?!!(s.landed&&s.cargo):g.kind==='cover'?!!s.doors:
+    const open=g.kind==='cargo'?!!(s.landed&&s.cargo):g.kind==='cover'?!!s.doors&&fitted(s,g):
       g.id==='ramp'?!!s.landed&&s.ramp!==false:g.id==='lower'?!!(s.landed&&s.lift):
       g.id==='upper'?!s.landed||!s.lift:!g.closed
     // The upper gate includes the two curved entrance leaves on the car.
@@ -57,11 +54,12 @@ export function initializeGates(s) {
 }
 
 export function setBank(s,key,value) {
-  s[key]=!!value
-  for(const g of s.gates)if(g.kind===bank[key])g.open=s[key]
+  s[key]=!!value && s.gates.some(g=>g.kind===bank[key]&&fitted(s,g))
+  for(const g of s.gates)if(g.kind===bank[key])g.open=s[key]&&fitted(s,g)
 }
 
 function blocked(g,s) {
+  if(g.kind==='mission'||g.kind==='cover')return missionBlock(s,g)
   const [x,,z]=s.position??[]
   const deck=atDeck(s)
   const opposite=mateOf(s,g)
@@ -131,6 +129,10 @@ export function refreshGates(s) {
       s.gatesChanged=true
     }
     g.blocked=blocked(g,s)
+    if(g.kind==='mission'){
+      if(local&&g.id==='podHatch'&&Math.abs(y-1.49)<.78&&Math.hypot(x,z-g.z)<1.63&&!g.blocked)s.gateFocus=g.id
+      continue
+    }
     if(g.kind==='fuel'){
       if(local&&s.zone==='apron'&&s.landed&&Math.hypot(x-g.x,z-g.z)<1.9)s.gateFocus=g.id
       continue
@@ -151,6 +153,7 @@ export function refreshGates(s) {
     }
   }
   if(local&&s.ladder)s.gateFocus=s.ladder.gate
+  if(s.mode==='orbit'&&s.missionFocus)s.gateFocus=s.missionFocus
   if(s.landed&&s.id==='refuel'&&s.mode==='orbit')s.gateFocus='fuelS'
 }
 
@@ -194,6 +197,7 @@ export function isolate(s,secure) {
 // independent operation. The bank indicator stays lit for a partial opening.
 export function advanceGates(s,dt,snap=false,elapsed=dt) {
   if(!s.landed)s.cargo=false
+  resetIncompatible(s)
   sealFuel(s)
   for(const [key,kind] of Object.entries(bank)){
     if(!!s[key]!==s.gates.some(g=>g.kind===kind&&g.open))setBank(s,key,s[key])
@@ -215,8 +219,8 @@ export function advanceGates(s,dt,snap=false,elapsed=dt) {
   for(const g of s.gates){
     if(g.kind==='lift'||g.kind==='ramp')continue
     if(g.releaseAfterSeal&&commandGate(s,g.id,true))s.gatesChanged=true
-    const duration=g.kind==='fuel'?ship.fuelPorts.duration:g.kind==='cargo'?3.8:g.kind==='cover'?1/.63:g.kind==='external'?1.84:
-      g.kind==='pressure'?1.16:.83
+    const duration=g.duration|| (g.kind==='fuel'?ship.fuelPorts.duration:g.kind==='cargo'?3.8:g.kind==='cover'?1/.63:g.kind==='external'?1.84:
+      g.kind==='pressure'?1.16:.83)
     let motion=dt
     if(g.autoClose&&g.open&&!snap){
       // Only count time spent fully retracted. Use real seconds even when
@@ -263,6 +267,7 @@ export function gateAtPoint(s,p) {
   // A ray must first hit visible metal, then fall on a jamb, button or sill.
   let near=null,best=Infinity
   for(const g of s.gates){
+    if(g.id==='podHatch'&&Math.abs(p.y)<.13&&Math.hypot(p.x,p.z-g.z)<.693)return g.id
     if(g.kind==='fuel'&&s.landed&&Math.abs(p.y-g.y)<.25&&
       Math.abs(p.x-g.x)<ship.fuelPorts.width/2&&Math.abs(p.z-g.z)<g.width/2)return g.id
     if(!g.passage&&g.kind!=='external')continue
@@ -285,7 +290,7 @@ export function restoreGates(s,changes) {
     g.releaseAfterSeal=false
     if(g.kind==='external')g.open=false
     if(interior(g))g.open=changes.get(g.id)??!g.closed
-    if(g.kind==='cover')g.open=changes.get(g.id)??!!s.doors
+    if(g.kind==='cover')g.open=fitted(s,g)&&(changes.get(g.id)??!!s.doors)
     if(g.kind==='fuel')g.open=s.landed&&!!changes.get(g.id)
     if(g.kind==='cargo')g.open=s.landed&&(changes.get(g.id)??!!s.cargo)
     if(g.kind==='ramp')g.open=s.ramp=s.landed&&(changes.get(g.id)??!!s.ramp)

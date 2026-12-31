@@ -1,7 +1,8 @@
 """Check the delivered scene in a new process, then render from packed data."""
 from pathlib import Path
-import math,sys
+import json,math,sys
 import bpy
+from mathutils import Vector
 base=Path(__file__).resolve().parents[1]
 filename=base/sys.argv[1]
 bpy.ops.wm.open_mainfile(filepath=str(filename))
@@ -14,7 +15,16 @@ assert len(used)>=20 and all(i.packed_file and i.packed_file.size>0 for i in use
 assert 'hull.shell' in bpy.data.materials and all('lcd.'+s in bpy.data.materials for s in ('panorama','horizon'))
 print(filename.name, 'packed files',len(used),'cameras',len(bpy.data.cameras),'geometry batches',len(bpy.data.meshes))
 doors=[o for o in s.objects if o.name.startswith('Launch door ')]
-assert len(doors)==4
+assert len(doors)==8 and s['Magazine']==72
+from tankage import register, BANK, SERVICE
+for name in BANK.values():
+ group=bpy.data.collections['Machinery / Tanks / '+name]
+ assert len(group.objects)>4 and all(o.type=='MESH' for o in group.objects)
+for kind,title in SERVICE.items():
+ cells=[c for c in register()['cells'] if c['kind']==kind]
+ assert s[title].startswith(f"{len(cells)} vessels / {sum(c['volume'] for c in cells):.3f} m³")
+ assert f"{sum(c['massKg'] for c in cells)/1000:.3f} t" in s[title]
+print('Five storage groups present. Reference masses in scene agree with the register.')
 assert len([c for c in bpy.data.collections if c.name.startswith('Machinery / Magazine / Round ')])==s['Magazine']
 assert s.camera.name==('orbit' if 'flight' in filename.name else 'parked')
 for f in [1,72,144,1]:
@@ -31,7 +41,63 @@ hatches=[o for o in s.objects if o.name.startswith('Freight hatch • ')]
 assert len(hatches)==2 and all(o.children for o in hatches)
 landed=s['Configuration'] in ('pad','master')
 start=1008 if landed else 144
-assert s.frame_end==start+240+(0 if landed else 132)
+assert s.frame_end==start+240+(0 if landed else 132)+4*166
+motions=[o for o in s.objects if o.get('mechanism')]
+assert len(motions)>=74 and all(o.children for o in motions)
+ship=json.loads((base/'ship.json').read_text())
+checks={'Maintenance':{h['id'] for h in ship['overhauls']},
+        'Bridge escape hatch':{'podHatch'}}
+if landed:checks.update({'Wing security':{'guard'},'Atmospheric drones':{'quad'}})
+else:checks.update({'Separation':{'separate'},'Space drones':{f'orb{i}' for i in range(1,7)}})
+s.frame_set(1)
+rest=[m.matrix_world.copy() for m in motions]
+for label,keys in checks.items():
+ s.frame_set(s[label])
+ diff=[o for o,t in zip(motions,rest) if max(abs(a-b) for u,v in zip(o.matrix_world,t) for a,b in zip(u,v))>.0001]
+ assert keys.issubset({o['mechanism'] for o in diff}),label
+ if label=='Separation':
+  assert all(o['mechanism'] in ('separate','podHatch') for o in diff)
+  assert any(abs(a.location.z-r[2][3]+ship['escapePod']['release'])<.0001 for a,r in zip(motions,rest))
+ else:assert {o['mechanism'] for o in diff}==keys
+ if label=='Space drones':
+  # Check the actual authored pivots in the packed scene, in Blender axes.
+  cfg=ship['orbital']
+  probes=[(o,r.translation) for o,r in zip(motions,rest) if o.name.startswith('Rig • Orbital drone ')]
+  assert len(probes)==len(keys) and {o['mechanism'] for o,_ in probes}==keys
+  for o,p in probes:
+   i=int(o['mechanism'][3:])-1
+   side=1 if i%2 else -1
+   d=o.matrix_world.translation-p
+   assert abs(p.y+cfg['stations'][i//2])<.0001 and abs(p.z-cfg['height'])<.0001
+   assert abs(d.x-side*cfg['travel'])<.0001 and abs(d.y)+abs(d.z)<.0001
+   assert abs(math.degrees(o.rotation_quaternion.angle)-cfg['tilt'])<.001
+  s.frame_set(s[label]-24)
+  for o,p in probes:
+   d=o.matrix_world.translation-p
+   assert 0<abs(d.x)<cfg['travel'] and abs(d.y)+abs(d.z)<.0001
+   assert o.rotation_quaternion.angle<.001
+s.frame_set(s.frame_end)
+assert all(max(abs(a-b) for u,v in zip(o.matrix_world,t) for a,b in zip(u,v))<.0001 for o,t in zip(motions,rest))
+print('Mission demonstrations cycled and returned to rest.',s['Mission guide'])
+if landed:
+ # Evaluate both halves of the animation in the saved file. Checking only the
+ # extremities misses interpolation error between the keys on the two links.
+ arms=[]
+ for ref in ('DP','DS','VP','VS'):
+  def member(label):return s.objects['Rig • '+ref+' '+label]
+  foot,top=member('Sleeve 1'),member('Sleeve 3')
+  dz=(top.location.z-foot.location.z)/2
+  reach=math.sqrt(.75**2-dz**2)
+  arms.append((foot,top,Vector((0,reach,dz)),Vector((0,reach,-dz)),member('Head'),top.location.z))
+ error=0.
+ for f in range(s['Wing security']-69,s['Wing security']+98):
+  s.frame_set(f)
+  for foot,top,p,q,head,rest_z in arms:
+   error=max(error,(foot.matrix_world@p-top.matrix_world@q).length)
+   assert abs(top.location.z-rest_z-head.location.z)<.00001,top.name
+ assert error<.0021,error
+ print('All four wing mechanisms through 167 frames, maximum pin error %.3f mm'%(error*1000))
+ s.frame_set(1)
 shutters=[o for o in s.objects if o.get('scoopTravel') is not None]
 assert len(shutters)==12 and all(o.children for o in shutters)
 for f in [1,start+240,start+280,start+332,s.frame_end,1]:
@@ -86,7 +152,7 @@ for frame in range(1,50,4):
 s.frame_set(1)
 assert all(d.is_valid for d in drivers) and len(states)>8
 print('Verified 16 independent avionics lamp phases and five machinery displays.')
-for camera in ('torchroom','torchservice','crown','bilge','crossover','baylock','rescuehatch','refuel','rescuelid','sternmark'):
+for camera in ('autodoctor','medical','nameplate','crossstairs','guarddetail' if landed else 'probeclose','torchroom','torchservice','crown','bilge','crossover','baylock','rescuehatch','refuel','rescuelid','sternmark'):
  assert s.objects.get(camera) and s.objects[camera].type=='CAMERA',camera
 for offset in (0,36,68,104,116,164,192,240):
  s.frame_set(start+offset)

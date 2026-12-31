@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {initializeGates,refreshGates,commandGate,isolate,advanceGates,setBank,restoreGates} from './gates.js'
+import {fitPack,missionView,orbits,portProbes,starboardProbes,probeSkin} from './mission.js'
 import {inside,move} from './deck.js'
 import {stepSurface} from './surface.js'
 import {viewRoute,viewHash} from '../routes.js'
@@ -15,7 +16,7 @@ function fixture(extra={}) {
 
 test('all pressure and privacy openings have two-way walking clearance and stop a sprint during closure',()=>{
   const s=fixture()
-  assert.equal(new Set(s.gates.map(g=>g.id)).size,69)
+  assert.equal(new Set(s.gates.map(g=>g.id)).size,86)
   assert.equal(s.gates.filter(g=>g.kind==='pressure').length,35)
   for(const g of s.gates.filter(g=>g.passage)){
     const axis=g.axis==='x'?'z':'x'
@@ -263,7 +264,7 @@ test('each interior door gets 20 full seconds at the open stop, even on a slow d
   advanceGates(s,1.2)
   for(const g of s.gates){
     if(['pressure','interior'].includes(g.kind))assert(!g.open&&g.progress===0,g.id)
-    else if(g.kind==='fuel')assert(!g.open&&!g.progress,g.id)
+    else if(g.kind==='fuel'||g.kind==='mission')assert(!g.open&&!g.progress,g.id)
     else if(g.kind!=='external'&&g.id!=='lower')assert(g.open,g.id)
   }
   assert(commandGate(s,'outerP',true))
@@ -425,4 +426,122 @@ test('plug covers are independent, stay open during a fill and never follow a li
   s.landed=false
   advanceGates(s,.001)
   assert(!b.open&&!b.progress)
+})
+
+test('each bank launches only its own probes above the sealed deck, including shared views',()=>{
+  assert.deepEqual(portProbes,['orb1','orb3','orb5'])
+  assert.deepEqual(starboardProbes,['orb2','orb4','orb6'])
+  for(const [id,bank] of [['orbitalrack',[]],['orbitalout',portProbes],['orbitalprobe',starboardProbes],['orbitalpair',orbits]]){
+    const s=fixture(),route=viewRoute('#'+id)
+    missionView(s,route.preset,route.changes,true)
+    for(const key of orbits){
+      const g=s.gateIndex[key]
+      assert.equal(g.open,bank.includes(key))
+      assert(g.y>2.62&&g.z>4&&g.z<16)
+      assert.equal(g.x,(portProbes.includes(key)?-1:1)*probeSkin(g.z))
+    }
+    assert(commandGate(s,'orb5',!s.gateIndex.orb5.open))
+    const shared=viewRoute(viewHash(route.preset,s))
+    const copy=fixture()
+    missionView(copy,shared.preset,shared.changes,true)
+    for(const key of orbits)assert.equal(copy.gateIndex[key].open,s.gateIndex[key].open,key)
+  }
+})
+
+test('each mission bay can exchange its own four covers for a sensor cartridge, including on shared links',()=>{
+  const s=fixture({doors:true,lift:false})
+  const lids=bay=>s.gates.filter(g=>g.bay===bay)
+  assert.deepEqual(s.packs,{A:'missiles',B:'missiles'})
+  for(const bay of ['A','B']){
+    assert.equal(lids(bay).length,4)
+    assert(lids(bay).every(g=>g.open&&g.progress===1))
+  }
+  assert(!fitPack(s,'C','survey'))
+  assert(!fitPack(s,'A','unknown'))
+  assert(!fitPack(s,'B','missiles'))
+  assert(fitPack(s,'B','survey'))
+  assert(s.doors&&lids('A').every(g=>g.open))
+  for(const g of lids('B')){
+    assert(!commandGate(s,g.id,true))
+    assert(!g.open&&!g.progress&&!g.time)
+  }
+  assert(commandGate(s,'lid3',false))
+  assert(commandGate(s,'orb2',true))
+  const hash=viewHash(viewRoute('#magazine').preset,s)
+  const route=viewRoute(hash)
+  assert.deepEqual(route.pose.packs,s.packs)
+  assert.equal(route.changes.get('lid3'),false)
+  assert.equal(route.changes.get('orb2'),true)
+  const copy=fixture({doors:true,lift:false,...route.pose})
+  restoreGates(copy,route.changes)
+  missionView(copy,route.preset,route.changes,true)
+  advanceGates(copy,0,true)
+  for(const g of s.gates)assert.equal(copy.gateIndex[g.id].open,g.open,g.id)
+  assert(fitPack(s,'A','survey'))
+  setBank(s,'doors',true)
+  assert(!s.doors)
+  assert(fitPack(s,'B','missiles'))
+  setBank(s,'doors',true)
+  assert(lids('A').every(g=>!g.open)&&lids('B').every(g=>g.open))
+  assert.equal(viewRoute('#bays?bayA=bad&bayC=survey').pose.packs,undefined)
+})
+
+test('bridge hatch, separation, return and the landed mounts keep their interlocks through reversal',()=>{
+  const s=fixture()
+  const {guard,podHatch,separate}=s.gateIndex
+  assert(!commandGate(s,'guard'))
+  assert(commandGate(s,'podHatch'))
+  advanceGates(s,.9)
+  assert(!commandGate(s,'separate'))
+  assert(commandGate(s,'podHatch',false))
+  assert(!commandGate(s,'separate'))
+  advanceGates(s,1)
+  assert(commandGate(s,'separate'))
+  advanceGates(s,2)
+  assert(!commandGate(s,'podHatch'))
+  assert(commandGate(s,'separate',false))
+  advanceGates(s,.5)
+  assert(!commandGate(s,'podHatch'))
+  advanceGates(s,2)
+  assert(commandGate(s,'podHatch',true))
+  const route=viewRoute('#eject?open=guard,podHatch')
+  missionView(s,route.preset,route.changes,true)
+  assert.equal(separate.progress,1)
+  assert(!podHatch.open&&!podHatch.time&&!guard.open)
+  s.landed=true
+  advanceGates(s,.1)
+  assert(!separate.open&&!separate.progress)
+  assert(!commandGate(s,'separate'))
+  assert(commandGate(s,'guard'))
+  advanceGates(s,2)
+  assert(guard.progress>0&&guard.progress<1)
+  s.landed=false
+  advanceGates(s,.01)
+  assert(!guard.open&&!guard.progress)
+})
+
+test('the open or moving bridge hatch keeps a walker off the drop, including at a sprint',()=>{
+  const s=fixture({mode:'walk'})
+  const g=s.gateIndex.podHatch
+  const lip=g.width/2+.2
+  s.position=[0,1.6,g.z]
+  assert(!commandGate(s,g.id,true))
+  for(const side of [-1,1]){
+    const p={x:0,z:g.z+side*.93}
+    assert(inside(p.x,p.z))
+    s.position=[0,1.6,p.z]
+    assert(commandGate(s,g.id,true))
+    advanceGates(s,1)
+    move(p,0,-side*3,s.gates)
+    assert(Math.abs((p.z-g.z)*side-lip)<.00011)
+    s.position=[p.x,1.6,p.z]
+    advanceGates(s,.05)
+    assert(g.open)
+    assert(commandGate(s,g.id,false))
+    move(p,0,-side*3,s.gates)
+    assert(Math.abs((p.z-g.z)*side-lip)<.00011)
+    advanceGates(s,2)
+    move(p,0,-side*.45,s.gates)
+    assert(Math.abs(p.z-g.z)<lip-.4)
+  }
 })

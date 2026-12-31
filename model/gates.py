@@ -24,29 +24,6 @@ def track(g,side,delta):
  MOTION[key]=dict(gate=g['id'],delta=[full.x,full.z,full.y],rest=default)
  part(key)
 
-def wayfinding(g,cross):
- # Door coordinates run port-to-starboard for transverse portals and
- # fore-to-aft for longitudinal ones. Read the destination on approach.
- w=g['width']
- for j,name in zip((1,-1),g['faces']):
-  with frame(m=basis(j*X,j*Y,Z)):
-   depth=.122 if cross else .184
-   if g['id'].startswith('hold'):depth=.218
-   sbox((0,depth,2.215),w+.038,.150,.051,'carbon',.022,.004)
-   sbox((0,depth+.028,2.215),w-.002,.126,.007,'black',.017,.002)
-   # The longitudinal pipe banks frame a clear central strip at the
-   # passage ceiling. Keep lettering within it on both approaches.
-   pipes=g['axis']=='x' and abs(g['x'])==SHIP['bayStairs']['entry']
-   label(name,(-.001,depth+.035,2.217),.063 if pipes else .074,'sign',X,Z,1,.10,.603 if pipes else w-.165)
-   if g['travel']=='up':
-    for k in [-1,1]:
-     x=k*(.5*w-.037)
-     for y in (-.016,.016):
-      for t in (-1,1):bar((x,depth+.034,2.226+y),(x+.024*t,depth+.034,2.204+y),.008,.003,'safety',up=Y)
-   else:
-    for k in [-1,1]:
-     box(((.5*w-.042)*k,depth+.034,2.216),(.045,.004,.008),'tealL')
-
 def seal(g):
  # A raised return on both sides of the opening, with a recessed compression
  # strip and a small local actuator. The frame is left visible with doors open.
@@ -54,14 +31,13 @@ def seal(g):
  pressure=g['kind']=='pressure'
  wash=g['id'].endswith('-wc')
  narrow=g['width']<.92
- if wash:
-  for j,name in zip((1,-1),g['faces']):
-   with frame(m=basis(j*X,j*Y,Z)):
-    sbox((0,.064,2.216),.787,.122,.029,'black',.015,.004)
-    label(name,(0,.080,2.219),.056,'sign',X,Z,1,.17,.701)
-  return
+ # Only the moving leaves carry names. The lamp and call pad stay on the jamb.
+ if wash:return
  cross=g['axis']=='x' and (g['z'] in SHIP['isolation'] or g['id'].startswith('baylock'))
- wayfinding(g,cross)
+ if g['id'].startswith('stair'):
+  # Graze the painted door from the cabin side. Keep the chamber walls
+  # and the adjoining passage dark, even with the door open.
+  light('Lock threshold',(0,-.208,2.115),(0,-.041,1.423),1.46,WW,.493,.024)
  if cross:
   # Fill the entire pipe chase above the clear opening.
   for s in (-1,1):
@@ -139,18 +115,18 @@ def leaf(g,s):
     if pressure:
      box((.047,.032,1.663),(.015,.004,.507),'safety')
      box((.047,.032,.738),(.015,.004,.162),'safety')
-     fbox((half*.5,.029,1.575),half-.146,.202,.009,'iron',.002,.019)
+     fbox((half*.5,.029,1.575),half-.146,.139,.009,'iron',.002,.019)
      for k in (-1,1):
-      for l in (-1,1):fastener((half*.5+k*(half-.186)*.5,.035,1.575+l*.071),Y,.008)
+      for l in (-1,1):fastener((half*.5+k*(half-.186)*.5,.035,1.575+l*.045),Y,.008)
      for z in (.2,1.875):
       fbox((half-.097,.032,z),.114,.112,.011,'metal',.003,.014)
       cyl((half-.097,.041,z),.033,.007,'black',Y,12,.002)
       cyl((half-.097,.043,z),.014,.004,'rim',Y,6)
     if j*s>0:
-     if pressure:label(g['faces'][0 if s>0 else 1],(.5*half,.0375,1.583),.047,'sign',X,Z,1,.093,half-.185)
-     else:label(g['faces'][0 if s>0 else 1],(.56*half,.033,1.58),.05,'ink',X,Z,1,.105,half-.151)
+     if pressure:label(g['faces'][0 if s>0 else 1],(.5*half,.0375,1.575),.037,'paint',X,Z,1,.093,half-.185)
+     else:label(g['faces'][0 if s>0 else 1],(.56*half,.033,1.575),.038,'ink',X,Z,1,.105,half-.151)
     elif pressure:
-     label(tag(g),(.5*half,.0375,1.583),.066,'safety',-X,Z,1,.167,half-.22)
+     label(tag(g),(.5*half,.0375,1.575),.041,'safety',-X,Z,1,.167,half-.22)
 
 def overhead(g,s):
  # A two-stage guillotine. The lower apron slides behind the lintel panel.
@@ -172,12 +148,12 @@ def overhead(g,s):
       cyl((x,.019,t*.391),.019,.003,'iron',Y,10)
       cyl((x,.021,t*.391),.010,.002,'steel',Y,6)
     if top:
-     fbox((0,.018,-.099),w-.252,.251,.004,'carbon',.001,.037)
-     label(name,(0,.0235,-.091),.087,'sign',X,Z,1,.122,w-.327)
-     label('LIFT   CLEAR    /    '+tag(g),(0,.0215,-.307),.027,'paint',X,Z,1,.16,w-.29)
-     for z in (.104,.214):
+     fbox((0,.018,-.099),min(w-.252,1.115),.149,.004,'carbon',.001,.021)
+     label(name,(0,.0235,-.099),.056,'paint',X,Z,1,.122,min(w-.327,1.039))
+     label('LIFT   CLEAR    /    '+tag(g),(0,.0215,-.234),.022,'paint',X,Z,1,.16,w-.29)
+     for z in (.078,.158):
       for k in (-1,1):
-       bar((-.191*k,.021,z),(.0,.021,z+.088),.024,.003,'safety',up=Y)
+       bar((-.124*k,.021,z),(.0,.021,z+.057),.016,.003,'safety',up=Y)
      box((0,.019,-.466),(w-.152,.003,.016),'steel')
     else:
      for z in (.157,.276,.395):

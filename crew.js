@@ -70,13 +70,17 @@ function flightDeck(){
  out+=line(`M-.964 ${aft-.17}h1.928`,glass,.049)
  out+=roundBox(-dais[0],dais[1],2*dais[0],dais[2]-dais[1],.249,'#624431',amber,.029)
  out+=roundBox(-.773,cmdY-1.47,1.546,2.393,.193,'#2b3541','#a27d52',.031)
+ const y=s.escapePod.station,r=s.escapePod.hatch/2
+ out+=dot(0,y,r+.088,'#102333',amber,.042)+dot(0,y,r,'#594635','#dfaa63',.018)
+ out+=line('M0 '+(y-r)+'v'+(2*r),amber,.026)
+ for(const side of [-1,1])out+=line('M'+(side*.26)+' '+(y-.118)+'l'+(side*.121)+' .118l'+(-side*.121)+' .118',amber,.038)
  if(detail==='flight'){
-  out+=text(0,cross+.195,'STA '+cross.toFixed(2),.174,aqua)
+  out+=text(0,y-.771,'ESCAPE   /   06',.161,amber)
   for(const sign of [-1,1]){
    out+=line(`M${sign*2.676} ${cmdY-.61}H${sign*3.116}M${sign*3.116} ${cmdY-.83}v.44`,'#977859',.029)
    out+=text(sign*2.024,cmdY-.61,jumpDown?'DEPLOYED':'FOLDED',.175,amber)
   }
- }else if(detail==='bridge')out+=text(0,cross+.229,'BRIDGE',.31,aqua)
+ }else if(detail==='bridge')out+=text(0,y-.8,'BRIDGE',.266,aqua)
  return out
 }
 function crewFittings(keep=()=>true){
@@ -223,16 +227,37 @@ function crewFittings(keep=()=>true){
  plate(circle(2.977,13.897,.069),dark,stone)
  rect(1.189,15.674,3.482,.222,'#263d50',steel,.061)
  rect(1.33,15.726,3.2,.114,'url(#glass)',blue,.026)
+ // Raised brass nameplate on the sloping starboard liner.
+ group(4.444,14.731,79.4,()=>{
+  rect(-.661,-.043,1.322,.086,dark,gold,.029)
+  plate(circle(-.45,0,.065),dark,gold,.031)
+ })
  tag(-2.404,14.973,'WARDROOM',paper,.206)
  tag(2.262,11.832,'GALLEY',paper,.235)
  tag(2.604,12.947,'LOUNGE',paper,.206)
  }
  if(keep('med')){
- // Treatment couch, diagnostics, sample bench and sealed instruments.
- rect(-2.78,4.95,1,2.34,'#395565',steel,.19)
- rect(-2.66,5.04,.76,2.14,'#81a8ae',linen,.15)
- rect(-2.55,5.11,.54,.38,linen,'#e6f1ed',.1)
- for(const y of [5.91,6.75])stroke(`M-2.73 ${y}h.9`,dark,.068)
+ // Port autodoctor. The two instrument elbows park off the transfer aisle.
+ group(-2.278,6.111,0,()=>{
+  rect(-.512,-1.118,1.024,2.293,panel,steel,.229)
+  rect(-.392,-1.037,.784,1.956,'#81a8ae',linen,.158)
+  rect(-.286,-.969,.572,.332,linen,'#e6f1ed',.118)
+  for(const y of [-.153,.413])stroke(`M-.376 ${y}h.752`,dark,.035)
+  for(const x of [-.475,.475])rect(x-.042,.221,.084,.548,panel,linen,.04)
+  rect(-.56,-.641,1.12,.247,'#345160',linen,.101)
+  stroke('M-.391 -.415h.782',teal,.035)
+  rect(-.193,-.596,.386,.143,dark,steel,.06)
+  for(const x of [-.11,0,.11])plate(circle(x,-.524,.032),dark,teal,.014)
+  for(const [a,b,c] of [[[-.49,-.321],[-.449,.041],[-.341,.313]],[[.49,-.298],[.467,.097],[.391,-.117]]]){
+   const path='M'+a+'L'+b+'L'+c
+   stroke(path,dark,.127);stroke(path,linen,.078)
+   for(const p of [a,b,c])plate(circle(...p,.061),dark,steel,.023)
+   plate(circle(...c,.031),teal,teal,.012)
+  }
+  rect(-.309,.921,.618,.218,dark,steel,.062)
+  stroke('M-.2 1.04h.071l.042 -.061 .058 .105 .052 -.047h.119',teal,.02)
+  plate(circle(.224,1.028,.037),panel,gold,.019)
+ })
  rect(-2.74,4.17,1.53,.57,panel,steel)
  display(-2.54,4.33,1.06)
  rect(-3.39,7.14,.39,1.42,panel,steel)

@@ -285,6 +285,15 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
 .iv-level option { background: #111c2a; color: var(--ink) }
 .iv-level .iv-icon { position: absolute; right: 0; width: 14px; height: 14px; transform: rotate(180deg) }
 .iv-level:hover { color: var(--ink) }
+.iv-tools .iv-tank { width: 76px; margin: 0 5px; color: var(--gold) }
+.iv-tools .iv-tank select {
+  width: 100%; height: 100%; padding-inline: 3px 16px;
+  font: 600 13px var(--mono); cursor: pointer;
+}
+@media (max-width: 450px) {
+  .iv-tools .iv-tank { width: 63px; margin: 0 1px }
+  .iv-tools .iv-tank select { padding-left: 0; font-size: 12px }
+}
 .iv-section input {
   --rail: linear-gradient(to right, var(--gold) var(--cut), #415060 var(--cut));
   width: 100%;
@@ -325,7 +334,7 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
   box-shadow: 0 14px 44px #0006;
   animation: iv-open .15s ease-out;
 }
-#iv-guide, #iv-doors, #iv-locations {
+#iv-guide, #iv-doors, #iv-locations, #iv-mission {
   top: calc(var(--top) + var(--gap));
   right: 0;
   max-height: calc(100% - var(--top) - var(--gap));
@@ -819,7 +828,7 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
   .iv-brand .iv-name { width: 140px; gap: 5px }
   .iv-brand .iv-registration { font-size: 8.5px; letter-spacing: .035em }
   .iv-modes button { padding-inline: 11px; gap: 6px }
-  .iv-utilities :is(.iv-location, .iv-doors) {
+  .iv-utilities :is(.iv-location, .iv-doors, .iv-mission) {
     flex-direction: column;
     gap: 2px;
     padding-inline: 6px;
@@ -960,7 +969,7 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
 @media (max-height: 310px) {
   .iv-locator { width: 84px }
   .iv-stick { width: 82px }
-  #iv-doors { top: 0; height: 100%; max-height: 100% }
+  #iv-doors, #iv-mission { top: 0; height: 100%; max-height: 100% }
 }
 @media (any-pointer: coarse), (hover: none) {
   .iv { --top: 50px }
@@ -1131,6 +1140,9 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
   align-items: center;
   padding: 4px;
   width: max-content;
+  /* The freestanding ladder bar sizes to its buttons, outside the HUD rows. */
+  height: auto;
+  min-height: 40px;
   max-width: calc(100% - 24px);
   white-space: nowrap;
   pointer-events: auto;
@@ -1155,3 +1167,44 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
 .iv-in-tube > :not(.iv-tube-path, .iv-ladders) { opacity: .3 }
 .iv-in-tube .iv-tube-path { display: inline; stroke: #64dde0; stroke-width: 1.12; stroke-linejoin: miter; stroke-linecap: butt }
 .iv-in-tube .iv-ladders { fill: #ffd278; stroke: #a55820; stroke-width: .25 }
+
+#iv-mission { width: min(372px, 100%); overflow: hidden }
+#iv-mission .iv-scroll { padding: 0 14px 12px }
+#iv-mission h3 {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 5px; margin: 15px 0 8px; font-size: 14px; font-weight: 580;
+  border-top: 1px solid #849fba2b; padding-top: 14px;
+}
+#iv-mission h3:first-child { border: 0; padding-top: 0 }
+#iv-mission h3 span, #iv-mission p { font: 12px/1.45 var(--sans, sans-serif); color: var(--muted) }
+#iv-mission p { margin: 13px 0 4px }
+#iv-mission .iv-shot-list, .iv-pack { display: flex; gap: 5px; margin-top: 5px }
+.iv-pack span { flex: 1; display: flex; align-items: center; font-size: 13px; gap: 9px }
+.iv-pack strong { font: 600 14px var(--mono); color: var(--gold) }
+#iv-mission .iv-scroll button {
+  height: auto; flex: 1; min-height: 36px; min-width: 0; padding: 7px 5px;
+  border: 1px solid #afc7e02b; background: #829ab017; font-size: 12px;
+  font-weight: 500; line-height: 1.27; justify-content: center; white-space: normal; border-radius: 6px;
+}
+#iv-mission .iv-scroll button:hover { background: #829ab02f }
+#iv-mission .iv-scroll button[aria-pressed=true] { background: #f0bd5317; color: var(--gold); border-color: #f0bd5373 }
+#iv-mission .iv-scroll .iv-cycle {
+  position: relative; display: flex; justify-content: space-between; overflow: hidden; text-align: left;
+  gap: 18px; margin: 5px 0; padding: 8px 10px; width: 100%; font-size: 13px;
+}
+#iv-mission .iv-scroll .iv-cycle::after {
+  position: absolute; content: ""; height: 2px; background: var(--gold);
+  bottom: 0; inset-inline: 0; transform-origin: left; transform: scaleX(var(--stroke,0));
+}
+.iv-cycle b { text-align: right; color: var(--gold); font-weight: 500 }
+#iv-mission button:disabled b { color: var(--muted) }
+#iv-mission button:disabled { opacity: .75; cursor: default }
+@media (pointer:coarse) { #iv-mission .iv-scroll button { min-height: 44px } }
+@media (min-width:961px) and (max-width:1200px) {
+ .iv-utilities button { padding-inline: 8px }
+ .iv-utilities .iv-help span, .iv-utilities .iv-mission svg { display: none }
+}
+@media (max-width: 390px) {
+ .iv-utilities :is(.iv-location,.iv-doors,.iv-mission) { padding-inline: 4px }
+ .iv-top .iv-brand .iv-name { display:none }
+}

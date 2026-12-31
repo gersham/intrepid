@@ -51,7 +51,7 @@ def cheek_section(y,inner,outer,floor,roof):
             (a,y,roof),(outer,y,c),(outer,y,floor+.072),
             (outer-min(.087,w*.235),y,floor),(inner+.088,y,floor)]
 
-def cheek():
+def cheek(side):
     rows=[cheek_section(*r) for r in CHEEK]
     n=len(rows[0])
     walls=[tuple(j*n+i for i in side) for j in range(len(rows)-1) for side in sides(n)]
@@ -93,7 +93,7 @@ def cheek():
         box((0,0,.035),(.408,.795,.008),'metal',.002,.083)
         box((0,0,.042),(.390,.779,.008),'blueblk',.002,.079)
         box((0,0,.050),(.367,.746,.010),'tile',.002,.071)
-        label('07',(0,0,.058),.138,'stencil',Y,-X,1)
+        label('07',(0,0,.058),.138,'stencil',-side*Y,-X,1)
         for a in (-1,1):
             for b in (-1,1):fastener((a*.123,b*.298,.0505),Z,.012)
     # Narrow sight tucked into the chisel at the end of the rake.
@@ -299,5 +299,5 @@ def build():
         centre()
         for s in (-1,1):
             with frame(mirror=s):
-                cheek()
+                cheek(s)
                 rails()

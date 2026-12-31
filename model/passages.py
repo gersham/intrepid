@@ -44,8 +44,8 @@ def corridor(x,a,b,w,doorsL=(),doorsR=(),industrial=False):
         fbox((xx,.045,1.19),step-.153,1.229,.022,'resin' if industrial else 'wall',.009,.076)
         if step>.57:
          wallGrille(xx,.062,.747,step*.58,.162,4)
-         label('S-'+str(round(mid+j)).zfill(2),(xx,.062,1.62),.050,'paint' if industrial else 'ink',X,Z,1)
-         box((xx,.0575,1.578),(.115,.0025,.0055),'orange')
+         label('S-'+str(round(mid+j)).zfill(2),(xx,.0595,1.62),.033,'paint' if industrial else 'ink',X,Z,1)
+         box((xx,.059,1.581),(.115,.0025,.0055),'orange')
          for i in [-1,1]:
           for m in [-1,1]:screw(xx+i*(step/2-.159),.069,1.23+m*.46)
     pos=y+q*.5
@@ -81,12 +81,8 @@ def corridor(x,a,b,w,doorsL=(),doorsR=(),industrial=False):
     box((0,y,.015),(1.17,.073,.013),'iron')
     for j in range(-5,6):
      bar((j*.098-.026,y-.034,.023),(j*.098+.026,y+.034,.023),.03,.004,'safety')
-   for side in (-1,1):
-    with frame((side*.493,chamber,0),turn=side*90):
-     sbox((0,0,1.391),.916,.429,.07,'black',.04,.008)
-     label('BAY   LOCK  '+('P' if x<0 else 'S'),(0,.036,1.457),.086,'paint',X,Z,1,.142,.825)
-     label('INTERLOCK  /  AUTO CYCLE',(0,.036,1.316),.035,'safety',X,Z,1,.089,.816)
-     box((0,.037,1.247),(.394,.003,.013),'amberL')
+   # Leave the chamber cheeks clear. The two chequered threshold strips
+   # and the amber interlock lamps on the jambs identify the pressure zone.
 
 def rescue():
  # True hole in the junction overhead, a pressure barrel to the outer lid,
@@ -148,12 +144,12 @@ def junction():
    box((i*2.59,y,.005),(3.139,.010,.012),'safety')
   for j in range(3):
    for t in [-1,1]:bar((i*(3.91+.25*j),25.78,.024),(i*(3.76+.25*j),25.78+.22*t,.024),.016,.006,'paint')
-  with frame((2.386*i,25.168,1.271)):
-   sbox((0,.035,0),2.0,.44,.10,'black',.05,.01)
-   label('0'+str(1 if i<0 else 2),(-.76*i,.0865,0),.20,'paint',X,Z,1)
-   label('PORT' if i<0 else 'STARBOARD',(.12*i,.0865,.055),.085,'sign',X,Z,1)
-   label('AIRLOCK    /    BRIDGE',(.12*i,.0865,-.075),.035,'orange',X,Z,1)
-   box((0,.0855,-.165),(1.72,.003,.007),'tealL')
+  with frame((2.386*i,25.097,1.31)):
+   sbox((0,.012,0),1.133,.25,.037,'navy',.025,.005)
+   label('0'+str(1 if i<0 else 2),(-.41*i,.034,0),.111,'paint',X,Z,1)
+   label('PORT' if i<0 else 'STARBOARD',(.102*i,.034,.031),.056,'paint',X,Z,1)
+   label('AIRLOCK    /    BRIDGE',(.102*i,.034,-.048),.026,'safety',X,Z,1)
+   box((-.277*i,.033,0),(.009,.004,.166),'safety')
   with frame((2.32*i,26.396,1.235),turn=180):
    for j in [-1,1]:trim(j*.59,.021,0,1.12,1.63,'',True)
    monitor((0,.108,.11),.644,8)
@@ -173,12 +169,13 @@ def forepass():
  corridor(0,4,10,p,[(7.5,1.06,'MEDICAL',True)],[(7.5,1.06,'LAB',True)])
  with frame((0,SHIFT,0)):junction()
  part('Crew deck / Transit / Command threshold')
- with frame((0,aft_station(26.345),1.35),turn=180):
-  fbox((0,0,0),2.133,.803,.086,'black',.016,.089)
-  label('01     /     COMMAND',(0,.053,.076),.10,'sign',X,Z,1,.18)
-  label('PORT                     STBD',(0,.055,-.147),.045,'safety',X,Z,1,.197)
+ with frame((0,aft_station(26.418),1.35),turn=180):
+  fbox((0,0,0),1.313,.323,.056,'navy',.008,.037)
+  label('01     /     COMMAND',(0,.032,.054),.059,'paint',X,Z,1,.18)
+  label('PORT                    STBD',(0,.032,-.067),.037,'safety',X,Z,1,.193)
   for i in [-1,1]:
-   for k in (-1,1):bar((i*.917,.059,-.148),(i*.768,.061,-.148+k*.112),.021,.016,'amberL')
+   for k in (-1,1):bar((i*.545,.032,-.068),(i*.47,.032,-.068+k*.043),.012,.004,'safety',up=Y)
+   for h in (-.103,.103):fastener((i*.603,.029,h),Y,.009)
 def sidepass():
  for i in [-1,1]:
   from gates import INVENTORY

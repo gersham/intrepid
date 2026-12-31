@@ -113,13 +113,13 @@ def ready(i):
   lockers(0,0,3,.565,'ARM',color='iron',keys=True)
   for j in [-1,0,1]:
    box((j*.565,.376,1.80),(.12,.004,.007),'orange')
-  fbox((0,.312,2.247),1.637,.231,.098,'black',.021,.049)
-  label('WEAPON   LOCKERS',(0,.368,2.252),.077,'sign',X,Z,1)
+  fbox((0,.312,2.247),1.048,.141,.098,'navy',.021,.049)
+  label('WEAPON   LOCKERS',(0,.365,2.252),.048,'paint',X,Z,1)
  with frame((i*5.473,b+1.232,0),turn=-i*90):
   fbox((0,0,1.236),1.992,1.764,.119,'metal',.012,.065)
-  fbox((.538,.073,1.446),.866,.674,.053,'black',.014,.09)
-  label('EVA',(.538,.108,1.50),.135,'paint',X,Z,1)
-  label(side.upper(),(.538,.108,1.335),.045,'safety',X,Z,1)
+  fbox((.538,.073,1.446),.589,.301,.053,'navy',.009,.034)
+  label('EVA',(.538,.103,1.493),.075,'paint',X,Z,1)
+  label(side.upper(),(.538,.103,1.383),.031,'safety',X,Z,1)
   monitor((-.397,.103,1.475),.799,8)
   wallGrille(0,.086,.612,1.805,.244,6)
   grab(0,.094,.96,1.621,'rim',False)
@@ -208,7 +208,7 @@ def torch_access(i):
   label('TORCH',(0,.003,.056),.090,'paint',X,Z,1,.134,.528)
   label('01   /   PORT' if i<0 else '02   /   STBD',(0,.003,-.071),.037,'sign',X,Z,1,.172,.469)
  with frame((i*8.373,fore+.019,0)):
-  for k,name in enumerate(('N2','HE','H2')):
+  for k,name in enumerate(('C','H2O','H2')):
    u=(k-1)*.734*i
    with frame((u,.137,0)):
     fbox((0,0,1.216),.708,1.958,.202,'carbon',.018,.055)
@@ -219,8 +219,9 @@ def torch_access(i):
       cyl((x,.174,h),.089,.067,'rim',Z,18,.004)
     for rad,dep,at,mat in [(.299,.231,.202,'iron'),(.261,.122,.349,'steel'),(.204,.091,.427,'black'),(.168,.044,.488,'navy')]:
      cyl((0,at,1.262),rad,dep,mat,Y,28,.006)
-    ring((0,.49,1.262),.195,.182,.031,['safety','paint','burnt'][k],Y,32,.004)
-    label(name,(0,.514,1.273),.088,'paint',X,Z,1)
+    ring((0,.49,1.262),.195,.182,.031,['safety','ice','burnt'][k],Y,32,.004)
+    label(name,(0,.514,1.273),.082,'paint',X,Z,1,.081,.237)
+    label(('PELLETS','WATER','DIRECT')[k],(0,.514,1.188),.021,'ice',X,Z,1,.15,.169)
     for r in range(8):
      theta=r*pi/4
      fastener((.225*cos(theta),.414,1.262+.225*sin(theta)),Y,.019)
@@ -233,7 +234,7 @@ def torch_access(i):
    for k in [-1,1]:
     grab(k*.983,.098,1.347,.941,'safety')
     trim(k*.447,.101,.632,.837,.382,'BYPASS   0'+str(1 if k<0 else 2),True)
-   label(side.upper()+'   /   TORCH CONTROL',(0,.079,2.1),.062,'sign',X,Z,1,.186)
+   label(side.upper()+'   /   TORCH CONTROL',(0,.087,2.1),.046,'paint',X,Z,1,.186)
    light('Torch repeater',(0,.256,1.38),(0,1.132,1.06),8.5,COOL,1.372,.65)
  for u in (1.335,4.175):
   ceilinglight(5.982*i,a+u,2.395,.212,1.171,'softL',16,WW)

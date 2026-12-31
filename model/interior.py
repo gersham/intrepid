@@ -53,7 +53,7 @@ def trim(x,y,z,w,h,tag='',dark=False):
  for i in [-1,1]:
   for j in [-1,1]:screw(x+(w/2-.065)*i,y+.06,z+(h/2-.068)*j,.009)
  fbox((x,y+.062,z-h*.5+.14),w*.32,.065,.023,'black',.004,.017)
- if tag:label(tag,(x,y+.065,z+.08),min(w*.117,.091),'paint' if dark else 'ink',X,Z,1,maxw=w-.07)
+ if tag:label(tag,(x,y+.065,z+.08),min(w*.086,.058),'paint' if dark else 'ink',X,Z,1,maxw=w-.07)
 def rocker(p,kind='tealL'):
  """Door station: one glass face, four hairline bars and a ringed touch point."""
  x,y,z=p
@@ -82,9 +82,9 @@ def door(width=1.5,name='',opened=True,c='orange',dark=False):
    # Opening leaves and their motion are shared with the exporter in gates.py.
  box((0,0,.012),(width+.1,.23,.026),'metal',.009,.035)
  for j in [-1,1]:box((0,.061*j,.03),(width,.024,.013),'black',.003)
- fbox((0,.112,2.237),width+.34,.198,.13,'black',.016,.051)
- # The side-specific name plates are fitted by gates.seal using the door schedule.
- for j in [-1,1]:box((j*(w+.04),.1785,2.24),(.085,.004,.009),'tealL' if opened else 'amberL')
+ fbox((0,.107,2.213),width+.313,.134,.129,'metal',.012,.034)
+ # The door carries the destination. Only the status lamps stay on the header.
+ for j in [-1,1]:box((j*(w+.04),.173,2.209),(.085,.004,.009),'tealL' if opened else 'amberL')
 def wallspan(x1,x2,dark=False,utility=False,z0=0,h=2.5,accent=None,thin=False,plain=False):
  span=x2-x1
  if span<.015:return

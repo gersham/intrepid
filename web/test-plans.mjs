@@ -19,7 +19,8 @@ const context={document,window,location,history,URL,URLSearchParams,structuredCl
 const evaluate=script=>runInNewContext(script,context)
 evaluate(script)
 const {views,sheets,rooms}=evaluate('({views:Object.values(sheetViews).map(v=>v[0]),sheets:Object.keys(sheetPresets),rooms:Object.keys(s.rooms)})')
-const model=document.getElementById('openModel')
+const byID=id=>document.getElementById(id)
+const model=byID('openModel')
 const checkLink=key=>{
   const url=new URL(model.href)
   assert.equal(url.pathname,'/intrepid/viewer/index.html')
@@ -34,6 +35,7 @@ const expected={
  'bridge-seats':'#commandplan?bridgeSeats=1','workshop-seats':'#shopplan?shopSeats=1',
  'lift-stowed':'#boarding?lift=0','vehicle-bay-closed':'#loadingplan?cargo=0&ramp=0',
  'main':'#deckplan','tubes':'#overhead','engines':'#torchplan','side':'#section','armament':'#magazine','dorsal-closed':'#magazine?doors=0',
+ 'escape-pod':'#lifeboat','launch-deck':'#probeplan','tankage':'#tankage',
  'armament-16':'#magazine','compact-closed':'#magazine?doors=0'
 }
 for(const key of new Set([...views,...sheets,'armament-16','loading?shut=1&hatches=1'])){
@@ -58,7 +60,90 @@ for(const [feature,view] of Object.entries({dome:'foredeck',tipP:'wing',join:'re
 }
 evaluate("readHash('airframe?view=bad')")
 assert.equal(checkLink('invalid feature'),'#foredeck')
+// The picker counts each fitted jacket once. Only the isolated crew supply
+// opens the bow camera, even though all 143 vessels contain water.
+evaluate("readHash('tankage')")
+const picker=byID('tankPicker'),tanks=JSON.parse(evaluate('JSON.stringify(tankage.cells)'))
+const cameraByBank={A:'attictanks',F:'wingtanks',K:'keeltanks',T:'tailtanks',W:'water'}
+const serviceNames={combined:'Carbon + water',fresh:'Crew water'}
+assert.equal(tanks.length,143)
+const csv=byID('tankCSV')
+assert.equal(csv.hidden,false)
+assert.equal(csv.download,'tankage.csv')
+assert.ok(csv.href.startsWith('data:text/csv;charset=utf-8;base64,'))
+const rows=Buffer.from(csv.href.split(',')[1],'base64').toString('utf8').trim().split(/\r?\n/)
+assert.equal(rows.length,tanks.length+1)
+assert.deepEqual(rows.slice(1).map(line=>line.split(',')[0]),tanks.map(c=>c.id))
+for (const [i,c] of tanks.entries()){
+ const fields=rows[i+1].split(',')
+ assert.ok(Math.abs(Number(fields.at(-1))-c.massKg)<1e-5,c.id+' CSV mass')
+ assert.ok(Math.abs(Number(fields[13])-c.water)<1e-7,c.id+' CSV water')
+}
+assert.equal(tanks.filter(c=>c.kind==='combined').length,137)
+assert.equal(tanks.filter(c=>c.kind==='fresh').length,6)
+assert.equal(tanks.filter(c=>c.bank==='Fixed tail').length,24)
+assert.equal(picker.hidden,false)
+assert.equal(picker.querySelectorAll('optgroup').length,5)
+const options=[...picker.querySelectorAll('option')].filter(o=>o.value)
+assert.deepEqual(options.map(o=>o.value).sort(),tanks.map(c=>c.id).sort())
+assert.match(byID('area').textContent,/1,125\.391 t propellant/)
+assert.match(byID('info').textContent,/Reference load.*1,126\.384 m³.*574\.456 t graphite.*550\.935 t water.*27,131 L.*579,059 L/)
+assert.match(byID('plan').textContent,/30% GRAPHITE.*20% PORE WATER.*29% FREE WATER.*21% MARGIN/s)
+assert.match(byID('plan').textContent,/9\.596 g.*9\.475 g/s)
+assert.equal(drawingHash({id:'tankage'}),'#tankage')
+const examples=new Map()
+for(const c of tanks){
+ const camera=cameraByBank[c.id[0]]
+ assert.equal(evaluate(`modelView('tankage','${c.id}')`),'viewer/index.html#'+camera+'?tank='+c.id,c.id)
+ assert.equal(camera==='water',c.kind==='fresh',c.id)
+ assert.equal(options.find(o=>o.value===c.id).textContent,c.id+' · '+serviceNames[c.kind])
+ const marks=document.querySelectorAll('#plan [data-id="'+c.id+'"][data-service="'+c.kind+'"]')
+ assert.equal(marks.length,c.zone==='wing'?2:1,c.id)
+ const combined=c.kind==='combined'
+ const fractions=combined?{solid:.30,pores:.20,freeWater:.29,margin:.21}:{solid:0,pores:0,freeWater:.98,margin:.02}
+ for(const [field,fraction] of Object.entries(fractions))assert.ok(Math.abs(c[field]-c.volume*fraction)<1e-8,c.id+' '+field)
+ assert.ok(Math.abs(c.water-c.pores-c.freeWater)<1e-8,c.id)
+ assert.ok(Math.abs(c.massKg-c.solid*1700-c.water*998.2)<1e-7,c.id)
+ examples.set(camera+'/'+c.kind,c)
+}
+assert.equal(examples.size,5)
+for(const c of examples.values()){
+ const camera=cameraByBank[c.id[0]]
+ assert.equal(drawingHash({id:camera}),'#tankage')
+ assert.equal(drawingHash({id:camera,tank:c.id}),'#tankage?tank='+c.id)
+ picker.value=c.id
+ picker.dispatchEvent(new window.Event('change'))
+ assert.equal(location.hash,'#tankage?tank='+c.id)
+ assert.equal(checkLink(c.id),'#'+camera+'?tank='+c.id)
+ evaluate("readHash('main')")
+ assert(picker.hidden && csv.hidden)
+ evaluate('readHash('+JSON.stringify('tankage?tank='+c.id)+')')
+ assert.equal(picker.value,c.id)
+ assert.equal(document.querySelectorAll('#plan [data-id="'+c.id+'"][aria-current="true"]').length,c.zone==='wing'?2:1)
+ assert.equal(byID('name').value,c.id+' · '+c.bank)
+ assert.equal(byID('area').textContent,c.volume.toFixed(3)+' m³ internal')
+ assert.ok(byID('info').textContent.startsWith(serviceNames[c.kind]))
+ assert.match(byID('info').textContent,c.kind==='combined'?/60% packing.*kg graphite.*kg water.*in the bed.*free.*margin/:/ L at 98% fill/)
+ assert.match(byID('info').textContent,/ · STA /)
+ assert.equal(checkLink(c.id),'#'+camera+'?tank='+c.id)
+}
+evaluate("readHash('tankage?tank=missing')")
+assert.equal(picker.value,'')
+assert.equal(checkLink('invalid tank'),'#tankage')
+evaluate("readHash('tankage?tank=F01P&released=fuelS')")
+assert.equal(checkLink('tank and released socket'),'#wingtanks?tank=F01P&open=fuelS')
+assert.equal(evaluate('writeView();location.hash'),'#tankage?tank=F01P&released=fuelS')
+picker.value=''
+picker.dispatchEvent(new window.Event('change'))
+assert.equal(location.hash,'#tankage?released=fuelS')
+assert.equal(checkLink('cleared tank'),'#tankage?open=fuelS')
 evaluate("readHash('main')")
+assert.equal(evaluate("modelView('main','tankS1')"),'viewer/index.html#wingtanks')
+for(const [room,camera] of [['probeP','orbitalout'],['probeS','orbitalprobe']]){
+  for(const view of ['main','drones','side'])assert.equal(evaluate(`modelView('${view}','${room}')`),'viewer/index.html#'+camera)
+  assert.ok(document.querySelector('#plan [data-id="'+room+'"]'))
+  assert.equal(drawingHash({id:camera}),'#launch-deck')
+}
 for(const room of rooms){
   const url=evaluate("modelView('main',"+JSON.stringify(room)+")")
   assert.ok(viewRoute(url.split('#')[1]),room)
@@ -116,10 +201,15 @@ for(const side of ['P','S']){
 evaluate("readHash('refuel')")
 assert.equal(testDoor('fuelP'),'0')
 assert.equal(testDoor('fuelS'),'0')
+assert.match(byID('info').textContent,/Port P 01.*dry carbon.*Starboard S 02.*torch water/)
+const socket=id=>[...document.querySelectorAll('#plan [data-gate="'+id+'"] text')].map(el=>el.textContent).join(' ')
+assert.doesNotMatch(socket('fuelP')+socket('fuelS'),/DRY CARBON|TORCH WATER/)
 assert(document.getElementById('sealDoors').hidden)
 evaluate("planGate('fuelS');writeView();draw()")
 assert.equal(testDoor('fuelS'),'1')
 assert.equal(testDoor('fuelP'),'0')
+assert.match(socket('fuelS'),/FUEL\s+\/\s+S 02 TORCH WATER/)
+assert.doesNotMatch(socket('fuelP'),/DRY CARBON/)
 assert.equal(checkLink('refuel'),'#refuel?open=fuelS')
 const refuelLink=drawingHash({id:'refuel',landed:true,gates:[{id:'fuelS',kind:'fuel',closed:true,open:true}]})
 assert.equal(refuelLink,'#refuel?released=fuelS')
@@ -132,6 +222,8 @@ assert.equal(checkLink('refuel'),'#refuel')
 covers.click()
 assert.equal(testDoor('fuelP'),'1')
 assert.equal(testDoor('fuelS'),'1')
+assert.match(socket('fuelP'),/FUEL\s+\/\s+P 01 DRY CARBON/)
+assert.match(socket('fuelS'),/FUEL\s+\/\s+S 02 TORCH WATER/)
 assert.equal(checkLink('refuel'),'#refuel?open=fuelP,fuelS')
 const known=new Set([...views,...sheets])
 for(const preset of presets) {
@@ -149,7 +241,17 @@ for (const [id,flag,sheet,key] of [
   evaluate('readHash('+JSON.stringify(sheet)+')')
   assert.equal(viewRoute(checkLink(sheet)).pose[key],true)
 }
-const byID=id=>document.getElementById(id)
+assert.match(evaluate("systemNote('magazineB')"),/vehicle bay/)
+assert.match(byID('spec').textContent,/1,000 c jump.*10 g limit/)
+assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
+assert.match(byID('ratings').textContent,/days at cruise/)
+assert.match(byID('ratings').textContent,/2 × 100 MN.*200 MN.*9\.596 g.*9\.475 g/)
+assert.match(byID('ratings').textContent,/matter–antimatter.*graphite pellets.*methane.*hydrogen/i)
+assert.match(evaluate("systemNote('scoopP')"),/No hydrogen is stored/)
+assert.match(evaluate("systemNote('tankP1')"),/flooded graphite bed/)
+assert.match(evaluate("systemNote('jump')"),/Velocity retained/)
+assert.match(evaluate("systemNote('engineP')"),/100 MN each.*200 MN total.*10 g flight-control limit/)
+
 const plan=byID('plan')
 const pick=(id,value)=>{
   const el=byID(id)
@@ -166,8 +268,8 @@ for(const name of new Set([...views,...sheets])){
   const parts=new Set([...plan.querySelectorAll('[data-id]')].map(item=>item.dataset.id))
   const gates=new Set([...plan.querySelectorAll('[data-gate]')].map(item=>item.dataset.gate))
   const total=parts.size+gates.size
-  assert.equal(byID('partsIndex').hidden,total===0,name)
-  assert.equal(byID('partChoice').options.length,parts.size+1,name)
+  assert.equal(byID('partsIndex').hidden,name==='tankage'||total===0,name)
+  assert.equal(byID('partChoice').options.length,name==='tankage'?1:parts.size+1,name)
   assert.equal(byID('gateChoice').options.length,gates.size,name)
   assert.equal(plan.getAttribute('role'),'group')
   assert.equal(plan.querySelectorAll('[role="button"]').length,total,name)
@@ -216,13 +318,21 @@ assert.equal(checkLink('cover'),'#refuel?open=fuelS')
 assert.equal(byID('gateChoice').value,'fuelS')
 assert.equal(byID('toggleGate').textContent,'Close cover')
 
-assert.match(byID('spec').textContent,/1,000 c jump.*10 g limit/)
-assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
-assert.match(byID('ratings').textContent,/days at cruise/)
-assert.match(evaluate("systemNote('jump')"),/Velocity retained/)
-assert.match(evaluate("systemNote('engineP')"),/100 MN each · 200 MN combined · 10 g limit/)
-assert.match(evaluate("systemNote('tankS1')"),/Combined tank/)
-assert.match(byID('ratings').textContent,/meter them separately/)
+
+evaluate("readHash('tankage')")
+assert.equal(plan.querySelectorAll('[aria-hidden="true"][data-service]').length,34)
+assert.equal(plan.querySelectorAll('[data-service][role="button"]').length,143)
+for (const id of ['A23C','F01P','T12C','K01C','W01C']){
+ const mark=plan.querySelector('[data-id="'+id+'"]')
+ assert.ok(mark.getAttribute('aria-label').includes('m³ internal'))
+ key(mark,'Enter')
+ assert.equal(tabbable().dataset.id,id)
+ assert.equal(picker.value,id)
+ assert.equal(tabbable().getAttribute('aria-pressed'),'true')
+ assert.equal(location.hash,'#tankage?tank='+id)
+ assert.equal(viewRoute(checkLink(id)).pose.tank,id)
+}
+evaluate("readHash('main')")
 
 // Exercise the file picker with a saved plan from before the flight rules.
 const loadPlan=plan=>byID('file').onchange({target:{files:[{text:async()=>JSON.stringify(plan)}]}})
@@ -236,23 +346,23 @@ const legacy=structuredClone(saved)
 legacy.systems.jump.cutoff=null
 delete legacy.systems.jump.preservesInertialVelocity
 legacy.systems.torch.burnProfile=null
+legacy.systems.torch.propellant='Atmospheric gases'
+legacy.systems.torch.sustainedG=20
+for(const key of ['units','thrustMNEach','reference','directFeed','powerPlantType'])delete legacy.systems.torch[key]
+delete legacy.fuel.collection
+delete legacy.fuel.storage
+legacy.fuel.gases=['Nitrogen','Helium','Hydrogen']
 await loadPlan(legacy)
-assert.deepEqual(currentPlan(),saved)
-const older=structuredClone(legacy)
-older.systems.torch={type:'Plasma torch',sustainedG:20,powerSource:['p1','p2'],propellant:'Atmospheric gases',
-  collection:['scoopP','scoopS'],fullTankEndurance:'Days',burnProfile:null}
-delete older.fuel.storage
-delete older.fuel.collection
-older.fuel.gases=['Nitrogen','Helium','Hydrogen']
-older.name='Peregrine'
-await loadPlan(older)
-saved.name=older.name
 assert.deepEqual(currentPlan(),saved)
 const invalid=structuredClone(saved)
 invalid.name='Rejected'
 invalid.systems.jump.cutoff.thresholdPerSecondSquared=1e-8
 await loadPlan(invalid)
 assert.deepEqual(currentPlan(),saved)
+const overfilled=structuredClone(saved)
+overfilled.fuel.storage.waterFill=1
+await loadPlan(overfilled)
+assert.deepEqual(currentPlan(),saved)
 
-console.log('Verified',views.length,'drawings,',sheets.length,'poses,',rooms.length,'compartments and the live fitting buttons.')
+console.log('Verified',views.length,'drawings,',sheets.length,'poses,',rooms.length,'compartments,',tanks.length,'tanks and the live fitting buttons.')
 window.close()

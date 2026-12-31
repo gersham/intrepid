@@ -16,6 +16,8 @@ import { makeExhaust } from './exhaust.js';
 import { course, makeDisplays } from './displays.js';
 import { makeBelt } from './belt.js';
 import { makeSlipstream } from './slipstream.js';
+import { tankInspection } from '../tanks.js';
+import { makeTankCut } from './tanks.js';
 import { hullCentre, rampStation, rampToe, design } from './stations.js';
 
 function lighting(scene, renderer, hdr) {
@@ -46,16 +48,19 @@ function lighting(scene, renderer, hdr) {
 
   const previousAxes = new Matrix3(), toBody = new Matrix3(), world = new Matrix4();
   const identity = new Matrix3(), reflection = new Quaternion();
-  let previous;
-  function update(mode, high, cabin, place, seconds, display = false, axes = identity) {
+  let previous, previousFace = 0;
+  function update(mode, high, cabin, place, seconds, display = false, axes = identity, face = 0) {
     const cut = mode === 'cutaway', landed = mode === 'landed';
     const profile = !cut && cabin === 0 ? lightProfiles[place] : null;
-    if (profile !== previous || !previousAxes.equals(axes)) {
+    if (profile !== previous || !previousAxes.equals(axes) || face !== previousFace) {
+      previousFace = face;
       previousAxes.copy(axes);
       toBody.copy(axes).transpose();
       previous = profile;
       const direction = profile?.sun ?? sunlight;
       key.position.copy(key.target.position).addScaledVector(direction, 95);
+      // Rake light across the engraved plates, including the ones facing down.
+      if (face) key.position.set(-48, 76 * face, 31).add(key.target.position);
       // Fit the long axis of the ship even under raking or overhead light.
       const tilted = !axes.equals(identity);
       const w = profile || tilted ? 49 : 40, h = tilted ? 49 : profile ? 43 : 23;
@@ -126,7 +131,7 @@ function lighting(scene, renderer, hdr) {
 // Position rather than elapsed time keeps pauses and reversals continuous.
 function cabinWeight(state, eye) {
   if (state.mode !== 'walk') return 0;
-  if (!state.landed || state.zone === 'deck' || state.zone === 'tube') return 1;
+  if (!state.landed || state.zone === 'deck' || state.zone === 'tube' || state.zone === 'pod') return 1;
   if (state.zone === 'ramp')
     return 1 - MathUtils.smoothstep(eye.z, rampStation - .6, (rampStation + rampToe) * .5);
   return state.zone === 'car' && state.lockHeight < 1.4 ? 1 : 0;
@@ -137,7 +142,8 @@ function cabinWeight(state, eye) {
 function trackGroups(ship, meta, furniture) {
   const groups = [];
   const moving = [];
-  let turretVisible = false;
+  let turretVisible = false, lastPacks, rocky;
+  const mechanisms = new Set((meta.mechanisms ?? []).map(e => e.name));
   const shutters = new Set([...meta.scoops, ...(meta.fuel ?? [])].map(part => part.name));
   const freight = new Set((meta.deployment?.cargo ?? []).map(part => part.name));
   const articulated = new Set([...furniture, ...freight]);
@@ -166,11 +172,12 @@ function trackGroups(ship, meta, furniture) {
     }
     const lid = area.startsWith('Airframe / Magazine / Lid');
     const hatch = freight.has(node.name) || area.startsWith('Airframe / Cargo hatch /');
-    if (shutters.has(node.name) || lid || hatch || area === 'Airframe / Swing ramp' || area.startsWith('Airframe / Ramp actuator /')) {
+    if (mechanisms.has(node.name) || shutters.has(node.name) || lid || hatch || area === 'Airframe / Swing ramp' || area.startsWith('Airframe / Ramp actuator /')) {
       articulated.add(node.name);
       moving.push({ node, orientation: node.quaternion.clone(), position: node.position.clone() });
     }
-    if (lid) return; // the raised magazine protrudes above its closed bounds
+    // Dynamic bounds and fitted pack visibility belong to the model controller.
+    if (lid || mechanisms.has(node.name) || meta.modules?.[node.name]) return;
     // A stowed bounding box cannot describe a folded-out jump seat. Use
     // the room for the whole motion, retaining any extra baked sightlines
     // to the fitting itself. Without a parent rely on frustum culling.
@@ -183,7 +190,7 @@ function trackGroups(ship, meta, furniture) {
     groups.push({
       area, index, extra: dynamic ? visibility.names.indexOf(node.name) : -1,
       node, visible: node.visible, bounds: new Box3(new Vector3(...box[0]), new Vector3(...box[1])),
-      exterior: hatch || area.startsWith('Airframe /') || area === 'Machinery / Magazine',
+      exterior: hatch || area.startsWith('Airframe /') || area.startsWith('Machinery / Magazine') || area === 'Machinery / Escape dock',
       shell: area === 'Airframe / Hull' || area === 'Airframe / Stern',
     });
   });
@@ -191,12 +198,13 @@ function trackGroups(ship, meta, furniture) {
     // Ray-tested at eye height. Unknown cells, free flight, changed assets
     // and walk locations close to a section keep conservative visibility.
     const outside=state.landed&&state.mode==='walk'&&state.zone!=='deck'&&state.zone!=='tube'
-    const cells = state.mode === 'walk' && !outside && !state.seat && !state.climb && state.zone!=='tube' && !state.ghost && Math.abs(eye.x) < 12
+    const cells = state.mode === 'walk' && !outside && !state.seat && !state.climb && state.zone!=='tube' && state.zone!=='pod' && !state.ghost && Math.abs(eye.x) < 12
       ? visibility.cells[Math.floor(eye.x * 2) + 32 + 64 * Math.floor(eye.z * 2)] : null;
     // The visibility bake has a sealed stern. Include sightlines through
     // either hatch and the ramp from the hold, stairheads and workshop.
     const seesHold = cells && inCell(cells, holdIndex);
     const openStern = (ramp > 0 || cargo > 0) && (eye.z > design.bayStairs.fore - 1 || seesHold);
+    const servicing=state.gates?.some(g => g.group==='Engineering access' && g.progress>0);
     for (const { node, area, index, extra, visible, bounds, exterior, shell } of groups) {
       let show = true;
       if (state.mode === 'cutaway') show = bounds.min.y <= state.section + 0.01;
@@ -204,6 +212,7 @@ function trackGroups(ship, meta, furniture) {
       else if (cells && index >= 0 && index < cells.length * 32)
         show = inCell(cells, index) || inCell(cells, extra) || bounds.distanceToPoint(eye) < 1.55;
       else if (!state.ghost) show = shell || bounds.distanceToPoint(eye) < 31;
+      if (servicing && /^Machinery \/ (Power plants|Jump drive)/.test(area)) show=true;
       if (state.mode === 'orbit' && /EVA/.test(area) && state.gates?.some(g=>g.kind==='external'&&g.progress>0)) show = true;
       if (state.landed) {
         if (exterior && (outside || openStern)) show = true;
@@ -212,7 +221,9 @@ function trackGroups(ship, meta, furniture) {
       }
       node.visible = visible && show && (node.name !== meta.turret || !!state.turret);
     }
-    let changed = turretVisible !== !!state.turret;
+    let changed = turretVisible !== !!state.turret || state.packs !== lastPacks || rocky !== state.rough;
+    lastPacks = state.packs;
+    rocky = state.rough;
     turretVisible = !!state.turret;
     for (const { node, orientation, position } of moving) {
       if (orientation.equals(node.quaternion) && position.equals(node.position)) continue;
@@ -257,25 +268,28 @@ export function createStage({ canvas, camera: eyes, state }) {
   const plane = new Plane(new Vector3(0, -1, 0), 0);
   const eye = new Vector3(), forward = new Vector3();
   const size = new Vector2();
-  let lamps, finish, groups, exhaust, previousMode, berth, lockPhase;
-  let belt, slipstream, displays;
+  let lamps, finish, groups, tankCut, exhaust, previousMode, berth, lockPhase;
+  let belt, slipstream, displays, rockfield;
   let high = state.quality === 'high', seconds = 0, previousPlace;
   let width = canvas.width || 1, height = canvas.height || 1, dpr = 1;
 
   function mount(ship, meta = {}, apron = null) {
+    rockfield=meta.terrain;
     if (apron) {
       berth?.dispose();
-      berth = makeBerth(scene, grain, apron);
+      berth = makeBerth(scene, grain, apron, rockfield);
     }
     // Desks travel with their own screens. A fixed depth proxy at the
     // raised position would cut black silhouettes into the lowered panels.
     const furniture = new Set([...(meta.deployment?.cabin ?? []), ...(meta.consoles ?? [])].map(part => part.name));
     const leaf = meta.landing?.find(part => part.leaf);
-    lamps = makeLamps(meta.lights, ship, meta.groups, depth, furniture, leaf);
+    const loose = new Set([...furniture,...(meta.mechanisms??[]).map(m=>m.name)]);
+    lamps = makeLamps(meta.lights, ship, meta.groups, depth, loose, leaf);
     depth.commit();
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     groups = trackGroups(ship, meta, furniture);
     finish = finishShip(ship, grain, lamps, anisotropy, [plane], groups.articulated);
+    tankCut = makeTankCut(ship, meta);
     displays = makeDisplays(ship, renderer, hdr);
     if (finish.hasThroats) exhaust = makeExhaust(scene, grain, finish.time);
     renderer.shadowMap.needsUpdate = true;
@@ -294,6 +308,11 @@ export function createStage({ canvas, camera: eyes, state }) {
     optics?.resize(size.x, size.y, high);
   }
 
+  function draw(camera, cabin) {
+    if (optics) optics.render(scene, camera, cabin, lamps);
+    else renderer.render(scene, camera);
+  }
+
   function render(dt = 0, current = state) {
     const camera = chase(dt, current, eyes);
     if (camera !== eyes) current = { ...current, mode: 'orbit' };
@@ -302,8 +321,9 @@ export function createStage({ canvas, camera: eyes, state }) {
       resize(width, height, dpr);
     }
     const cut = current.mode === 'cutaway';
-    // All ship materials share this one world plane. Neither the sky nor
-    // the post-processing triangle is clipped, even below the crew deck.
+    const inspection = tankInspection(current);
+    // The normal ship finishes share this plane. The tank inspection liner
+    // has a lower cut of its own. Sky and post-processing are never clipped.
     plane.constant = current.section;
     renderer.localClippingEnabled = cut;
     camera.getWorldPosition(eye);
@@ -313,7 +333,9 @@ export function createStage({ canvas, camera: eyes, state }) {
     // walking to another display within the same world never restarts it.
     seconds = previousPlace === place ? seconds + dt : 0;
     previousPlace = place;
-    const landed = place === 'berth';
+    // The isolated banks use the section backdrop even on the ground.
+    // In particular the apron would cover the entire view up at the keel.
+    const landed = place === 'berth' && !inspection;
     const flying = !cut && !landed && !!(current.seat || current.manoeuvred);
     if (flying) axes.setFromMatrix4(rotation.makeRotationFromQuaternion(current.attitude).premultiply(course(place)));
     else axes.identity();
@@ -323,8 +345,8 @@ export function createStage({ canvas, camera: eyes, state }) {
     const cabin = cabinWeight(current, eye);
     const indoors = cabin === 1;
     const mode = landed && !indoors && !cut ? 'landed' : current.mode;
-    if(landed && !berth) berth=makeBerth(scene,grain);
-    berth?.update(landed,current.lockHeight,ramp);
+    if(landed && !berth) berth=makeBerth(scene,grain,null,rockfield);
+    berth?.update(landed,current.lockHeight,ramp,current.rough);
     if (place === 'belt') belt ??= makeBelt(scene, grain, sunAxis, axes);
     const collecting = place === 'jovian' && current.pose?.scoops >= .99;
     if (place === 'atmosphere' || place === 'jovian') slipstream ??= makeSlipstream(scene, grain);
@@ -332,7 +354,7 @@ export function createStage({ canvas, camera: eyes, state }) {
       finish.time.value += dt;
       finish.captureTime.value = mode === 'orbit' && collecting ? seconds : -1;
       exhaust?.update(mode === 'orbit');
-      lamps.update(eye, forward, cabin, high, cargo, ramp);
+      lamps.update(eye, forward, cabin, high, cargo, ramp, current.gateIndex?.separate?.progress, landed, current.gateIndex?.guard?.progress);
       if (mode !== previousMode) finish.receiveSun(!cut && !indoors);
       const moved = groups.update(eye, current, ramp, cargo);
       depth.update(indoors && !landed);
@@ -344,7 +366,7 @@ export function createStage({ canvas, camera: eyes, state }) {
       lockPhase=current.lockProgress;
     }
     renderer.info.reset();
-    displays?.update(camera, place, current.mode, seconds, high, displayCamera => {
+    if (!inspection) displays?.update(camera, place, current.mode, seconds, high, displayCamera => {
       sky.update(displayCamera.position, false, landed, place, seconds, high, true);
       belt?.update(place === 'belt', seconds);
       slipstream?.update(place, seconds, collecting);
@@ -355,11 +377,12 @@ export function createStage({ canvas, camera: eyes, state }) {
     belt?.update(!cut && (!indoors || current.ghost) && place === 'belt', seconds);
     slipstream?.update(mode === 'orbit' ? place : null, seconds, collecting);
     sky.update(eye, cut, landed, place, seconds, high);
-    rig.update(mode, high, cabin, place, seconds, false, indoors ? undefined : axes);
+    const face = inspection ? Math.sign(inspection.eye[1] - inspection.target[1]) : 0;
+    rig.update(mode, high, cabin, place, seconds, false, indoors ? undefined : axes, face);
     if (cut || indoors) renderer.shadowMap.needsUpdate = false;
     if (!indoors || current.ghost) sky.prepareWeather(renderer, camera, size, high, hdr);
-    if (optics) optics.render(scene, camera, cabin, lamps);
-    else renderer.render(scene, camera);
+    if (inspection && tankCut) tankCut.render(inspection, current.section, () => draw(camera, cabin), current.tank);
+    else draw(camera, cabin);
   }
 
   function dispose() {
@@ -369,6 +392,7 @@ export function createStage({ canvas, camera: eyes, state }) {
     slipstream?.dispose();
     belt?.dispose();
     groups?.dispose();
+    tankCut?.dispose();
     finish?.dispose();
     lamps?.dispose();
     depth.dispose();

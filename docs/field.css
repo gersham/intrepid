@@ -325,3 +325,70 @@
   .check{margin-top:14px}
   #burn-plot{max-width:none;width:calc(100% + 2 * var(--pad));margin-inline:calc(-1 * var(--pad))}
 }
+
+/* The two tank photographs share a lens and crop. Move only the cut line. */
+.tank-bench{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:clamp(28px,4vw,70px)}
+.tank-bench .label,.tank-register .label{color:var(--amber)}
+.tank-bench .actions,.tank-card .actions{gap:6px 24px;flex-wrap:wrap}
+.inspection,.tank-bench .story{min-width:0}
+.compare-print{position:relative;isolation:isolate;background:#07121c;overflow:hidden;border:1px solid var(--bright)}
+.compare-print img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
+.jacket-window{position:absolute;inset:0 auto 0 0;width:var(--split,62%);overflow:hidden}
+.compare-print .jacket-print{width:auto;height:100%;max-width:none}
+.split-control{position:absolute;inset:0}
+.guide .split-control input[type=range]{position:absolute;inset:0;padding:0;height:100%;width:100%;border:0;opacity:0;cursor:ew-resize;touch-action:pan-y;appearance:none}
+.split-control input::-webkit-slider-thumb{appearance:none;width:1px;height:44px}
+.split-control input::-moz-range-thumb{width:1px;height:44px;border:none}
+.split-control:focus-within{outline:3px solid var(--amber);outline-offset:-4px}
+.split-rule{position:absolute;pointer-events:none;inset:0 auto 0 var(--split);width:2px;background:var(--amber);transform:translateX(-1px);box-shadow:0 0 0 1px #070f18a3}
+.split-rule b{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);display:flex;justify-content:center;align-items:center;width:48px;height:40px;color:var(--night);background:var(--amber);border:1px solid var(--night);border-radius:24px}
+.split-control:focus-within b,.split-control:hover b{background:var(--paper);outline:2px solid var(--amber)}
+.split-options{display:flex;border:1px solid var(--bright);border-top:0;align-items:stretch}
+.split-options button{flex:1 1 0;height:46px;min-width:0;font:700 16px var(--sans);color:var(--copy);background:#0b1621}
+.split-options button+button{border-left:1px solid var(--line)}
+.split-options button[aria-pressed=true]{box-shadow:inset 0 -3px var(--amber);color:var(--amber);background:#18242c}
+.split-options button:hover{color:white}
+.guide figcaption .drag-hint{font:inherit;letter-spacing:inherit;text-transform:none;white-space:normal;color:inherit;margin:0}
+.guide .inspection figcaption a{color:var(--paper);text-decoration:underline;text-underline-offset:3px}
+.tank-register .split{align-items:center}
+.tank-register .story figure{margin-top:25px}
+.tank-card{background:var(--inset);border:1px solid var(--bright);padding:var(--pad);min-width:0}
+.tank-card label{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;color:var(--quiet);font:13px var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.tank-card select{flex:1 1 200px;min-width:0;width:100%;padding:10px;min-height:46px;background:var(--night);color:var(--paper);font:16px var(--mono);border:1px solid var(--bright);border-radius:0}
+.tank-card h4{font:600 clamp(30px,3vw,46px)/1.1 var(--face);margin:24px 0 20px;color:var(--paper)}
+.tank-card .actions{margin:12px 0 16px}
+.tank-card .ledger-download{width:100%;border-top:1px solid var(--bright);padding-top:16px}
+.ledger-download small{margin-left:auto;font:13px var(--mono);color:var(--quiet)}
+.tank-banks{margin-top:clamp(28px,4vw,66px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.tank-banks figure{min-width:0}
+.tank-banks img{height:clamp(105px,10vw,168px);object-fit:contain;background:#07121c}
+.tank-banks figcaption{margin-top:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 10px;font:12px var(--mono)}
+.tank-banks .plate-link>span{right:6px;bottom:6px;padding:5px}
+.tank-banks .link{font:700 16px var(--sans);gap:4px}
+.tank-banks .ico{width:16px;height:16px}
+@media(max-width:1250px){
+  .tank-banks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tank-banks img{height:17vw}
+}
+@media(max-width:900px){
+  .tank-bench,.tank-register .split{grid-template-columns:1fr}
+  .tank-banks{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+  .tank-banks img{height:26vw}
+  .tank-bench .story p{max-width:65ch}
+  .tank-card h4{font-size:34px}
+}
+@media(max-width:545px){
+  .tank-banks{gap:20px 10px}
+  .tank-banks figcaption{display:grid;justify-content:start}
+  .tank-banks .link{font-size:15px}
+  .tank-banks .plate-link>span{padding:4px}
+  .tank-bench .actions,.tank-card .actions{gap:0 16px}
+  .split-rule b{width:40px;height:34px;bottom:5%}
+  .split-rule b .ico{width:15px}
+}
+@media print{
+  .jacket-window,.tank-card .actions,.tank-banks{display:none}
+  .tank-bench,.tank-register .split{display:block}
+  .tank-card{break-inside:avoid}
+  .tank-card h4{margin-top:0}
+}

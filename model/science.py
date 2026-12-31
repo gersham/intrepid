@@ -1,72 +1,31 @@
 """Clinical equipment, survey instruments and the forward ground lift."""
 from living import *
-import numpy as np
-from atelier import limb,cushion,skin,spun,rounded,rect,flat,facing,cap,knob,ease,slot,aperture
+from atelier import skin,rect,flat,facing,knob
 def screen_(w,h,key):
  from atelier import screen
  screen(w,h,key,.004,glass=.004,uv=(0,.30,1,.80))
 def medcross(p,s=.318,mat='red'):
  x,y,z=p
  for j in range(2):box((x,y+j*.003,z),((s/3 if j else s),.017,(s if j else s/3)),mat,.005)
-def pendant(p):
- """Two-joint surgical lamp on slender cast arms."""
- with frame(p):
-  lathe((0,0,2.30),[(0,.07),(.03,.085),(.12,.12),(.19,.13)],'iron',n=40)
-  for a,b,z in [((0,0),(.54,.216),2.262),((.54,.216),(.78,-.238),2.222)]:
-   limb([((*a,z),.085,.05,.45),((*lerp(V(a),V(b),.5),z+.006),.058,.042,.45),((*b,z),.08,.05,.45)],'wall',Z if False else X,steps=6,ends=.4)
-   lathe((*b,z-.045),[(0,.034),(.006,.040),(.084,.040),(.09,.034)],'steel',n=30)
-  tube((.78,-.238,2.0),(.78,-.238,2.2),.017,'steel',20)
-  with frame((.78,-.238,1.975),pitch=24,roll=-7):
-   lathe((0,0,-.06),[(0,.325),(.010,.337),(.03,.338),(.055,.30),(.075,.20),(.086,.08)],'porcelain',n=56)
-   cyl((0,0,-.0605),.318,.003,'black',Z,56);ring((0,0,-.0625),.309,.304,.002,'softL',Z,56)
-   for j in range(7):
-    with frame(turn=j*360/7):
-     lathe((.185,0,-.063),[(0,.066),(-.004,.066),(-.006,.062),(-.001,.057)],'steel',n=32,cap=False);cyl((.185,0,-.0645),.054,.003,'whiteL',Z,28)
-   tube((0,0,-.06),(0,0,-.17),.017,'rubber',20,.021)
-   light('Diagnostic',(0,0,-.136),(0,0,-1),14,DAY,.454)
 def treatment_bed():
- """Powered treatment couch: one articulated cushion sheet on a single waisted column."""
- spun((0,.05,0),.66,1.34,[(0,.012,.13),(.02,.0,.14),(.055,.0,.14),(.085,.02,.13),(.10,.07,.10)],'iron',8)
- limb([((0,.05,.08),.40,.62,.35),((0,.05,.20),.24,.40,.42),((0,.05,.42),.22,.36,.42),((0,.05,.60),.42,.80,.3),((0,.05,.66),.52,1.2,.25)],'slate',X,steps=6,ends=.03,seg=5)
- back=lambda v:.40*np.maximum(0,-(v+.32))**1.25*(1-np.exp(-np.maximum(0,-(v+.32))/.12))
- base=lambda u,v:np.stack([u,v,.735+back(v)-.012*np.exp(-(u/.2)**2)],-1)
- o=rounded([(-.36,-1.10),(.36,-1.10),(.43,-.95),(.43,1.0),(.36,1.12),(-.36,1.12),(-.43,1.0),(-.43,-.95)],.07,5)
- skin(o,base,.0,-.055,'porcelain',.012,step=.05,edge='slate')
- for a,b,r in [(-1.07,-.335,.05),(-.325,.36,.03),(.37,1.09,.05)]:
-  m=.355;w=[(-m,a),(m,a),(m,b),(-m,b)];cushion(rounded(w,r),base,.062,'cushion',.03,.008,[[(-m,lerp(a,b,.5)),(m,lerp(a,b,.5))]],.008,.010,.028,welt='strapwelt')
- with frame((0,-.86,1.04),pitch=-19):pad((0,0,0),.50,.30,.10,'cloth',.55,.006,40,18)
- for k in range(2):fillet((0,.80,.822+.028*k),.56-.02*k,.34,.026,.012,'bedding' if k else 'cloth',.011,3)
- for s in (-1,1):
-  # Folding side rails, one per section.
-  for a,b in ((-.62,-.06),(.08,.62)):
-   hose([(s*.445,a+.05,.70),(s*.452,a,.80),(s*.452,a+.03,.965),(s*.452,a+.10,.985),(s*.452,b-.10,.985),(s*.452,b-.03,.965),(s*.452,b,.80),(s*.445,b-.05,.70)],.0125,'steel',12,5)
-   bar((s*.452,a+.02,.88),(s*.452,b-.02,.88),.010,.012,'steel',.004)
-  bar((s*.4345,-.30,.705),(s*.4345,.95,.705),.003,.005,'tealL')
-  for y in (-.3,.35,.9):cap((s*.431,y,.688),.007,X*s)
- with frame((0,1.135,.80)):
-  sbox((0,0,0),.80,.21,.034,'porcelain',.05,.012)
-  sbox((0,.018,.0),.24,.055,.004,'slate',.012,.001)
-  label('MED   01',(.012,.0206,0),.024,'paint',X,Z,1,.2);medcross((-.083,.0205,0),.026)
- with frame((.10,1.14,.93)):bar((-.42,0,0),(.22,0,0),.020,.022,'steel',.008)
+ """The scanner travels with the instruments on the cradle rails."""
+ from autodoctor import build
+ build()
 def medical():
  sideRoom(-1,4,10,'Medical',(7.5,1.06),'teal','tile')
- overhead(-1.952,6.893,1.934,5.631,True)
+ overhead(-1.952,6.893,1.934,5.631,False)
  for x in [-1.221,-3.005]:box((x,7.33,.007),(.008,3.802,.008),'teal')
  cabinet(-1.928,4.468,1.497,'',3,.882)
- monitor((-1.942,4.302,1.599),1.263,9)
- medcross((-1.96,4.227,2.13),.10)
- for i in [-1,1]:strip(-1.947+i*.787,4.224,1.54,1.126,'whiteL',True,.031)
+ from autodoctor import headwall
+ headwall()
  with frame((-2.278,6.111,0)):
   treatment_bed()
-  limb([((.40,.40,.66),.05,.045,.4),((.56,.44,.72),.04,.036,.45),((.62,.47,.92),.034,.032,.45),((.632,.482,1.10),.04,.036,.45)],'steel',Y,steps=6)
-  with frame((.628,.485,1.147),turn=-16):
-   monitor((0,0,0),.452,9,tilt=31,small=True)
- pendant((-2.986,5.847,0))
  with frame((-3.24,7.817,0),turn=-79.3):
   box((0,0,.918),(1.423,.369,1.714),'wall',.033,.075)
   for j in range(4):trim(0,.182,.297+.186*j,1.267,.18,'')
   fbox((0,.172,1.337),1.304,.814,.092,'navy',.024,.057)
   monitor((-.157,.249,1.396),.825,9)
+  light('Biometrics screen',(-.157,.304,1.396),(.738,.836,.729),5.4,(.413,.729,1),.785,.414)
   medcross((.47,.226,1.64),.07,'paint')
   strip(0,.22,1.016,1.07,'softL',False,.029)
   box((0,.287,.922),(1.363,.351,.073),'metal',.013,.046)

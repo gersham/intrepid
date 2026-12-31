@@ -1,5 +1,6 @@
 """Rigid quarter-turn gear, stepped ventral plating and bottom ramp."""
 from kit import *
+import landing_pads as pads
 
 def wells():
  # Local stations. The after wall of the main recess is the stair sill.
@@ -26,7 +27,23 @@ def mount(d,nose):
  # throat clear of the rotating crosshead at the stowed stop.
  top=-.298 if nose else -.12
  flange=.089 if nose else .144
- box((-.143,0,top-flange/2),(1.942,3.82,flange),'steel',.026,.126)
+ box((-.143,0,top-flange/2-.029),(1.942,3.82,flange-.058),'silt',.026,.126)
+ # The aircraft side of the trunnion. Patterned landing lands, a dry
+ # centre recess and the captive bolt heads stay inside the return.
+ top-=.058
+ box((-.143,0,top+.006),(1.605,3.37,.024),'iron',.011,.126)
+ for j in (-1,1):
+  for i in (-1,1):
+   x=-.143+i*.737
+   box((x,j*.914,top+.016),(.267,1.596,.042),'tungsten',.008,.061)
+   for q in (.337,.907,1.476):
+    cyl((x,j*q,top+.039),.09,.016,'black',Z,16,.003)
+    cyl((x,j*q,top+.048),.063,.019,'metal',Z,6,.004)
+  box((-.143,j*1.479,top+.019),(1.224,.259,.049),'steel',.009,.034)
+  box((-.143,j*.657,top+.018),(.78,1.169,.019),'black',.003,.132)
+  for x in (-.38,.094):
+   box((x,j*.657,top+.022),(.123,1.161,.026),'tungsten',.006,.023)
+ top+=.058
  for j in [-1,1]:
   with frame((0,j*1.458,0),pitch=90):
    prism([(-1.059,top-.077),(.79,top-.077),(.79,top-.266),(.44,z-.295),
@@ -36,7 +53,7 @@ def mount(d,nose):
    bar((x,j*1.628,top-.125),(i*.305,j*1.628,z-.147),.185,.169,'silt',.017)
    box((x,j*1.548,top-.142),(.255,.587,.154),'iron',.023,.046)
    fastener((x,j*1.737,top-.22),-Z,.051)
-  bearing(j,z,.591 if nose else .625)
+  bearing(j,z,.591 if nose else .605)
 
 def beam_leg(length,nose=False):
  # The upper crosshead and landing axle connect two full-height box
@@ -93,61 +110,166 @@ def beam_leg(length,nose=False):
     cyl((x,j*1.177,z),.109,.121,'orange',Y,12,.009)
     fastener((x,j*1.236,z),Y*j,.055)
 
-def outline(a,b,l,left=0,right=0):
- # Crop the exposed ends of the tread pans, leaving square edges
- # at the folding joints for the continuous hinge pins.
- points=[]
- for x,y,i,j,c in [(a,-l,1,1,left),(b,-l,-1,1,right),(b,l,-1,-1,right),(a,l,1,-1,left)]:
-  p=[(x+i*c,y),(x,y+j*c)] if c else [(x,y)]
-  points.extend(p[::-1] if i==j else p)
- return sh.Polygon(points)
+def tread_shape(cell):
+ # Consistent bevel order on the outside corners of a clipped rectangular foot.
+ x,y=cell.width/2,cell.length/2
+ a,b,c,d=cell.trim
+ return sh.Polygon([(-x+a,-y),(x-b,-y),(x,-y+b),(x,y-c),
+                    (x-c,y),(-x+d,y),(-x,y-d),(-x,-y+a)])
 
 def contour(poly,inset=0):
  return list(poly.buffer(-inset,join_style='mitre').exterior.coords)[:-1]
 
-def sole(poly,l,columns):
- # Continuous backing with independent chevron tread blocks. Every
- # block is clipped to the armoured contour before the edge break.
- a,_,b,_=poly.bounds
- n=round(2*l/.52);pitch=2*l/n
- mat=poly.buffer(-.026,join_style='mitre')
- for k in range(columns):
-  x=lerp(a,b,k/columns)+.017;u=lerp(a,b,(k+1)/columns)-.017
-  rise=.078*(-1)**k
-  for j in range(n):
-   y=-l+j*pitch
-   low=y+.018-(.146 if j==0 else 0)
-   high=y+pitch-.018+(.146 if j==n-1 else 0)
-   block=mat.intersection(sh.Polygon([(x,low+rise),(u,low-rise),(u,high-rise),(x,high+rise)]))
-   prism(contour(block),0,.178,'rubber',.015)
- prism(contour(poly,.029),.168,.225,'black',.011)
+def tread_lugs(cell,side):
+ # Three open chevrons per casting. The valleys go all the way across
+ # the block so a stone is not wedged into a closed tread pocket.
+ poly=tread_shape(cell)
+ w,l=cell.width/2,cell.length/2
+ direction=(-1 if cell.index%2 else 1)
+ def edge(y):
+  return [(-w-.1,y), (0,y+.107*direction), (w+.1,y)]
+ for row in range(3):
+  a=-l-.22 if row==0 else (2*row-3)*l/3+.012
+  b=l+.22 if row==2 else (2*row-1)*l/3-.012
+  block=poly.intersection(sh.Polygon(edge(a)+edge(b)[::-1]))
+  if side>0 and cell.index>3:
+   # A swept toe rides over a lip in the ground and clears the chine
+   # on the way into the well. Retain the full-width bearing plate.
+   upper=list(sh.orient_polygons(block).exterior.coords)[:-1]
+   line=[(x,y,.091) for x,y in upper]
+   # Compress just the two outer vertices. Preserve the chamfer when
+   # a valley intersects it, without changing the number of edges.
+   tread=[(x-.15*max(0.,(x-w+.61)/.61),y,0.) for x,y in upper]
+   yield tread,line,.008
+  else:
+   edge_pts=list(sh.orient_polygons(block).exterior.coords)[:-1]
+   yield [(x,y,0.) for x,y in edge_pts],[(x,y,.091) for x,y in edge_pts],.009
 
-def pan(poly,top=.38):
- # The ochre lower rail is the replaceable striking edge. Its exposed
- # corners wrap below the tapered cast armour and a dark isolation seam.
- prism(contour(poly,.003),.21,.309,'safety',.017)
- prism(contour(poly,.03),.302,.329,'iron',.006)
- # Keep the point order identical across the two loft contours.
- lower=contour(poly,.008);upper=contour(poly,.071)
- loft([(x,y,.322) for x,y in lower[::-1]],[(x,y,top) for x,y in upper[::-1]],'metal',.016)
+def sole(cell,side):
+ poly=tread_shape(cell)
+ w,l=cell.width/2,cell.length/2
+ for base,top,bevel in tread_lugs(cell,side):
+  loft(base,top,'rubber',bevel)
+ # Undertray and chamfered cleats. The circular socket sits on top.
+ prism(contour(poly,.026),.083,.116,'rubber',.01)
+ prism(contour(poly,.012),.109,.16,'steel',.012)
+ prism(contour(poly,.048),.158,.177,'steel',.006)
+ for i in (-1,1):
+  for axis in (0,1):
+   with frame(turn=i*90 if axis else 90*(1-i)):
+    u=l if axis else w
+    box((u-.04,0,.12),(.08,.464,.072),'steel',.006,.025)
+    box((u-.003,0,.126),(.01,.289,.052),'mustard',.003)
+ cyl((0,0,.172),.321,.043,'tungsten',Z,20,.008)
+ ring((0,0,.191),.276,.216,.019,'metal',n=24,bv=.004)
 
-def scuff_rail(span):
- # +X is the exposed edge, the origin is on its face. Bonded end shoes,
- # diagonal wear bars and two recessed bolts per tie-down.
- for j in [-1,1]:
-  y=j*(span-.26)
-  box((-.079,y,.295),(.14,.291,.155),'tungsten',.017,.038)
-  for v in [-.075,.075]:fastener((-.01,y+v,.279),X,.031)
- for k in range(-2,3):
-  y=k*.16
-  plate([(0,y+q,z) for q,z in [(-.068,.218),(.018,.218),(.068,.299),(-.018,.299)]],
-        'black',.005,0,X)
+def mount_pack():
+ # A protected spherical seat and a bonded stack between its upper cup
+ # and the beam. The joint and the crush height are separate movements.
+ a=pads.JOINT
+ b=pads.BEAM
+ # Convex trunnion over the dished seat. A folded dust boot protects
+ # the compression stack. A ring of keeper blocks captures its flange.
+ cyl((0,0,a+.029),.205,.073,'titanium',Z,20,.016)
+ cyl((0,0,(a+b)/2+.022),.283,b-a-.044,'rubber',Z,20,.009)
+ for z,r in [(a+.053,.298),(a+.079,.308),(a+.105,.318)]:
+  cyl((0,0,z),r,.016,'rubber',Z,20,.006)
+ for z,r in [(a+.04,.286),(b-.019,.342)]:
+  cyl((0,0,z),r,.016,'metal',Z,24,.004)
+ cyl((0,0,b-.007),.362,.022,'steel',Z,24,.004)
+ for ang in (45,135,225,315):
+  with frame(turn=ang):
+   box((.335,0,b-.013),(.065,.131,.043),'tungsten',.006,.014)
 
-def wear_mark(x,y,z):
- # Enamel chevrons on the upper rub rails stay visible from above.
- for j in [-1,1]:
-  plate([(x+u,y+j*v,z) for u,v in [(-.098,.128),(.098,.012),(.098,.112),(-.098,.228)]],
-        'mustard',.006,0,Z)
+def carriers(d,side=0):
+ import kit
+ parent=kit.PART
+ for cell in pads.cells(d,side):
+  with frame((cell.x,cell.y,0)):
+   part(cell.part(parent))
+   sole(cell,side)
+   part(cell.part(parent,True))
+   mount_pack()
+   part(parent)
+   # Pressure cap spreads the reaction into the junction of the two spars.
+   cyl((0,0,.302),.371,.031,'tungsten',Z,20,.005)
+
+def girder(x0,x1,y,width=.22,height=.126):
+ # Web, lower flange and bright upper edge of a welded box section.
+ x=(x0+x1)*.5
+ l=x1-x0
+ box((x,y,.291+height*.5),(l,width*.72,height),'silt',.011,.028)
+ for z in [.302,.291+height-.011]:
+  box((x,y,z),(l,width,.027),'steel',.006,.026)
+
+def rail(x,y,length,z=.372):
+ # The replaceable end guard is supported by the cross beams behind it.
+ box((x-.076,y,z),(.152,length,.163),'iron',.016,.049)
+ box((x-.024,y,z+.005),(.046,length-.107,.116),'mustard',.011,.014)
+ for j in (-1,1):
+  v=y+j*(length*.5-.158)
+  box((x-.061,v,z),(.122,.193,.154),'tungsten',.012,.034)
+  fastener((x-.012,v,z),X,.039)
+ for k in (-1,0,1):
+  v=y+k*.179
+  plate([(x,v+t,z+q) for t,q in [(-.078,-.028),(.013,-.028),(.069,.049),(-.023,.049)]],
+        'iron',.004,0,X)
+
+def crossdeck(d,side):
+ # Longitudinal stringers sit over the load sockets. Recess both
+ # parking channels so the stays can nest below the well roof.
+ l=d['halfLength']
+ cells=list(pads.cells(d,side))
+ xx=sorted({c.x for c in cells})
+ yy=sorted({c.y for c in cells})
+ a=.162 if side else -d['halfPad']+.239
+ b=(d['halfPad']-d['hingeOffset'] if side else d['halfPad'])-.239
+ for x in xx:
+  with frame((x,0,0),turn=90):
+   girder(-l+.216 if not side else -1.166,l-.216 if not side else 1.166,0,.401,.122)
+   if side:
+    box((0,0,.298),(2*l-.274,.246,.026),'metal',.007,.043)
+ for y in yy:
+  if not side or abs(y)<1.2:
+   girder(a,b,y,.368,.119)
+  else:
+   box(((a+b)*.5,y,.297),(b-a,.318,.027),'steel',.006)
+ if side:
+  # Open central bay with triangular ribs running from hinge to spar.
+  for j in (-1,1):
+   girder(.159,b-.335,j*1.039,.332,.15)
+   girder(1.136,b-.382,j*1.968,.206,.164)
+   for x0,x1 in zip([.397,*xx],[*xx,b+.075]):
+    bar((x0,j*.052,.36),(x1,j*1.047,.36),.184,.119,'metal',.009)
+   with frame(((.176+b-.331)/2,j*l,0),turn=j*90):
+    rail(0,0,b-.507)
+  with frame((b-.082,0,0),turn=90):
+   girder(-1.176,1.176,0,.34,.132)
+  rail(b+.239,0,2.426)
+  for j in (-1,1):
+   # The deep side cheeks carry the outer guard into the last two
+   # crossmembers. Only the bridge under the return rollers is thin.
+   bar((b-.365,j*1.947,.303),(b+.123,j*1.102,.303),.239,.031,'silt',.006)
+   bar((b-.272,j*1.175,.379),(b+.062,j*1.039,.379),.17,.146,'metal',.013)
+   box((b-.148,j*1.084,.371),(.489,.217,.158),'silt',.012,.052)
+   box((b-.407,j*1.955,.391),(.413,.187,.191),'metal',.016,.057)
+   bar((b-.163,j*1.045,.393),(b-.333,j*.677,.393),.20,.135,'steel',.012)
+   box((.781,j*1.997,.352),(1.122,.152,.126),'metal',.014,.031)
+   box((.864,j*1.162,.303),(.148,1.662,.03),'metal',.012,.027)
+   for x in (.323,1.272,b-.48):
+    fastener((x,j*1.989,.481),Z,.031)
+   for x in xx:
+    fastener((x,j*1.08,.441),Z,.046)
+    if x>1.25:fastener((x,j*1.955,.465),Z,.041)
+ else:
+  for j in (-1,1):
+   with frame((j*d['halfPad'],0,0),mirror=j):
+    rail(0,0,2*l-1.221)
+   with frame((0,j*l,0),turn=j*90):
+    rail(0,0,2*d['halfPad']-1.221)
+   for i in (-1,1):
+    bar((i*(b-.52),j*2.438,.359),(i*(b-.012),j*1.966,.359),.204,.123,'silt',.014)
+    bar((i*.45,j*1.512,.353),(i*2.35,j*.13,.353),.173,.121,'steel',.014)
 
 def knuckles(d,leaf):
  # Alternating journal and leaf knuckles. The fixed shaft passes through
@@ -168,73 +290,139 @@ def knuckles(d,leaf):
   else:cyl((0,y,h),.128,pitch-.022,'tungsten',Y,20,.008)
   box((.219 if leaf else -.219,y,h),(.258,pitch-.044,.155),'silt',.014)
 
+def locks():
+ # Capture the upper stay in a pair of bushed forged cheeks, boxed
+ # back to the axle. The relief between the cheeks is the sweep of
+ # the journal. The two opposing dogs only engage at full extension.
+ x,z=pads.SEAT
+ for j in [-1,1]:
+  for offset in (-.233,.233):
+   y=j*(pads.ROW+offset)
+   with frame((0,y,0),pitch=90):
+    prism([(.308,.771),(.402,.724),(.716,z-.117),(.537,z-.086),
+           (.529,z+.088),(.59,z+.21),(.342,1.518),(.335,1.158)],-.064,.064,'silt',.021)
+   ring((x,y,z),.161,.079,.121,'steel',Y,28,.01)
+   ring((x,y+j*math.copysign(.064,offset),z),.128,.079,.035,'titanium',Y,28,.006)
+   if offset>0:
+    ring((x,y+j*.088,z),.111,.078,.038,'orange',Y,16,.005)
+  box((.351,j*pads.ROW,.856),(.202,.477,.189),'metal',.016,.042)
+
+def lock_pins(fixed,t):
+ # Each rigid carrier holds the pins that retract in the same direction.
+ # In the parked position the pins clear the central eye by 13 mm.
+ x,z=pads.SEAT
+ for k,label in pads.DOGS:
+  part(fixed.removesuffix(' strut')+label)
+  for i in (-1,1):
+   for j in (-1,1):
+    p=(i*x,j*pads.ROW+k*pads.dog(t),z)
+    cyl(p,.069,.15,'rim',Y,20,.004)
+ part(fixed)
+
+def stay_track():
+ # Parallel rails support a captive slide on each side of the frame.
+ # Each slide lands against two positive stops at the loading end.
+ lo=pads.DEPLOYED-pads.HINGE-.25
+ hi=pads.stay(0)[0]-pads.HINGE+.217
+ for j in (-1,1):
+  for side in (-1,1):
+   y=j*(pads.ROW+side*.336)
+   girder(1.169,hi,y,.125,.197)
+   box(((lo+hi)/2,y,.494),(hi-lo,.115,.058),'titanium',.008,.024)
+   for x in [lo+.075,hi-.065]:fastener((x,y,.524),Z,.037)
+  box(((lo+hi)*.5,j*pads.ROW,.302),(hi-lo,.642,.024),'black',.005,.058)
+  for offset in (-.22,.22):
+   box((lo+.039,j*(pads.ROW+offset),.432),(.088,.094,.239),'silt',.01,.018)
+   box((hi-.023,j*(pads.ROW+offset),.438),(.052,.094,.241),'steel',.009,.011)
+
+def runners():
+ for j in (-1,1):
+  for offset in (-.213,.213):
+   y=j*(pads.ROW+offset)
+   cyl((0,y,0),.145,.102,'metal',Y,28,.011)
+   box((0,y,-.047),(.328,.097,.184),'silt',.016,.019)
+  cyl((0,j*pads.ROW,0),.074,.512,'titanium',Y,24,.006)
+  ring((0,j*(pads.ROW+.251),0),.103,.072,.029,'orange',Y,20,.005)
+
+def stays():
+ # The double-flanged box has enlarged forged ends. Upper and lower
+ # bores pass through the entire head instead of terminating in a cap.
+ length=pads.LENGTH
+ for j in (-1,1):
+  y=j*pads.ROW
+  for x,r in [(0,.149),(-length,.132)]:
+   ring((x,y,0),r,.083,.287,'titanium',Y,24,.008)
+   for i in (-1,1):ring((x,y+i*.142,0),r-.009,.082,.02,'iron',Y,24,.005)
+  mid=-length*.5
+  box((mid,y,0),(length-.19,.24,.205),'tungsten',.015,.034)
+  for i in (-1,1):
+   box((mid,y,i*.125),(length-.189,.297,.058),'metal',.012,.025)
+   box((mid,y+i*.117,0),(length-.23,.056,.209),'silt',.01,.015)
+   box((mid,y+i*.145,0),(.56,.017,.126),'mustard',.005,.01)
+   for dx in (-.17,0,.17):
+    plate([(mid+dx+t,y+i*.155,q) for t,q in
+           [(-.09,-.064),(-.005,-.064),(.09,.064),(.005,.064)]],
+          'iron',.004,0,i*Y)
+  for x in [-length+.293,-.293]:
+   box((x,y,0),(.296,.314,.307),'steel',.022,.024)
+   for dx in (-.075,.075):
+    for dz in (-.054,.054):
+     cyl((x+dx,y+j*.156,dz),.039,.02,'rim',Y,8,.005)
+
 def flap(d,side):
- # Under the inboard leaf the tread stops short of the pin. That relief
- # accepts the central spine when the leaf turns down through 90 degrees.
- h=d['hingeHeight'];w=d['halfPad']-d['hingeOffset'];l=d['halfLength']
+ h=d['hingeHeight']
  with frame((0,0,-h),mirror=side):
   knuckles(d,True)
-  foot=outline(h+.024 if side<0 else .037,w,l,right=.521)
-  sole(foot,l,2)
-  pan(outline(.151,w,l,right=.521),.386)
-  # Shallow load ribs transfer the hinge reaction to a transverse
-  # end beam. Four independently bolted wear plates sit between them.
-  box((w-.28,0,.396),(.257,2*l-1.15,.097),'tungsten',.014,.055)
-  for j in [-1,1]:
-   for k in [0,1]:
-    v=j*(k+.5)*(l-.275)/2
-    box((w*.465,v,.392),(w-.849,(l-.275)/2-.089,.051),'silt',.012,.108)
-    for x in [.456,w-.796]:fastener((x,v,.419),Z,.047)
-   for v in [.346,1.315]:
-    fastener((w-.28,j*v,.448),Z,.041)
-   wear_mark(w-.28,j*.624,.448)
-   with frame(((w+.151-.521)/2,j*l,0),turn=j*90):scuff_rail((w-.151-.521)/2)
-  for y in [-l+.231,-.893,0,.893,l-.231]:
-   end=w-.275 if abs(y)<1.5 else w-.601
-   bar((.19,y,.393),(end,y,.393),.126,.106,'titanium',.016)
-  with frame((w,0,0)):scuff_rail(l-.521)
+  carriers(d,side)
+  crossdeck(d,side)
+  stay_track()
 
-def shoe(d):
- # Fabricate relative to the ankle. The nose pan counter-rotates as
- # one piece. Only the narrow central saddle turns with a main strut.
+def brace(d,side,t,label):
+ x,a=pads.stay(t)
+ with frame((0,0,-d['hingeHeight']),mirror=side):
+  with frame((x-d['hingeOffset'],0,pads.LOW)):
+   part(label+' slide')
+   runners()
+   part(label+' stay')
+   with frame(roll=math.degrees(a)):stays()
+
+def shoe(d,t=1):
+ import kit
+ # Fabricate relative to the ankle. The nose counter-rotates as a
+ # unit. Only the narrow central saddle turns with a main strut.
  nose='hingeOffset' not in d
  l,p=d['halfLength'],d['padDrop']
  with frame((0,0,-p)):
+  carriers(d)
   if nose:
    w=d['halfPad']
-   shape=outline(-w,w,l,.577,.577)
-   sole(shape,l,4);pan(shape)
-   # The central channel receives the stowed beam. Low aft ribs pass
-   # beneath the root, with deeper outriggers outside its cheeks.
-   for i in [-1,1]:
-    with frame((i*w,0,0),mirror=i):scuff_rail(l-.577)
-    with frame((0,i*l,0),turn=i*90):scuff_rail(w-.577)
-    for j in [-1,1]:
-     box((i*1.257,j*(l-.289),.436),(1.85,.307,.154),'tungsten',.02,.07)
-     for u in [-.723,.723]:fastener((i*1.257+u,j*(l-.289),.518),Z,.052)
-     box((i*(w-.312),j*.907,.383),(.268,1.689,.051),'silt',.011,.063)
-     for v in [.26,1.572]:fastener((i*(w-.312),j*v,.413),Z,.043)
-     with frame(mirror=i):wear_mark(w-.312,j*.907,.412)
-     bar((i*.29,j*1.662,p+.088),(i*1.985,j*2.392,.483),.226,.221,'metal',.022)
-     bar((i*.302,j*1.664,p-.129),(i*.537,j*2.399,.469),.209,.195,'titanium',.018)
-   # The forward toe is free of the folded beam.
+   crossdeck(d,0)
+   for i in (-1,1):
+    for j in (-1,1):
+     box((i*1.257,j*(l-.289),.486),(1.97,.462,.291),'tungsten',.02,.07)
+     for u in [-.723,.723]:fastener((i*1.257+u,j*(l-.289),.637),Z,.052)
+     bar((i*.29,j*1.662,p+.088),(i*1.985,j*2.392,.544),.371,.384,'metal',.03)
+     bar((i*.302,j*1.664,p-.129),(i*.537,j*2.399,.482),.303,.26,'titanium',.018)
    for y in [-.896,0,.896]:
     box((-1.46,y,.447),(1.891,.252,.184),'tungsten',.024,.075)
     for x in [-2.181,-.719]:fastener((x,y,.541),Z,.044)
   else:
    w=d['hingeOffset']
-   sole(outline(.152-w,w-.038,l),l,1)
-   pan(outline(.152-w,w-.152,l),.446)
+   lock_pins(kit.PART,t)
+   for y in (-1.3867,0,1.3867):girder(.159-w,w-.159,y,.303,.156)
    for i in [-1,1]:
     with frame((i*w,0,0),mirror=i):knuckles(d,False)
-    box((i*.458,0,.479),(.288,2*l-.176,.167),'steel',.022,.048)
-    for y in [-.954,-.31,.31,.954]:fastener((i*.458,y,.566),Z,.049)
-   box((0,0,.468),(.595,2*l-.112,.099),'iron',.018,.057)
+    with frame(mirror=i):locks()
+    box((i*.343,0,.419),(.272,2*l-.125,.242),'steel',.018,.042)
+    for y in [-.954,-.31,.31,.954]:fastener((i*.366,y,.544),Z,.048)
+   box((0,0,.382),(.276,2*l-.109,.178),'iron',.021,.049)
+   for j in (-1,1):
+    with frame((0,l*j,0),turn=j*90):rail(0,0,1.074,.401)
   for j in [-1,1]:
-   a,b=(-w+.305,1.735) if nose else (-.591,.591)
+   a,b=(-w+.305,1.735) if nose else (-.519,.519)
    with frame((0,j*1.462,0),pitch=90):
     prism([(a,.354),(b,.354),(b,.467),(.389,p+.138),(.24,p+.312),
-           (-.24,p+.312),(-.389,p+.138),(a,.566)],-.111,.111,'silt',.028)
+           (-.24,p+.312),(-.389,p+.138),(a,.66)],-.111,.111,'silt',.028)
    if nose:
     for x in [a,b]:
      bar((math.copysign(.374,x),j*1.627,p+.121),(x,j*1.627,.452),.185,.125,'rim',.017)
@@ -242,11 +430,11 @@ def shoe(d):
     for i in [-1,1]:
      # Paired longitudinal load rails and tapered gussets seat the
      # transverse axle on all nine knuckles on each side.
-     with frame((i*.463,0,0),turn=90,pitch=90):
+     with frame((i*.405,0,0),turn=90,pitch=90):
       prism([(j*.384,.529),(j*1.923,.529),(j*1.923,.689),(j*1.524,p-.061),
              (j*1.305,p-.061),(j*1.276,.684),(j*.684,.627)],-.099,.099,'metal',.021)
-     bar((i*.443,j*.509,.556),(i*.443,j*1.269,.621),.173,.12,'titanium',.019)
-   bearing(j,p,.539)
+     bar((i*.35,j*.509,.556),(i*.35,j*1.269,.621),.173,.12,'titanium',.019)
+   bearing(j,p,.539 if nose else .49)
 
 def gear_angles(t,nose):
  a=90*(1-t)
@@ -269,11 +457,13 @@ def leg(nose=False,t=1):
   beam_leg(length,nose)
   if nose:part(fixed+' shoe')
   with frame((0,0,-length),roll=tilt-a):
-   shoe(d)
+   shoe(d,t)
    if not nose:
     for i,label in [(-1,' inboard'),(1,' outboard')]:
      part(fixed+label)
-     with frame((i*d['hingeOffset'],0,d['hingeHeight']-d['padDrop']),roll=-tilt):flap(d,i)
+     with frame((i*d['hingeOffset'],0,d['hingeHeight']-d['padDrop']),roll=-tilt):
+      flap(d,i)
+      brace(d,i,t,fixed+label)
  part(fixed)
 
 def keel(x,y):
@@ -302,6 +492,14 @@ def legs(flight=False):
   part('Airframe / Landing gear / '+('Nose','Port','Starboard')[k])
   with frame((x,y,0),turn=90 if not k else 0,mirror=-1 if x<0 else 1):
    leg(k==0,int(not flight))
+  if k==0:
+   # Part of the folded nose shoe now reaches over the accommodation
+   # extension. Unmap its rigid fabrication points before the hull loft
+   # so the ankle, tread and shoe always rotate as a single assembly.
+   for (label,*_),(verts,_,_) in data.items():
+    if label.startswith(pads.PREFIX+'Nose'):
+     for i,(u,v,h) in enumerate(verts):
+      verts[i]=(u,-module_station(-v+SHIFT),h)
  part('Airframe / Landing gear / Recesses')
  for a,b,w,ext in wells():
   y=(a+b)/2;length=b-a

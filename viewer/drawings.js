@@ -1,5 +1,7 @@
 // Identifiers from the illustrated drawing index in plates.js. For fittings
 // link to the commanded end position, which is stable during a reversal.
+import { vesselFor } from './tanks.js'
+
 const sheets=new Map([
   ['main','orbit registry deckplan passage store'],
   ['airframe','wing foredeck wingline winghead rescuelid'],
@@ -7,7 +9,7 @@ const sheets=new Map([
   ['access','junction airlock suits lockers docking rescue'],
   ['quarters','captain crew crew2 quarters wash shower habitation'],
   ['guest','guest'],
-  ['lounge','lounge mess galley'],
+  ['lounge','lounge mess galley nameplate'],
   ['clinic','med lab'],
   ['lift','lift ride liftbutton sleeves boarding bow keel'],
   ['workshop','shopplan workshop auxseat workbench overlook stairs crossstairs baylockP baylockS'],
@@ -15,11 +17,15 @@ const sheets=new Map([
   ['loading','apron loadingplan hatches receiving freight'],
   ['machinery','plant jump core service grating containment drivefore jumpstatus plantstatus'],
   ['engines','stern torchP torchS torchplan'],
+  ['tankage','tankage tailtanks attictanks keeltanks wingtanks water'],
   ['refuel','refuel'],
   ['tubes','overhead bilge ladderp ladderpa ladders laddersa tubeplan crossover'],
   ['scoops','intake'],
   ['dorsal-open','magazine'],
-  ['gear','surface ventral gear nosepad'],
+  ['dorsal-closed','bays payload'],
+  ['launch-deck','probeplan overhaul overhaulopen orbitalout orbitalprobe orbitalpair probeclose orbitalrack quadout quadflight quadrack guardclosed guardlow guardtop'],
+  ['escape-pod','rescuedeck rescueopen lifeboat eject capsule bellyseal'],
+  ['gear','surface ventral gear nosepad gearrock noserock'],
   ['side','section stabilizers transom sternmark']
 ].flatMap(([sheet, ids])=>ids.split(' ').map(id=>[id,sheet])))
 
@@ -47,6 +53,8 @@ function sheetHash(state){
 
 export function drawingHash(state){
   let url=sheetHash(state)
+  const selected=vesselFor(state,state.tank)
+  if(selected && url==='#tankage')url+='?tank='+selected.id
   for(const [name,open] of [['sealed',false],['released',true]]){
     const ids=(state.gates||[]).filter(g=>(['pressure','interior','external'].includes(g.kind)||g.kind==='fuel'&&state.landed!==false)&&
       !!(g.open||g.pending)===open&&g.closed===open).map(g=>g.id)

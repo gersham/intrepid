@@ -68,9 +68,13 @@ def transverse():
   for t in (-1,1):
    for z in (-.225,-2.114):fastener((x+t*.264,a+.096,z),Y,.012)
  with frame((0,a+.109,-.286)):
-  fbox((0,0,0),4.578,.359,.047,'black',.009,.047)
-  label('INTREPID   /   VEHICLE BAY',(0,.025,.014),.162,'paint',X,Z,1,.164)
-  for j in (-1,1):box((j*2.05,.025,.013),(.153,.009,.097),'safety',.003)
+  # A single enamel builder's plate set into the workshop sill.
+  fbox((0,-.002,0),2.146,.283,.049,'titanium',.007,.031)
+  fbox((0,.023,0),2.106,.248,.013,'navy',.003,.024)
+  label('INTREPID',(0,.033,0),.142,'paint',X,Z,1,.393,1.607)
+  for j in (-1,1):
+   box((j*.872,.031,0),(.059,.005,.057),'safety',.002)
+   for z in (-.069,.069):fastener((j*.994,.031,z),Y,.009)
   strip(0,.014,.197,3.964,'warmL',False,.019)
   light('Observation sill',(0,.061,.224),(0,1.285,-1.66),33,WW,3.614,.077)
  # Continuous lower decking in the landing and both open spaces beyond it.
@@ -88,12 +92,13 @@ def transverse():
    box((5.31,(skin+b)/2,0),(.143,b-skin,5.03),'metal',.013)
    with frame((4.56,b-.059,0),turn=180):
     wallspan(-.754,.754,dark=True)
-    fbox((0,.132,1.426),1.162,.702,.077,'black',.013,.091)
+    # Painted stair arrows point inboard on both sides. The lock door
+    # already identifies the deck, so no second panel at the landing.
     with frame(mirror=side):
-     label('BAY   /   02',(0,.177,1.524),.121,'sign',X,Z,1,.193)
-     label('DOWN',(-side*.174,.178,1.316),.071,'safety',X,Z,1,.133)
-    for z in [-1,1]:
-     bar((.183,.185,1.322+.067*z),(.332,.185,1.322),.019,.012,'amberL',up=Y)
+     label('DOWN',(-side*.078,.113,1.394),.056,'paint',X,Z,1,.18)
+    for j in (-1,1):
+     for k in (0,1):
+      bar((.121+.089*k,.113,1.394+j*.058),(.184+.089*k,.113,1.394),.017,.004,'safety',up=Y)
     grab(0,.142,.879,.882,'safety',False)
     strip(0,.12,2.033,1.078,'softL',False,.027)
    with frame((4.18,b-.057,-1.199)):
@@ -103,7 +108,7 @@ def transverse():
      cyl((j*.133,.13,-.032),.105,1.398,'red',Z,20,.021)
      for h in [-.627,.496]:cyl((j*.133,.132,h),.117,.055,'iron',Z,20,.009)
      cyl((j*.133,.137,.718),.051,.131,'brass',Z,16)
-    with frame(mirror=side):label('FIRE   /   CO2',(0,.145,.926),.067,'paint',X,Z,1,.116)
+    with frame(mirror=side):label('FIRE   /   CO2',(0,.145,.926),.051,'paint',X,Z,1,.116)
     strip(0,.108,1.064,.564,'softL',False,.02)
    box((4.926,b-.052,-1.246),(.781,.133,2.505),'iron',.012)
    for x in (.65,2.35,4.38):
@@ -323,8 +328,8 @@ def threshold(i):
   with frame((i*(OUT-.067),69.481+j*1.903,0),turn=i*90):
    shared('Freight restraint track',load_panel)
    mark=('P' if i<0 else 'S')+'   /   0'+str(7+j)
-   label(mark,(0,.071,2.626),.224,'paint',X,Z,1,.083,.94)
-   label('ALIGN PALLET    /    LOCK RAILS',(0,.071,2.315),.052,'safety',X,Z,1,.109)
+   label(mark,(0,.071,2.626),.148,'paint',X,Z,1,.083,.94)
+   label('ALIGN PALLET    /    LOCK RAILS',(0,.071,2.315),.041,'safety',X,Z,1,.109)
    for s in (-1,1):
     for k in (-1,1):
      bar((s*.59,.073,2.62+k*.084),(s*.694,.073,2.62),.038,.007,'safety',.001,Y)
@@ -343,7 +348,7 @@ def threshold(i):
    cyl((k*.122,.125,1.231),.065,.033,'rim',Y,26,.005)
    cyl((k*.122,.146,1.231),.046,.021,'safety' if k<0 else 'tealL',Y,26,.006)
   for s in (-1,1):grab(.431*s,.052,1.42,.651,'safety')
-  label('EXTERIOR   /   2.5 M DROP',(0,.054,2.511),.096,'paint',X,Z,1,.122,1.89)
+  label('EXTERIOR   /   2.5 M DROP',(0,.054,2.511),.066,'paint',X,Z,1,.122,1.89)
   for k in range(8):sbox((0,.052,.51+.043*k),.832,.026,.021,'black',.01,.004)
   strip(0,.056,2.86,1.273,'silkL',False,.032)
   light('Loader panel',(0,.144,2.827),(.093,.371,1.336),19,WW,1.29,.08)
@@ -356,11 +361,11 @@ def cargo(i):
  with frame((0,0,Z0)):
   wall((x0,F),(x1,F),dark=True,utility=True,h=5)
   with frame(((x0+x1)*.5,F+.13,0)):
-   fbox((0,.031,1.682),2.176,1.437,.156,'navy',.023,.067)
-   label('P   /   01' if i<0 else 'S   /   02',(0,.121,1.834),.389,'wall2',X,Z,1,.115)
-   label('FREIGHT',(0,.121,1.377),.144,'safety',X,Z,1,.265)
-   strip(0,.124,2.298,1.616,'silkL',False,.041)
-   light('Forward marker',(0,.31,2.268),(0,.61,.01),13,WW,1.403,.05)
+   fbox((0,.031,1.682),1.471,.777,.156,'navy',.023,.067)
+   label('P   /   01' if i<0 else 'S   /   02',(0,.112,1.773),.192,'paint',X,Z,1,.115)
+   label('FREIGHT',(0,.112,1.521),.079,'safety',X,Z,1,.265)
+   strip(0,.116,2.023,1.256,'silkL',False,.041)
+   light('Forward marker',(0,.31,2.023),(0,.61,.01),13,WW,1.403,.05)
   # Uninterrupted structural inner skin, including the tail pocket.
   box((i*OUT,(F+END)*.5,2.5),(.134,END-F,5.03),'iron',.021)
   box((i*W,(A+END)*.5,2.498),(.146,END-A,5.018),'steel',.011)
@@ -374,8 +379,8 @@ def cargo(i):
   box((x,END-.031,(h+5)/2),(hatch['outer']-hatch['inner'],.082,5-h),'iron',.014)
   with frame((x,END-.108,h),turn=180):
    fbox((0,.014,.622),2.339,.758,.101,'black',.01,.094)
-   label('EXTERIOR   /   '+('PORT' if i<0 else 'STBD'),(0,.077,.638),.166,'paint',X,Z,1,.138,2.15)
-   label('CAUTION     /     SWING CLEAR',(0,.076,.395),.067,'safety',X,Z,1,.209)
+   label('EXTERIOR   /   '+('PORT' if i<0 else 'STBD'),(0,.077,.638),.121,'paint',X,Z,1,.138,2.15)
+   label('CAUTION     /     SWING CLEAR',(0,.076,.395),.05,'safety',X,Z,1,.209)
    strip(0,.049,1.056,1.987,'silkL',False,.047)
    light('Sill marker',(0,.113,1.054),(0,.944,-2.459),21,WW,1.903,.065)
   threshold(i)

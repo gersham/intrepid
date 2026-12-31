@@ -4,10 +4,12 @@ import { canCycle, canSwing } from '../control/surface.js'
 import { template, icon } from './markup.js'
 import { compartment, createLocator, deckBounds } from './deck.js'
 import { attachDeployments } from './deployments.js'
+import { missionPanel } from './mission.js'
 import { createGates } from './gates.js'
 import { createLocations } from './locations.js'
 import { createPicker } from './picker.js'
 import { drawingHash } from '../drawings.js'
+import { tankInspection, vesselFor, vessels } from '../tanks.js'
 import { attachStick, attachViewSwipe } from './stick.js'
 
 const twoDigits = n => String(n).padStart(2, '0')
@@ -32,16 +34,19 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   const guide = find('#iv-guide')
   const locations = find('#iv-locations')
   const doors = find('#iv-doors')
+  const mission = find('#iv-mission')
   const plans = all('[data-plan]')
   const chooser = find('.iv-choose')
   const help = find('.iv-help')
   const location = find('.iv-location')
   const doorButton = find('.iv-doors')
-  const triggers = new Map([[picker, chooser], [guide, help], [locations, location], [doors, doorButton]])
+  const triggers = new Map([[picker, chooser], [guide, help], [locations, location], [doors, doorButton], [mission, find('.iv-mission')]])
   const full = find('.iv-full')
   const previous = find('.iv-prev')
   const nextView = find('.iv-next')
   const level = find('.iv-level select')
+  const tank = find('#iv-tank')
+  on(tank, 'change', () => action('tank', tank.value))
   const range = find('#iv-cut')
   const readout = find('.iv-section output')
   const locator = find('.iv-locator')
@@ -114,6 +119,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     action('environment', id)
   } })
   const { byId, views } = catalog
+  const paintMission=missionPanel({panel:mission, on, action, select: id=>select(byId.get(id))})
   const flight = attachFlight({ ui, on, action, canvas, closePanel, resetStick, locations: () => togglePanel(locations) })
   const last = {} // Copy scalar values, since the driver can reuse its state object.
   let panel = null
@@ -146,6 +152,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     else if (panel === locations) settings.open()
     else if (panel === doors) gates.open()
     else {
+      if(panel===mission)paintMission(state)
       panel.querySelector('.iv-scroll').scrollTop = 0
       focus(panel.querySelector('.iv-close'))
       fpsTime = -Infinity
@@ -184,9 +191,9 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     }
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
     const key = event.key?.toLowerCase()
-    if (key === '/' || key === '?' || key === 'v' || key === 'o') {
+    if (key === '/' || key === '?' || key === 'v' || key === 'o' || key === 'm') {
       event.preventDefault()
-      togglePanel(key === '?' ? guide : key === 'o' ? doors : picker, key === '/')
+      togglePanel(key === '?' ? guide : key === 'o' ? doors : key === 'm' ? mission : picker, key === '/')
     }
   })
 
@@ -288,12 +295,47 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   })
   press(tools.map, mapOn)
 
+  function showTank(changed) {
+    const view = tankInspection(state)
+    tank.parentElement.hidden = !view
+    if (!view) return
+    if (changed) {
+      tank.replaceChildren()
+      const option = (text, value) => {
+        const o = doc.createElement('option')
+        o.value = value
+        o.textContent = text
+        tank.append(o)
+      }
+      option('Tanks', '')
+      for (const c of vessels) if (view.tanks.has(c.group)) option(c.id, c.id)
+    }
+    const cell = vesselFor(view, state.tank)
+    const number = n => Math.round(n).toLocaleString('en-US')
+    const fill = cell && (cell.carbon
+      ? number(cell.carbon) + ' kg C · ' + number(cell.water) + ' L'
+      : number(cell.water) + ' L crew water')
+    const size = cell && cell.volume.toFixed(2) + ' m³'
+    const title = cell ? cell.id + ' · ' + cell.bank : view.title
+    tank.value = cell?.id || ''
+    find('.iv-category b').textContent = cell?.id || view.group
+    find('.iv-category span').textContent = size || twoDigits(active.index + 1) + ' / ' + twoDigits(views.length)
+    find('.iv-title').textContent = fill || view.title
+    chooser.setAttribute('aria-label', 'Choose view, ' + title + (cell ? ', ' + fill : ''))
+    guide.querySelector('h3').textContent = title
+    const load = cell && (cell.carbon ? number(cell.carbon) + ' kg graphite and ' + number(cell.water) + ' L of torch water' : number(cell.water) + ' L of crew water')
+    guide.querySelector('.iv-intro p').textContent = cell
+      ? size + ' internal. Reference load of ' + load + '. Select Tanks to clear the outline. ' + view.note
+      : view.note
+  }
+
   function showView() {
     active?.button.removeAttribute('aria-current')
     active = byId.get(state.id) ?? visits.get(state.mode) ?? views[0]
     for (const button of modes) press(button, !state.seat && state.mode === button.dataset.mode)
     for (const el of contextual) el.hidden = !el.dataset.in.split(' ').includes(state.mode)
     locator.hidden = state.mode !== 'walk' || !mapOn
+    tools.doors.parentElement.hidden = state.mode === 'walk' || !!tankInspection(state)
     if (!active) return
     visits.set(active.mode, active)
     active.button.setAttribute('aria-current', 'true')
@@ -349,6 +391,10 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
       last.locked = state.locked
       last.blocked = blocked
     }
+    if (changed || last.tank !== state.tank) {
+      showTank(changed)
+      last.tank = state.tank
+    }
     if (last.error !== state.error) {
       const failure = find('.iv-failure')
       failure.hidden = !state.error
@@ -381,7 +427,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     const liftHere = walk && canCycle(state)
     const showLift = walk ? liftHere : state.mode === 'orbit'
     const showRamp = !!state.landed && canSwing(state)
-    const hideGhost = !!(state.seat || state.climb || state.zone === 'tube' || state.landed && walk && state.zone !== 'deck')
+    const hideGhost = !!(state.seat || state.climb || state.zone === 'tube' || state.zone === 'pod' || state.landed && walk && state.zone !== 'deck')
     if (tools.lift.parentElement.hidden === showLift) tools.lift.parentElement.hidden = !showLift
     if (tools.ramp.parentElement.hidden === showRamp) tools.ramp.parentElement.hidden = !showRamp
     if (tools.ghost.hidden !== hideGhost) tools.ghost.hidden = hideGhost
@@ -439,6 +485,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     flight.update(state)
     settings.update(state)
     gates.update(state)
+    if(panel===mission)paintMission(state)
     paintLadder(state)
     if (!locator.hidden) locate(state.position, state.yaw, state.zone)
     if (panel === guide) {

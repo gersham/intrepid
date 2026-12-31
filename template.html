@@ -29,6 +29,8 @@ nav button.on span{color:var(--mint)}
 aside{background:var(--rail);border:1px solid var(--fine);border-width:0 0 1px 1px;padding:23px 16px;border-radius:0 0 0 8px}
 aside h2{margin-left:0}aside p{color:var(--soft);font-size:13px;margin:8px 0 17px}aside label{display:grid;gap:6px}
 input{font:14px system-ui;min-width:0;width:100%;background:#0b1c28}
+#tankPicker{font-size:13px;max-width:min(100%,246px)}
+#tankCSV{font-size:13px;white-space:nowrap;padding:6px 4px}
 #area{font-size:18px;color:var(--gold);display:block;margin:15px 0 0}
 #info{min-height:53px}#hint{font-size:12px;margin-bottom:3px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}.downloads{gap:6px;margin-top:15px}.downloads button{font-size:12px;padding:6px 8px}
@@ -82,6 +84,8 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 <button id="jumpState" hidden>Deploy jump seats</button>
 <button id="workshopState" hidden>Deploy crash seats</button><button id="hatchState" hidden>Close hatches</button>
 <div id="hatchControls" class="adjust" hidden><small>0°</small><input type="range" aria-label="Freight hatch angle in degrees" id="hatchTravel" value="100" min="0" max="100"><small>100°</small></div>
+<select id="tankPicker" aria-label="Tank inventory" hidden><option value="">All tanks</option></select>
+<a id="tankCSV" download="tankage.csv" href="data:text/csv;charset=utf-8;base64,TANK_LEDGER" aria-label="Download all 143 tanks as CSV" title="Download the complete tank register" hidden>CSV ↓</a>
 <button id="capacity" hidden>Compare 16 cells</button><button id="doorState" hidden>Close doors</button>
 <div id="gearControls" class="adjust" hidden><small>STOWED</small><input aria-label="Landing gear travel" id="travel" type="range" value="100" min="0" max="100"><small>DEPLOYED</small></div>
 <div id="liftControls" class="adjust" hidden><small>DECK</small><input aria-label="Boarding lock travel" id="liftTravel" type="range" value="100" min="0" max="100"><small>GROUND</small></div>
@@ -104,7 +108,7 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 </section>
 <aside><h2>Selection</h2><div id="editor">
 <label>ROOM / SYSTEM<input id="name" maxlength="26" autocomplete="off"></label><output id="area"></output>
-<p id="info"></p><div class="fields"><label>SPINE · m<input type="number" id="width" step=".1" min="1.4" max="1.8"></label><label>BAY · m<input type="number" id="bay" step=".1" min="8.9" max="9.3"></label></div>
+<p id="info" aria-live="polite"></p><div class="fields"><label>SPINE · m<input type="number" id="width" step=".1" min="1.4" max="1.8"></label><label>BAY · m<input type="number" id="bay" step=".1" min="8.9" max="9.3"></label></div>
 </div>
 <div class="downloads"><button id="undo">Undo</button><button id="save">Save JSON</button><button id="load">Open</button><input type="file" id="file" accept=".json" hidden></div>
 <div class="downloads"><button id="svg">SVG ↓</button><button id="png">PNG ↓</button></div>
@@ -112,10 +116,18 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 <details id="systems"><summary>Flight systems</summary><div id="spec"></div><div id="ratings"></div></details>
 </aside></main>
 <script>
+const tankage=TANK_REGISTER
+const tankById=new Map(tankage.cells.map(c=>[c.id,c]))
+const tankView=c=>!c?'tankage':c.kind==='fresh'?'water':c.bank==='Fixed tail'?'tailtanks':
+ c.zone==='wing'?'wingtanks':c.zone==='belly'?'keeltanks':'attictanks'
 let s=SHIP_DATA
 const defaults=structuredClone(s)
 let compact=false
 function selectedMagazine(){return compact?s.compactMagazine:s.magazine}
+function missionPacks(){
+ return (compact?[{...s.missionBays[0],station:s.compactMagazine.station}]:s.missionBays)
+  .map((slot,i)=>({...selectedMagazine(),...slot,key:i?'magazineB':'magazine'}))
+}
 function valid(){
  return Object.keys(defaults).every(k=>['rooms','passage','bayWidth','name'].includes(k)||JSON.stringify(s[k])===JSON.stringify(defaults[k]))&&typeof s.name==='string'&&Object.keys(defaults.rooms).every(k=>typeof s.rooms[k]==='string')&&Number.isFinite(s.passage)&&s.passage>=1.4&&s.passage<=1.8&&Number.isFinite(s.bayWidth)&&s.bayWidth>=8.9&&s.bayWidth<=9.3
 }
@@ -137,6 +149,22 @@ function hull(){
  return 'M'+right.concat(right.toReversed().map(([x,y])=>[-x,y])).map(p=>p.join(' ')).join('L')+'Z'
 }
 const box=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h-${w}Z`
+// Plane through the lower shoulder crease at the two fabrication stations.
+// The overhead trays project over the sealed ceiling. Only the six hatch
+// edges are drawn across the main plan to leave cabin fittings legible.
+function probePlan(side){
+ const {stations,shoulder:[[a,x],[b,d]],lip,well:[w,h],height,setback,envelope:[width,depth,length]}=s.orbital
+ const dx=(d-x)/(b-a),cant=Math.tan(Math.PI*s.stabilizers.cant/180)
+ const face=(y,z=height)=>x+(y-a)*dx-(z-lip)*cant
+ const corners=y=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([du,dv])=>{
+  const v=y+du*w/2
+  return [side*face(v,height+dv*h/2),v]
+ })
+ const stowed=stations.map(y=>[side*(face(y)-setback),y])
+ const trays=stowed.map(([x,y])=>box(x-width/2,y-length/2,width,length))
+ return {id:side<0?'probeP':'probeS',hatches:stations.map(corners),stowed,
+         path:trays.join(''),area:trays.length*width*length,center:stowed[1],floor:height-depth/2}
+}
 function wingCells(){
  const {clearance:c,scoopStart:a,scoopEnd:b,plantInner:wall}=s.fuel
  const fore=s.engine.throat-s.engine.length
@@ -175,6 +203,11 @@ function layout(){
  const [bow,lock,med,mess,,wash,joint,bridge,core,jump,power,eng,end]=s.stations
  const {projection,faceWidth,shoulder}=s.bow
  add('dome',`M-${shoulder} 0L-${faceWidth/2} -${projection}h${faceWidth}L${shoulder} 0Z`,(shoulder+faceWidth/2)*projection,0,-projection/2)
+ for(const side of [-1,1]){
+  const bank=probePlan(side)
+  add(bank.id,bank.path,bank.area,...bank.center)
+  Object.assign(out.at(-1),{kind:'overhead',elevation:bank.floor,host:side<0?'med':'lab'})
+ }
  band('lock',bow,lock);band('mess',med,mess)
  for(const [id,{side,fore,aft,edge}] of Object.entries(s.accommodation)){
   if(edge)rect(id,p,fore,edge-p,aft-fore)
@@ -250,9 +283,10 @@ function layout(){
   r.access='removable panels'
  }
  rect('eng',-3.8,power,7.6,eng-power)
- const m=selectedMagazine()
- rect('magazine',-m.width/2,m.station-m.length/2,m.width,m.length)
- Object.assign(out.at(-1),{kind:'overhead',host:m.host,elevation:m.base,roof:m.roof})
+ for(const m of missionPacks()){
+  rect(m.key,-m.width/2,m.station-m.length/2,m.width,m.length)
+  Object.assign(out.at(-1),{kind:'overhead',host:m.host,elevation:m.base,roof:m.roof})
+ }
  rect('bay',-b,s.bayStairs.aft,2*b,end-s.bayStairs.aft);rect('ramp',-s.ramp[0]/2,end,s.ramp[0],rampRun())
  return out
 }
@@ -280,6 +314,7 @@ const circle=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${
 // AIRFRAME_PATHS
 // AIRFRAME_CHART
 // LONGITUDINAL
+// TANK_SHEET
 // SYSTEMS
 function sections(rooms){
  const {top,bottom}=s.machinerySpan
@@ -348,7 +383,7 @@ function sections(rooms){
  return out+label(132,509,'← Fore')+label(191,690,'Deployed shoes   ·   plan to scale')
 }
 // UI
-const $=id=>document.getElementById(id),plan=$('plan')
+const $=id=>document.getElementById(id),plan=$('plan'),defaultKey=$('key').textContent
 const notes={
  dome:'Vertical sensor face · 1.82 m wide · 2.2 m projection',lockP:'Port outer hatch · passage and EVA access',lockS:'Starboard outer hatch · passage and EVA access',
  evaP:'Port suit lockers · direct airlock access',evaS:'Starboard suit lockers · direct airlock access',service:'0.8 m service runs · open to both side passages',
@@ -357,19 +392,22 @@ const notes={
  bridge:'Three stations · exits at 34.08 m · 6.72 × 1.70 m wraparound display',
  capt:'Double berth · desk · private shower and toilet',guest:'Office · two folding guest bunks · private shower and toilet',
  crew:'Single berth · private shower and toilet',crew2:'Single berth · private shower and toilet',wc:'Shared shower, toilet and basin off the spine',
- med:'Treatment couch · diagnostic monitor · medical stores',lab:'Sample bench · instruments · wash station',
+ med:'Autodoctor · scan arch · articulated instruments · medical stores',lab:'Sample bench · instruments · wash station',
  mess:'Six seats · galley · curved settee · 3.20 × 1.20 m exterior display',eng:'Two folding seats · three windows overlook the bay · side access',
  port:'1.5 m clear route to the junction and port stairs',stbd:'1.5 m clear route to the junction and starboard stairs'
 }
 const {jumpRating,tidalLimit}=FLIGHT_RATINGS
 function describeSystems(){
  const {torch,gravity}=s.systems
+ const flight=tankPerformance()
  const lift='≈ '+String(gravity.nullG.approxAccelerationG).replace('-','−')+' g'
  $('spec').textContent=jumpRating+' c jump  /  '+torch.sustainedG+' g limit  /  '+lift+' null-g'
  const descriptions=[
-  ['Jump drive','A jump draws electrical power, preserves velocity and consumes no propellant. Every body’s tidal gradient must stay below '+tidalLimit+' from entry through exit.'],
-  ['Twin plasma torches','Each torch delivers up to '+torch.thrustMNEach+' MN. The pair shares a '+torch.sustainedG+' g acceleration limit. At fixed power, faster exhaust trades thrust for endurance. Full tanks last '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode+'.'],
-  ['Propellant','Screened graphite beds store carbon pellets and water together. The torch feeds meter them separately. Hydrogen from the wing scoops or methane cracker feeds the torches directly. Crew water stays isolated.'],
+  ['Jump drive','The ship keeps its velocity and uses no fuel in jump. Every body’s tidal gradient must stay below '+tidalLimit+' from entry through exit.'],
+  ['Twin plasma torches',torch.units+' × '+torch.thrustMNEach+' MN gives '+flight.thrust+' MN total. Flight controls cap acceleration at '+torch.sustainedG+' g. Faster exhaust trades thrust for endurance at fixed power. The reference load lasts '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode+'.'],
+  ['Reference load','At '+tankDecimal(flight.mass)+' t with propellant, full thrust gives '+tankDecimal(flight.g)+' g. Crew water raises the mass to '+tankDecimal(flight.withCrewWater)+' t and lowers acceleration to '+tankDecimal(flight.gWithWater)+' g. Both figures exclude cargo.'],
+  ['Power and propellant','Two '+torch.powerPlantType.toLowerCase()+' plants power the torches. Each propulsion tank holds graphite pellets in a screened basket flooded with water. The torches meter graphite, water or both. Gravity can assist either feed.'],
+  ['Atmospheric collection','The scoops recover water and collect methane and hydrogen. Cracking methane yields carbon and hydrogen. During collection, '+torch.directFeed.toLowerCase()+' can feed the torches directly. None is stored.'],
   ['Gravity','Grav plates provide deck gravity and inertial compensation. Null-g lets the ship hover on a planet.']
  ]
  $('ratings').replaceChildren(...descriptions.map(([title,body])=>{
@@ -384,17 +422,18 @@ function systemNote(id){
  if(/^store[PS]4$/.test(id))return 'Direct access to the plasma torch casing · diagnostics and feed couplings'
  if(id==='join')return 'Overhead rescue hatch · directly below the dorsal exit'
  const {torch}=s.systems
- if(id==='magazine')return 'Upper mechanical space · '+selectedMagazine().perDoor*4+' × 2 m · 4 doors above engineering'
+ if(id==='magazine'||id==='magazineB')return 'Interchangeable · '+selectedMagazine().perDoor*4+' × 2 m · 4 doors above '+(id==='magazine'?'engineering':'the vehicle bay')
  if(id.startsWith('tip'))return 'Recessed wingtip beam emitter · flush optical slot'
- if(id==='jump')return jumpRating+' c · No propellant · Tidal limit '+tidalLimit+' · Velocity retained'
- if(torch.powerSource.includes(id))return 'Matter–antimatter plant · Supplies ship, torches and jump drive'
- if(id.startsWith('engine'))return '19 m torch · '+torch.thrustMNEach+' MN each · '+torch.units*torch.thrustMNEach+' MN combined · '+torch.sustainedG+' g limit'
- if(torch.collection.includes(id))return 'Recover water and methane · Direct hydrogen feed'
- if(id.startsWith('tank'))return 'Combined tank · Screened graphite bed and torch water'
+ if(id.startsWith('probe'))return 'Three 2 m³ probes above the cabin ceiling · flush hatches slide aft for horizontal launch'
+ if(id==='jump')return jumpRating+' c · Fuel-free · Tidal limit '+tidalLimit+' · Velocity retained'
+ if(torch.powerSource.includes(id))return torch.powerPlantType+' plant · Supplies energy to the plasma torches'
+ if(id.startsWith('engine'))return '19 m torch · 5.6 m louvred exit · '+torch.thrustMNEach+' MN each · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g flight-control limit'
+ if(torch.collection.includes(id))return s.fuel.collection.join(' · ')+' · Hydrogen from the scoops or methane cracking feeds the torches directly during collection. No hydrogen is stored.'
+ if(id.startsWith('tank'))return 'Each propulsion tank holds a flooded graphite bed. A screen keeps pellets out of the water feed. See Carbon & water for the reference load.'
 }
 
-const tabIds={main:'d0',bay:'d1',flight:'command',mess:'mess',lift:'lift',side:'side',quarters:'quarters',guest:'guest',clinic:'clinic',bridge:'eva',workshop:'workshop',loading:'loading',machinery:'detail',tubes:'tubes',torches:'torches',scoops:'scoops',refuel:'refuel',airframe:'airframe',arms:'arms',cuts:'cuts',gear:'gear'}
-const shortTitles={main:'Main deck',bay:'Vehicle bay',flight:'Bridge',mess:'Mess & lounge',lift:'Ground airlock',side:'Side section',quarters:'Quarters',guest:'Guest office',clinic:'Medical & lab',bridge:'EVA & access',workshop:'Workshop',loading:'Aft hatches',machinery:'Machinery',tubes:'Jeffries tubes',torches:'Engines',scoops:'Fuel scoops',refuel:'Ground refuelling',airframe:'Outer hull',arms:'Armament',cuts:'Cross sections',gear:'Landing gear'}
+const tabIds={main:'d0',bay:'d1',flight:'command',mess:'mess',lift:'lift',side:'side',quarters:'quarters',guest:'guest',clinic:'clinic',bridge:'eva',workshop:'workshop',loading:'loading',machinery:'detail',tubes:'tubes',torches:'torches',scoops:'scoops',refuel:'refuel',airframe:'airframe',arms:'arms',cuts:'cuts',gear:'gear',rescue:'rescue',drones:'drones',tankage:'tanks'}
+const shortTitles={main:'Main deck',bay:'Vehicle bay',flight:'Bridge',mess:'Mess & lounge',lift:'Ground airlock',side:'Side section',quarters:'Quarters',guest:'Guest office',clinic:'Medical & lab',bridge:'EVA & access',workshop:'Workshop',loading:'Aft hatches',machinery:'Machinery',tubes:'Jeffries tubes',torches:'Engines',scoops:'Intake scoops',refuel:'Ground refuelling',airframe:'Outer hull',arms:'Mission bays',cuts:'Cross sections',gear:'Landing gear',rescue:'Escape pod',drones:'Launch deck',tankage:'Carbon & water'}
 for(const [i,view] of Object.keys(sheetViews).entries()){
  const title={0:'Plans & sections',6:'Crew spaces',10:'Operations',12:'Ship systems'}[i]
  if(title){
@@ -409,6 +448,7 @@ for(const [i,view] of Object.keys(sheetViews).entries()){
  opt.value=view;opt.textContent=shortTitles[view];$('viewSelect').append(opt)
 }
 const advice={
+ tankage:'Select a tank on either plan or choose its code above. The 3D viewer highlights the same tank.',
  airframe:'Select a projected view, then choose 3D viewer to inspect that part of the hull.',
  refuel:'Select either cover to open it. The section below shows how the two leaves retract behind the skin.',
  tubes:'Each ladder serves the crew passage and both service decks. The transverse tubes connect port and starboard above and below avionics.',
@@ -419,7 +459,9 @@ const advice={
  loading:'Slide the hatches through their 100° swing to see both the plan and stern elevation change.',
  lift:'Move the slider to follow the doors, guide rails and step through the boarding cycle.',
  side:'The lift and ramp have independent controls. The gear is projected in its landed position.',
- arms:'Choose 36 cells or compare the compact 16-cell fit. The model uses the standard magazine.',
+ arms:'Both bays carry 36 cells. Compare the original 16-cell fit or change either pack to survey equipment in the 3D viewer.',
+ rescue:'The floor hatch opens into the centre aisle. Use Mission in the 3D viewer to try each seat or preview separation.',
+ drones:'Three survey probes stow in each shoulder above the forward cabins and launch horizontally. Eight quadcopters share a foredeck hatch.',
  flight:'The two forward stations sit 18 cm down. Four seats fold against the aft bulkhead behind the captain.',
  gear:'The nose shoe swings aft and stays level. The main saddles turn tread to tread. Their outer and inner panels fold below and above the struts.'
 }
@@ -427,11 +469,13 @@ const advice={
 // by the same controls used at the camera, so a link never stops a door or
 // berth halfway through its sweep.
 function modelView(view,room){
- const roomView={storeP1:'store',storeS1:'stores',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'junction',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'loadingplan',cargoS:'loadingplan',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake'}
- const sheetView={main:'deckplan',bay:'loadingplan',flight:'commandplan',mess:'lounge',lift:'boarding',side:'section',quarters:'quarters',guest:'guest',clinic:'med',bridge:'junction',workshop:'shopplan',loading:'loadingplan',machinery:'plant',tubes:'overhead',torches:'torchplan',scoops:'intake',refuel:'refuel',airframe:outerFeatures[room]?.[1]||'foredeck',arms:'magazine',cuts:'section',gear:gearProgress>.5?'gear':'ventral'}
- const selected=view==='main' || view==='tubes' || view==='torches' || view==='bridge' || view==='machinery' || (view==='workshop' && room!=='eng') || (view==='quarters' && ['capt','crew','crew2','wc'].includes(room))
- const id=selected && Object.hasOwn(roomView,room)?roomView[room]:sheetView[view]
+ const roomView={storeP1:'store',storeS1:'stores',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'junction',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'loadingplan',cargoS:'loadingplan',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',magazineB:'bays',probeP:'orbitalout',probeS:'orbitalprobe',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake',
+  tankP1:'wingtanks',tankP2:'wingtanks',tankS1:'wingtanks',tankS2:'wingtanks'}
+ const sheetView={main:'deckplan',bay:'loadingplan',flight:'commandplan',mess:'lounge',lift:'boarding',side:'section',quarters:'quarters',guest:'guest',clinic:'med',bridge:'junction',workshop:'shopplan',loading:'loadingplan',machinery:'plant',tubes:'overhead',torches:'torchplan',scoops:'intake',refuel:'refuel',airframe:outerFeatures[room]?.[1]||'foredeck',arms:'magazine',rescue:'lifeboat',drones:'probeplan',tankage:tankView(tankById.get(room)),cuts:'section',gear:gearProgress>.5?'gear':'ventral'}
+ const selected=view==='main' || (['drones','side'].includes(view) && room?.startsWith('probe')) || view==='tubes' || view==='torches' || view==='bridge' || view==='machinery' || (view==='workshop' && room!=='eng') || (view==='quarters' && ['capt','crew','crew2','wc'].includes(room))
+ const id=selected&&Object.hasOwn(roomView,room)?roomView[room]:sheetView[view]
  const options=new URLSearchParams()
+ if(view==='tankage'&&tankById.has(room))options.set('tank',room)
  if(id==='loadingplan'||id==='apron'){
   if((hatchProgress>.5)!==(id==='loadingplan'))options.set('cargo',Number(hatchProgress>.5))
   if(closed)options.set('ramp','0')
@@ -452,7 +496,10 @@ function modelView(view,room){
 }
 function draw(message){
  if($('openModel'))$('openModel').href=modelView(detail,sel)
- const data=sheetData(),id=sel||sheetViews[detail][2],r=data.rooms.find(q=>q.id===id)
+ const cell=detail==='tankage'&&tankById.get(sel)
+ $('tankPicker').hidden=$('tankCSV').hidden=detail!=='tankage'
+ $('tankPicker').value=cell?.id||''
+ const data=sheetData(),id=(detail!=='tankage'&&sel)||sheetViews[detail][2],r=data.rooms.find(q=>q.id===id)
  plan.setAttribute('viewBox','0 0 '+data.width+' '+data.height)
  plan.setAttribute('aria-label',s.name+' · '+data.title)
  plan.classList.toggle('zoomed',zoom>1)
@@ -467,7 +514,7 @@ function draw(message){
  $('sealDoors').title='Seal or release all pressure bulkheads. The outer hatches stay closed.'
  $('doorState').hidden=detail!=='arms'&&detail!=='refuel'
  $('capacity').hidden=!['arms','side'].includes(detail)
- $('capacity').textContent=compact?'Show 36 cells':'Compare 16 cells'
+ $('capacity').textContent=compact?'Show 72 cells':'Compare 16 cells'
  $('doorState').textContent=detail==='refuel'?(changedDoors.get('fuelP')||changedDoors.get('fuelS')?'Seal fuel covers':'Open fuel covers'):lidsOpen?'Close doors':'Open doors'
  $('gearControls').hidden=detail!=='gear'
  $('liftControls').hidden=detail!=='lift'
@@ -498,7 +545,16 @@ function draw(message){
  const area=id==='ramp'?rampProjection(closed)*s.ramp[0]:r.area
  $('area').textContent=area.toFixed(1)+' m²'
  $('info').textContent=(r.span?'8.50 m vertical span · ':'')+(systemNote(r.id)||notes[r.id]||(r.kind==='fixture'?'Three lockers · inside EVA room':r.id==='ramp'?(closed?'Raised to the fixed roof':'Lowered to the apron')+' · projected area':r.id.startsWith('store')?'Side store · door to the passage':'Gross area in plan'))
- $('name').readOnly=detail==='refuel'||detail==='airframe'
+ $('name').readOnly=detail==='refuel'||detail==='airframe'||detail==='tankage'
+ if(detail==='tankage'){
+  const {fresh,propulsion:p}=tankStock
+  $('name').value=cell?cell.id+' · '+cell.bank:'Carbon & water'
+  $('area').textContent=cell?tankDecimal(cell.volume)+' m³ internal':tankDecimal(p.massKg/1000)+' t propellant'
+  $('info').textContent=cell?tankInfo(cell):
+    'Reference load in '+p.count+' combined tanks ('+tankDecimal(p.volume)+' m³) · '+tankDecimal(p.carbonKg/1000)+
+    ' t graphite and '+tankDecimal(p.waterKg/1000)+' t water. Water in the pellet beds counts toward this total. Crew reserve · '+
+    tankLitres(fresh.water)+'. Total water · '+tankLitres(p.water+fresh.water)+'.'
+ }
  if(detail==='airframe'){
   const [label,,measure,description]=outerFeatures[id]||outerFeatures.dome
   $('name').value=label
@@ -508,14 +564,16 @@ function draw(message){
  if(detail==='refuel'){
   $('name').value='Ventral fuel ports'
   $('area').textContent='2 × '+(s.fuelPorts.width*s.fuelPorts.length).toFixed(2)+' m²'
-  $('info').textContent='Port P 01 accepts dry carbon. Starboard S 02 accepts torch water. Crew water has a separate supply.'
- }
- if($('key').hasAttribute('data-summary')){
-  $('key').textContent=sel?$('name').value+' · '+$('area').textContent+' · '+$('info').textContent:'Choose a drawing or select a compartment. Use + to zoom, then drag to pan.'
+  $('info').textContent='Port P 01 takes dry carbon. Starboard S 02 takes torch water. The recessed couplings have different keys. Neither connects to crew water.'
  }
  indexPlan()
- const f=stairFlight()
  $('gateMessage').textContent=$('partsIndex').open&&message?message:''
+ if($('key').hasAttribute('data-summary')){
+  $('key').textContent=sel||detail==='tankage'||detail==='refuel'?$('name').value+' · '+$('area').textContent+' · '+$('info').textContent:'Choose a drawing or select a compartment. Use + to zoom, then drag to pan.'
+ }else{
+  $('key').textContent=detail==='tankage'?'Tank codes · P port · S starboard · C centreline · Select All tanks to clear':detail==='refuel'?advice.refuel:defaultKey
+ }
+ const f=stairFlight()
  $('hint').textContent=message||(detail==='bay'?`Each stair has ${f.risers} risers of ${(f.rise*1000).toFixed(1)} mm and ${f.risers-1} treads of ${Math.round(f.going*1000)} mm. The run is ${f.run.toFixed(2)} m.`:advice[detail]||'Save JSON to keep changes to names and widths.')
 }
 // Keep each static illustration addressable, and preserve mixed positions
@@ -539,6 +597,7 @@ function drawingKey(){
 }
 function writeView(){
  let key='#'+drawingKey()
+ if(detail==='tankage' && tankById.has(sel))key+='?tank='+sel
  if(detail==='airframe' && sel && sel!=='dome')key+='?view='+outerFeatures[sel][1]
  for(const open of [true,false]){
   const names=[...changedDoors].filter(([,v])=>v===open).map(([id])=>id)
@@ -548,7 +607,7 @@ function writeView(){
 }
 function openSheet(view,writeHash=true,feature=null){
  if(!Object.hasOwn(sheetViews,view))return
- detail=view;sel=view==='airframe'?feature:null;zoom=1;px=py=0
+ detail=view;sel=(view==='airframe'||view==='tankage'&&tankById.has(feature))?feature:null;zoom=1;px=py=0
  if(writeHash)writeView()
  draw()
  if(writeHash&&$('drawing').getBoundingClientRect().top<0)$('drawing').scrollIntoView({block:'start'})
@@ -573,8 +632,19 @@ function readHash(hash=location.hash.slice(1)){
   for(const g of doorSchedule())if(names.includes(g.key)&&g.kind!=='lift'&&gateOpen(g)!==open)planGate(g.key)
  }
  const feature=Object.keys(outerFeatures).find(id=>outerFeatures[id][1]===queryDoors.get('view'))
- openSheet(view,false,feature)
+ openSheet(view,false,view==='tankage'?queryDoors.get('tank'):feature)
 }
+for(const bank of new Set(tankage.cells.map(c=>c.bank))){
+ const group=document.createElement('optgroup')
+ group.label=bank
+ for(const c of tankage.cells.filter(c=>c.bank===bank)){
+  const o=document.createElement('option')
+  o.value=c.id;o.textContent=c.id+' · '+tankServices[c.kind].name
+  group.append(o)
+ }
+ $('tankPicker').append(group)
+}
+$('tankPicker').onchange=e=>{sel=e.target.value||null;writeView();draw()}
 $('viewSelect').onchange=e=>openSheet(e.target.value)
 function refreshState(id){
  if(id)sel=id
@@ -651,7 +721,7 @@ plan.onpointerup=e=>{
   if(drag.gate){gateChoice.value=drag.gate;message=planGate(drag.gate);writeView()}
   else{
    sel=drag.id||null
-   if(detail==='airframe')writeView()
+   if(detail==='airframe'||detail==='tankage')writeView()
   }
  }
  drag=null;draw(message)
@@ -722,6 +792,12 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
   file.engine=defaults.engine;file.fuel=defaults.fuel
  }
  if(file.fuel?.plantInner===undefined)file.fuel=defaults.fuel
+ // Keep names and dimensions from pre-refit plans, but replace the old
+ // three-gas inventory. Existing fixed geometry still has to pass valid().
+ if(Array.isArray(file.fuel.gases)&&!file.fuel.storage){
+  delete file.fuel.gases
+  file.fuel={...structuredClone(defaults.fuel),...file.fuel}
+ }
  for(const id of ['scoopP','scoopS'])file.rooms[id]??=defaults.rooms[id]
  if(!file.tailProfile||file.hullHalfWidths?.at(-1)?.[0]===89.5){
   file.tailProfile=defaults.tailProfile;file.hullHalfWidths=defaults.hullHalfWidths
@@ -757,17 +833,9 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
   jump.preservesInertialVelocity??=defaults.systems.jump.preservesInertialVelocity
  }
  if(torch?.burnProfile===null)torch.burnProfile=structuredClone(defaults.systems.torch.burnProfile)
- // Upgrade only the known older propulsion specification. Other fixed
- // settings still go through valid(), including the jump interlock.
- if(torch?.sustainedG===20 && torch.units===undefined && torch.propellant==='Atmospheric gases'){
-  const old={type:'Plasma torch',sustainedG:20,powerSource:['p1','p2'],propellant:'Atmospheric gases',
-   collection:['scoopP','scoopS'],fullTankEndurance:'Days',burnProfile:defaults.systems.torch.burnProfile}
-  if(JSON.stringify(torch)===JSON.stringify(old))file.systems.torch=structuredClone(defaults.systems.torch)
- }
- if(JSON.stringify(file.fuel?.gases)==='["Nitrogen","Helium","Hydrogen"]' && !file.fuel.storage){
-  delete file.fuel.gases
-  file.fuel.collection=structuredClone(defaults.fuel.collection)
-  file.fuel.storage=structuredClone(defaults.fuel.storage)
+ if(torch?.propellant==='Atmospheric gases'){
+  const refit=structuredClone(defaults.systems.torch)
+  file.systems.torch={...refit,...torch,propellant:refit.propellant,sustainedG:refit.sustainedG}
  }
  if(file.systems.gravity?.gravPlates===true)file.systems.gravity.inertialCompensation??=structuredClone(defaults.systems.gravity.inertialCompensation)
  if(!file.bridge){file.bridge=structuredClone(defaults.bridge);file.stations=structuredClone(defaults.stations)}
@@ -779,6 +847,10 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
  file.bayStairs??=defaults.bayStairs
  if(!file.compactMagazine){file.magazine=defaults.magazine;file.compactMagazine=defaults.compactMagazine}
  file.rooms.magazine??=defaults.rooms.magazine
+ file.rooms.magazineB??=defaults.rooms.magazineB
+ for(const id of ['probeP','probeS'])file.rooms[id]??=defaults.rooms[id]
+ if(file.orbital?.roof===5.93||file.orbital?.slide===1.577)file.orbital=structuredClone(defaults.orbital)
+ for(const key of ['missionBays','escapePod','sentries','overhauls','orbital','atmospheric'])file[key]??=defaults[key]
  if(!file.tip?.outline)file.tip=defaults.tip
  file.fuelPorts??=structuredClone(defaults.fuelPorts)
  file.torchAccess??=structuredClone(defaults.torchAccess)

@@ -299,7 +299,7 @@ ship.traverse(n => {
   assert(n.frustumCulled);
   materialByName.set(n.material.name, n.material);
 });
-for (const name of ['hull.shell', 'hull.mustard', 'metal', 'glass', 'arc', 'lcd.panorama','lcd.horizon', 'navR']) {
+for (const name of ['hull.shell', 'hull.mustard', 'metal', 'glass', 'arc', 'lcd.panorama','lcd.horizon', 'lcd.9', 'navR']) {
   const material = materialByName.get(name);
   assert(material, name);
   link(material, { hdr: false });
@@ -322,6 +322,12 @@ for (const [name, material] of materialByName) {
     }
     assert.equal(uniforms.lampField, lamps.uniforms.lampField);
   }
+  if (name === 'lcd.9') {
+    const { uniforms, frag } = pair(material);
+    assert.equal(uniforms.monitorTime, finish.time);
+    assert.match(frag, /fract\(monitorTime/);
+    assert.notEqual(material.customProgramCacheKey(), materialByName.get('lcd.horizon').customProgramCacheKey());
+  }
   if (name.startsWith('lcd.')) assert.equal(material.map, sources.find(s => s.name === name).emissiveMap);
 }
 const bridge = new Vector3(0, 1.67, design.bridge.crewStation), ahead = new Vector3(0, 0, 1);
@@ -330,6 +336,10 @@ for (const quality of [true, false]) {
   assert.equal(lamps.uniforms.lampCount.value, quality ? 6 : 4);
   assert(lamps.uniforms.lampFlux.value[0].x > 0);
   for (const v of lamps.uniforms.lampCentre.value) assert(v.toArray().every(Number.isFinite));
+}
+for (const [landed,stroke,want] of [[true,0,0],[true,1,1],[false,1,0]]) {
+  lamps.update(eye, ahead, false, false, 0, 0, 0, landed, stroke);
+  assert.equal(lamps.uniforms.workLights.value,want);
 }
 lamps.update(eye, ahead, false, false);
 assert.equal(lamps.uniforms.lampCount.value, 0);
@@ -444,7 +454,9 @@ if (gl) {
   }
   stage.render(0, state);
   assert(!nodes['Crew deck / Command'].visible);
-  assert(nodes['Machinery / Magazine'].visible);
+  const magazines = design.missionBays.map(({ id }) => nodes['Machinery / Magazine ' + id]);
+  assert.equal(magazines.length, 2);
+  assert(magazines.every(m => m?.visible), 'both cartridges show in the exterior view');
   assert(folding.every(part => !ship.getObjectByName(part.name).visible));
   stage.renderer.shadowMap.needsUpdate = false;
   stage.render(0.016, state);
@@ -523,12 +535,20 @@ if (gl) {
     }
   }
   state.landed = false;
+  // Emulate the module controller swapping B to survey. Stage culling
+  // must preserve the controller's choices through the cut and back.
+  magazines[1].visible = false;
   state.mode = 'cutaway';
   stage.render(0.016, state);
   assert(!landed.visible && !hull.cargoOpen.value && !hull.rampOpen.value);
   const clip = ship.children[0].material.clippingPlanes[0];
   assert(stage.renderer.localClippingEnabled && nodes['Crew deck / Command'].visible);
-  assert(!nodes['Machinery / Magazine'].visible);
+  assert.deepEqual(magazines.map(m => m.visible), [true, false]);
+  for (const m of magazines) {
+    const [low] = meta.bounds[m.name];
+    assert(clip.distanceToPoint(new Vector3(...low)) < 0, 'cartridge lies above the crew deck cut');
+  }
+  assert(!nodes['Airframe / Magazine / Coaming'].visible, 'fixed coaming culled above the section');
   assert(clip.distanceToPoint(new Vector3(0, 1, 12)) > 0);
   assert(clip.distanceToPoint(new Vector3(0, 2, 12)) < 0);
   state.section = .65;
@@ -550,6 +570,8 @@ if (gl) {
   stage.render(0.016, state);
   assert(!stage.renderer.localClippingEnabled && nodes['Crew deck / Command'].visible);
   assert.equal(canvas.width, 256);
+  assert.deepEqual(magazines.map(m => m.visible), [true, false]);
+  magazines[1].visible = true;
   state.ghost = true;
   stage.render(0.016, state);
   assert(Object.values(nodes).every(n => n.visible));

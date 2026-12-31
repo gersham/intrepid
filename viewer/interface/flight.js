@@ -91,19 +91,19 @@ export function attachFlight({ ui, on, action, canvas, closePanel, locations, re
       lastGround = state.landed
       ui.classList.toggle('iv-seated', sitting)
       pilot.setAttribute('aria-pressed', String(sitting))
-      chase.hidden = !here || !!state.landed
+      chase.hidden = !here || !!here.pod || !!state.landed
       panel.hidden = !here && !nearby
       bridge.hidden = !here?.station
       if (here?.station) bridge.value = here.id
       title.hidden = !here || !!here.station
       title.textContent = here?.title ?? ''
-      choose.hidden = !here || !state.landed
-      axes.hidden = !here || state.landed
+      choose.hidden = !here || !!here.pod || !state.landed
+      axes.hidden = !here || !!here.pod || state.landed
       sitLabel.textContent = here ? 'Stand' : 'Sit · ' + (nearby?.title ?? '')
       reset.title = sitting ? 'Reset heading and view (R)' : resetTitle
       reset.setAttribute('aria-label', sitting ? 'Reset heading and view' : resetLabel)
     }
-    if (here && state.instruments && !state.landed) {
+    if (here && !here.pod && state.instruments && !state.landed) {
       const { pitch, bank, heading } = state.instruments
       write(readouts[0], sign(pitch))
       write(readouts[1], String(heading).padStart(3, '0') + '°')

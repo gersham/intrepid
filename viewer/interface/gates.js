@@ -1,7 +1,7 @@
 import { nextRow, normalize, reveal } from './navigation.js'
 
 const none = []
-const localView = state => state.mode === 'walk' ||
+const localView = state => state.mode === 'walk' || (state.mode === 'orbit' && !!state.missionFocus) ||
   (state.id === 'refuel' && state.mode === 'orbit' && state.landed)
 const fraction = gate => Number.isFinite(gate.progress)
   ? Math.max(0, Math.min(1, gate.progress)) : Number(gate.open)
@@ -24,14 +24,15 @@ function bindGate(button, local = false) {
       countdown = left
       moving = busy
       button.setAttribute('aria-busy', String(busy))
-      if (status) status.textContent = gate.pending ? 'Cycling' : busy ? (gate.open ? 'Opening' : 'Closing') : left === null ? (gate.open ? 'Open' : 'Closed') : left > 0 ? left + 's' : 'Held'
+      if (status) status.textContent = gate.deploy ? (busy ? (gate.open ? 'Deploying' : 'Returning') : gate.open ? 'Deployed' : 'Stowed') : gate.pending ? 'Cycling' : busy ? (gate.open ? 'Opening' : 'Closing') : left === null ? (gate.open ? 'Open' : 'Closed') : left > 0 ? left + 's' : 'Held'
     }
     if (open === gate.open && title === gate.title && blocked === gate.blocked && pending === gate.pending) return
     pending = gate.pending
     title = gate.title
     open = gate.open
     blocked = gate.blocked
-    const command = (pending ? 'Cancel cycle · ' : open ? 'Close ' : gate.mate ? 'Cycle to ' : 'Open ') + title
+    const command = gate.id==='separate' ? (open?'Return pod':'Separate pod') :
+      gate.deploy ? (open?'Stow ':'Deploy ')+title : (pending ? 'Cancel cycle · ' : open ? 'Close ' : gate.mate ? 'Cycle to ' : 'Open ') + title
     label.textContent = local && !blocked ? command : title
     reason.hidden = !blocked && !pending
     reason.textContent = blocked || (pending ? 'Sealing and equalizing' : '')

@@ -224,7 +224,27 @@ function emitterFinish(material, key, grain, cabinLight, time) {
         diffuseColor.rgb *= mix(.038, 1., smoothstep(.04, .30, load));`);
     };
   }
-  material.customProgramCacheKey = () => bus < 0 ? 'intrepid-emitters' : 'intrepid-traffic';
+  if (key === 'lcd.9') {
+    // The wall display and the smaller, cropped footboard repeater share
+    // one clock and texture space. Sweep only the three trace windows.
+    const prepare = material.onBeforeCompile;
+    material.onBeforeCompile = shader => {
+      prepare(shader);
+      shader.uniforms.monitorTime = time;
+      shader.fragmentShader = 'uniform float monitorTime;\n' + shader.fragmentShader.replace(
+        '#include <map_fragment>', `#include <map_fragment>
+        vec2 panel = vMapUv * vec2(1024., 576.);
+        float row = round((panel.y - 155.) / 139.);
+        if (row >= 0. && row <= 2. && abs(panel.y - (155. + row * 139.)) < 43.
+            && panel.x >= 36. && panel.x <= 684.) {
+          float age = fract(monitorTime / 7.5 + .37 - (panel.x - 36.) / 648.);
+          float glow = .86 + 1.5 * exp(-31. * age);
+          diffuseColor.rgb *= glow * (1. - .85 * smoothstep(.964, .993, age));
+        }`);
+    };
+  }
+  material.customProgramCacheKey = () => key === 'lcd.9' ? 'intrepid-vitals' :
+    bus < 0 ? 'intrepid-emitters' : 'intrepid-traffic';
 }
 
 function finish(source, grain, lamps, time, anisotropy, screens, wearTile, captureTime) {

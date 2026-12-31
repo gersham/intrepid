@@ -1,4 +1,5 @@
 import ship from '../../ship.json' with { type: 'json' }
+import { probeSkin } from '../control/mission.js'
 
 // +X is starboard and +Z is station aft. SVG's Y already increases aft.
 // Both the local walking map and the camera picker use the same plan.
@@ -138,6 +139,13 @@ function drawChart(chart, plan, bounds) {
   const floor = [...rim, ...sill]
   addPath(chart, 'iv-hull', `M${line([...flank, ...mirrored(flank)])}L-${ship.bow.faceWidth/2} -${nose}h${ship.bow.faceWidth}Z`)
   addPath(chart, 'iv-floor', 'M' + line([...floor, ...mirrored(floor)]) + 'Z')
+  // Only the slim edge of each overhead opening belongs on this map.
+  const {stations:ports,well:[slotWidth,slotHeight],height}=ship.orbital
+  const slots=ports.map(z=>'M'+line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
+    const at=z+u*slotWidth/2
+    return [probeSkin(at,height+v*slotHeight/2),at]
+  }))+'Z').join('')
+  for(const side of sides)addPath(chart,'iv-plant',slots,side<0)
   addPath(chart, 'iv-plant', box(-bridgeHalf, driveFore + service, 2 * bridgeHalf, plantFore - 2*service - driveFore) +
     sides.map(side => box(side * service / 2, plantFore, side * (bridgeHalf - service / 2),
       workshopFore - service - plantFore)).join(''))
@@ -257,6 +265,8 @@ export function createPoseDisplay(root) {
 }
 
 export function compartment(x, y, z, bounds = defaults) {
+  const pod=ship.escapePod
+  if (y<pod.top && y>=pod.base && Math.abs(x)<=pod.width/2 && Math.abs(z-pod.station)<=pod.length/2) return 'Rescue pod'
   const { fore, aft, half, edge, cargoAft, stairs, floor } = bounds
   const side = x < 0 ? 'Port' : 'Starboard'
   const d = Math.abs(x)
@@ -341,7 +351,7 @@ export function createLocator(figure, plan) {
     }
     // Use the unrounded eye position when crossing a doorway or stair landing.
     if (inTube !== (zone==='tube')) chart.classList.toggle('iv-in-tube',inTube=zone==='tube')
-    const room = zone==='apron'?'Landing apron':zone==='ramp'?'Ramp':zone==='car'?'Boarding lift':
+    const room = zone==='pod'?'Rescue pod':zone==='apron'?'Landing apron':zone==='ramp'?'Ramp':zone==='car'?'Boarding lift':
       compartment(position[0], position[1], position[2], bounds)
     if (label !== room) caption.textContent = label = room
     lastX = x

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {tankFigures} from './tanks.mjs'
 import {flowMap,planetArt,waterRig,bedSection,burnPlot,stepPlot,transitPlot} from './field-figures.mjs'
 import {example,loadText,assay,giants,fmt,powerText,burnText,stepText,routeText,routeHours,earth,moon} from '../docs/field.mjs'
 
@@ -8,8 +9,8 @@ const guides={
     number:'01',title:'Refuelling',heading:'Refuelling',photo:'world-orbit-jovian',
     lead:'The first tonne through the scoops helps hold the ship up. How much of it can you take home?',
     about:'Trace the scout’s wing intakes, skim a gas giant, lift water from an ocean and calculate a mixed load of carbon and water.',
-    primary:['load','Plan a load'],secondary:['flow','Trace the flow'],
-    index:{flow:'Intake to torch',giants:'Gas giants',water:'Water & ice',titan:'Titan',stores:'Tanks',load:'Load planner'}
+    primary:['load','Plan a load'],secondary:['a23c','Inside a tank'],
+    index:{flow:'Intake to torch',giants:'Gas giants',water:'Water & ice',titan:'Titan',stores:'Tankage',load:'Load planner'}
   },
   power:{
     number:'02',title:'Power plants &amp; jump drive',heading:'Power plants <br>&amp; jump drive',photo:'drives',
@@ -38,12 +39,12 @@ function comparisons(icon){
   }).join('\n')
 }
 
-export function publishGuides({put,stamp,icon,e,byId}) {
+export function publishGuides({put,stamp,icon,e,byId,register}) {
   function photo(key,hero=false) {
     const p=byId.get(key)
     assert(p,'Unknown plate '+key)
     const path='../photos/'+p.id
-    const width=Math.min(p.width,p.group==='Cutaways'?3200:2880)
+    const width=Math.min(p.width,p.group==='Tankage'?4480:p.group==='Cutaways'?3200:2880)
     return `<a class="${hero?'cover-art':'plate-link'}" href="../#photo/${p.id}" aria-label="Enlarge ${e(p.title)}">
       <img width="${p.width}" height="${p.height}" src="${path}.webp" srcset="${path}-sm.webp 736w, ${path}.webp ${width}w" sizes="(max-width:850px) 100vw, ${hero?'75vw':'46vw'}" alt="${e(p.caption)}" ${hero?'fetchpriority="high"':'loading="lazy" decoding="async"'}>
       <span>${hero?e(p.title):''} ${icon('expand')}</span></a>`
@@ -51,7 +52,7 @@ export function publishGuides({put,stamp,icon,e,byId}) {
   for(const [id,g] of Object.entries(guides)){
     const companion=id==='refuel'?'power':'refuel', next=guides[companion]
     const readings=id==='refuel'?loadText(example):{...powerText(100),...burnText(0),...stepText(1),...routeText('chord')}
-    const inserts=id==='refuel'?{FLOW:flowMap(),HOSE:waterRig(),BED:bedSection(),WORLDS:comparisons(icon)}:
+    const inserts=id==='refuel'?{...tankFigures(register,{e,icon,byId}),FLOW:flowMap(),HOSE:waterRig(),BED:bedSection(),WORLDS:comparisons(icon)}:
       {BURN:burnPlot(),STEPS:stepPlot(),ROUTE:transitPlot(),DURATION:fmt(routeHours,1),EARTH:fmt(earth,0),MOON:fmt(moon,0)}
     const body=readFileSync('site/'+id+'.html','utf8').replace(/\{\{(\w+)(?::([\w-]+))?\}\}/g,(_,token,key)=>{
       if(token==='ICON')return icon(key)

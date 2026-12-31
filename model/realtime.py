@@ -2,7 +2,7 @@
 Model-space is metres. Only bevel tessellation, materials and the grouping differ from Cycles.
 """
 from kit import *
-import render, outfitting, finish, alloys, drop, ramp_motion, atelier_suit, share
+import render, mechanisms, outfitting, finish, alloys, drop, ramp_motion, atelier_suit, share
 import cargo_hatches,folding,gates,scoops,foredeck,fuel_hatches
 import numpy as np
 import atelier_desk
@@ -32,9 +32,12 @@ def deployment():
                          delta=[side*(drop+offset),offset-drop,0])
  length=-SPEC['groundElevation']-SPEC['noseGear']['depth']-SPEC['noseGear']['padDrop']
  arms['Airframe / Landing gear / Nose shoe']=dict(pivot=[0,0,0],delta=[0,-length,length])
+ import landing_pads
+ landing_pads.add_arms(arms,SHIP)
  return arms
 ARMS=deployment()
 def group(part):
+ if share.MARK in part or part in mechanisms.MOTION or part.startswith('Airframe / Survey '):return part
  if part in atelier_desk.DESKS:return part
  if part in gates.MOTION or part in scoops.MOTION or part in fuel_hatches.MOTION:return part
  if part.startswith(foredeck.MOUNT):return foredeck.MOUNT
@@ -47,7 +50,13 @@ def group(part):
   if 'Tip emitters' in part:return 'Airframe / Tip emitters'
   if 'Magazine' in part:return 'Airframe / Magazine / Coaming'
   return 'Airframe / Hull'
- if part.startswith('Machinery / Magazine'):return 'Machinery / Magazine'
+ if part.startswith('Machinery / Magazine'):
+  last=part.split()[-1]
+  if last.isdigit():
+   span=36 if '/ Round ' in part else 4
+   last='AB'[(int(last)-1)//span]
+  assert last in ('A','B'),part
+  return 'Machinery / Magazine '+last
  if part.startswith('Machinery / Power plant'):return 'Machinery / Power plants'
  if part.startswith('Machinery / ') and ('reserves' in part or 'air separation' in part):return 'Machinery / Wing systems'
  if part.startswith('Crew deck / Command'):return 'Crew deck / Command'
@@ -176,12 +185,15 @@ def instances(data,meta,protos,accessor,material,dg):
   points=np.concatenate([v[:,:3] for _,v,_ in prims]).astype(float)
   for area in OrderedDict.fromkeys(a for u in users for a in placed[u]):
    slug=names[area];parent=next(n for n in data['nodes'] if n['name']==slug)
-   assert 'translation' not in parent,'Shared fittings need a static section'
+   # Local positions must follow the mechanism pivot just like the
+   # parent's own vertices. The visibility and bounds data stay in world space.
+   assert not {'rotation','scale','matrix'} & parent.keys()
+   origin=np.asarray(parent.get('translation',[0.,0.,0.]))
    shift=[];turn=[];lo,hi=(np.array(b) for b in meta['bounds'][slug])
    for u in users:
     for M in placed[u][area]:
      R=swap@np.array(M.to_3x3())@swap;t=swap@np.array(M.translation)
-     q=Matrix(R).to_quaternion();shift.append(t);turn.append((q.x,q.y,q.z,q.w))
+     q=Matrix(R).to_quaternion();shift.append(t-origin);turn.append((q.x,q.y,q.z,q.w))
      w=points@R.T+t;lo=np.minimum(lo,w.min(0));hi=np.maximum(hi,w.max(0))
    parent.setdefault('children',[]).append(len(data['nodes']))
    # gltfpack keeps only named nodes below their section, where visibility is switched.
@@ -240,13 +252,28 @@ def export(style,berth=False):
  for (kind,m),items in objects.items():groups.setdefault(kind,[]).append((m,items))
  fittings=folding.rig()
  freight=cargo_hatches.rig()
- meta=dict(deployment=dict(cargo=[],cabin=[]),groups={},lights=lamps,gates=[],consoles=[],scoops=[],fuel=[],doors=[],bounds={},meshStats={},landing=[],lock=[],tracks=drop.TRACKS)
+ meta=dict(mechanisms=[],modules={},deployment=dict(cargo=[],cabin=[]),groups={},lights=lamps,gates=[],consoles=[],scoops=[],fuel=[],doors=[],bounds={},meshStats={},landing=[],lock=[],tracks=drop.TRACKS)
+ if not berth:
+  import rockbed,landing_pads
+  meta['terrain']=dict(**rockbed.terrain(),centres=SHIP['landingGear'],travel=landing_pads.BEAM-landing_pads.JOINT)
  count=0;vertcount=0;dg=bpy.context.evaluated_depsgraph_get()
  protos={area:groups.pop(area) for area in list(groups) if share.MARK in area}
  assert set(protos)=={i[0] for i in share.INSTANCES}
  for idx,(area,items) in enumerate(groups.items()):
   slug='SC07_'+str(idx+1).zfill(2)+'_'+area.rsplit(' / ',1)[-1].replace(' ','_')
   origin=np.zeros(3,dtype='<f4');node=dict(name=slug,mesh=idx,extras=dict(section=area))
+  if area in mechanisms.MOTION:
+   rule=mechanisms.MOTION[area]
+   origin[:]=rule['pivot']
+   if np.any(origin):node.update(translation=origin.tolist())
+   meta['mechanisms'].append(dict(name=slug,**rule))
+   node['extras']['mechanism']=rule['gate']
+  if area.startswith(('Airframe / Survey ','Machinery / Magazine ')) or area in outfitting.HINGES:
+   slot='AB'[(int(area[-2:])-1)//4] if area in outfitting.HINGES else area[-1]
+   pack='survey' if area.startswith('Airframe / Survey ') else 'missiles'
+   meta['modules'][slug]=dict(bay=slot,pack=pack)
+   node['extras']['missionBay']=slot
+   node['extras']['payload']=pack
   if area in atelier_desk.DESKS:meta['consoles'].append(dict(name=slug,**atelier_desk.DESKS[area]))
   if area in fuel_hatches.MOTION:meta['fuel'].append(dict(name=slug,release=fuel_hatches.CONFIG['release'],**fuel_hatches.MOTION[area]))
   if area in scoops.MOTION:meta['scoops'].append(dict(name=slug,**scoops.MOTION[area]))
@@ -255,7 +282,7 @@ def export(style,berth=False):
   if area in outfitting.HINGES:
    side,pivot=outfitting.HINGES[area];origin[:]=[pivot[0],pivot[2],aft_station(pivot[1])]
    node.update(translation=origin.tolist())
-   meta['doors'].append(dict(name=slug,angle=-side*radians(102.),pivot=origin.tolist()))
+   meta['doors'].append(dict(name=slug,gate='lid'+str(int(area[-2:])),angle=-side*radians(102.),pivot=origin.tolist()))
    node['extras']['openRadians']=-side*radians(102)
   if area in freight or area in fittings:
    kind,motion=('cargo',freight[area]) if area in freight else ('cabin',fittings[area])
@@ -263,6 +290,7 @@ def export(style,berth=False):
    meta['deployment'][kind].append(dict(name=slug,**motion))
   if area in ARMS:
    arm=ARMS[area];origin[:]=arm['pivot'];node['translation']=origin.tolist()
+   if 'contact' in arm:arm=dict(**arm,bed=rockbed.settle()[area][3])
    meta['landing'].append(dict(name=slug,**arm))
   if area in drop.MOTION:
    motion=drop.MOTION[area].copy()
@@ -303,7 +331,8 @@ def export(style,berth=False):
   assert len(meta['scoops'])==len(scoops.MOTION)==12 and meta['turret'] in meta['groups']
   assert len(meta['gates'])==2*len(gates.GATES) and all(
    sum(item['gate']==key for item in meta['gates'])==2 for key in gates.GATES)
-  assert len(meta['doors'])==4 and len(meta['landing'])==len(ARMS) and len(meta['lock'])==len(drop.MOTION)
+  assert len(meta['mechanisms'])==len(mechanisms.MOTION) and len(meta['modules'])==12
+  assert len(meta['doors'])==8 and len(meta['landing'])==len(ARMS) and len(meta['lock'])==len(drop.MOTION)
   glb(WORK/'Intrepid-raw.glb',data,bin)
   (DIR/'manifest.json').write_text(json.dumps(meta,separators=(',',':'),allow_nan=False))
  print('Exported',count,'triangles',vertcount,'vertices',len(data['nodes']),'nodes',len(data['materials']),'materials in',round(time.monotonic()-t,2),'s')

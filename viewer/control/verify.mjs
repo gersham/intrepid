@@ -6,6 +6,7 @@ import { Matrix4, MeshBasicMaterial, PerspectiveCamera, Triangle, Vector3 } from
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { shafts, tubeContains } from './tubes.js';
+import { podSeats } from './seats.js';
 import { createControls } from './index.js';
 import { floorHeight, inside } from './deck.js';
 import { clearPad, standingHeight } from './surface.js';
@@ -23,7 +24,8 @@ loader.register(() => ({
 }));
 async function geometry(name) {
   const file = readFileSync('../payload/' + name + '.glb');
-  const { scene } = await loader.parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), '');
+  const { scene, scenes } = await loader.parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), '');
+  for(const other of scenes)if(other!==scene)scene.add(...[...other.children]);
   scene.updateMatrixWorld(true);
   return scene;
 }
@@ -71,7 +73,8 @@ for (const p of presets) {
   assert.equal(camera.fov, p.fov);
   const aim = new Vector3(...p.target).sub(eye).normalize();
   assert.ok(aim.distanceTo(camera.getWorldDirection(new Vector3())) < 1e-6, p.id);
-  if (p.mode === 'walk') assert.ok((p.tube ? tubeContains : inside)(eye.x, eye.z), p.id);
+  if (p.pod)assert.equal(state.zone,'pod');
+  else if (p.mode === 'walk') assert.ok((p.tube ? tubeContains : inside)(eye.x, eye.z), p.id);
   assert.ok(eye.distanceTo(new Vector3(...p.eye)) < .0001, p.id + ' needs a safe arrival point');
   add(eye.x, eye.z, eye.y, p.id, state.landed && p.mode !== 'walk');
 }
@@ -154,7 +157,7 @@ console.log('Checked', presets.length, 'arrivals,', outside.length * (outside.le
 // The eye in a harness or against a seat back is outside the walk mesh.
 // Probe both its final pose and the entire short settling motion.
 const seatedEyes = [];
-for (const seat of data.seats) {
+for (const seat of [...data.seats,...podSeats]) {
   const [x, y, z] = seat.eye;
   for (let i = 0; i <= 7; i++) {
     add(x, z, y + .02 * i, 'seat ' + seat.id);
@@ -342,7 +345,7 @@ cells = outsideAtBerth;
 const pad = await geometry('Berth');
 pad.traverse(checkMesh);
 const seatLimit = seatedEyes.reduce((a,b) => a.min2 < b.min2 ? a : b);
-console.log('Seated clearances', data.seats.length, 'seats, minimum', Math.sqrt(seatLimit.min2), seatLimit.id, seatLimit.name);
+console.log('Seated clearances', data.seats.length + podSeats.length, 'seats, minimum', Math.sqrt(seatLimit.min2), seatLimit.id, seatLimit.name);
 assert.ok(seatLimit.min2 > .095 ** 2, 'Seated eye too close to ' + seatLimit.name + ' at ' + seatLimit.id);
 const nearest = points.reduce((a, b) => a.min2 < b.min2 ? a : b);
 const nearHull = manual.reduce((a, b) => a.min2 < b.min2 ? a : b);

@@ -21,6 +21,11 @@ def section(y,side=1):
  xs=[0,min(w*.30,2.05),shoulder*.78,shoulder,lerp(shoulder,w,.46),lerp(shoulder,w,.81),w]
  well=max(0,min(1,(y-51.7)/5.3,(74.0-y)/2.5)) if side<0 else 0
  heights=[dep,dep*.98,dep*lerp(.8,.996,well),dep*lerp(.48,.988,well),lerp(dep*.32,.58,wing),lerp(dep*.20,-.2,wing),lerp(.03,-.64,wing)]
+ if side<0:
+  # Continue the bow chine under the new forward trunnion. A shallow,
+  # straight keel facet clears the folded shoe without changing the deck.
+  lift=sample(SHIP['noseGear']['keel'],physical(y))
+  heights=[z+lift*k for z,k in zip(heights,(1.,1.,.56,0.,0.,0.,0.))]
  return [V((x,y,1.25+side*(1.25+z))) for x,z in zip(xs,heights)]
 def patch(y1,y2,k,side=1):
  a=section(y1,side);b=section(y2,side)
@@ -70,6 +75,8 @@ def sidewall(a,b):
  A,B=section(a)[-1],section(b)[-1]
  C,D=section(a,-1)[-1],section(b,-1)[-1]
  if a!=SPEC['fuel']['scoopStart']:plate([A,B,D,C],'blueblk',.085,.012,X)
+ # The chisel and the foredeck skin meet at an uninterrupted chine.
+ if a<16:return
  for s,p,q in ((1,A,B),(-1,C,D)):
   bar(p,q,.19,.17,'metal',.025)
   if 0<a<38:bar(p-Z*.27*s,q-Z*.27*s,.14,.275,'shell' if s==1 else 'iron',.024)
@@ -100,24 +107,36 @@ def skin(flight):
      for k in range(0 if a<67 else 3,6):
       part('Airframe / Pressure shell')
       q=patch(a,b,k,s)
+      # Above the medical spaces and mess, the launch trays sit on the
+      # sealed cabin roof. The outer folded skin carries the hatch returns.
+      if s>0 and 2.3<=a<16 and k>=1:continue
       if a==69.5:continue
       if s<0 and b<=6.1 and k<3:continue # Aperture and matching facets in drop.keel()
+      if k==4:
+       import watchposts
+       if watchposts.liner(q,a,b,s):continue
+      if s<0 and k==0:
+       import escape
+       if a<module_station(escape.Y0+escape.XL) and b>module_station(escape.Y0-escape.XL):
+        escape.liner(q,a,b)
+        continue
+      if s>0 and k==0 and a in (16,22):
+       # The rigid charge tray closes the shallow recess in the foredeck.
+       continue
       if s>0 and k==0 and a<RESCUE_Y<b:
        rescue_liner(q)
        continue
-      if s>0 and k==1 and a==51.7:
-       # The channel cheek stops outboard of the equipment well. Its exposed
-       # pressure return must survive retirement of the old surface plates.
+      # The raised service deck replaces the old centre skin. Keep the two
+      # pressure returns at the outer longerons, clear of the instrument slots.
+      if s>0 and k<2 and b>39.43 and a<67:
        part('Airframe / Pressure shell / Dorsal return')
-       plate(q,'iron',.1,.008,Z)
-       continue
-      if s>0 and k==0 and a==51.7:
-       # The equipment well is a real hole in the shell. Face its three returns.
-       cfg=SPEC['magazine'];c=cfg['station']
-       u=(cfg['width']/2+.016)/q[1].x
-       v0=(c-cfg['length']/2-.019-a)/(b-a);v1=(c+cfg['length']/2+.019-a)/(b-a)
-       for sq in (sub(q,0,0,1,v0),sub(q,u,v0,1,v1),sub(q,0,v1,1,1)):
-        plate(sq,'carbon',.104,.009,Z);armour(sq,'tile',.081,.027,.096)
+       if a<39.43:plate(patch(a,39.43,k),'iron',.10,.005,Z)
+       if k==1:
+        if a<51.4:
+         r=patch(max(a,39.43),min(b,51.4),1)
+         e,f=[mix(p,t,(3.87-p.x)/(t.x-p.x)) for p,t in [(r[0],r[1]),(r[3],r[2])]]
+         plate([e,r[1],r[2],f],'iron',.1,.008,Z)
+        if b>51.4:plate(patch(max(a,51.4),b,1),'iron',.1,.006,Z)
        continue
       # Split only the keel facets crossed by a well. Keep the skin beneath
       # the workshop stairs fixed when the two long main covers are open.
@@ -207,6 +226,9 @@ def tail():
    for a,b in [(67,69.5),(69.5,71)]:
     for k in range(3):
      for face in [1,-1]:
+      # The centre strip is now the continuous mission sill all the way
+      # to the aft pressure bulkhead. Keep the flank returns on both sides.
+      if face>0 and k==0:continue
       q=patch(a,b,k,face)
       plate(q,'carbon',.106,.012,Z*face)
       armour(q,(['navy','tile','silt'] if face>0 else ['metal','iron','iron'])[k],.079,.039,.135,face,.085,.014)
@@ -271,30 +293,17 @@ def _fixed_tail():
 
 def forebody():
  part('Airframe / Sensor array')
- # The axial optical cluster is part of the chisel face. Keep the side arrays aft of its cheeks.
+ # The chisel retains its sensor face. The side banks are fitted separately.
  from radome import cap
  cap()
  for i in [-1,1]:
   with frame(mirror=i):
-   with along((2.17,.36,1.24),(beam(12),12,1.24)) as ll:
-    box((ll*.5,0,0),(ll,.36,1.41),'steel',.085,.16)
-    box((ll*.5,-.21,0),(ll-.52,.32,.87),'blueblk',.06,.15)
-    box((ll*.4,-.42,.14),(ll*.6,.12,.19),'sensor',.036)
-    for k in range(7):box((.89+k*.86,-.505,.12),(.049,.06,.32),'rim',.012)
-    for z in [-.77,.77]:box((ll/2,0,z),(ll-.37,.76,.22),'shell',.05,.18)
-    for k in [0,1]:
-     x=ll-.63-k*.54
-     box((x,-.41,0),(.34,.14,1.15),'orange' if not k else 'iron',.039)
    for q in (patch(10,16,1),patch(25,29,1)):
     with local(q,.55,.55,.136):
      for v in [-.7,.7]:
       box((0,v,0),(.79,.28,.025),'blueblk',.005,.1)
       for j in range(3):box((-.23+j*.23,v,.023),(.12,.09,.028),'orange' if j==0 else 'rim',.004)
  # The foredeck and the rescue coaming are built on the continuous outer skin.
- for y in [50.921,66.5]:
-  z=2.5+depth(y)+.1
-  box((0,y,z),(1.95,.31,.22),'iron',.032,.12)
-  for x in [-.67,.67]:box((x,y,z+.125),(.45,.13,.08),'navW',.022)
 def weapons():
  from outfitting import emitters,magazine
  emitters();magazine()

@@ -121,6 +121,43 @@ def telemetry(tag,n):
   textlist(29,138,212,['BUS A','BUS B','HEAT','FLOW','TORCH','VECTOR'])
   graph(30,344,216,121,121,A)
   for j in range(2):dial(873,185+202*j,82,[.94,.68][j],['MAGNET','PRESSURE'][j],[G,A][j])
+def scanner_check():
+ """A 7.5 second test loop shared by the cabin console and cradle repeat display."""
+ # The footboard crops the top and bottom command strips. Keep the test
+ # indicator and all three trace fields inside that smaller opening.
+ rect(0,0,1024,576,Z)
+ rect(0,0,1024,49,D)
+ rect(0,0,10,49,C)
+ txt(31,24,'AUTODOCTOR',26,W,b=True)
+ txt(298,24,'CRADLE   /   01',18,C)
+ txt(986,24,'INTREPID     •     MEDICAL',18,C,'rm')
+ rect(777,69,204,32,'#33271e',None,7)
+ txt(879,85,'SELF TEST',20,A,'mm',True)
+ for j,(name,value,unit,col) in enumerate([('ECG   I','72','BPM',C),('SpO2','98','%',A),('RESP','16','/ MIN',G)]):
+  y=155+j*139
+  rect(26,y-48,666,91,'#071825',None,6)
+  for x in range(36,685,18):line([x,y-47,x,y+41],('#12344a' if (x-36)%90 else '#1d4557'),1)
+  for h in range(-39,39,13):line([36,y+h,684,y+h],'#12344a',1)
+  txt(28,y-67,name,21,col)
+  txt(687,y-67,'CH   /   0'+str(j+1),15,L,'rm')
+  txt(882,y,value,82,col,'rm',True)
+  txt(905,y+16,unit,23,col)
+  trace=[]
+  for x in range(36,685):
+   u=(x-36)/648
+   p=(9*u)%1
+   def peak(a,w):return math.exp(-((p-a)/w)**2)
+   if j==0:v=6*peak(.14,.05)-7*peak(.245,.018)+43*peak(.293,.022)-15*peak(.341,.028)+10*peak(.566,.082)-6
+   elif j==1:v=47*peak(.434,.117)+18*peak(.666,.132)-16
+   else:v=23*math.sin(4*math.pi*u-.9)-5*math.sin(8*math.pi*u)
+   trace.extend((x,y-v))
+  line(trace,col,3)
+ line([26,506,989,506],B,1)
+ for k,label in enumerate(('VITALS','SCANNER','IMAGING','TOOLS','TRANSFER')):
+  x=26+195*k
+  rect(x,519,181,41,B if k==0 else D,None,6)
+  txt(x+91,540,label,20,W if k==0 else C,'mm')
+
 def make(name,n):
  global im,d
  im=Image.new('RGB',(1024,576),Z);d=ImageDraw.Draw(im)
@@ -166,16 +203,16 @@ def make(name,n):
   textlist(31,102,251,['PLANT 01','PLANT 02','MAIN BUS','AUX','SCRUBBERS','COOLANT'])
   graph(31,313,245,60,42,C);graph(31,401,245,66,42,A)
   for j in range(3):
-   dial(694+118*j,146,57,[.51,.78,.96][j],['N2','HE','H2'][j],G if j!=1 else A)
+   dial(694+118*j,146,57,[.51,.78,.96][j],['CARBON','H2O','H2 FEED'][j],[A,C,G][j])
   for j in range(7):
    y=248+34*j
    txt(656,y,['COILS','SPINE','CORE','LIFT','PORT','STBD','RAMP'][j],16,L)
    for k in range(22):rect(729+k*12,y-8,8,16,(C if j!=2 else A) if k<16+j else '#243244')
- else:
-  for j in range(3):
-   graph(20,112+j*133,653,92,160,[C,A,G][j])
-   txt(21,93+j*133,['ECG    I','SpO2','RESP'][j],18,W)
-   txt(857,158+j*133,['72','98','16'][j],83,[C,A,G][j],'mm',True)
+ elif n==9:
+  scanner_check()
+  # Preserve the established random sequence for the two subsequent displays.
+  for _ in range(3*160):random.random()
+ else:raise ValueError(name)
  im.save(P/('lcd.'+str(n)+'.png'))
 if __name__=='__main__':
  for j,name in enumerate(['HELM','NAVIGATION','SENSORS','POWER','COMMAND','VEHICLE','SURVEY','SYSTEMS','LIFE SUPPORT','BIOMETRICS','REACTOR','TEST BENCH']):make(name,j)

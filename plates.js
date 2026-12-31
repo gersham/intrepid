@@ -39,12 +39,15 @@ const sheetViews={
  machinery:['machinery','Drive & power plants','service',744],
  torches:['engines','Plasma torches','engineP',1136],
  scoops:['scoops','Atmospheric intake','scoopS',680],
- arms:['armament','Dorsal magazine','magazine',844],
+ arms:['armament','Modular mission bays','magazine',844],
  cuts:['sections','Transverse sections','jump',848],
  gear:['gear','Landing gear','eng',846],
  tubes:['tubes','Jeffries tubes','shaftS1',919],
  refuel:['refuel','Ground refuelling','scoopS',849],
- airframe:['airframe','Outer hull','dome',1124]
+ airframe:['airframe','Outer hull','dome',1124],
+ rescue:['escape-pod','Escape pod','bridge',890],
+ drones:['launch-deck','Launch & service deck','magazine',936],
+ tankage:['tankage','Carbon & water tankage','tankP1',1352]
 }
 // These alternate plates are also URL fragments for the interactive plan.
 const sheetPresets={
@@ -63,6 +66,7 @@ const sheetPresets={
 function frameTitle(){
  const [key,title,id,h]=sheetViews[detail],number=String(Object.keys(sheetViews).indexOf(detail)+1).padStart(2,'0')
  const shipName=(s.name+'   /   '+s.shipClass).toUpperCase()
+ const cell=tankById.get(sel)
  const [first,second]={
   main:['88.20 m overall    /    45.61 m over fittings','CREW  0.00 m     BAY  −2.50 m'],
   bay:[fixed(s.bayWidth)+' × 14 m    /    5 m high','DECK 02     STA 61.00 – 77.25'],
@@ -77,12 +81,17 @@ function frameTitle(){
   clinic:['Shared fore passage','DECK 01     STA 04.00 – 10.00'],
   bridge:['Twin suit rooms and docking locks','DECK 01     STA 29.00 – 42.00'],
   tubes:['Four ladders    /    two service levels','ACCESS     STA 39.64 – 54.04'],
-  machinery:['8.50 m vertical span','SYSTEMS     STA 42.00 – 54.80'],
+  machinery:['Twin antimatter plants    /    8.50 m span','SYSTEMS     STA 42.00 – 54.80'],
   torches:['Twin 19 m cores    /    5.5 m nozzles','PROPULSION     STA 52.00 – 76.50'],
+  tankage:cell?[tankDecimal(cell.volume)+' m³ internal   /   '+tankDecimal(cell.massKg)+' kg',
+    (cell.id+'   /   '+(cell.kind==='fresh'?'Bow':cell.bank)+'   /   '+tankServices[cell.kind].name).toUpperCase()]:
+    [tankage.cells.length+' tanks    /    '+tankStock.propulsion.count+' combined    /    '+tankStock.fresh.count+' crew','STATIONS    /    METRES AFT OF BOW'],
   airframe:['88.20 m overall    /    45.61 m span','FLIGHT     GEAR STOWED'],
   refuel:['Paired plug covers    /    1.65 s travel','BELLY     STA '+s.fuelPorts.station.toFixed(2)],
   scoops:['Starboard recovery plant','INTAKE     STA 45.00 – 51.50'],
-  arms:[(compact?'16 cells    /    compact option':'36 cells    /    standard fit'),'DORSAL     STA '+selectedMagazine().station.toFixed(2)],
+  arms:[(compact?'16 cells    /    compact option':'72 cells    /    twin fit'),'DORSAL     STA '+missionPacks().map(m=>m.station.toFixed(2)).join(' + ')],
+  rescue:['Six couches    /    two independent seals','KEEL    STA '+s.escapePod.station.toFixed(3)],
+  drones:['Bow hatches and foredeck magazine','DORSAL    STATIONS IN METRES'],
   cuts:['Jump drive and power plants','SECTIONS    A–A   /   B–B'],
   gear:[`Three skids    /    ${(s.mainGear.pivot*2).toFixed(2)} m stance`,`UNDERCARRIAGE     STA ${s.landingGear[0][1]} & ${s.landingGear[1][1]}`]
  }[detail]
@@ -115,12 +124,15 @@ function frameFoot(){
    lift:'Gates and pressure leaves seal before the cabin moves',
    tubes:'The shafts are outside the reactor casings and forward of the main gear wells',
    machinery:'Three grated crossings serve both sides of the drive and the plant banks',
-   torches:'Four louvres per outlet    /    5.60 × 2.25 m exit',
+   torches:s.systems.torch.units+' × '+s.systems.torch.thrustMNEach+' MN    /    '+s.systems.torch.sustainedG+' g control limit    /    Four louvres per 5.60 × 2.25 m exit',
+   tankage:'Both reference masses exclude cargo. Flight controls limit acceleration to '+s.systems.torch.sustainedG+' g.',
    airframe:'Projected from the flight model    /    Details at enlarged scales',
-   refuel:'P 01 dry carbon    /    S 02 torch water    /    Both seal in flight.',
+   refuel:'Each port operates independently on the ground. Both seal in flight.',
    scoops:'Hydrogen from the scoops or methane cracking bypasses storage.',
    gear:'Dashed arcs trace each axle. The wing panels stay level as the main saddles turn.',
-   arms:'Four doors above the engineering workshop',
+   arms:compact?'Original compact fit above the workshop':'Each bay accepts a missile pack or a survey cartridge',
+   drones:'Bow probes launch outboard. Dashed outlines mark the two lower wing mounts.',
+   rescue:'The lower shield leaves with the capsule. The deck seal stays on the ship.',
    cuts:'Cross sections looking forward    /    Port at left'
   }[detail]
   body+=font(695,y,note,12.5,muted,'end')
@@ -166,6 +178,7 @@ function planFill(r){
  if(id.startsWith('shaft'))return '#493626'
  if(id.startsWith('baylock'))return '#3b4947'
  if(id.startsWith('store'))return id.endsWith('4')?'#283e53':'#233d41'
+ if(id.startsWith('probe'))return '#1f4751'
  if(id==='dome')return '#114357'
  if(r.elevation<0)return id==='bay'?'#1a3042':id==='ramp'?'#324250':'#23374b'
  if(id.startsWith('scoop'))return '#164567'
@@ -175,6 +188,10 @@ function planFill(r){
  if(id.startsWith('lock'))return '#21464c'
  if(['service','join','forward','spine','port','stbd'].includes(id))return '#154448'
  return ['engineP','engineS','core','eng'].includes(id)?'#223347':'#183444'
+}
+function probeDoors(bank){
+ const c=active(bank.id)?amber:aqua
+ return bank.hatches.map(h=>fillPath(trace(h,true),'#102430',c,.086)+line(trace(h.slice(0,2)),c,.145)).join('')
 }
 function planGeometry(rooms,ids=null){
  const keep=id=>!ids||ids.includes(id)
@@ -202,6 +219,10 @@ function planGeometry(rooms,ids=null){
  if(keep('bay'))out+=detail==='workshop'?stairPlan()+observationWindows():bayLevel()
  if(keep('ramp'))out+=rampPlan()
  if(keep('service'))out+=serviceOpenings()
+ for(const side of [-1,1]){
+  const bank=probePlan(side)
+  if(keep(bank.id))out+=roomGroup(bank.id,probeDoors(bank))
+ }
  const selected=rooms.find(r=>active(r.id)&&r.kind!=='overhead'&&keep(r.id))
  if(selected&&sel!=='service')out+=line(pathFor(selected),amber,wall*1.4)
  out+=doors(keep)
@@ -227,9 +248,11 @@ function generalSheet(rooms){
  }
  label('dome',1,1.4,-1.05,-1.05,121)
  label('lock',-1,1.46,2,2,116,'Ground airlock',liftProgress===0?'Car at deck':'Ø 3.02 m  /  lift',aqua)
+ label('probeS',1,3.04,5.6,1.77,121,'Probe hatches S','',aqua)
  label('forward',1,0,4.55,4.55,121)
  label('med',-1,2.64,7.31,7.31,116)
  label('lab',1,2.82,7.22,7.22,121,'Survey laboratory')
+ label('probeP',-1,3.766,9.4,10.05,116,'Probe hatches P','',aqua)
  label('mess',-1,3.6,12.93,12.93,116,'Wardroom','Six seats')
  label('mess',1,3.59,11.45,11.45,121,'Galley')
  label('mess',1,4.13,14.592,14.592,121,'Lounge','3.20 m exterior screen',glass)
@@ -248,14 +271,14 @@ function generalSheet(rooms){
   label('eva'+p,i,6.79,39.43,39.46,164)
   label(i<0?'port':'stbd',i,4.55,41.35,41.35,164,i===1?'Starboard passage':undefined,'',aqua)
   label('store'+p+2,i,7.52,43.74,43.74,164)
-  label('scoop'+p,i,11.51,47.04,46.91,193,undefined,'',glass)
+  label('scoop'+p,i,11.51,47.04,46.91,193,'Intake scoop','',glass)
   label('store'+p+3,i,6.58,49.25,49.2,206)
   label(i<0?'p1':'p2',i,2.9,51.04,51.04,208)
   label('engine'+p,i,11.94,54.7,53.86,227,i>0?'Starboard torch':'Port torch',i>0?'19 m core':'',amber)
-  label('tank'+p+1,i,8.41,61.11,57.51,243,'Fuel '+p+'1')
+  label('tank'+p+1,i,8.41,61.11,57.51,243,'Tanks '+p+'1')
   label('store'+p+4,i,9.53,56.55,59.52,242,'Torch access',undefined,amber)
   label('tip'+p,i,21.24,62.52,62.52,263,i>0?'Stbd beam':'Port beam','',amber)
-  label('tank'+p+2,i,16.39,66.21,66.21,263,'Fuel '+p+'2')
+  label('tank'+p+2,i,16.39,66.21,66.21,263,'Tanks '+p+'2')
   label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo','16.25 m long')
  }
  label('bridge',1,3.44,36.57,36.29,150,undefined,'3 stations  /  4 jump seats',glass)
@@ -314,7 +337,8 @@ function crewSheet(rooms){
   ret+=leader(cx+2.93*k,oy+15.8*k,636,566,'Video wall','',glass,'start',65)
   ret+=font(690,589,'3.20 × 1.20 m',12.2,glass,'end')
   ret+=leader(cx-2.889*k,oy+12.99*k,81,oy+12.99*k,'Dining','6 seats',paper,'end',67)
-  ret+=leader(cx+4.018*k,oy+14.5*k,645,oy+14.5*k,'Settee','',amber,'start',51)
+  ret+=leader(cx+3.72*k,oy+14.16*k,644,oy+13.9*k,'Settee','',paper,'start',51)
+  ret+=leader(cx+4.444*k,oy+14.731*k,638,oy+15.02*k,'Nameplate','',amber,'start',66)
   ret+=font(cx,543,'To quarters',12.5,muted)
   ret+=scaleBar(29,628,k,2)
   ret+=font(691,639,'Starboard wing and horizon feed',13,paper,'end')
@@ -325,7 +349,7 @@ function crewSheet(rooms){
   k=69;oy=160-4*k;ids=['med','lab','forward']
   ret+=micro(27,106,'PORT',aqua,'start')+micro(693,106,'STARBOARD',aqua,'end')
   ret+=font(360,111,'To ground airlock',13,paper)
-  ret+=leader(cx-2.51*k,oy+6.2*k,80,oy+6.2*k,'Treatment','couch',paper,'end',83)
+  ret+=leader(cx-2.76*k,oy+5.58*k,100,oy+5.58*k,'Autodoctor','Scan arch',aqua,'end',95)
   ret+=leader(cx+2.84*k,oy+6.06*k,640,oy+6.06*k,'Sample','analysis',paper,'start',87)
   ret+=font(360,627,'To mess',12.5,muted)+scaleBar(46,632,k,2)
  }

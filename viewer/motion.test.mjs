@@ -1,28 +1,135 @@
 // Bundle with esbuild --bundle --platform=node --format=esm and run in viewer/.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group, Mesh, MeshBasicMaterial, Texture, Vector3} from 'three'
+import {Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Texture, Vector3} from 'three'
 import {bindShip,meta} from './model.js'
+import {makeTankCut} from './stage/tanks.js'
+import {byId} from './presets.js'
+import {vessels,vesselAt,vesselFor} from './tanks.js'
+import {viewHash,viewRoute} from './routes.js'
+import {fitPack} from './control/mission.js'
+import {commandGate} from './control/gates.js'
 import {onboardFeeds} from './feeds.js'
 import spec from '../ship.json' with {type:'json'}
+
+test('all installed vessel corners, mirrored banks and selection links agree',()=>{
+  const code={A:'attictanks',K:'keeltanks',W:'water',F:'wingtanks',T:'tailtanks'}
+  const all=byId.get('tankage')
+  assert.equal(vessels.length,143)
+  for(const cell of vessels){
+    const view=byId.get(code[cell.id[0]])
+    assert.equal(vesselFor(view,cell.id),cell)
+    for(const v of [view,all]){
+      assert.equal(viewRoute(viewHash(v,{tank:cell.id})).pose.tank,cell.id)
+      for(const row of cell.loft)for(let j=1;j<row.length;j+=2){
+        const at=new Vector3(row[j]/1000,row[j+1]/1000,row[0]/1000)
+        assert.equal(vesselAt(v,at)?.id,cell.id)
+      }
+    }
+  }
+  assert.equal(vesselAt(all,new Vector3(0,12,45)),undefined)
+  for(const hash of ['#bridge?tank=A23C','#water?tank=A23C','#tankage?tank=bogus'])
+    assert.equal(viewRoute(hash).pose.tank,undefined)
+})
 
 function shipFixture(){
  const ship=new Group()
  for(const name of Object.keys(meta.groups)) {
    const o=new Group()
    o.name=name
-   const config=[...meta.lock,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
+   const config=[...meta.lock,...meta.mechanisms,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
    o.position.fromArray(config?.pivot||[0,0,0])
    ship.add(o)
  }
  return ship
 }
 
+test('tank inspection isolates the requested bank for one draw and preserves shared finishes and moving fittings',()=>{
+ const ship=shipFixture()
+ const lid=ship.getObjectByName(meta.doors[0].name)
+ const stowed=ship.getObjectByName(meta.gates[0].name)
+ stowed.visible=false
+ const hull=ship.getObjectByName(Object.keys(meta.groups).find(name=>meta.groups[name]==='Airframe / Hull'))
+ const paint=new MeshBasicMaterial()
+ const plate=new Mesh(undefined,paint)
+ hull.add(plate)
+ const groups={tailtanks:'Fixed tail',attictanks:'Upper hull',keeltanks:'Lower hull',wingtanks:'Wings',water:'Fresh water'}
+ const banks=Object.entries(groups).map(([id,suffix])=>{
+   const node=new Group()
+   node.userData.section='Machinery / Tanks / '+suffix
+   node.add(new Mesh(undefined,paint))
+   ship.add(node)
+   return {id,node}
+ })
+ const cut=makeTankCut(ship,meta)
+ for(const id of ['tankage',...Object.keys(groups),'tankage']){
+   const p=byId.get(id)
+   cut.render(p,p.section,()=>{
+     for(const bank of banks){
+       assert.equal(bank.node.visible,id==='tankage'||bank.id===id,id+' / '+bank.id)
+       assert.equal(bank.node.children[0].material,paint)
+     }
+     assert.equal(lid.visible,false)
+     assert.equal(stowed.visible,false)
+     assert.equal(hull.visible,id!=='keeltanks')
+     if(hull.visible){
+       assert.notEqual(plate.material,paint)
+       assert.equal(plate.material.clippingPlanes[0].constant,p.hullCut)
+     }
+   })
+   assert.ok(hull.visible&&lid.visible&&!stowed.visible&&banks.every(b=>b.node.visible))
+   assert.equal(plate.material,paint)
+ }
+ const replacement=new MeshBasicMaterial()
+ plate.material=replacement
+ assert.throws(()=>cut.render(byId.get('water'),-1,()=>{
+   assert.equal(plate.material.clippingPlanes[0].constant,-1)
+   const m=ship.getObjectByName('Tank locator')
+   assert.ok(m.isMesh)
+   assert.equal(m.geometry.attributes.position.count,32)
+   assert.equal(m.material.clippingPlanes[0].constant,-1)
+   throw Error('draw failed')
+ },'W01C'),/draw failed/)
+ assert.equal(ship.getObjectByName('Tank locator'),undefined)
+ assert.ok(hull.visible&&lid.visible&&!stowed.visible&&banks.every(b=>b.node.visible))
+ assert.equal(plate.material,replacement)
+ cut.dispose()
+})
+
+test('tank focus sees through omitted covers without operating them, then normal picking resumes',()=>{
+ const ship=shipFixture(), state={id:'water',mode:'cutaway',section:-.05}
+ const model=bindShip(ship,state)
+ const lid=model.doors[0].node
+ lid.position.set(0,-.5,1)
+ const panel=new Mesh(new PlaneGeometry(2,2))
+ lid.add(panel)
+ const fresh=new Mesh(new PlaneGeometry(2,2))
+ fresh.position.set(0,-.5,0)
+ ship.add(fresh)
+ model.areas.push({node:fresh,group:'Machinery / Tanks / Fresh water'})
+ ship.updateMatrixWorld()
+ const camera=new PerspectiveCamera(50,1,.067,100)
+ camera.position.set(0,-.5,3)
+ camera.updateMatrixWorld()
+ const canvas={getBoundingClientRect:()=>({left:0,top:0,width:2,height:2})}
+ const hit=()=>model.rayHit({clientX:1,clientY:1},camera,canvas)
+ assert.equal(hit().object,fresh)
+ assert.equal(model.pickGate(null,camera,canvas,{object:panel}),null)
+ state.section=-1
+ assert.equal(hit(),undefined)
+ state.id='keeltanks'
+ state.section=-.05
+ assert.equal(hit(),undefined)
+ state.id='section'
+ assert.equal(hit().object,panel)
+ assert.equal(model.pickGate(null,camera,canvas,hit()),'lid1')
+})
+
 test('external landing matches the deck height, doors interlock and the lift reverses cleanly',()=>{
  const ship=shipFixture()
  const state={doors:false,landed:false,lift:false}
  const model=bindShip(ship,state)
- assert.equal(model.arms.length,12)
+ assert.equal(model.arms.length,116)
  assert.equal(model.lock.length,13)
  const car=model.lock.find(e=>meta.groups[e.name].endsWith('Pressure car'))
  const tread=model.lock.find(e=>e.action==='step')
@@ -251,4 +358,150 @@ test('fuel covers retract into their sleeves then reverse along the same path',(
      if(p===0)assert(q.length()<1e-6)
    }
  }
+})
+
+test('all four wing props fold at the elbows and return under the stripe',()=>{
+ const state={landed:true,doors:false,lift:false}
+ const model=bindShip(shipFixture(),state)
+ model.update(0,state)
+ const group=new Map(model.mechanisms.filter(e=>e.gate==='guard').map(e=>[meta.groups[e.name].split(' / ').at(-1),e]))
+ const posts=['DP','DS','VP','VS'].map(id=>{
+   const pick=tag=>{const item=group.get(id+' '+tag);assert.ok(item,id+' '+tag);return item}
+   const foot=pick('Sleeve 1'),top=pick('Sleeve 3')
+   // The two 0.75 m links meet on the fore side of the folded assembly.
+   // Sample their attachment points in the exported Three.js coordinates.
+   const h=(top.pivot[1]-foot.pivot[1])/2
+   const z=-Math.sqrt(.75**2-h*h)
+   return {id,foot,top,h,z,head:pick('Head'),covers:[pick('Fore'),pick('Aft')]}
+ })
+ const control=state.gateIndex.guard
+ for(const open of [true,false]){
+   assert(commandGate(state,'guard',open))
+   for(let sample=0;sample<96;sample++){
+     model.update(control.duration/96,state)
+     for(const {id,foot,top,h,z,head,covers} of posts){
+       const endpoint=(o,y)=>new Vector3(0,y,z).applyQuaternion(o.quaternion).add(o.position)
+       const delta=endpoint(foot.node,h).distanceTo(endpoint(top.node,-h))
+       assert(delta<.0021,id+' disconnected at '+control.time+' by '+delta)
+       const rise=top.node.position.y-top.pivot[1]
+       assert(Math.abs(rise-head.node.position.y)<1e-6)
+       if(Math.abs(rise)>1e-5)assert(covers.every(e=>Math.abs(e.node.position.z-e.pivot[2])>1))
+     }
+   }
+   for(const {id,head} of posts){
+     const expected=open?(id[0]==='D'?1.35:-1.35):0
+     assert(Math.abs(head.node.position.y-expected)<1e-6)
+   }
+ }
+ for(const e of group.values()){
+   assert(e.node.position.distanceTo(new Vector3(...e.pivot))<1e-6)
+   assert(Math.abs(e.node.quaternion.w-1)<1e-6)
+ }
+})
+
+test('six recessed probe doors clear before the horizontal departure and close after retrieval',()=>{
+ const state={landed:false,doors:false,lift:false}
+ const model=bindShip(shipFixture(),state)
+ model.update(0,state)
+ for(let i=0;i<6;i++){
+   const key='orb'+(i+1),side=i%2?1:-1,guide=state.gateIndex[key]
+   const bank=model.mechanisms.filter(e=>e.gate===key)
+   assert.equal(bank.length,3)
+   const payload=bank.find(e=>meta.groups[e.name].includes('Orbital drone'))
+   const cover=bank.find(e=>meta.groups[e.name].endsWith('/ D'+(i+1)))
+   const start=new Vector3(...payload.pivot)
+   assert(Math.abs(start.x+side*spec.orbital.setback-guide.x)<1e-5)
+   assert(Math.abs(start.y-guide.y)<1e-5&&Math.abs(start.z-guide.z)<1e-5)
+   for(const open of [true,false]){
+     assert(commandGate(state,key,open))
+     for(let j=0;j<65;j++){
+       model.update(guide.duration/64,state)
+       const node=payload.node
+       const travel=side*(node.position.x-start.x)
+       assert(travel>=-1e-6&&travel<=spec.orbital.travel+1e-6)
+       assert.equal(node.position.y,start.y)
+       assert.equal(node.position.z,start.z)
+       if(travel>1e-6)assert(cover.node.position.z>=spec.orbital.well[0])
+       if(travel<spec.orbital.setback+1.4)assert(Math.abs(node.quaternion.w-1)<1e-6)
+       for(const e of model.mechanisms)if(e.gate.startsWith('orb')&&e.gate!==key)
+         assert(e.node.position.distanceTo(new Vector3(...e.pivot))<1e-6)
+     }
+     assert(Math.abs(payload.node.position.x-start.x-side*spec.orbital.travel*(+open))<1e-5)
+     assert(Math.abs(cover.node.position.z-spec.orbital.slide*(+open))<1e-5)
+   }
+ }
+})
+
+test('the alternating module scenes and both halves of the detached pod keep their own transforms',()=>{
+ const state={landed:false,doors:false,lift:false}
+ const model=bindShip(shipFixture(),state)
+ const tick=dt=>model.update(dt,state)
+ tick(0)
+ assert.equal(model.doors.length,8)
+ for(const bay of ['A','B'])for(const type of ['survey','missiles']){
+   assert(fitPack(state,bay,type))
+   tick(.1)
+   assert(model.packs.filter(e=>e.bay===bay&&e.pack===type).length>0)
+   for(const e of model.packs)assert.equal(e.node.visible,state.packs[e.bay]===e.pack)
+ }
+ const moving=model.mechanisms.filter(e=>e.gate==='separate'||e.host==='separate')
+ const fixed=model.mechanisms.filter(e=>e.gate==='podHatch'&&!e.host)
+ assert(moving.length>=3&&fixed.length>=2)
+ const start=new Map([...moving,...fixed].map(e=>[e,e.node.position.clone()]))
+ const cycle=state.gateIndex.separate
+ for(const open of [true,false]){
+   assert(commandGate(state,cycle.id,open))
+   for(let n=0;n<40;n++){
+     tick(cycle.duration/40)
+     for(const e of moving){
+       const delta=start.get(e).y-e.node.position.y
+       assert(Math.abs(delta-spec.escapePod.release*cycle.progress)<1e-6,e.name)
+     }
+     for(const e of fixed)assert(e.node.position.equals(start.get(e)))
+   }
+ }
+})
+
+test('all 46 tread blocks follow the terrain and reset without accumulating tilt',()=>{
+ const state={landed:true,lift:false}
+ const model=bindShip(shipFixture(),state)
+ const pads=model.arms.filter(e=>e.contact)
+ assert.equal(pads.filter(e=>!e.spring).length,46)
+ assert.equal(pads.filter(e=>e.spring).length,46)
+ const capture=()=>pads.map(e=>[...e.node.position,...e.node.quaternion,...e.node.scale])
+ model.update(0,state)
+ const flat=capture()
+ // The port and starboard shoes rotate into place. Measure ground
+ // normals and bearing centres in each carrier's original local frame.
+ const frames=pads.map(e=>{
+   const inverse=e.node.quaternion.clone().invert()
+   const axis=new Vector3(0,1,0).applyQuaternion(inverse)
+   const point=new Vector3().fromArray(e.contact).sub(e.node.position).applyQuaternion(inverse)
+   return {e,axis,point}
+ })
+ for(let pass=0;pass<2;pass++){
+   state.rough=true
+   model.update(.01,state)
+   for(const {e,axis,point} of frames){
+     const [rise,a,b]=e.bed
+     if(e.spring){
+       const dim=e.axis==='z'?'x':'y'
+       assert(Math.abs(e.node.scale[dim]-(1-rise/meta.terrain.travel))<1e-6)
+     }else{
+       const bearing=point.clone().applyQuaternion(e.node.quaternion).add(e.node.position)
+       const expected=new Vector3().fromArray(e.contact)
+       expected.y+=rise
+       assert(bearing.distanceTo(expected)<1e-6,e.name)
+       const up=axis.clone().applyQuaternion(e.node.quaternion)
+       assert(up.distanceTo(new Vector3(-a,1,-b).normalize())<1e-6,e.name)
+     }
+   }
+   state.rough=false
+   model.update(.01,state)
+   assert.deepEqual(capture(),flat)
+ }
+ state.rough=true
+ state.landed=false
+ model.update(0,state)
+ for(const {node} of pads)assert.deepEqual(node.scale.toArray(),[1,1,1])
 })

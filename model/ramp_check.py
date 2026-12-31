@@ -3,7 +3,7 @@ not a dynamics model. The eight wheels can rock about the crest of the leaf.
 """
 from math import sqrt,cos,sin,tan,degrees
 import numpy as np
-from kit import SHIP as SPEC,data,frame,SHIFT
+from kit import SHIP as SPEC,data,frame,SHIFT,loft_section
 from mathutils.bvhtree import BVHTree
 from ramp_motion import STATION,DECK,DOWN,STOW,HEAD,STAGES,RAMP,solve,A1,MAXIMUM,WIDTH,EDGE,PIN,WEB,GASKET,PAN,LAND
 from scipy.optimize import brentq
@@ -167,6 +167,9 @@ if __name__=='__main__':
  import render,hangar
  render.exterior(False)
  with frame((0,SHIFT,0)):hangar.build()
+ import tank_art,structure
+ with loft_section():structure.stern()
+ tank_art.build('T')
  print('Built',len(data),flush=True)
  swing()
  seal()

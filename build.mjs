@@ -1,14 +1,27 @@
 import fs from 'node:fs'
+import {flightRatings} from './web/flight.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {flightRatings} from './web/flight.mjs'
+// Use the actual station frames and liner integrals, including both sides of each bank.
+const python=process.env.PY||'python3'
+const register=JSON.parse(execFileSync(python,['-B','model/tankage.py','--json']))
+assert.equal(register.cells.length,143)
+assert.equal(register.cells.length,new Set(register.cells.map(c=>c.id)).size)
+const tankCSV=execFileSync(python,['-B','model/tankage.py','--csv'])
+const tankLayout=execFileSync(python,['-B','viewer/tank_layout.py'])
+const tablePath='viewer/tank-table.js'
 const ship=JSON.parse(fs.readFileSync('ship.json'))
+assert.deepEqual(ship.fuel.collection,['Water','Methane','Hydrogen'])
+assert.equal(ship.systems.torch.directFeed,'Hydrogen')
+assert.equal(ship.systems.torch.powerPlantType,'Matter–antimatter')
 assert.equal(ship.systems.gravity.inertialCompensation.source,"gravPlates")
 const files={PLAN_CONTROLS:'web/plan-controls',CREW_DETAIL:'crew',TORCH_MODEL:'torches',TORCH_DETAIL:'torch-detail',
  GEAR_MODEL:'gear',GEAR_VIEW:'gear-view',ARMAMENT:'armament',LONGITUDINAL:'longitudinal',
- PLATES:'plates',BOARDING:'boarding',VEHICLE:'vehicle',SYSTEMS:'systems',
+ PLATES:'plates',BOARDING:'boarding',VEHICLE:'vehicle',SYSTEMS:'systems',TANK_SHEET:'tankage',
  QUARTERS_DETAIL:'quarters',LOADING:'loading',AIRFRAME_PATHS:'airframe-data',AIRFRAME_CHART:'airframe'}
 let html=fs.readFileSync('template.html','utf8')
+ .replace('TANK_REGISTER',()=>JSON.stringify(register))
+ .replace('TANK_LEDGER',()=>tankCSV.toString('base64'))
  .replace('FLIGHT_RATINGS',()=>JSON.stringify(flightRatings(ship.systems)))
  .replace('SHIP_DATA',()=>JSON.stringify(ship).replaceAll('<','\\u003c'))
 for(const [marker,name] of Object.entries(files)){
@@ -18,13 +31,15 @@ for(const [marker,name] of Object.entries(files)){
 const script=html.match(/<script>([\s\S]+?)<\/script>/)[1]
 new Function(script)
 const chart=new Function(script.split('// UI')[0]+`
- return {stairFlight,layout,valid,s,torchPlan,gearPose,gearFootprint,beam,stern,rampEnd,rampRun,
+ return {stairFlight,layout,valid,s,probePlan,torchPlan,tankPerformance,gearPose,gearFootprint,beam,stern,rampEnd,rampRun,
   rampDrop,hull,wingCells,sheetViews,sheetPresets,doorSchedule,doorInventory,liftPose,restraints,rampProjection,rampActuator,hatchPose,hatchOpening,bridgePane,guestFit,bunkPose,
   crew:{bridgeStations,render(view){detail=view;return crewFittings()}},
   arm:{draw(isOpen,small=false){lidsOpen=isOpen;compact=small;return armament()},longitudinal},
-  sheet(view,{small=false,shut=false,down=1,gear=1,open=true,hatches=1,bunks=0,jump=false,workshop=false}={}){
+  sheet(view,{small=false,shut=false,down=1,gear=1,open=true,hatches=1,bunks=0,jump=false,workshop=false,tank=null,ports=[]}={}){
    hatchProgress=hatches;bunkProgress=Number(bunks);jumpDown=jump;workshopDown=workshop
-   detail=view;compact=small;closed=shut;liftProgress=down;gearProgress=gear;lidsOpen=open;sel=null
+   detail=view;compact=small;closed=shut;liftProgress=down;gearProgress=gear;lidsOpen=open;sel=tank
+   changedDoors.clear()
+   for(const port of ports)planGate(port)
    return sheetSVG(sheetData())
   }
  }
@@ -37,7 +52,8 @@ function modelPlan(){
  assert(gates.every(d=>d.width>=.8 && d.title && d.group))
  assert.equal(gates.filter(d=>d.kind==='external').length,2)
  for(const z of ship.isolation)assert.deepEqual(gates.filter(g=>g.z===z && g.kind==='pressure').map(g=>g.x),[-4.55,4.55])
- const result={gates,tubes:ship.tubes,magazine:ship.magazine,tip:ship.tip,wingCells:wingCells(),stairs:stairFlight(),
+ const result={gates,tubes:ship.tubes,magazine:ship.magazine,missionBays:ship.missionBays,escapePod:ship.escapePod,overhauls:ship.overhauls,
+  sentries:ship.sentries,orbital:ship.orbital,probeBanks:[-1,1].map(chart.probePlan),atmospheric:ship.atmospheric,tip:ship.tip,wingCells:wingCells(),stairs:stairFlight(),
   stations:crew.bridgeStations,torch:torchPlan(1).vertices,bridge:ship.bridge,lift:ship.lift,areas}
  assert.deepEqual(areas.map(r=>r.id).sort(),Object.keys(ship.rooms).sort())
  assert(areas.every(r=>[r.x,r.y,r.area].every(Number.isFinite)&&r.area>0))
@@ -53,17 +69,20 @@ function modelPlan(){
 if(process.argv.includes('--plan-only')){
  const current=modelPlan()
  publish('model/plan.json',JSON.stringify(current,null,1)+'\n')
+ publish(tablePath,tankLayout)
  console.log('Intrepid · World-space model data only · '+current.areas.length+' elements')
  process.exit(0)
 }
 for(const state of [true,false])for(const small of [false,true]){
  const svg=arm.draw(state,small)
  assert(!/NaN|undefined|Infinity/.test(svg))
- assert.equal(svg.split('fill="#d49759"').length-1,small?16:36)
- assert.equal(svg.split('>'+(small?4:9)+' CELLS<').length-1,state?0:4)
+ assert.equal(svg.split('fill="#d49759"').length-1,small?16:72)
+ assert.equal(svg.split('>'+(small?4:9)+' CELLS<').length-1,state?0:small?4:8)
  assert.equal(svg.split('<g ').length,svg.split('</g>').length)
 }
+chart.sheet('main')
 assert(arm.longitudinal().includes('data-id="magazine"'))
+assert(arm.longitudinal().includes('data-id="magazineB"'))
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} ≠ ${b}`)
 const {bridge:B,accommodation:Q,crew:people}=s
 assert.deepEqual(crew.bridgeStations,[[-1.64,33.1,'HELM'],[1.64,33.1,'OPERATIONS'],[0,37.05,'COMMAND']])
@@ -199,7 +218,11 @@ for(const passage of [1.4,1.6,1.8]){
  assert(stowed.station+stowed.halfLength<stowed.wellAft-.159)
  assert.equal(s.landingGear[1][1],s.landingGear[2][1])
  assert(s.noseGear.halfLength<s.noseGear.wellEdge-.179)
- assert(s.noseGear.wellAft<s.stations[7])
+ assert(s.noseGear.wellAft<s.escapePod.station-s.escapePod.length/2)
+ assert.equal(s.escapePod.seats,6)
+ assert(s.escapePod.station+s.escapePod.length/2<s.stations[7])
+ assert(s.escapePod.station+s.escapePod.hatch/2<s.bridge.dais[1])
+ assert(s.escapePod.hatch<2*s.bridge.well[0])
  assert.equal(stowed.padAngle,Math.PI/2)
  assert(stowed.wings[0].y-.128>.194 && stowed.wings[1].y+stowed.hingeHeight<2.39)
  assert(gearPose(0,true).x<gearPose(1,true).x)
@@ -359,6 +382,33 @@ const plan=modelPlan()
 const magazineArea=plan.areas.find(a=>a.id==='magazine')
 close(magazineArea.y,ship.magazine.station)
 close(magazineArea.area,ship.magazine.width*ship.magazine.length)
+const aftPack=plan.areas.find(a=>a.id==='magazineB')
+close(aftPack.y,ship.missionBays[1].station)
+close(aftPack.area,magazineArea.area)
+assert(aftPack.y-magazineArea.y>ship.magazine.length)
+assert(aftPack.y-ship.magazine.length/2>ship.bayStairs.aft)
+// The removable tub stops at 74.62 m. Its longest side rails extend
+// 331.5 mm further. Leave a 48 mm joint before the fixed stern shield.
+const sternJoint=ship.stations.at(-1)-aftPack.y-(ship.magazine.length+.663)/2
+assert(sternJoint>=.048 && sternJoint<.049)
+const probes=ship.orbital
+assert.equal(probes.stations.length,3)
+close(probes.envelope.reduce((a,b)=>a*b),2)
+assert(probes.travel>probes.setback+probes.envelope[1]/2)
+assert(probes.well[1]>probes.envelope[1]&&probes.well[0]>probes.envelope[2])
+assert(probes.slide>probes.well[0])
+for(const bank of plan.probeBanks){
+ const side=bank.id==='probeP'?-1:1
+ assert(bank.floor>2.617)
+ for(const [n,door] of bank.hatches.entries()){
+  const [start,end]=door
+  const [x,y]=bank.stowed[n]
+  close((start[1]+end[1])/2,y)
+  assert(side*x>probes.envelope[0]/2)
+  assert(door.every(([xx,v])=>Math.abs(xx)<beam(v)+.16&&side*(xx-x)>probes.envelope[0]/2))
+  assert(start[1]>4&&end[1]+probes.slide<(bank.hatches[n+1]?.[0][1]??16))
+ }
+}
 const gates=chart.doorSchedule()
 const bridgeDoors=gates.filter(g=>g.id==='bridge')
 assert.deepEqual(bridgeDoors.map(d=>[d.x,d.y,d.angle,d.w]),[[-3.8,34.08,90,1.42],[3.8,34.08,90,1.42]])
@@ -508,16 +558,91 @@ assert.equal(sheets['vehicle-bay'].split('class="pallet"').length-1,12)
 assert.equal(sheets['vehicle-bay'].split('class="return-position"').length-1,4)
 assert.equal(s.cargoEnd-F.aft,16.25)
 assert.equal(s.stations.at(-1)-F.aft,14)
+// The screened bed and the water share volume. Verify every fitted vessel
+// against the reference fractions before checking the rounded plate totals.
+{
+ const {cells,bedFraction,packing,pelletKgM3,waterFill,waterKgM3}=register
+ assert.deepEqual([bedFraction,packing,pelletKgM3,waterFill,waterKgM3],[.5,.60,1700,.98,998.2])
+ assert.equal(s.fuel.storage.layout,'floodedPelletBed')
+ assert.equal(s.fuel.storage.potableIsolated,true)
+ const byId=new Map(cells.map(c=>[c.id,c]))
+ for(const c of cells){
+  const fresh=c.id.startsWith('W')
+  assert.equal(c.kind,fresh?'fresh':'combined',c.id)
+  assert(c.volume>c.occupied&&c.occupied>0&&c.low<c.high,c.id)
+  close(c.bed,c.volume*(fresh?0:bedFraction))
+  close(c.solid,c.bed*packing)
+  close(c.pores,c.bed-c.solid)
+  close(c.water,(fresh?c.volume:c.bed)*waterFill)
+  close(c.freeWater,c.water-c.pores)
+  close(c.occupied,c.solid+c.water)
+  close(c.margin,c.volume-c.occupied)
+  close(c.solid+c.pores+c.freeWater+c.margin,c.volume)
+  close(c.carbonKg,c.solid*pelletKgM3)
+  close(c.waterKg,c.water*waterKgM3)
+  close(c.massKg,c.carbonKg+c.waterKg)
+  if(c.id.endsWith('P')){
+   const mate=byId.get(c.id.slice(0,-1)+'S')
+   assert.equal(c.kind,mate.kind,c.id)
+   close(c.volume,mate.volume)
+  }
+  const fore=Math.min(...c.polygon.map(([,y])=>y))
+  assert.equal(c.bank==='Fixed tail',fore>s.stations.at(-1),c.id)
+  const mark='data-id="'+c.id+'" data-service="'+c.kind+'"'
+  assert.equal(sheets.tankage.split(mark).length-1,c.zone==='wing'?2:1,c.id)
+ }
+ for(const [bank,n] of [['Upper hull',46],['Lower hull',33],['Wings',34],['Fixed tail',24],['Fresh water',6]]){
+  assert.equal(cells.filter(c=>c.bank===bank).length,n,bank)
+ }
+ const sum=(items,key)=>items.reduce((n,c)=>n+c[key],0)
+ const both=cells.filter(c=>c.kind==='combined'),crew=cells.filter(c=>c.kind==='fresh')
+ assert.equal(both.length,137)
+ assert.equal(crew.length,6)
+ const expected={volume:1126.384132,solid:337.915239,pores:225.276826,freeWater:326.651398,water:551.928224,margin:236.540668}
+ for(const [field,value] of Object.entries(expected))assert.equal(+sum(both,field).toFixed(6),value,field)
+ for(const [field,tonnes] of [['carbonKg',574.455907],['waterKg',550.934754],['massKg',1125.390661]]){
+  assert.equal(+(sum(both,field)/1000).toFixed(6),tonnes,field)
+ }
+ assert.equal(+sum(crew,'volume').toFixed(6),27.684251)
+ assert.equal(+sum(crew,'water').toFixed(6),27.130566)
+ assert.equal(Math.round(sum(cells,'water')*1000),579059)
+ const flight=chart.tankPerformance()
+ assert.equal(flight.thrust,200)
+ assert.equal(flight.dryTonnes,1000)
+ assert.equal(+flight.g.toFixed(6),9.595565)
+ assert.equal(+flight.gWithWater.toFixed(6),9.474837)
+ for(const value of ['Fixed tail','60% packing','98% fill','30% GRAPHITE','20% PORE WATER','29% FREE WATER','21% MARGIN',
+  '1,700 kg/m³','998.2 kg/m³','574.456','550.935','1,126.384','1,125.391','27,131 L','579,059 L','2,125.391 t','2,152.472 t','9.596 g','9.475 g']){
+  assert(sheets.tankage.includes(value),value+' missing from tankage plate')
+ }
+ for(const tank of ['F01P','A01S','T12C','K01C','W01C']){
+  const selected=chart.sheet('tankage',{tank})
+  checkSheet(selected,tank)
+  assert.equal(selected.split('aria-current="true"').length-1,byId.get(tank).zone==='wing'?2:1,tank)
+  assert(selected.includes('>'+tank+'   /   '),tank)
+ }
+ const open=chart.sheet('refuel',{ports:['fuelP','fuelS']})
+ checkSheet(open,'open fuel covers')
+ for(const [mark,service] of [['P 01','DRY CARBON'],['S 02','TORCH WATER']]){
+  assert(open.includes('>FUEL    /    '+mark+'<')&&open.includes('>'+service+'<'))
+  assert(!sheets.refuel.includes('>'+service+'<'))
+ }
+ assert(sheets.scoops.includes('methane cracking')&&sheets.scoops.includes('Hydrogen'))
+}
 assert(sheets.airframe.includes('45.61 m over fittings')&&sheets.airframe.includes('0.88 m above bearing'))
 assert(sheets.airframe.includes('FLUSH RESCUE LID')&&sheets.airframe.includes('WINGTIP OPTICS'))
 assert(sheets.refuel.includes('data-gate="fuelP"')&&sheets.refuel.includes('data-gate="fuelS"'))
 assert(s.fuelPorts.slide>s.fuelPorts.length/2&&s.fuelPorts.setback>.017)
-assert(sheets.lounge.includes('3.20 × 1.20 m'))
+assert(sheets.lounge.includes('3.20 × 1.20 m')&&sheets.lounge.includes('Nameplate'))
+assert(sheets.clinic.includes('Autodoctor')&&sheets.clinic.includes('Scan arch'))
 assert(sheets['vehicle-bay'].includes('id="survey-apc"'))
 assert(sheets.lift.includes('Underside   −4.82 m')&&sheets.lift.includes('Floor   −4.64 m'))
 assert(sheets.lift.includes('Step   +20 cm')&&sheets.lift.includes('36 cm towards the bow'))
 assert(sheets['lift-stowed'].includes('At crew deck'))
-assert(sheets.side.includes('36 cells')&&sheets['side-compact'].includes('16 cells'))
+assert.equal(sheets['escape-pod'].split('class="rescue-seat"').length-1,6)
+assert.equal(sheets['launch-deck'].split('class="probe-unit"').length-1,6)
+assert.equal(sheets['launch-deck'].split('class="quad-unit"').length-1,8)
+assert(sheets.side.includes('72 cells')&&sheets['side-compact'].includes('16 cells'))
 assert(sheets.side.includes('Ramp lowered')&&sheets['side-stowed'].includes('Ramp raised'))
 function publish(file,data){
  // Write through a sibling so the web viewer and the modelling jobs always
@@ -545,14 +670,16 @@ function atlas(source){
  .tools,#mode,#zoomControls,.adjust{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
  .tools{margin-bottom:7px}
  #viewSelect{flex:1 1 135px;max-width:212px}
+ #tankPicker{max-width:100%}
  #mode{flex:1 1 auto}
  #mode:not(:has(>:not([hidden]))){display:none}
  #zoomControls{margin-left:auto}#zoomControls button{font-size:15px;line-height:18px;min-width:32px}
+ #tankCSV{font:12px var(--font-mono);color:var(--foreground);white-space:nowrap}
  #zoomPct,small{font:11px var(--font-mono);color:var(--muted-foreground)}
  .adjust{flex-wrap:nowrap;flex:1}input{flex:1;min-width:45px;width:98px}
  #plan{display:block;width:100%;border-radius:var(--radius);touch-action:pan-y;cursor:grab;user-select:none}
  #plan.zoomed{touch-action:none}#plan:active{cursor:grabbing}#plan text{pointer-events:none}
- #plan .room text{pointer-events:painted}.room{cursor:pointer}.room:hover{filter:brightness(1.25)}
+ #plan .room text{pointer-events:painted}.room,.sheet-gate{cursor:pointer}.room:hover,.sheet-gate:hover{filter:brightness(1.25)}
  #key{margin:8px 0 0;color:var(--muted-foreground);font-size:12px}
  @media(max-width:665px){
   nav{grid-template-columns:repeat(3,minmax(0,1fr))}nav button#mess{display:none!important}.tools{font-size:12px}
@@ -569,9 +696,15 @@ function atlas(source){
  new Function(inline.match(/<script>([\s\S]+?)<\/script>/)[1])
  return inline
 }
-if(process.argv.includes('--check')){console.log('Plan checks passed for '+Object.keys(sheets).length+' sheets · '+plan.gates.length+' gates');process.exit(0)}
+if(process.argv.includes('--check')){
+ assert(fs.existsSync(tablePath)&&fs.readFileSync(tablePath).equals(tankLayout),
+  'Tank picking data is out of date. Run node build.mjs --plan-only.')
+ console.log('Plan checks passed for '+Object.keys(sheets).length+' sheets · '+plan.gates.length+' gates')
+ process.exit(0)
+}
 if(process.argv.includes('--sheets') || process.argv.includes('--vectors')){
  fs.mkdirSync('renders/sheets',{recursive:true})
+ publish('renders/sheets/tankage.csv',tankCSV)
  publish('renders/sheets/atlas.html',atlas(html))
  for(const [name,svg] of Object.entries(sheets)){
   const base='renders/sheets/'+name
@@ -584,6 +717,7 @@ if(process.argv.includes('--sheets') || process.argv.includes('--vectors')){
   }
  }
 }
+publish(tablePath,tankLayout)
 publish('model/plan.json',JSON.stringify(plan,null,1)+'\n')
 publish('index.html',html)
 console.log('Guest berth minimum header clearance · '+(headerGap*1000).toFixed(1)+' mm')

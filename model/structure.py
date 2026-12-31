@@ -13,37 +13,8 @@ def plating(poly,z1,z2,mat):
 def reservoirs(sign):
  prefix='Machinery / '+('Port' if sign<0 else 'Starboard')+' reserves'
  part(prefix)
- for key in ['1','1aft','2']:
-  region=sh.Polygon(CELLS[key]).buffer(-.048,join_style='bevel')
-  a,b,c,d=region.bounds
-  l=(d-b)/math.ceil((d-b)/3.5)
-  w=(c-a)/(3 if key=='2' else 1) # Two physically separate inboard banks.
-  for j in range(round((d-b)/l)):
-   for k in range(round((c-a)/w)):
-    x=a+w*k;y=b+j*l
-    cell=sh.box(x,y,x+w,y+l).intersection(region).buffer(-.05,join_style='bevel')
-    if cell.is_empty or cell.area<.093:continue
-    # Thin wingtip cells conform to the chine at the outboard shoulder.
-    dz=.77 if key!='2' else .461
-    mat=['navy','metal','resin'][int((j+k)%3)]
-    plating(cell,1.25-dz,1.25+dz,'iron')
-    plateTop=cell.buffer(-.059,join_style='bevel')
-    plating(plateTop,1.25+dz-.024,1.25+dz+.063,mat)
-    plating(cell.buffer(-.126,join_style='bevel'),1.25+dz+.04,1.25+dz+.089,'titanium')
-    cap=1.25+dz+.113
-    cx,cy=cell.centroid.coords[0]
-    if cell.contains(sh.Point(cx,cy).buffer(.287)):
-     cyl((cx,cy,cap),.261,.068,'black',Z,12,.008)
-     cyl((cx,cy,cap+.047),.175,.062,'metal',Z,12,.008)
-     ring((cx,cy,cap+.084),.131,.098,.031,'safety' if j%2 else 'cu',n=12)
-    for side in [-1,1]:
-     yy=cy+l*.298*side
-     strap=sh.box(x-.079,yy-.064,x+w+.079,yy+.064).intersection(plateTop)
-     plating(strap,cap-.043,cap+.031,'steel')
-    if cell.contains(sh.Point(cx,cy).buffer(.708)):
-     for side in [-1,1]:
-      hose([(cx+.127*side,cy,cap+.068),(cx+.46*side,cy,cap+.126),(cx+.596*side,cy+.171,cap+.102),(cx+.596*side,cy+.361,cap-.051)],.049,'brass')
- # Shielded feed and high-pressure recovery line.
+ # The jackets are fitted by tank_art in physical metres after wing lofting.
+ # Dry pellet transfer, water supply and direct hydrogen bypass.
  for j in range(3):
   x=8.022+j*.293;z=2.31+.06*(j%2)
   # Carry the lines over the bay. Nothing crosses the room at working height.
@@ -55,7 +26,7 @@ def reservoirs(sign):
   for k in range(11):
    y=45.128+k*2.105
    if a-1<y<a or b<y<b+1:continue
-   cyl((x,y,high if a<=y<=b else z),.132,.157,'metal',Y,12)
+   cyl((x,y,high if a<=y<=b else z),.132,.157,('brass','teal','metal')[j],Y,12)
  for y in [48,55,63.721]:
   hose([(8.027,y,2.291),(8.747,y,2.531),(9.394,y,2.488),(10.173,y,1.882)],.121,'black')
 def intake(sign):
@@ -81,9 +52,47 @@ def intake(sign):
   x=10.158+j*1.049
   cyl((x,46.214,1.341),.397,1.686,'rim',Z,20,.032)
   for z in [.641,.86,1.665,2.086]:cyl((x,46.214,z),.423,.124,'metal',Z,20,.014)
-  cyl((x,46.214,2.189),.248,.118,['blue','safety','teal'][j],Z,16,.012)
+  cyl((x,46.214,2.189),.248,.118,['safety','teal','steel'][j],Z,16,.012)
   hose([(x,46.134,2.28),(x,45.817,2.405),(x,45.353,2.397),(11.173,45.23,2.273)],.081,'titanium',10)
   hose([(x,46.303,.939),(x,46.978,.856),(9.423,47.101,.697),(8.634,47.47,2.317)],.078,'cu',10)
+def bow_services():
+ # Use the centre of the attic over medical and the lab. Separate upper and
+ # lower pairs stay inboard of the six survey trays, then spread back out
+ # under the wardroom roof to meet the unaltered runs at station sixteen.
+ for k in range(4):
+  x=.163+.254*(k%2);z=2.825+.255*(k//2)
+  end=1.261+.198*k;h=2.826+.079*(k%2)
+  hose([(x,4,z),(x,5.12,z),(x+.071,6.94,z),(x+.29,8.72,z),
+        (x+.32,10.46,z),(x+.815,11.82,z),(x+.819,13.96,z),
+        (end,15.427,h),(end,16,h)],.091,'cu' if k==2 else 'metal',12,6)
+ # The cable pairs terminate in a flanged manifold just behind the lift.
+ # Keep its service face on the inboard run, below the overhead cowl.
+ box((.293,4.115,2.648),(.565,.353,.058),'iron',.007,.039)
+ box((.293,4.071,2.954),(.551,.201,.592),'titanium',.014,.044)
+ box((.293,4.011,3.259),(.534,.141,.045),'metal',.006,.02)
+ box((.292,4.025,3.286),(.312,.046,.012),'safety',.002)
+ for j in range(4):
+  x=.163+.254*(j%2);z=2.825+.255*(j//2)
+  cyl((x,4.178,z),.122,.079,'iron',Y,12,.005)
+  ring((x,4.235,z),.111,.09,.047,'titanium',Y,12,.003)
+  ring((x,4.286,z),.101,.089,.044,'titanium',Y,12,.003)
+ for i,y in enumerate((4.315,6.751,8.051,10.683,11.812,14.579)):
+  x=(.657,.731,.938,1.326,1.726,2.186)[i]
+  box((x/2+.031,y,2.677),(x,.135,.067),'metal',.009,.019)
+  for a in (x*.205,x*.88):
+   box((a,y,2.637),(.131,.239,.036),'iron',.006,.03)
+  for a in (x*.177,x*.9):
+   box((a,y,3.4),(.074,.149,.053),'titanium',.006,.011)
+   fastener((a,y,3.429),Z,.017)
+  box((x,y,3.137),(.076,.167,.962),'steel',.012)
+  box((x/2+.031,y,3.362),(x,.125,.071),'iron',.014)
+  if i<4:
+   box((x/2+.043,y+.507,3.508),(x-.092,.86,.214),'iron',.027,.048)
+   for d in (-.265,.265):box((x-.038,y+.507+d,3.492),(.031,.286,.116),'metal',.009)
+   box((x/2+.043,y+.487,3.629),(x-.192,.692,.033),'titanium',.006,.076)
+   box((x/2+.043,y+.486,3.649),(x-.244,.638,.027),'blueblk',.005,.062)
+   box((x/2+.043,y+.274,3.665),(.177,.032,.006),'steel',.0015)
+   box((x/2-.056,y+.274,3.665),(.018,.032,.006),'safety',.001)
 def voids():
  # Narrow service lattices occupy the overhead and below-deck spaces, especially
  # between the lifting platform, the power machinery, the wheel wells and bay.
@@ -91,24 +100,51 @@ def voids():
  for s in [-1,1]:
   with frame(mirror=s):
    for j,(a,b) in enumerate(zip([4,10,16,22,25,27,34,50.8,57],[10,16,22,25,27,34,35.39,57,71])):
-    h=depth(a)
+    h=depth(a);end=b
     for up in [-1,1]:
+     b=end
      if up<0 and (j>=7 or 25<=a<34):continue
      z0=2.5 if up>0 else 0
-     if a==50.8 and up==1:
-      # Divert the engineering service bundles past the two sides of the dorsal well.
-      margin=SPEC['magazine']['width']/2-1.41
+     if up==1 and a in (4,10):
+      if a==4:bow_services()
+      continue
+     if up==1 and a==50.8:
+      # Run the full cable tray outside both tubs to the aft pressure
+      # frame. The old inboard turn at the back of the hold crossed bay B.
+      hinge=SPEC['stations'][-1]
       for k in range(4):
        x=1.261+.198*k;z=z0+.326+k%2*.079
-       hose([(x,a,z),(x,50.973,z),(x+.689+margin,51.469,z),(x+.739+margin,52.411,z),
-             (x+.739+margin,55.981,z),(x+.673+margin,56.479,z),(x,b,z)],.091,'cu' if k==2 else 'metal',12,6)
-      for y in [50.925,51.899,54.32,56.487]:
-       box((2.336+(margin if 51.5<y<56 else 0),y,3.04),(1.352,.162,.117),'metal',.022)
-       box((2.891+margin,y,4.04),(.161,.162,2.021),'iron',.012)
-       bar((2.932+margin,y,3.036),(1.694+margin,y,5.21),.151,.122,'steel',.017)
-      for k in range(4):
-       box((2.104+margin,51.605+1.397*k,4.488),(.915,1.523,.826),'iron',.034,.068)
+       hose([(x,a,z),(x,50.966,z),(x+1.027,51.412,z),(x+1.182,52.276,z),
+             (x+1.182,hinge-.238,z),(x+1.182,hinge-.143,z)],.091,'cu' if k==2 else 'metal',12,6)
+       ring((x+1.182,hinge-.178,z),.098,.089,.094,'brass',Y,16,.004)
+      box((2.747,hinge-.088,2.935),(.904,.141,.5),'iron',.018)
+      for y in (51.376,53.92,56.536,59.066,61.85,64.325,66.765,68.985,hinge-.256):
+       box((2.935,y,3.105),(1.462,.165,.128),'metal',.02)
+       box((3.527,y,4.04),(.161,.162,2.021),'iron',.012)
+       bar((3.491,y,3.177),(2.237,y,4.988),.151,.122,'steel',.017)
+      for k in range(14):
+       box((2.705,52.056+1.37*k,4.354),(.873,1.293,.745),'iron',.041,.068)
+      # Power distribution cabinets move to the gap between sockets.
+      first,last=[module_station(v['station']) for v in SHIP['missionBays']]
+      centre=(first+last)*.5
+      for bay in (-1,1):
+       y=centre+bay*2.095
+       box((1.488,y,4.293),(.962,3.887,1.517),'metal',.066,.115)
+       box((.992,y,4.284),(.135,3.707,1.218),'iron',.025,.082)
+       for k in range(5):
+        v=y+.712*(k-2)
+        box((.907,v,4.282),(.092,.677,1.132),'steel',.018,.053)
+        box((.856,v,4.66),(.013,.264,.043),'safety' if k==0 else 'rim',.004)
+        bar((1.314,v,3.548),(1.879,v,2.677),.134,.129,'iron',.013)
       continue
+     if up==1 and a==57:continue
+     if up<0:
+      # Keep the avionics service trays above the forward gear bay ends.
+      n=SPEC['noseGear']
+      if a<n['wellAft']+.18 and b>n['wellFore']-.19:
+       if a>=n['wellFore']-.19:continue
+       b=n['wellFore']-.19
+       if b-a<.87:continue
      n=round((b-a)/1.683)
      l=(b-a)/n
      for k in range(4):
@@ -128,7 +164,7 @@ def voids():
        if up<0:
         box((.551,0,.292),(1.019,l-.073,.192),'blueblk',.024,.076)
         ring((.546,0,.389),.381,.354,.046,'cu',n=16)
-   for y in [12,18,28.1,31,34.84,50.997,59,65]:
+   for y in [12,18,28.1,31,34.84,50.997]:
     for j in range(3):
      x=.31+.283*j
      box((x,y,3.297),(.252,.866,.979),'iron',.028,.039)

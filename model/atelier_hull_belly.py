@@ -9,6 +9,7 @@ from fuel_hatches import WELL as FUEL_WELL
 from hull import section
 TAIL=SPEC.get('tailShift',4.0);NOSE,END=6.18,69.46
 SPANS=[6.1,8,10,13,16,19,22,25,29,33,35.5,38,41,44.2,47.5,49.6,51.7,54.4,55.6,57,59,61,64.7,66.8,69.5]
+SPANS=sorted(set(SPANS+[module_station(y) for y,_ in SHIP['noseGear']['keel']]))
 def lower(y):
  p=[(a.x,a.z) for a in section(y,-1)];out=[]
  # Offset along the averaged facet normals, clear of every plate and edge bar on the pressure wall.
@@ -50,7 +51,11 @@ def landing_covers():
 def belly(side):
  part('Airframe / Belly armour')
  S=BELLY;region=rect(0,NOSE,6,END)
- for w in WELLS:region=region.difference(w)
+ import escape,watchposts
+ guard=watchposts.aperture(S,-1)
+ for w in (*WELLS,escape.aperture(S),guard):region=region.difference(w)
+ escape.keel(S)
+ part('Airframe / Belly armour')
  seams=[[(1.16,5),(1.16,70)],[(2.55,5),(2.55,47.0),(2.35,48.6),(2.35,58.4),(2.6,60),(2.6,70)],[(4.45,5),(4.45,70)]]
  seams+=[step(0,1.16,v,d) for v,d in ((11.6,.5),(18.2,.5),(38.6,.6),(45.4,.6),(62.6,.6))]
  seams+=[step(1.16,2.55,v,d) for v,d in ((9.8,1.1),(16.4,-1.1),(22.8,1.2),(29.6,-1.2),(35.8,1.2),(42.2,1.3),(48.4,-1.1),(59.6,1.2),(65.0,-1.2))]
@@ -70,7 +75,9 @@ def belly(side):
   lambda u,v,i:service_height if 1.16<u<2.5 else 0.,name='belly',corner=.14,th=.13,lip=.022,gap=.026)
  film(S,region,-.13,'black')
  for v in (NOSE,END):returns(S,v,depth=.3)
- A.studs(.95,.12,lambda p,i:p.face.area>1.2 and i%2==0,.024);A.tool(67,.75,side=side)
+ A.fitted.extend([escape.aperture(S,.18),guard.buffer(.12)])
+ watchposts.leaves(S,side,-1)
+ A.studs(.95,.12,lambda p,i:p.face.area>1.2 and i%2==0 and not p.face.intersects(escape.aperture(S,.24)) and p.face.distance(guard)>.12,.024);A.tool(67,.75,side=side)
  A.paint(Poly([(1.24,24.2),(1.3,24.2),(1.3,33.8),(1.24,33.8)]),'mustard')
  fuel_port(S,side,service_height)
 def fairing(y):

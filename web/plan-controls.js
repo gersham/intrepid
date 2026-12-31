@@ -9,6 +9,7 @@ function option(value,text) {
  return node
 }
 function partName(id) {
+ if(detail==='tankage')return id+' · '+tankById.get(id).bank
  if(detail==='airframe')return outerFeatures[id][0]
  const side=/^(weapons|scoop)[PS]$/.test(id)?(id.endsWith('P')?' · port':' · starboard'):''
  return s.rooms[id]+side
@@ -35,24 +36,33 @@ function indexPlan() {
  for(const el of plan.querySelectorAll('[data-id],[data-gate]')){
   const {id,gate,open}=el.dataset
   const options=gate?gates:parts, key=gate||id
-  if(options.has(key))continue
+  if(options.has(key)){
+   // A wing tank is drawn on both levels. Expose one copy to assistive technology.
+   if(detail==='tankage')el.setAttribute('aria-hidden','true')
+   continue
+  }
   const label=gate?el.querySelector('title').textContent.replace(/ · [^·]+$/,''):partName(id)
   const name=gate&&detail==='refuel'?label+' fuel cover':label
   options.set(key,option(key,name+(gate?(open==='1'?' · open':' · closed'):'')))
   el.setAttribute('role','button')
   el.setAttribute('tabindex','-1')
   el.setAttribute('aria-pressed',String(gate?open==='1':id===sel))
-  el.setAttribute('aria-label',gate?'Toggle '+name:name)
+  if(detail!=='tankage')el.setAttribute('aria-label',gate?'Toggle '+name:name)
   targets.push(el)
  }
- $('partsIndex').hidden=!targets.length
+ // Tankage has its own grouped picker. The drawing still supports roving focus.
+ const tankPlan=detail==='tankage'
+ $('partsIndex').hidden=tankPlan||!targets.length
+ $('planKeys').textContent=tankPlan?
+  'Use the arrow keys to move through tanks and Enter or Space to select. The tank inventory groups them by bank.':
+  'Use the arrow keys to move between parts, then press Enter or Space to select a compartment or operate a door. The index above the drawing lists each part by name.'
  $('partField').hidden=!parts.size
  $('gateField').hidden=!gates.size
  $('partsHeading').textContent=parts.size&&gates.size?'Find a compartment or door':
   gates.size?'Operate a cover':'Inspect a part'
  const sorted=map=>[...map.values()].sort((a,b)=>a.textContent.localeCompare(b.textContent,'en'))
- partChoice.replaceChildren(option('','Choose a part'),...sorted(parts))
- partChoice.value=parts.has(sel)?sel:''
+ partChoice.replaceChildren(option('','Choose a part'),...(tankPlan?[]:sorted(parts)))
+ partChoice.value=!tankPlan&&parts.has(sel)?sel:''
  gateChoice.replaceChildren(...sorted(gates))
  if(gates.has(prior))gateChoice.value=prior
  else if(gates.size)gateChoice.selectedIndex=0

@@ -4,7 +4,7 @@
  deck       straight-run foredeck between the main longerons
  longeron   the continuous armoured spine rail on each side, station 1 to the stern
  bonnet     torch cowl
- trough     cheeks of the radiator channel and launch deck
+ trough     cheeks of the overhaul and mission decks
  flank      vertical side armour between the airlock, intakes and arrays
 All numbers are metres. Stations increase aft.
 """
@@ -38,7 +38,7 @@ def mantle(side):
   [(4.86,-3),(4.86,41)]]
  # Recess the thruster and inspection lids in the flat beside the chine.
  features=[
-  ('rcs',3.95,6.6,.44,1.05),('door',4.16,8.6,.32,.72),
+  ('rcs',3.98,3.99,.367,.918),
   ('door',4.13,15.0,.38,.9,{'mat':'silt'}),
   ('door',3.975,22.2,.55,1.2,{'mat':'silt'}),
   ('door',3.99,29.4,.5,1.0),('lines',2.848,33.4,.62,2.3),('door',4.14,38.2,.45,1.2,{'mat':'silt'}),
@@ -47,10 +47,18 @@ def mantle(side):
   if u>4.86:return 'tile' if v<34 else 'shell'
   if u<3.05:return 'shell' if int(v*.41)%4 else 'chalk'
   return 'shell' if (v<12 or v>20) else 'chalk'
+ # Replace only the planar 58-degree return. The launch shutters and
+ # their three pressure trays share that face, clear of the deck below.
+ import probe_bays
+ a,b=probe_bays.STRIP
+ fore=fore.difference(rect(probe_bays.CREASE,a,6.001,b))
  A=Skin(S,fore,seams,coat,features,lambda u,v,i:.0 if u>3 else .03,name='shoulder',corner=.09)
  # The deck and shoulder have independent roll-offs. Lap their backing
  # sheets under the shut line, including the widening aft end of the deck.
- backing(S,.92,FORE_EDGE,5.98,2.2,-.12);backing(S,.92,2.2,5.98,30.9,-.12);backing(S,1.57,30.9,5.98,40.58,-.12)
+ backing(S,.92,FORE_EDGE,5.98,a,-.12)
+ backing(S,.92,a,probe_bays.CREASE,b,-.12)
+ backing(S,.92,b,5.98,30.9,-.12)
+ backing(S,1.57,30.9,5.98,40.58,-.12)
  # Wing upper, with the torch root left as a dark working channel.
  aft=Poly([(1.55,40.6),(6,40.6),(6,69.4),(1.55,69.4)])
  seams=[[(2.92,40),(2.92,50.6),(3.02,51.4),(3.02,70)],[(3.6,40),(3.6,47.3),(3.42,49)],[(3.13,51.4),(3.13,70)],[(3.02,51.4),(3.13,51.4)],
@@ -61,22 +69,27 @@ def mantle(side):
   ('door',4.3,49.3,.8,1.35),('door',4.62,54.3,.6,1.2,{'mat':'silt'}),
   ('door',5.42,49.8,.56,1.2,{'mat':'silt'}),
   ('door',5.41,55.24,.71,1.29,{'mat':'silt'})]
- B=Skin(S,aft,seams,lambda u,v,i:None if 3.02<u<3.13 and v>51 else 'tile' if u>4.86 else 'shell' if u>3.05 else 'silt',features,
+ import watchposts
+ guard=watchposts.aperture(S,1)
+ B=Skin(S,aft.difference(guard),seams,lambda u,v,i:None if 3.02<u<3.13 and v>51 else 'tile' if u>4.86 else 'shell' if u>3.05 else 'silt',features,
   lambda u,v,i:.0 if u>3 else .03,name='wing',corner=.1)
  backing(S,1.57,40.6,5.98,51.4,-.12)
- for a,b in ((1.57,3.02),(3.13,5.0)):backing(S,a,51.4,b,69.38,-.12)
+ backing(S,1.57,51.4,3.02,69.38,-.12)
+ backing(S,3.13,51.4,5.,69.38,-.12,holes=(guard,))
+ B.fitted.append(guard.buffer(.13))
  backing(S,5.0,51.4,5.98,69.38,-.12)
  # Quiet service lettering and scribed inspection fields, concentrated around the access points.
  A.scribe([(2.45,17.4),(2.45,21.5),(2.62,22.3)]);A.scribe([(4.45,20.2),(4.45,25.2),(4.25,26.1)]);A.scribe([(3.75,12.9),(3.75,14.1)])
  A.scribe([(2.42,24.9),(2.8,25.3)]);A.scribe([(4.2,30.2),(4.6,30.7),(4.6,32.2)]);A.scribe([(3.55,34.4),(4.55,34.4),(4.7,35.0),(4.7,39.8)])
  B.scribe([(3.75,47.9),(4.7,48.5)]);B.scribe([(3.3,53.6),(3.3,56.6)]);B.scribe([(4.55,60),(4.55,66.5)]);B.scribe([(4.2,51.2),(4.75,51.7),(4.75,55.9)])
  A.tool(23,.85,side=side);B.tool(41,.85,side=side)
- for z in (A,B):z.studs(.62,.085,lambda p,i:p.face.area>.6 and i%2==0)
+ for z in (A,B):z.studs(.62,.085,lambda p,i:p.face.area>.6 and i%2==0 and p.face.distance(guard)>.12)
  # Continue the recognition band across the uninterrupted outer wing.
  for a,b in WINGBAND:B.paint(sweep(S,.681,a,b,3.13,5.95),'mustard')
  for a,b in BOWBAND:A.paint(sweep(S,.791,a,b,1.0,4.84),'mustard')
  A.paint(Poly([(3.16,19.2),(3.225,19.7),(3.225,26.0),(3.16,26.0)]),'mustard')
  B.text(3.78,49.6,'NO STEP',.13,'stencil',side)
+ watchposts.leaves(S,side,1)
 def longeron(side):
  part('Airframe / Longerons')
  S=LONGERON;end=74.4+TAIL
@@ -120,29 +133,15 @@ def bonnet(side):
  A.scribe([(3.0,54.2),(4.1,54.2),(4.1,55.6)]);A.scribe([(1.7,50.6),(1.7,53.9)]);A.scribe([(5.3,56.3),(5.3,57.6)])
  A.studs(.7,.1,lambda p,i:p.face.area>1.1);A.tool(5,.85,side=side)
 def trough(side):
- part('Airframe / Radiator channel')
+ part('Airframe / Dorsal shoulders')
  S=TROUGH;end=71+TAIL
  features=[('door',1.5,36.0,.52,1.3,{'mat':'silt'}),('door',1.5,54.6,.6,1.3)]
- A=Skin(S,rect(0,30.4,3,end),[[(1,30),(1,end+1)]]+[step(0,3,v,d,.55) for v,d in ((34,.8),(40.4,-1.1),(47.6,1.1),(52.6,-.7),(58.4,1.),(65,-1.),(70.4,1.))],
+ region=rect(0,30.4,3,end).difference(rect(-.1,39.45,2,51.4))
+ A=Skin(S,region,[[(1,30),(1,end+1)]]+[step(0,3,v,d,.55) for v,d in ((34,.8),(40.4,-1.1),(47.6,1.1),(52.6,-.7),(58.4,1.),(65,-1.),(70.4,1.))],
   lambda u,v,i:'steel' if u<1 else 'tile',features,name='trough',th=.1)
- backing(S,0,30.4,3,end,-.115);close(S,end,depth=.1)
- A.scribe([(1.5,41.4),(1.5,42.2)]);A.studs(.62,.08,lambda p,i:p.face.area>.8 and p.face.centroid.x>1)
- # Solid radiator faces between the coolant headers, with short retaining
- # clamps at the joints. The common bed is laid once by deck().
- with frame((0,0,5.51)):
-  for x,r,m in [(.17,.085,'tungsten'),(.42,.12,'metal'),(1.52,.12,'metal'),(1.77,.085,'cu')]:
-   tube((x,39.4,.2),(x,51.4,.2),r,m,14)
-   for y in (41.05,43.9,46.8,49.7):cyl((x,y,.2),r+.03,.12,'steel',Y,14,.01)
-  for a,b in ((39.6,41.0),(41.3,43.75),(44.1,46.65),(47.0,49.55)):
-   box((.97,(a+b)/2,.185),(.82,b-a,.217),'iron',.018,.065)
-   box((.97,(a+b)/2,.296),(.742,b-a-.091,.031),'ceramic',.006,.059)
-   for x in (.55,1.39):box((x,(a+b)/2,.2),(.045,b-a,.3),'steel',.008)
-  for y in (41.15,43.92,46.82,49.72,51.2):
-   box((.99,y,.33),(1.98,.17,.14),'iron',.02)
-   box((.99,y,.405),(1.7,.05,.02),'metal',.004)
-  for y in (50.5,):
-   box((.98,y,.25),(1.2,.9,.3),'steel',.03,.1);box((.98,y,.41),(.96,.66,.04),'black',.008,.06)
-   disc_at((.98,y,.435),.2)
+ film(S,region,-.115,'black');close(S,end,depth=.1)
+ A.studs(.62,.08,lambda p,i:p.face.area>.8 and p.face.centroid.x>1)
+
 def disc_at(p,r):
  with frame(p):
   ring((0,0,0),r,r*.76,.03,'tungsten',n=24,bv=.004);cyl((0,0,-.005),r*.74,.02,'sensor',n=24)
@@ -165,11 +164,21 @@ def flank(side):
   for v in (a,b):returns(S,v)
   A.tool(a and int(a),.9,side=side);A.studs(.66,.1,lambda p,i:p.face.area>.8 and 1.12<p.face.centroid.x<3.1,r=.024);all_.append(A)
  A,B,C=all_
- # Slender brow and keel rails carry the same edge forward around the sensor sills.
- for u0,u1,m in ((0,1.02,'shell'),(3.2,4,'iron')):
-  edge=Poly([(u0,1.5),(u1,3.4),(u1,12.3),(u0,12.3)]) if u0==0 else Poly([(u0,3.0),(u1,1.5),(u1,12.3),(u0,12.3)])
-  R=Skin(S,edge,[step(u0,u1,v,.35,.5) for v in (6.1,9.4)],m,name='rail',corner=.05,th=.1);R.tool(8,.9,side=side)
-  film(S,edge,-.11,'black');returns(S,12.3,u0,u1,.3)
+ # The cheek below the recessed launch ports is continuous armour.
+ # Match the chisel at station zero and carry its top seam to the registry.
+ seams=[[(1.12,0),(1.12,12.31)],[(3.1,0),(3.1,12.31)],
+        step(0,1.12,3.21,.61,.5),step(0,1.12,8.26,.66,.5),
+        step(1.12,3.1,2.02,-.87,.6),step(1.12,3.1,7.23,.92,.4),
+        step(3.1,4,4.67,-.43,.58),step(3.1,4,9.32,.35,.56)]
+ R=Skin(S,rect(0,0,4,12.31),seams,lambda u,v,i:'tile' if 1.12<u<3.1 and v>1.6 else 'shell' if u<3.1 else 'iron',
+        lift=lambda u,v,i:.024 if 1.12<u<3.1 else 0.,name='bow cheek',corner=.084,th=.097,gap=.017)
+ backing(S,0,0,4,12.31,-.108);returns(S,12.31,depth=.17)
+ R.scribe([(2.84,2.02),(2.84,4.01),(2.65,4.26),(2.65,6.59)])
+ R.scribe([(1.49,8.82),(1.49,11.77)])
+ R.paint(Poly([(3.16,.68),(3.27,.92),(3.27,7.07),(3.16,7.29)]),'mustard')
+ R.paint(Poly([(1.29,.44),(1.29,.57),(2.86,.57),(2.86,.44)]),'mustard')
+ R.studs(.76,.096,lambda p,i:p.face.area>1.35,r=.019)
+ R.tool(8,.68,side=side)
  A.text(1.55,19.1,'INTREPID',.7,'sign',side,tracking=.2);A.text(2.25,19.1,'SC - 07     LONG RANGE SURVEY',.1,'stencil',side,bold=0)
  C.text(1.55,49.0,'GROUND PURGE',.084,'stencil',side)
  A.paint(Poly([(3.16,16.6),(3.3,16.6),(3.3,25.0),(3.16,25.0)]),'mustard')
@@ -179,7 +188,9 @@ def deck():
  S=DECK
  centre=(1.5,RESCUE_Y)
  hole=Poly(place(S,centre,np.array(polar(80))*.676))
- region=rect(0,FORE_EDGE,3,DECK_END).difference(hole)
+ import mission
+ quad=mission.atmosphere_hole(S)
+ region=rect(0,FORE_EDGE,3,DECK_END).difference(hole).difference(quad)
  seams=[[(1.5,14.8),(1.5,19.2)],[(.62,2.5),(.62,8.7)],[(2.38,2.5),(2.38,8.7)],[(1.5,-3),(1.5,2.5)],
   step(0,3,2.5,0),step(0,3,8.7,0),[(-.1,13.9),(1.1,14.8),(1.9,14.8),(3.1,13.9)],step(0,3,19.2,0),
   [(-.1,24.4),(.7,23.6),(2.3,23.6),(3.1,24.4)],[(-.1,27.3),(.7,28.1),(2.3,28.1),(3.1,27.3)],
@@ -190,30 +201,28 @@ def deck():
   if 31.2<v<36.4:return 'navy' if .83<u<2.17 else 'tile'
   return 'chalk' if 8<v<14.5 else 'shell'
  A=Skin(S,region,seams,coat,features,lambda u,v,i:.03 if .62<u<2.38 and 2.5<v<8.7 else 0.,name='deck',corner=.12)
- backing(S,0,FORE_EDGE,3,DECK_END,-.13,holes=(hole,))
+ backing(S,0,FORE_EDGE,3,DECK_END,-.13,holes=(hole,quad))
+ A.fitted.append(quad.buffer(.115))
  A.scribe([(.7,9.4),(.7,13.2)]);A.scribe([(2.3,9.4),(2.3,13.2)]);A.scribe([(.5,19.9),(2.5,19.9)])
  A.fitted.append(window(S,*centre,2.96,2.51,.24))
  # A pair of painted rescue pointers sits on the deck, outside the screw ring.
  for side in (-1,1):
   d=[(side*x,y) for x,y in ((.839,0),(1.23,-.378),(1.23,-.15),(1.075,0),(1.23,.15),(1.23,.378))]
   A.paint(Poly(place(S,centre,d)),'mustard')
- A.studs(.6,.085,lambda p,i:p.face.area>.7);A.tool(9,.9)
+ A.studs(.6,.085,lambda p,i:p.face.area>.7 and p.face.distance(quad)>.14);A.tool(9,.9)
  # Tail number read from the port side and a single datum chevron ahead of it.
  A.text(1.5,11.9,'07',.95,'mustard',1,reading='port')
  for s in (0,1):
   A.paint(Poly([(1.5,9.35+.42*s),(1.8,9.83+.42*s),(1.8,9.83+.42*s+(.24 if not s else .1)),(1.5,9.35+.42*s+(.24 if not s else .1)),(1.2,9.83+.42*s+(.24 if not s else .1)),(1.2,9.83+.42*s)]),'mustard')
  rescue()
- part('Airframe / Radiator channel')
- box((0,45.5,5.522),(4.46,12.34,.16),'black',.01)
 def stern():
  part('Airframe / Stern heat shields')
- S=STERN;end=77.88+TAIL;t=TAIL
- features=[('door',3.5,62.2,.8,1.5,{'mat':'silt'}),
-  ('door',1.5,67.0,.55,1.2),('door',5.5,67.0,.55,1.2),('lines',3.5,66.6,.62,2.2),('rcs',3.5,76.86+t,.62,1.0)]
- seams=[[(1,57),(1,end+1)],[(6,57),(6,end+1)],[(3,60.4),(3,68.4)],[(4,60.4),(4,68.4)],[(2,72.6),(2,end+1)],[(5,72.6),(5,end+1)],[(3.5,68.4),(3.5,72.6)],
-  [(-.1,60.9),(2.6,60.4),(4.4,60.4),(7.1,60.9)],[(-.1,69.2),(2.6,68.4),(4.4,68.4),(7.1,69.2)],[(-.1,71.9),(2.6,72.6),(4.4,72.6),(7.1,71.9)],step(0,7,76.2+t,0)]
- A=Skin(S,rect(0,57.15,7,end),seams,lambda u,v,i:'iron' if u<1 or u>6 else 'shell' if not 68.4<v<72.6 else 'tile',features,lambda u,v,i:.03 if 3<u<4 and v<69 else 0.,name='stern',th=.13,lip=.02,corner=.12)
- backing(S,0,57.15,7,end,-.145);close(S,end)
+ S=STERN;end=77.88+TAIL;t=TAIL;start=SPEC['stations'][-1]
+ features=[('rcs',3.5,76.86+t,.62,1.0)]
+ seams=[[(1,start-1),(1,end+1)],[(6,start-1),(6,end+1)],[(2,73.4),(2,end+1)],[(5,73.4),(5,end+1)],
+  [(3.5,start-1),(3.5,73.4)],[(-.1,72.83),(2.6,73.4),(4.4,73.4),(7.1,72.83)],step(0,7,76.2+t,0)]
+ A=Skin(S,rect(0,start,7,end),seams,lambda u,v,i:'iron' if u<1 or u>6 else 'shell' if v>73.4 else 'tile',features,name='stern',th=.13,lip=.02,corner=.12)
+ backing(S,0,start,7,end,-.145);close(S,end)
  A.scribe([(2.4,73.4),(2.4,76)]);A.studs(.7,.1,lambda p,i:p.face.area>1.2);A.tool(17,.9)
  A.text(3.5,74.7,'INTREPID',.68,'sign',1,tracking=.18)
  for u in (2.12,4.88):A.paint(rect(u-.03,73.2,u+.03,79.6),'mustard')

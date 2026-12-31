@@ -7,6 +7,8 @@ import sys
 # Starboard, station, height in metres, followed by focal length and roll.
 # Aim higher in the suit room to keep the entire locker sign in frame.
 FRAMING = {
+    # Keep the bottom of the chisel and both probe banks inside the print.
+    'orbitalpair': [[-.012, -14.45, 17.9], [0., 4.46, 1.76], 28.85, 0],
     'arsenal': [[4.732, 37.85, 1.304], [7.045, 37.3, 1.266], 14.74, 0],
 }
 

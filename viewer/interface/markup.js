@@ -90,6 +90,7 @@ const guide = `
       </div>
       <div class="iv-tips">
         <p>Choose Location to change the surroundings. Flight views leave the berth and Landed views return to Caldera 09. Interior views keep your location.</p>
+        <p>Press M for Mission. Change the two payloads, board the six-seat pod, launch survey drones or inspect the landing gear.</p>
         <p>Use Doors to operate individual doors or to open or isolate the interior. Interior doors close after 20 seconds and wait for anyone in the doorway.</p>
       </div>
       <div class="iv-tips" data-in="orbit cutaway">
@@ -188,6 +189,9 @@ export const template = `
         <button type="button" class="iv-location" aria-controls="iv-locations" aria-expanded="false">
           ${icon('earth')}<span>Location<b></b></span>${icon('up')}
         </button>
+        <button type="button" class="iv-mission" aria-controls="iv-mission" aria-expanded="false" aria-keyshortcuts="M" title="Mission (M)">
+          ${icon('grid')}Mission
+        </button>
         <button type="button" class="iv-doors" aria-controls="iv-doors" aria-expanded="false" aria-keyshortcuts="O" title="Doors (O)">
           ${icon('bulkhead')}Doors
         </button>
@@ -222,13 +226,16 @@ export const template = `
           </div>
           <input type="range" id="iv-cut" min="-3" max="6" step="0.05" aria-label="Section height">
         </div>
+        <span class="iv-level iv-tank" hidden>
+          <select id="iv-tank" aria-label="Inspect tank"></select>${icon('up')}
+        </span>
         <div data-in="orbit">${tool('spin', 'Auto-rotate', 'spin', '', 'Spin')}</div>
         <div data-trial hidden>${tool('turret','Turret','turret')}</div>
         <div data-lift hidden>${tool('lift','Boarding lift','lift','L','Lift')}</div>
         <div data-vehicle hidden>${tool('ramp','Vehicle ramp','ramp','T','Ramp')}</div>
         <div data-cargo hidden>${tool('cargo', 'Cargo hatches', 'cargo', 'C', 'Cargo')}</div>
         <div data-fitting hidden>${tool('seat', 'Fold down seats', 'fitting', 'U', 'Seats')}</div>
-        <div data-in="orbit cutaway">${tool('doors', 'Launch covers', 'doors', 'B', 'Covers')}</div>
+        <div data-covers>${tool('doors', 'Launch covers', 'doors', 'B', 'Covers')}</div>
         <div data-in="walk">
           ${tool('map', 'Deck map', 'map', '', 'Map')}
           ${tool('orbit', 'Chase', 'chase', 'Y', 'Chase')}
@@ -289,6 +296,10 @@ export const template = `
     </nav>
     ${guide}
     ${locations}
+    <section id="iv-mission" class="iv-panel" aria-label="Mission" hidden>
+      <div class="iv-panel-head"><h2>Mission</h2>${close}</div>
+      <div class="iv-scroll"></div>
+    </section>
     ${doors}
   </div>
 
