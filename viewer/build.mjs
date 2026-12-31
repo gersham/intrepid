@@ -55,10 +55,15 @@ if(qa){
  const plugins=[]
  if(ref){
    if(!/^[0-9a-f]{7,40}$/.test(ref))throw Error('BAY_STAGE requires a commit hash')
+   // The current picking code also imports joinedLayer. On revisions
+   // before batching, only that code needs join.js. Keep the historical
+   // renderer intact and use today's layer constant for the picker.
+   const hasJoins=execFileSync('git',['ls-tree',ref,'--','stage/join.js']).length>0
    plugins.push({name:'reference-stage',setup(build){
-     build.onLoad({filter:/\/viewer\/stage\/.*\.js$/},({path})=>({
-       contents:execFileSync('git',['show',ref+':viewer/'+path.slice(dir.length+1)]),loader:'js'
-     }))
+     build.onLoad({filter:/\/viewer\/stage\/.*\.js$/},({path})=>{
+       if(!hasJoins&&path===resolve(dir,'stage/join.js'))return
+       return {contents:execFileSync('git',['show',ref+':viewer/'+path.slice(dir.length+1)]),loader:'js'}
+     })
    }})
  }
  await esbuild.build({...options,plugins,entryPoints:['check.js'],outfile:out,platform:'node',format:'cjs',

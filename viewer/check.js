@@ -147,8 +147,18 @@ async function test(){
    return
  }
  const total=Object.values(meta.meshStats).reduce((n,m)=>n+m.triangles,0)
- let tri=0,primitive=0,screen=0
+ // The stage adds batches for moving fittings. Their original GLB nodes
+ // remain in the ship for picking and already count towards the manifest.
+ let tri=0,primitive=0,screen=0,batchTriangles=0
  ship.traverse(m=>{if(m.isMesh){
+  const {position,partOrigin,partTurn}=m.geometry.attributes
+  if(partOrigin||partTurn){
+   assert.equal(partOrigin?.count,position.count)
+   assert.equal(partTurn?.count,position.count)
+   assert.equal(m.parent,ship)
+   batchTriangles+=m.geometry.index.count/3
+   return
+  }
   primitive++
   tri+=m.geometry.index.count/3*(m.isInstancedMesh?m.count:1)
   if(m.material.name.startsWith('lcd.')) {
@@ -157,7 +167,7 @@ async function test(){
   }
  }})
  assert.ok(screen>=14)
- console.log('Loaded in',Math.round(performance.now()-t),'ms',tri,'triangles',primitive,'draws',screen,'mapped displays')
+ console.log('Loaded in',Math.round(performance.now()-t),'ms',tri,'source triangles',primitive,'meshes',screen,'mapped displays',batchTriangles,'triangles in draw batches')
  assert.equal(tri,total)
  // The manifest describes the stowed ship. Check the initial link against
  // the actual hinges before measuring that neutral geometry.
@@ -846,7 +856,7 @@ async function test(){
     click('#iv-gate-list [data-gate="'+id+'"]')
   }
   assert.equal(model.sliders.length,128)
-  assert.equal(state.gates.length,85)
+  assert.equal(state.gates.length,89)
   // Restore an open route after the independent walk and location sweeps.
   action('isolate',false)
   action('id','containment')
@@ -940,6 +950,18 @@ async function test(){
   const stairs=state.gates.filter(g=>g.id.startsWith('stair'))
   const aboard=state.gates.filter(g=>g.passage&&!stairs.includes(g))
   const outside=state.gates.filter(g=>g.kind==='external')
+  // The middle survey cartridge has no moving lids. Confirm its lockout,
+  // then swap it for a third magazine to exercise all twelve covers.
+  const middle=state.gates.filter(g=>g.bay==='B')
+  assert.equal(middle.length,design.magazine.doors)
+  for(const g of middle){
+    assert.equal(g.blocked,'Survey package fitted')
+    row(g.id)
+    assert(!g.open&&!g.pending,g.id)
+  }
+  click('[data-pack="B missiles"]')
+  tick(1)
+  assert.equal(state.packs.B,'missiles')
   const loading=state.gates.filter(g=>g.kind==='cargo'||g.kind==='cover'||g.kind==='fuel')
   change(aboard,false)
   change(stairs,true)
@@ -949,6 +971,10 @@ async function test(){
   change(aboard,true)
   change(loading,true)
   change(loading,false)
+  click('[data-pack="B survey"]')
+  tick(1)
+  assert.equal(state.packs.B,'survey')
+  assert.ok(middle.every(g=>g.blocked&&!g.open&&!g.progress))
   const equipment=state.gates.filter(g=>g.kind==='mission'&&g.id!=='separate')
   change(equipment,true)
   change(equipment,false)
@@ -1032,7 +1058,7 @@ async function test(){
   console.log('Verified mouse and touch calls in the cabin, indicators, rider return, automatic seals and shared door state.')
   action('id','orbit')
   tick(2.2)
-  console.log('Verified all 85 door and mission buttons at both stops, 128 sliding leaves, 3D picking, local key and interlocks.')
+  console.log('Verified all',state.gates.length,'door and mission buttons at both stops,',model.sliders.length,'sliding leaves, 3D picking, local key and interlocks.')
  }
  for(const id of (samples[0]==='all'?presets.map(p=>p.id):samples))show(id)
  assert.equal(mismatched,0,'Visibility mask removes geometry')

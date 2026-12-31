@@ -98,7 +98,7 @@ const guide = `
       </div>
       <div class="iv-tips">
         <p>Choose Location to change the surroundings. Flight views leave the berth and Landed views return to Caldera 09. Interior views keep your location.</p>
-        <p>Press M for Mission. Change the two payloads, board the six-seat pod, launch survey drones or inspect the landing gear.</p>
+        <p>Press M for Mission. Change any of the three payloads, board the six-seat pod, launch survey drones or inspect the landing gear.</p>
         <p>Use Doors to operate individual doors or to open or isolate the interior. Interior doors close after 20 seconds and wait for anyone in the doorway.</p>
       </div>
       <div class="iv-tips" data-in="orbit cutaway">
