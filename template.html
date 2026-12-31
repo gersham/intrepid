@@ -365,11 +365,11 @@ const {jumpRating,tidalLimit}=FLIGHT_RATINGS
 function describeSystems(){
  const {torch,gravity}=s.systems
  const lift='≈ '+String(gravity.nullG.approxAccelerationG).replace('-','−')+' g'
- $('spec').textContent=jumpRating+' c jump  /  '+torch.sustainedG+' g '+torch.burnProfile.ratedMode+'  /  '+lift+' null-g'
+ $('spec').textContent=jumpRating+' c jump  /  '+torch.sustainedG+' g limit  /  '+lift+' null-g'
  const descriptions=[
-  ['Jump drive','The ship keeps its velocity and uses no fuel in jump. Every body’s tidal gradient must stay below '+tidalLimit+' from entry through exit.'],
-  ['Twin plasma torches','Both torches together sustain '+torch.sustainedG+' g for short emergency burns. At fixed power, faster exhaust trades thrust for endurance. Full tanks last '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode+'.'],
-  ['Propellant','Intakes open only in atmospheric flight. Wing plants compress, separate and liquefy '+s.fuel.gases.join(', ').toLowerCase()+'. The torches ionize this gas and accelerate it aft.'],
+  ['Jump drive','A jump draws electrical power, preserves velocity and consumes no propellant. Every body’s tidal gradient must stay below '+tidalLimit+' from entry through exit.'],
+  ['Twin plasma torches','Each torch delivers up to '+torch.thrustMNEach+' MN. The pair shares a '+torch.sustainedG+' g acceleration limit. At fixed power, faster exhaust trades thrust for endurance. Full tanks last '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode+'.'],
+  ['Propellant','Screened graphite beds store carbon pellets and water together. The torch feeds meter them separately. Hydrogen from the wing scoops or methane cracker feeds the torches directly. Crew water stays isolated.'],
   ['Gravity','Grav plates provide deck gravity and inertial compensation. Null-g lets the ship hover on a planet.']
  ]
  $('ratings').replaceChildren(...descriptions.map(([title,body])=>{
@@ -386,11 +386,11 @@ function systemNote(id){
  const {torch}=s.systems
  if(id==='magazine')return 'Upper mechanical space · '+selectedMagazine().perDoor*4+' × 2 m · 4 doors above engineering'
  if(id.startsWith('tip'))return 'Recessed wingtip beam emitter · flush optical slot'
- if(id==='jump')return jumpRating+' c · Fuel-free · Tidal limit '+tidalLimit+' · Velocity retained'
- if(torch.powerSource.includes(id))return 'Supplies energy to the plasma torches'
- if(id.startsWith('engine'))return '19 m torch · 5.6 m louvred exit · Variable exhaust · '+torch.sustainedG+' g '+torch.burnProfile.ratedMode+' with both torches'
- if(torch.collection.includes(id))return 'Typical gases · Nitrogen, helium and hydrogen'
- if(id.startsWith('tank'))return 'Cryogenic storage · separate N₂, He and H₂ circuits'
+ if(id==='jump')return jumpRating+' c · No propellant · Tidal limit '+tidalLimit+' · Velocity retained'
+ if(torch.powerSource.includes(id))return 'Matter–antimatter plant · Supplies ship, torches and jump drive'
+ if(id.startsWith('engine'))return '19 m torch · '+torch.thrustMNEach+' MN each · '+torch.units*torch.thrustMNEach+' MN combined · '+torch.sustainedG+' g limit'
+ if(torch.collection.includes(id))return 'Recover water and methane · Direct hydrogen feed'
+ if(id.startsWith('tank'))return 'Combined tank · Screened graphite bed and torch water'
 }
 
 const tabIds={main:'d0',bay:'d1',flight:'command',mess:'mess',lift:'lift',side:'side',quarters:'quarters',guest:'guest',clinic:'clinic',bridge:'eva',workshop:'workshop',loading:'loading',machinery:'detail',tubes:'tubes',torches:'torches',scoops:'scoops',refuel:'refuel',airframe:'airframe',arms:'arms',cuts:'cuts',gear:'gear'}
@@ -508,7 +508,7 @@ function draw(message){
  if(detail==='refuel'){
   $('name').value='Ventral fuel ports'
   $('area').textContent='2 × '+(s.fuelPorts.width*s.fuelPorts.length).toFixed(2)+' m²'
-  $('info').textContent='Service openings in the belly plating, '+s.fuelPorts.offset.toFixed(2)+' m either side of the keel.'
+  $('info').textContent='Port P 01 accepts dry carbon. Starboard S 02 accepts torch water. Crew water has a separate supply.'
  }
  if($('key').hasAttribute('data-summary')){
   $('key').textContent=sel?$('name').value+' · '+$('area').textContent+' · '+$('info').textContent:'Choose a drawing or select a compartment. Use + to zoom, then drag to pan.'
@@ -757,6 +757,18 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
   jump.preservesInertialVelocity??=defaults.systems.jump.preservesInertialVelocity
  }
  if(torch?.burnProfile===null)torch.burnProfile=structuredClone(defaults.systems.torch.burnProfile)
+ // Upgrade only the known older propulsion specification. Other fixed
+ // settings still go through valid(), including the jump interlock.
+ if(torch?.sustainedG===20 && torch.units===undefined && torch.propellant==='Atmospheric gases'){
+  const old={type:'Plasma torch',sustainedG:20,powerSource:['p1','p2'],propellant:'Atmospheric gases',
+   collection:['scoopP','scoopS'],fullTankEndurance:'Days',burnProfile:defaults.systems.torch.burnProfile}
+  if(JSON.stringify(torch)===JSON.stringify(old))file.systems.torch=structuredClone(defaults.systems.torch)
+ }
+ if(JSON.stringify(file.fuel?.gases)==='["Nitrogen","Helium","Hydrogen"]' && !file.fuel.storage){
+  delete file.fuel.gases
+  file.fuel.collection=structuredClone(defaults.fuel.collection)
+  file.fuel.storage=structuredClone(defaults.fuel.storage)
+ }
  if(file.systems.gravity?.gravPlates===true)file.systems.gravity.inertialCompensation??=structuredClone(defaults.systems.gravity.inertialCompensation)
  if(!file.bridge){file.bridge=structuredClone(defaults.bridge);file.stations=structuredClone(defaults.stations)}
  if(!file.lift){

@@ -26,7 +26,7 @@ export const drawings = {
     ['machinery', 'Jump drive and power plants', 'A transverse path separates the drive from the two plants. A longitudinal aisle divides the plants.'],
     ['engines', 'Plasma torches', 'Two engine casings taper aft into rectangular, four-vane exhausts.'],
     ['scoops', 'Atmospheric intakes', 'Each set of six shutters draws inward before opening into two banks of three.'],
-    ['refuel', 'Ground refuelling', 'The two halves of each ventral cover withdraw 35 mm and then slide fore and aft.'],
+    ['refuel', 'Ground refuelling', 'The keyed port coupling takes carbon pellets and the starboard coupling takes torch water. The covers withdraw 35 mm and slide fore and aft.'],
     ['tubes', 'Service runs', 'Four shafts link the passages to upper and lower maintenance routes. Each pair crosses at avionics.'],
     ['workshop', 'Workshop and stairs', 'The workshop faces the bay. A flight of stairs descends from each pressure lock to the shared landing.'],
     ['workshop-seats', 'Workshop · seats down', 'Two folding seats occupy the spaces beside the observation windows.'],

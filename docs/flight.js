@@ -67,7 +67,7 @@
   })
   display()
 
-  const nav = all('nav a')
+  const nav = all('.mast nav a')
   let scrollPending = false
   function syncNav(){
     const edge = one('.mast').getBoundingClientRect().height+65

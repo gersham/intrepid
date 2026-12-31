@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080e16">
+  <title>Refuelling · Intrepid SC-07</title>
+  <meta name="description" content="Trace the scout’s wing intakes, skim a gas giant, lift water from an ocean and calculate a mixed load of carbon and water.">
+  <meta property="og:title" content="Intrepid SC-07 · Refuelling">
+  <meta property="og:description" content="Trace the scout’s wing intakes, skim a gas giant, lift water from an ocean and calculate a mixed load of carbon and water.">
+  <meta property="og:image" content="https://gersham.github.io/intrepid/photos/world-orbit-jovian.webp">
+  <meta property="og:image:alt" content="Twin flow trails show the path from the leading edges through the gas giant’s cloud bands.">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../flight.css?v=a5460f40eb8f">
+  <link rel="stylesheet" href="../field.css?v=25271633fec9">
+  <script type="module" src="../field.mjs?v=98cd5ad27b63"></script>
+</head>
+<body id="top" class="guide refuel">
+<a class="skip" href="#main">Skip to guide</a>
+<header class="mast">
+  <div class="frame bar">
+    <a class="brand" href="../" aria-label="Survey Command, Intrepid home"><img src="../mark.svg" width="42" height="42" alt=""> Survey Command</a>
+    <nav aria-label="Ship file"><a href="../#systems">Ship file</a><a href="#top" aria-current="page">Refuelling</a><a href="../power/">Power &amp; jump</a><a href="../#plans">Plans</a></nav>
+    <a class="entry" href="../viewer/#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> 3D viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+  </div>
+</header>
+<main id="main">
+  <div class="cover">
+    <a class="cover-art" href="../#photo/world-orbit-jovian" aria-label="Enlarge Jovian scoop">
+      <img width="2880" height="1620" src="../photos/world-orbit-jovian.webp" srcset="../photos/world-orbit-jovian-sm.webp 736w, ../photos/world-orbit-jovian.webp 2880w" sizes="(max-width:850px) 100vw, 75vw" alt="Twin flow trails show the path from the leading edges through the gas giant’s cloud bands." fetchpriority="high">
+      <span>Jovian scoop <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
+    <div class="frame">
+      <div class="cover-copy">
+        <p class="folio"><span></span>SC-07 <i></i> Field guide 01</p>
+        <h1>Refuelling</h1>
+        <p class="intro">The first tonne through the scoops helps hold the ship up. How much of it can you take home?</p>
+        <div class="actions"><a class="button" href="#load">Plan a load <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
+          <a class="link" href="#flow">Trace the flow <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a></div>
+      </div>
+    </div>
+  </div>
+  <nav class="chapters" aria-label="In this guide"><div class="frame"><a href="#flow"><span>01</span> Intake to torch</a><a href="#giants"><span>02</span> Gas giants</a><a href="#water"><span>03</span> Water &amp; ice</a><a href="#titan"><span>04</span> Titan</a><a href="#stores"><span>05</span> Tanks</a><a href="#load"><span>06</span> Load planner</a></div></nav>
+  <section class="frame block" id="flow" aria-labelledby="flow-title">
+    <div class="kicker"><span>01</span> Propulsion <i></i> <small>SC-07 &nbsp; / &nbsp; Service refit</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="flow-title">What leaves <br>the nozzle?</h2>
+        <p class="standfirst">A scout can leave port with enough power for the return trip and still run out of something to throw overboard.</p>
+        <p>The <a href="../power/#plants">two antimatter plants</a> supply energy. The plasma torches need <strong>reaction mass</strong>. Their magnetic nozzles accelerate ionised material aft, pushing the ship forward. Each torch can deliver 100 MN. The <a href="../power/#thrust">pair is capped at 10 g</a> and reaches about 9.60 g with the reference load. The <a href="../power/#steps">1,000 c jump drive</a> draws electrical power but expels nothing.</p>
+        <p>On a gas giant, send free hydrogen straight from the separator to the torches. Split the methane and send that hydrogen along too. Keep the carbon for the long climb out. Over an ocean, take the shorter route and stow purified water.</p>
+        <h3>Two ways to feed a torch</h3>
+        <p>A <a href="#stores">screened bed</a> holds graphite pellets in water. Drain and meter pellets into a vaporiser, or inject a fine stream of water and flash it to steam. The hot flow dissociates and ionises before acceleration. A hydrogen stream can bypass the tanks while the scoops are open.</p>
+        <div class="annotation"><b>Design status</b> The wing shutters, service ports and torches are aboard the 3D ship. The combined tanks use measured liner volumes from the service refit, ahead of the illustrated ship. The refinery, pickup hose and feed machinery shown here are proposed systems.</div>
+      </div>
+      <figure class="drawing">
+        <fieldset class="selector" data-interactive hidden>
+          <legend>Follow a stream</legend>
+          <label><input type="radio" name="stream" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="stream" value="carbon"><span>Carbon</span></label>
+          <label><input type="radio" name="stream" value="hydrogen"><span>Hydrogen</span></label>
+          <label><input type="radio" name="stream" value="water"><span>Water</span></label>
+        </fieldset>
+        <svg id="feed-map" class="schematic" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="feed-map-title feed-map-desc" viewBox="0 0 430 580" data-stream="all">
+  <title id="feed-map-title">From intake to plasma exhaust</title><desc id="feed-map-desc">Wing gas separates into free hydrogen and methane. The cracker releases more hydrogen and carbon. Hydrogen goes straight to the torches. Carbon pellets and cleaned water share screened tanks with independent metered feeds. Both plants supply power.</desc>
+  <defs><pattern id="feed-map-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#1c3445" stroke-width=".75"/></pattern></defs>
+  <rect width="430" height="580" fill="#0b1926"/><rect width="430" height="580" fill="url(#feed-map-grid)"/>
+  <defs><marker id="pipe-carbon" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path class="carbon" d="M0 0L6 3 0 6Z" fill="currentColor"/></marker><marker id="pipe-hydrogen" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path class="hydrogen" d="M0 0L6 3 0 6Z" fill="currentColor"/></marker><marker id="pipe-water" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path class="water" d="M0 0L6 3 0 6Z" fill="currentColor"/></marker><marker id="pipe-gas" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path class="gas" d="M0 0L6 3 0 6Z" fill="currentColor"/></marker><marker id="pipe-energy" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path class="energy" d="M0 0L6 3 0 6Z" fill="currentColor"/></marker></defs>
+    <path class="gas" d="M136 96V129" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-gas)"/><path class="carbon" d="M136 212V245" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-carbon)"/>
+    <path class="carbon" d="M136 328V361" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-carbon)"/><path class="water" d="M330 96V129" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-water)"/>
+    <path class="water" d="M330 212V361" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-water)"/>
+    <path class="hydrogen" d="M58 169H33Q22 169 22 180V493Q22 504 33 504H81" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-hydrogen)"/>
+    <path class="hydrogen" d="M58 286H24" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-hydrogen)"/><circle cx="22" cy="286" r="3.5" fill="#a8caff" class="hydrogen"/>
+    <path class="carbon" d="M136 444V473" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-carbon)"/><path class="water" d="M330 444V473" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#pipe-water)"/>
+    <g transform="translate(58 17)" class="gas">
+    <rect width="156" height="79" rx="5" fill="#112739" stroke="#527185"/>
+    <path d="M1 23 10 8 33 3 40 6 34 13 12 20ZM1 23V29L12 26 34 17V13M13 13 33 7M12 16 32 10" transform="translate(60 5) scale(.85)" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="2.2"/>
+    <text x="78" y="51" class="diagram-head">Wing scoops</text>
+    <text x="78" y="68" class="diagram-sub">Powered intake</text></g>
+    <g transform="translate(58 133)" class="gas">
+    <rect width="156" height="79" rx="5" fill="#112739" stroke="#527185"/>
+    <path d="M1 16H10L26 5H34L22 16 34 27H26L10 16M26 5V27M17 12V20M34 5H40M34 27H40" transform="translate(60 5) scale(.85)" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="2.2"/>
+    <text x="78" y="51" class="diagram-head">Separator</text>
+    <text x="78" y="68" class="diagram-sub">Sort by species</text></g>
+    <g transform="translate(58 249)" class="gas">
+    <rect width="156" height="79" rx="5" fill="#112739" stroke="#527185"/>
+    <path d="M15 4V1M28 4V1M15 28V31M28 28V31M12 4H31V28H12ZM8 7 35 12 8 17 35 22 8 27" transform="translate(60 5) scale(.85)" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="2.2"/>
+    <text x="78" y="51" class="diagram-head">Cracker</text>
+    <text x="78" y="68" class="diagram-sub">Split methane</text></g>
+    <g class="combined">
+      <rect x="58" y="365" width="350" height="79" rx="5" fill="#112739" stroke="#527185"/>
+      <text class="diagram-head" x="233" y="392">Combined tanks</text>
+      <path class="carbon" d="M8 3H34V16L25 25V30H17V25L8 16ZM13 9H15M20 9H22M27 9H29M16 15H18M23 15H25M20 20H22" transform="translate(74 398) scale(.8)" stroke="currentColor" fill="none" stroke-width="2"/>
+      <path class="water" d="M4 8Q4 3 11 3T18 8V24Q18 29 11 29T4 24ZM24 8Q24 3 31 3T38 8V24Q38 29 31 29T24 24ZM4 12H18M24 12H38M18 20H24" transform="translate(252 398) scale(.8)" stroke="currentColor" fill="none" stroke-width="2"/>
+      <text class="diagram-sub carbon" x="160" y="416">Pellet meter</text>
+      <text class="diagram-sub water" x="342" y="416">Water screen</text>
+    </g>
+    <g transform="translate(252 17)" class="water">
+    <rect width="156" height="79" rx="5" fill="#112739" stroke="#527185"/>
+    <path d="M1 15Q6 10 11 15T21 15T31 15T41 15M1 22Q6 17 11 22T21 22T31 22T41 22M24 10L30 2 38 10M10 9L14 4 18 9" transform="translate(60 5) scale(.85)" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="2.2"/>
+    <text x="78" y="51" class="diagram-head">Sea or ice</text>
+    <text x="78" y="68" class="diagram-sub">Pump or melt</text></g>
+    <g transform="translate(252 133)" class="water">
+    <rect width="156" height="79" rx="5" fill="#112739" stroke="#527185"/>
+    <path d="M1 16H8M34 16H41M8 6H34V26H8ZM13 10V22M18 10V22M23 10V22M28 10V22M21 26V31" transform="translate(60 5) scale(.85)" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="2.2"/>
+    <text x="78" y="51" class="diagram-head">Water plant</text>
+    <text x="78" y="68" class="diagram-sub">Filter and desalt</text></g>
+    <g class="diagram-mark">
+      <text class="carbon" x="166" y="234">CH₄</text><text class="carbon" x="155" y="351">C</text>
+      <text class="water" x="363" y="291">H₂O</text>
+      <text class="hydrogen" x="41" y="158">H₂</text><text class="hydrogen" x="41" y="274">H₂</text>
+      <text class="hydrogen" transform="translate(42 396) rotate(-90)">Direct feed</text>
+    </g>
+    <rect x="84" y="476" width="299" height="63" rx="5" fill="#193347" stroke="#9eb5c4"/>
+    <path d="M1 7H17L26 11 40 5V27L26 21 17 25H1ZM7 7V25M12 7V25M17 7V25M22 16H36M29 13 36 11M29 19 36 21" transform="translate(98 491)" fill="none" stroke="#e9f4f8" stroke-width="1.8"/>
+    <text class="diagram-head" x="255" y="501">Twin plasma torches</text>
+    <text class="diagram-sub" x="255" y="522">Condition · ionise · accelerate</text>
+    <path d="M126 562H223Q233 562 233 552V541" fill="none" stroke="#f4efe6" stroke-dasharray="4 4" stroke-width="1.7" marker-end="url(#pipe-energy)"/>
+    <text class="diagram-mark" x="70" y="567">Plant power</text></svg>
+        <figcaption><span>Fig. 01</span> Proposed feed paths. The dashed line carries electrical power. Refining equipment also draws from the plants.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="giants" aria-labelledby="giant-title">
+    <div class="frame block">
+      <div class="kicker"><span>02</span> Gas giants <i></i><small>Atmospheric collection &nbsp; / &nbsp; Carbon recovery</small></div>
+      <div class="split">
+        <div class="story">
+          <h2 id="giant-title">Fly the pass</h2>
+          <p class="standfirst">Before you open the shutters, set aside the mass and power to get back out with both intakes shut.</p>
+          <ol class="sequence">
+            <li><h3>Pick a way out</h3><p>Leave jump outside <a href="../power/#limits">every tidal exclusion zone</a>. Jupiter’s reaches roughly 2.94 million km from its centre. Match the atmosphere on the torches. Survey cloud depth, wind shear and lightning. Fly above the weather if the denser band costs more thrust and cooling than the extra methane is worth.</p></li>
+            <li><h3>Open both wings</h3><p>Six shutters on each wing retract into the lips. Forward motion supplies ram flow, and powered compressors keep gas moving at low airspeed. A headwind can help collection. A gust across the bow can load one wing first. Throttle back or shut both intakes if the ship starts to yaw.</p></li>
+            <li><h3>Split the stream</h3><p>Remove droplets and grit. Compress and cool the gas, then separate hydrogen, helium, methane and traces such as nitrogen. Send hydrogen to the torches and divert the inert fraction away from the cracker. Recover water separately where it occurs. Admit only clean methane to the heated cracker.</p></li>
+          </ol>
+        </div>
+        <div class="stack">
+          <figure>
+            <a class="plate-link" href="../#photo/scoop" aria-label="Enlarge Intake shutters">
+      <img width="2880" height="1620" src="../photos/scoop.webp" srcset="../photos/scoop-sm.webp 736w, ../photos/scoop.webp 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="Six overlapping shutters follow the curve of each wing. They draw inside before sliding into the upper and lower lips." loading="lazy" decoding="async">
+      <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
+            <figcaption><span>Plate A</span> With the shutters closed, the intake follows the leading edge. Both banks have to clear before the compressor takes a full bite.</figcaption>
+          </figure>
+          <div class="actions"><a class="link" href="../viewer/#intake?env=jovian"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Inspect the wing <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a class="link" href="../plans.html#scoops">Shutter drawing <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
+          <div class="reaction">
+            <span class="label">Methane cracking &nbsp; / &nbsp; ideal split</span>
+            <div class="formula">CH₄ <span>→</span> C <span>+</span> 2H₂</div>
+            <div class="ratio"><b>750 kg C</b><b>250 kg H₂</b></div>
+            <p>One tonne of pure methane, rounded. At standard conditions, reversing the <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&amp;Mask=1">heat of formation</a> takes about 4.67 GJ per tonne. A working <a href="https://www.mdpi.com/1996-1073/14/11/3107">pyrolysis reactor</a> also has to heat its feed, keep carbon off hot surfaces and separate unreacted gas.</p>
+          </div>
+        </div>
+      </div>
+      <div class="split lower">
+        <div class="story">
+          <h3>Hold altitude while refining</h3>
+          <p>Null-g helps support the hull. Airflow over the wings can supply lift. Only the upward component of thrust helps carry the remaining weight. An aft jet can pay for scoop drag while doing very little to arrest a descent.</p>
+          <p>Free and recovered hydrogen buy time only while the plants can power the compressors, cracker and torches together. Keep watching the climb margin as the tanks fill. Hot air and compression heating leave less room to shed heat. Close the scoops before the cooling loop saturates, then climb clear on reserve.</p>
+        </div>
+        <div class="story">
+          <h3>Pack the carbon</h3>
+          <p>Collect the solids, cool them and form dense, screened pellets. Load the baskets in balanced pairs. Pellets can arrive dry and take water at a later stop. If the bed is already wet, watch the displaced water level as each batch settles.</p>
+          <p>Keep fines out of the machinery aisle. Graphite is stable in bulk, but <a href="https://cameochemicals.noaa.gov/chemical/25027">airborne dust can burn</a> and <a href="https://www.ceramaterials.com/wp-content/uploads/2026/03/CM_SDS_CarbonGraphite_Products_2_26.pdf#page=2">conductive deposits can short electrical equipment</a>. Isolate the affected feed if a filter breaks through.</p>
+        </div>
+      </div>
+      <div class="comparison">
+        <h3>How much carbon in a tonne of sky?</h3>
+        <p>Each pass below collects <strong>1,000 kg of ambient gas</strong>. The percentages count molecules. The amber bars show kilograms of carbon at ideal recovery.</p>
+        <div class="planet">
+      <svg viewBox="0 0 85 62" width="85" height="62" aria-hidden="true">
+    <defs><clipPath id="disc-jupiter"><circle cx="42" cy="31" r="26"/></clipPath>
+      <radialGradient id="light-jupiter" cx=".28" cy=".33" r=".72"><stop stop-color="#fff" stop-opacity=".24"/><stop offset=".6" stop-opacity=".09"/><stop offset="1" stop-color="#061321" stop-opacity=".83"/></radialGradient>
+    </defs>
+    <g transform="rotate(7 42 31)">
+
+      <g clip-path="url(#disc-jupiter)"><rect width="85" height="62" fill="#b17b57"/>
+        <path d="M15 6q27 6 55 0" stroke="#b5755c" stroke-width="2" fill="none"/><path d="M15 11q27 6 55 0" stroke="#ead8c1" stroke-width="3" fill="none"/><path d="M15 16q27 6 55 0" stroke="#ead8c1" stroke-width="4" fill="none"/><path d="M15 21q27 6 55 0" stroke="#b5755c" stroke-width="2" fill="none"/><path d="M15 26q27 6 55 0" stroke="#b17b57" stroke-width="3" fill="none"/><path d="M15 31q27 6 55 0" stroke="#b5755c" stroke-width="4" fill="none"/><path d="M15 36q27 6 55 0" stroke="#ead8c1" stroke-width="2" fill="none"/><path d="M15 41q27 6 55 0" stroke="#ead8c1" stroke-width="3" fill="none"/><path d="M15 46q27 6 55 0" stroke="#b5755c" stroke-width="4" fill="none"/><path d="M15 51q27 6 55 0" stroke="#b17b57" stroke-width="2" fill="none"/><path d="M15 56q27 6 55 0" stroke="#b5755c" stroke-width="3" fill="none"/>
+        <ellipse cx="49" cy="38" rx="8" ry="3.9" fill="#9d553d"/>
+        <circle cx="42" cy="31" r="26" fill="url(#light-jupiter)"/>
+      </g>
+
+    </g></svg>
+      <div><h3>Jupiter</h3><a class="source" href="https://lasp.colorado.edu/mop/files/2015/08/jupiter_ch4.pdf#page=5">Galileo probe</a></div>
+      <div class="fraction"><b>0.20%</b> CH₄</div>
+      <div class="yield"><strong>10.3 kg</strong><span><i style="width:4.927061113896768%"></i></span></div>
+      <a class="link" href="#load" data-planet="jupiter" data-interactive hidden aria-label="Plan with Jupiter">Use in planner <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
+    </div>
+<div class="planet">
+      <svg viewBox="0 0 85 62" width="85" height="62" aria-hidden="true">
+    <defs><clipPath id="disc-saturn"><circle cx="42" cy="31" r="21"/></clipPath>
+      <radialGradient id="light-saturn" cx=".28" cy=".33" r=".72"><stop stop-color="#fff" stop-opacity=".24"/><stop offset=".6" stop-opacity=".09"/><stop offset="1" stop-color="#061321" stop-opacity=".83"/></radialGradient>
+    </defs>
+    <g transform="rotate(-18 42 31)">
+      <ellipse cx="42" cy="31" rx="39" ry="7" stroke="#dbca9d" stroke-width="6" fill="none"/>
+      <g clip-path="url(#disc-saturn)"><rect width="85" height="62" fill="#c1a674"/>
+        <path d="M15 6q27 6 55 0" stroke="#f5d998" stroke-width="2" fill="none"/><path d="M15 11q27 6 55 0" stroke="#d6b678" stroke-width="3" fill="none"/><path d="M15 16q27 6 55 0" stroke="#d6b678" stroke-width="4" fill="none"/><path d="M15 21q27 6 55 0" stroke="#f5d998" stroke-width="2" fill="none"/><path d="M15 26q27 6 55 0" stroke="#c1a674" stroke-width="3" fill="none"/><path d="M15 31q27 6 55 0" stroke="#f5d998" stroke-width="4" fill="none"/><path d="M15 36q27 6 55 0" stroke="#d6b678" stroke-width="2" fill="none"/><path d="M15 41q27 6 55 0" stroke="#d6b678" stroke-width="3" fill="none"/><path d="M15 46q27 6 55 0" stroke="#f5d998" stroke-width="4" fill="none"/><path d="M15 51q27 6 55 0" stroke="#c1a674" stroke-width="2" fill="none"/><path d="M15 56q27 6 55 0" stroke="#f5d998" stroke-width="3" fill="none"/>
+
+        <circle cx="42" cy="31" r="21" fill="url(#light-saturn)"/>
+      </g>
+      <path d="M3 31A39 7 0 0 0 81 31" stroke="#ead7ac" stroke-width="6" fill="none"/><path d="M3 31A39 7 0 0 0 81 31" stroke="#9f8662" stroke-width="1" fill="none"/>
+    </g></svg>
+      <div><h3>Saturn</h3><a class="source" href="https://doi.org/10.1016/j.icarus.2008.09.019">Cassini CIRS</a></div>
+      <div class="fraction"><b>0.47%</b> CH₄</div>
+      <div class="yield"><strong>24.8 kg</strong><span><i style="width:11.791834157864043%"></i></span></div>
+      <a class="link" href="#load" data-planet="saturn" data-interactive hidden aria-label="Plan with Saturn">Use in planner <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
+    </div>
+<div class="planet">
+      <svg viewBox="0 0 85 62" width="85" height="62" aria-hidden="true">
+    <defs><clipPath id="disc-neptune"><circle cx="42" cy="31" r="26"/></clipPath>
+      <radialGradient id="light-neptune" cx=".28" cy=".33" r=".72"><stop stop-color="#fff" stop-opacity=".24"/><stop offset=".6" stop-opacity=".09"/><stop offset="1" stop-color="#061321" stop-opacity=".83"/></radialGradient>
+    </defs>
+    <g transform="rotate(18 42 31)">
+
+      <g clip-path="url(#disc-neptune)"><rect width="85" height="62" fill="#315982"/>
+        <path d="M15 6q27 6 55 0" stroke="#6696c1" stroke-width="2" fill="none"/><path d="M15 11q27 6 55 0" stroke="#81aed4" stroke-width="3" fill="none"/><path d="M15 16q27 6 55 0" stroke="#81aed4" stroke-width="4" fill="none"/><path d="M15 21q27 6 55 0" stroke="#6696c1" stroke-width="2" fill="none"/><path d="M15 26q27 6 55 0" stroke="#315982" stroke-width="3" fill="none"/><path d="M15 31q27 6 55 0" stroke="#6696c1" stroke-width="4" fill="none"/><path d="M15 36q27 6 55 0" stroke="#81aed4" stroke-width="2" fill="none"/><path d="M15 41q27 6 55 0" stroke="#81aed4" stroke-width="3" fill="none"/><path d="M15 46q27 6 55 0" stroke="#6696c1" stroke-width="4" fill="none"/><path d="M15 51q27 6 55 0" stroke="#315982" stroke-width="2" fill="none"/><path d="M15 56q27 6 55 0" stroke="#6696c1" stroke-width="3" fill="none"/>
+        <ellipse cx="31" cy="38" rx="8" ry="3.9" fill="#2e567e"/>
+        <circle cx="42" cy="31" r="26" fill="url(#light-neptune)"/>
+      </g>
+
+    </g></svg>
+      <div><h3>Neptune</h3><a class="source" href="https://arxiv.org/abs/2101.01063">VLT MUSE model</a></div>
+      <div class="fraction"><b>5.00%</b> CH₄</div>
+      <div class="yield"><strong>200.2 kg</strong><span><i style="width:95.30959131816991%"></i></span></div>
+      <a class="link" href="#load" data-planet="neptune" data-interactive hidden aria-label="Plan with Neptune">Use in planner <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
+    </div>
+        <div class="split">
+          <div class="story">
+            <h3>Count molecules, weigh the load</h3>
+            <p>One methane molecule carries about eight times the mass of a hydrogen molecule. In the Neptune example, five molecules in a hundred are methane, yet they account for about <strong>267 kg</strong> in a tonne of gas. Remove the hydrogen and about <strong>200 kg of carbon</strong> remains.</p>
+            <p class="fine">For methane mole fraction <i>x</i>, carbon yield in kg/t is 1,000 × <i>x</i> × 12.011 divided by the mean molar mass in g/mol. The assumed balance of H₂ to He by count is 86 to 14 for Jupiter, 90 to 10 for Saturn and 85 to 15 for Neptune. Trace species are omitted.</p>
+          </div>
+          <div class="story">
+            <h3>Sample before descending</h3>
+            <p>Jupiter and Saturn use rounded probe and spectrometer results. Neptune is a selected layer. <a href="https://arxiv.org/abs/2101.01063">One atmospheric model</a> puts methane at 4–6% near the equator at 2–4 bar and 2–4% near the south pole. Later <a href="https://ntrs.nasa.gov/citations/20230016814">latitude maps</a> show further structure.</p>
+            <p class="fine">Methane varies with depth and latitude. The richest layer may sit well below a safe operating altitude. A new sample can change the whole load plan.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame block" id="water" aria-labelledby="water-title">
+    <div class="kicker"><span>03</span> Water &amp; ice <i></i><small>Surface collection &nbsp; / &nbsp; Water recovery</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="water-title">Take water <br>over the side</h2>
+        <p class="standfirst">A hydrogen-rich sky can fill a torch feed. Without a source of oxygen it cannot refill a water tank. An ocean delivers both elements already bound together.</p>
+        <ol class="sequence">
+          <li><h3>Read the swell</h3><p>Approach a sheltered reach upwind of silt and floating debris. Hover on null-g with clearance above the highest crest. Keep the pickup to one side of the wash. Salt spray in the intakes and a hose snatched tight by a wave are both reasons to break off.</p></li>
+          <li><h3>Lower a screened head</h3><p>Pay out enough hose to keep the screen submerged through the troughs. A pump at the head pushes liquid up the line. A reel follows the swell. Close the shipboard valve before retrieving the hose or releasing a snagged line.</p></li>
+          <li><h3>Quarantine the first draw</h3><p>Sample into an isolated chamber. Check for salts, suspended grit, hydrocarbons and unknown chemistry. Strain the coarse material, filter the fines and route suspect batches away from the ship’s tanks. Leave if the treatment train cannot handle the sample.</p></li>
+        </ol>
+      </div>
+      <div class="stack">
+        <figure><svg id="hose" class="schematic" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hose-title hose-desc" viewBox="0 0 520 364" >
+  <title id="hose-title">Proposed hover pickup, bow elevation</title><desc id="hose-desc">The hose hangs below the belly, away from engine wash. A submerged screen stays beneath the troughs while a reel takes up the changing distance to the surface.</desc>
+  <defs><pattern id="hose-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#1c3445" stroke-width=".75"/></pattern></defs>
+  <rect width="520" height="364" fill="#0b1926"/><rect width="520" height="364" fill="url(#hose-grid)"/>
+  <g class="diagram-mark" fill="#b9cbd3"><text x="260" y="31">Bow elevation</text></g>
+    <g transform="translate(37 5) scale(0.26815776815776815)"><path d="M11,418 11,465 38,483 94,484 164,497 300,517 554,600 745,599 785,603 877,603 918,599 1109,600 1205,567 1362,517 1499,497 1568,484 1624,483 1651,465 1651,418 1623,400 1559,400 1541,395 1437,379 1333,366 1327,347 1295,296 1287,292 1202,292 1200,294 1183,294 1160,329 1154,329 1140,323 1125,313 1092,297 1089,294 1087,274 1083,267 1080,251 1072,245 1072,240 1101,185 1195,18 1190,14 1159,56 1080,172 1031,237 1013,238 1006,248 994,249 961,272 914,272 910,279 905,278 892,256 887,254 775,254 769,258 756,279 752,279 751,275 747,272 701,272 668,249 656,248 649,238 631,237 590,183 503,56 472,14 467,18 590,239 590,245 582,252 579,268 575,275 574,291 570,297 539,312 522,323 509,329 502,329 480,294 462,294 460,292 375,292 367,296 348,325 335,348 332,362 329,366 232,378 122,395 103,400 39,400Z" fill="#132839" fill-rule="evenodd" stroke="#b1cdda" stroke-width="4"/><path d="M831,551 830,593 833,603ZM910,540 916,540 936,530 1007,542 1042,552 1111,563 935,528ZM752,540 728,528 551,563 620,552 651,543 726,530 746,540ZM894,503 910,511 934,517 943,513 937,509 916,506 902,500ZM768,503 761,500 747,506 722,510 719,513 724,517 752,511ZM832,493 846,491 849,494 849,501 834,503ZM814,493 828,491 831,494 831,501 816,503ZM812,493 812,501 815,504 847,504 850,501 848,490 815,490ZM1105,493 1135,493 1128,492 1120,486 1117,477 1113,479 1115,490ZM557,493 547,490 550,481 545,477 543,485 535,492 528,494ZM864,485 926,487 928,492 943,479 1003,478 940,478 931,486 927,486 924,477 916,476 913,485 865,481ZM798,485 797,481 749,485 746,476 738,477 735,486 731,486 722,478 659,478 719,479 734,492 736,487ZM252,469 276,478 289,479 282,474ZM1559,469 1600,470 1603,468ZM1414,468 1377,474 1373,479 1386,478ZM55,466 62,470 104,469 104,467 62,468ZM819,449 827,452 827,458 823,462 817,461 814,457ZM834,447 845,446 851,452 850,460 845,466 839,467 831,462 829,454ZM919,430 920,456 918,459 926,461 926,469 932,468 932,460 938,465 938,461 942,461 945,464 943,468 946,466 943,462 945,460 959,460 964,464 963,468 964,460 991,460 996,464 995,468 997,466 994,461 999,460 999,457 981,457 978,453 968,453 966,446 964,453 974,454 976,456 974,459 926,459 924,457 924,431ZM743,430 739,431 739,457 737,459 688,459 686,457 688,454 697,454 697,449 694,453 684,453 681,457 662,458 668,461 679,460 680,468 679,464 684,460 698,460 700,462 698,464 703,460 711,460 712,468 711,464 716,460 730,460 730,468 735,469 738,467 736,461 744,459 742,456ZM1556,419 1559,417 1602,417 1614,421 1600,414 1560,414ZM46,420 50,421 60,417 103,417 107,419 102,414 63,414ZM1186,412 1147,412 1147,476 1149,475 1149,415 1151,413 1182,414ZM1110,412 1011,412 1010,476 1012,475 1012,415 1014,413ZM552,412 648,413 650,415 650,475 652,476 650,412ZM476,412 480,414 511,413 514,416 515,476 515,412ZM824,403 837,405 846,417 844,430 833,439 823,439 808,428 810,424 808,412 812,413 816,407ZM809,400 807,402 807,473 811,476 853,475 855,473 855,402 853,400ZM1172,395 1230,400 1228,397 1223,399ZM490,395 440,399 434,397 432,399ZM807,390 809,393 853,393 855,391 810,392ZM807,368 811,365 828,365 831,368 834,365 854,366 852,364 810,364ZM859,351 864,357 865,368 916,398 916,414 924,413 927,403 932,403 945,410 1007,410 948,409 929,399 929,396 1114,396 1113,405 1116,412 1119,404 1127,396 1167,396 941,395 909,389 889,375 889,368 872,356 876,354 870,355ZM804,351 791,355 784,353 790,356 773,368 773,375 753,389 721,395 497,396 535,396 543,404 545,412 549,405 548,396 734,396 734,399 714,409 655,410 717,410 730,403 735,403 737,412 746,414 748,411 746,398 797,368 798,358ZM891,321 918,317 925,323 920,316 895,318ZM737,323 744,317 771,321 768,318 742,316ZM796,303 866,304 864,301 798,301ZM650,286 667,296 726,319ZM1066,264 1056,259 1017,278 1055,261ZM596,264 607,261 646,279 607,259 600,260Z" fill="#1a3447" fill-rule="evenodd" stroke="#0a1824" stroke-width="1.4"/><path d="M933,599 928,592 929,589 900,593 833,593 834,603ZM730,599 785,603 830,602 829,593 762,593 734,589ZM801,540 810,535 830,537 852,535 861,541 802,542ZM918,525 906,532 900,532 911,523ZM833,493 834,502 848,501 846,492ZM815,493 816,502 830,501 828,492ZM811,493 815,489 848,489 851,492 851,501 847,505 815,505 811,501ZM1229,489 1226,492 1210,495 1215,489ZM433,489 447,489 452,495 436,492ZM1036,480 1038,478 1093,478 1095,480 1093,482 1038,482ZM295,479 322,479 349,484 296,481ZM567,478 624,477 626,481 570,482ZM1534,468 1553,468 1558,473 1548,473ZM720,468 729,470 724,474 734,474 736,469 731,470 725,465ZM1445,462 1456,460 1471,463 1446,464ZM982,466 982,462 978,461 960,462 958,465 955,463 957,462 952,463 953,466 963,466 964,463 969,466 969,462 972,466ZM105,473 108,463 113,468 119,469 137,461 223,460 280,470 290,479 276,479 251,469 221,463 181,463 133,467 107,475ZM1515,453 1538,452 1557,456 1559,459 1556,462 1539,455 1516,455ZM1438,453 1467,452 1468,454 1439,455ZM1606,451 1599,457 1575,455 1576,452 1577,454 1596,454 1598,450 1599,452 1604,449ZM1092,450 1091,465 1100,465 1101,450ZM1027,450 1026,454 1022,455 1023,463 1026,462 1027,466ZM819,450 815,457 823,461 826,458 826,452ZM562,450 562,465 570,465 570,460 563,458 571,454 569,451 565,453ZM834,448 830,454 832,462 839,466 845,465 849,460 850,452 845,447ZM238,446 241,446 240,453 244,445 244,454 254,455 255,445ZM297,444 298,446 410,446 409,443ZM969,440 976,446 976,452 969,446ZM92,439 94,451 86,457 62,455 63,453 85,454 90,447 90,439ZM1140,436 1143,442 1141,453 1139,452ZM1128,436 1130,437 1129,453 1125,443ZM533,436 536,441 534,453 532,452ZM59,447 60,437 84,436 83,439 67,439ZM1572,444 1577,435 1594,434 1598,437 1579,439 1576,445ZM744,431 743,456 746,458 747,432ZM681,432 661,432 661,462 668,462 662,460 663,456 682,455 684,443ZM686,429 687,431 712,430 714,432 709,435 708,452 712,450 713,434 716,431 727,430 729,432 724,440 724,452 726,441 729,441 727,455 717,455 716,451 712,455 702,455 698,451 696,433 693,452 697,448 699,453 688,455 688,458 691,455 694,458 705,458 706,455 708,458 720,458 721,455 723,458 738,457 739,429 699,427ZM536,426 541,429 540,440 534,430ZM1574,427 1594,425 1598,428 1575,429ZM64,427 86,425 88,428 65,429ZM1618,429 1619,455 1602,466 1603,469 1600,471 1558,469 1559,467 1571,467 1560,457 1565,451 1565,435 1567,436 1567,452 1574,458 1600,458 1607,454 1608,432 1611,434 1611,452 1615,452 1616,432 1611,432 1588,420 1599,419ZM73,419 73,422 65,422 48,432 48,451 46,452 45,429 60,420ZM1586,419 1575,421 1563,432 1560,431 1572,418ZM1161,419 1161,435 1170,436 1171,420ZM492,419 491,434 500,436 502,420ZM1108,416 1107,436 1111,437 1113,423 1112,417ZM551,416 550,436 554,437 555,417ZM831,411 817,421 822,411ZM1352,412 1357,407 1358,410 1383,411 1401,417 1378,414 1353,415ZM809,412 811,416 809,428 823,438 833,438 844,428 844,414 835,405 824,404 816,408 812,414ZM809,399 853,399 856,402 856,473 853,476 811,477 806,473 806,402ZM925,457 938,458 941,455 942,458 953,458 956,455 957,458 968,458 972,455 974,458 974,455 963,453 966,445 968,452 1001,458 994,463 986,462 985,466 988,466 988,462 991,466 995,466 996,463 1001,466 1002,462 1004,466 1010,467 1010,412 1012,409 1114,409 1115,411 1111,413 1116,413 1108,400 1114,397 929,397 948,408 1007,408 1007,411 997,411 1004,415 1004,420 995,426 995,429 1000,429 1004,424 1006,426 1006,461 1002,462 1000,431 981,432 979,439 966,433 964,444 951,433 944,435 945,439 949,440 949,449 936,433 933,433 935,430 948,433 950,430 963,433 965,430 975,431 973,427 924,429ZM1171,395 1223,398 1228,396 1231,400 1219,401 1172,397ZM871,394 874,396 873,452 870,450ZM1488,392 1490,397 1487,409 1500,418 1509,418 1512,405ZM793,392 751,413 751,460 792,452 789,450 789,395ZM806,390 852,391 855,389 856,391 853,394 809,394ZM806,368 810,363 852,363 855,366 854,368 834,366 831,369 828,366ZM1222,356 1223,359 1241,366 1239,362ZM858,351 876,353 873,356 890,368 890,375 909,388 941,394 1167,394 1167,397 1127,397 1123,402 1127,404 1120,404 1119,409 1140,412 1140,415 1136,417 1136,425 1132,419 1128,420 1127,416 1121,416 1122,419 1118,421 1119,426 1128,428 1125,439 1118,442 1117,468 1121,477 1119,482 1120,485 1126,484 1124,488 1132,492 1132,483 1137,483 1138,475 1134,477 1133,482 1129,480 1127,474 1120,472 1127,467 1132,470 1134,445 1139,454 1138,467 1146,467 1146,412 1148,409 1185,409 1187,411 1188,473 1241,469 1245,444 1253,446 1386,444 1390,457 1407,457 1408,459 1387,460 1385,468 1378,473 1413,467 1415,469 1386,479 1242,490 1230,488 1236,480 1237,472 1190,477 1146,476 1134,495 1106,495 1105,492 1114,490 1107,490 1114,477 1012,476 1003,480 943,480 924,496 915,494 914,487 865,487 863,485 865,480 913,484 916,470 918,471 917,476 926,478 927,485 931,485 940,477 997,477 927,477 925,475 927,473 938,474 933,470 941,465 944,466 945,463 950,466 950,462 941,462 939,466 935,462 931,470 924,468 918,470 916,461 919,456 919,433 916,429 916,422 925,420 929,404 926,405 924,414 917,414 918,419 916,420 915,398 865,369 863,357ZM566,347 551,368 550,373 556,377 569,358 571,351ZM336,346 330,365 354,365ZM370,330 367,329 359,341 361,343 367,343 368,340 365,337 371,336 368,333ZM1296,327 1304,336 1304,342 1296,332ZM985,326 996,335 1000,334 990,326ZM914,327 911,324 898,334 903,336 911,332ZM1639,472 1624,467 1631,461 1631,445 1634,440 1634,423 1626,416 1620,417 1622,418 1617,421 1612,419 1614,422 1602,418 1559,418 1556,420 1548,416 1537,431 1531,431 1528,434 1525,432 1489,433 1486,436 1484,433 1458,432 1455,434 1410,427 1401,424 1415,417 1426,417 1480,404 1474,396 1436,397 1422,393 1431,397 1406,399 1368,387 1223,372 1135,324 1125,322 1124,319 1120,325 1057,351 1046,348 1043,352 1030,349 1024,353 1018,350 1008,353 1001,351 963,353 949,350 915,352 903,349 879,350 876,346 856,349 852,344 810,344 800,356 799,367 796,368 798,385 796,481 799,482 796,486 797,524 769,504 752,512 724,518 718,513 722,509 747,505 761,499 769,502 757,493 755,488 794,486 748,487 747,494 738,496 719,480 659,480 659,477 722,477 731,485 735,485 737,477 661,477 658,470 663,468 658,469 654,466 656,426 659,424 662,429 667,429 667,426 659,420 659,415 665,411 654,409 650,411 652,413 652,477 649,474 546,475 555,488 554,491 548,490 556,491 558,494 528,495 528,492 540,487 535,485 542,485 544,479 531,479 529,482 528,477 525,479 522,477 522,470 525,466 524,458 527,456 530,458 530,468 533,469 535,466 544,473 544,430 540,428 544,425 544,421 537,420 535,423 532,420 530,425 524,422 522,424 522,412 524,410 527,412 544,410 543,406 535,404 540,402 535,397 496,396 501,394 486,394 490,394 490,397 436,401 482,397 523,397 524,400 515,410 515,477 513,471 511,475 469,475 419,469 279,469 272,457 269,460 223,455 222,451 220,454 163,454 162,450 160,454 140,453 137,445 109,445 108,453 116,455 107,459 101,458 92,467 104,466 104,470 62,471 54,466 60,466 45,457 46,454 52,452 51,435 53,433 55,434 54,453 63,458 90,457 96,452 96,435 99,437 98,451 100,453 101,432 90,421 77,421 76,419 90,418 101,428 111,428 104,424 108,419 105,412 103,414 107,420 103,418 60,418 50,422 43,419 46,422 41,425 30,423 29,441 32,447 32,460 11,465 38,483 89,483 225,506 345,505 420,516 461,519 485,529 501,531 508,542 524,548 607,537 637,530 708,524 710,526 708,531 728,527 737,533 730,531 715,533 721,532 724,541 743,539 737,535 740,534 752,539 753,542 757,540 758,543 761,541 762,544 766,542 767,545 771,543 772,546 776,544 777,547 779,545 785,547 782,551 746,569 743,573 766,577 829,578 831,550 833,551 833,578 896,577 917,574 918,572 912,567 879,550 882,545 886,547 886,544 890,546 891,543 893,545 896,542 900,544 901,541 905,543 905,540 909,542 910,539 924,534 923,537 929,533 925,535 919,531 936,518 910,512 893,503 898,499 906,501 905,496 915,500 947,504 944,502 948,502 953,495 958,493 959,497 955,506 957,507 953,510 983,507 984,510 1003,509 1005,513 1006,510 1008,512 1014,510 1016,513 1026,511 1029,514 1036,514 1039,508 1077,510 1080,513 1075,516 1044,515 1170,523 1317,505 1438,506 1574,483 1624,483ZM479,303 475,320 458,345 497,333ZM1243,355 1245,358 1306,364 1323,349 1308,365 1332,365 1325,344 1293,294 1280,321ZM803,291 805,289 818,291 816,293ZM757,302 760,304 795,304 798,300 864,300 866,305 823,305 889,305 884,310 858,319 878,321 888,319 884,317 886,309 888,315 889,310 895,311 894,304 902,304 905,301 880,302 878,296 873,293 865,297 862,279 856,279 860,281 841,280 845,282 840,285 841,296 839,298 836,274 817,274 826,279 824,296 821,279 814,279 818,281 800,280 799,292 802,294 798,296 795,289 795,278 792,275 795,290 793,293 784,296 781,302ZM1067,264 1064,266 1062,263 1055,262 1022,278 1016,278 1056,258 1062,259ZM882,255 882,272 894,274 902,279 908,286 908,295 910,282 907,281 891,255ZM1074,237 1070,239 1065,234 1061,239 1046,240 1033,235 1013,238 1016,247 1049,247 1050,249 968,291 970,292 967,294 957,294 956,298 924,315 923,319 926,323 1011,285 1013,287 941,320 994,315 1038,299 1040,302 1053,304 1058,308 1056,310 1061,309 1059,308 1062,303 1043,302 1043,298 1059,292 1060,285 1066,281 1075,283 1078,292 1079,284 1088,287 1087,274 1080,251 1071,244ZM495,68 507,90 512,91 510,93 576,212 591,244 599,238 560,172 556,164 558,162 550,155 500,70ZM507,62 504,66 611,235 612,239 608,241 614,247 655,247 649,238 631,237 620,223 613,224 617,219 544,118ZM1190,14 1188,15 1193,17 1183,33 1185,35 1195,18ZM468,17 476,34 479,33 470,20 470,16 498,55 495,51 496,46 493,42 490,44 491,39 483,32 484,29 474,15Z" fill="#264458" fill-rule="evenodd" stroke="#0a1824" stroke-width="1.4"/><path d="M941,571 943,587 940,591 938,587ZM967,567 965,570 954,572 948,570 965,565ZM695,567 697,565 714,570 708,572 697,570ZM1131,556 1134,563 1130,566 1123,584 1128,559ZM532,556 539,583 533,566 528,563 532,560ZM447,541 456,542 469,550 459,549ZM802,540 860,541 852,536 832,538 810,536ZM1173,532 1161,543 1118,562 1111,561 1139,545 1152,542 1161,531 1171,530ZM935,527 940,529 941,526 948,525 949,527 945,530 954,531 965,524 972,523 1010,527 1028,514 952,510 947,518ZM1431,506 1317,506 1170,524 1071,518 1073,524 1078,525 1077,527 1061,534 1060,536 1063,537 1061,540 1052,540 1037,548 1112,562 1108,564 1111,565 1109,568 1081,581 1077,579 1106,565 1100,562 1043,554 1023,548 1029,550 1027,553 1007,562 945,544 922,541 922,538 914,542 880,549 915,568 919,572 917,575 896,578 834,578 833,592 900,592 929,588 934,599 1109,600 1343,522ZM231,506 319,522 554,600 729,599 734,588 762,592 829,592 828,578 766,578 743,574 746,568 783,549 744,540 724,542 721,533 657,543 603,557 561,564 550,563 707,531 708,525 637,531 607,538 524,549 508,543 501,532 485,530 461,520 420,517 345,506 314,505 295,508 282,505ZM905,497 907,501 943,509 948,506 948,504 927,503ZM914,492 925,493 927,489 915,488ZM735,489 741,494 748,492 747,488ZM797,523 795,486 793,488 755,489 772,506ZM926,475 1002,477 1004,470 942,469 938,475ZM745,470 738,468 734,475 724,475 722,469 659,470 661,476 743,476ZM786,468 777,471 755,472 758,469 780,466ZM217,461 282,473 233,462ZM127,467 193,461 137,462ZM1092,449 1101,449 1104,452 1102,466 1090,465ZM561,449 571,451 571,457 564,458 571,460 570,466 559,464 558,453ZM1136,449 1133,472 1131,473 1127,468 1121,473 1127,473 1130,480 1130,477 1137,473 1138,482ZM1023,448 1029,451 1027,467 1022,466ZM636,448 642,450 642,464 639,467 634,465 633,452ZM411,444 410,447 357,446 356,450 354,446 298,447 296,445 298,442 354,443 352,442 354,439 356,443 409,442ZM60,447 67,438 83,438 83,436 60,438ZM1573,444 1576,444 1579,438 1598,436 1577,436ZM952,432 964,443 962,432ZM716,432 714,434 715,449 713,450 723,452 723,440 726,433ZM700,432 699,451 707,452 710,432ZM685,432 684,435 686,434 687,437 684,441 683,439 685,443 683,451 692,452 695,432ZM1529,423 1524,426 1510,425 1511,423ZM134,423 163,425 155,422ZM1161,418 1172,420 1170,437 1160,435 1159,420ZM492,418 503,420 503,431 500,437 493,437 490,434ZM12,417 11,464 30,461 29,423ZM1108,415 1113,417 1114,434 1111,438 1106,436 1106,417ZM551,415 556,417 556,436 554,438 549,436 549,417ZM1150,476 1190,476 1237,471 1239,473 1237,480 1231,488 1270,487 1342,478 1372,478 1384,468 1387,456 1386,445 1308,446 1306,450 1305,446 1253,447 1245,445 1244,467 1241,470 1188,474 1187,415 1151,414ZM1117,413 1014,414 1013,475 1117,476ZM523,477 542,478 544,474 570,474 571,471 574,474 648,474 649,415 545,413 545,473 543,474 535,467 531,472 527,457ZM522,423 523,421 528,423 531,416 535,422 542,416 542,411 532,413 524,411ZM1353,414 1377,414 1375,411 1355,410ZM1120,410 1120,416 1127,415 1128,419 1132,416 1136,424 1135,417 1139,415 1138,411 1130,413ZM547,410 649,411 653,408 547,408ZM925,421 998,422 1003,420 1003,415 996,411 945,411 930,404ZM745,420 743,414 733,412 732,404 717,411 666,411 660,415 660,420 664,422ZM124,395 103,400 41,400 63,412 62,414 106,412 97,406 98,403ZM1488,391 1513,405 1512,416 1509,419 1500,419 1486,409ZM793,391 793,452 751,461 750,413ZM1402,379 1419,380 1422,383ZM796,369 747,398 749,484 796,480ZM1221,356 1226,355 1235,359 1242,366 1237,367 1223,360ZM566,346 572,352 564,369 556,378 549,371ZM913,339 918,339 928,347 924,348ZM939,335 949,332 951,336 975,349 970,350 948,336 940,337ZM1005,331 1008,329 1023,340 1021,342ZM366,327 371,330 372,336 366,337 369,341 363,345 357,338ZM984,326 988,324 1001,334 998,337ZM789,356 778,350 772,350 771,353 767,350 762,353 743,350 739,355 722,354 721,352 689,354 688,351 675,355 603,352 536,323 531,323 437,374 433,379 424,380 420,383 422,385 420,389 416,390 416,396 407,400 413,403 415,409 325,413 321,415 323,420 308,420 304,426 301,419 278,420 275,422 278,424 274,437 270,427 258,426 273,423 235,428 238,430 236,433 229,429 229,432 223,430 222,433 178,434 176,436 131,433 105,423 125,432 103,428 101,454 104,458 115,455 110,456 107,453 109,444 137,444 140,452 160,453 163,449 165,453 220,453 222,450 225,453 237,455 236,453 239,453 238,445 236,445 238,442 255,441 258,445 258,455 254,458 269,459 275,453 279,468 303,468 303,463 307,466 306,468 406,468 404,465 407,463 409,468 469,474 511,474 513,470 513,416 511,414 465,414 435,417 424,415 462,411 513,411 518,406 514,409 469,409 423,413 422,411 433,401 431,399 435,395 447,397 486,393 724,393 756,386 770,377 772,368ZM735,323 742,315 768,317 774,323 768,325 764,323 768,321 744,318 738,325ZM1020,314 1002,320 968,324 1015,313ZM737,309 740,306 757,307 755,311 744,311 746,315ZM924,308 917,315 915,313 918,311 912,312 905,309 907,306 921,305ZM461,298 461,322 454,331 458,319 458,310 454,306 459,304ZM384,297 392,307 390,311 398,328 389,316 383,301ZM703,295 709,295 742,315 737,315ZM478,301 466,299 463,296 465,294 461,297 460,292 458,292 456,301 453,295 437,292 383,292 383,297 377,293 371,294 390,326 388,327 382,321 369,294 337,344 337,347 356,363 354,366 332,365 280,371 126,395 148,391 173,393 185,388 208,388 255,378 260,380 244,383 286,379 309,379 318,382 330,376 443,351 458,346 458,342 474,320ZM649,286 652,285 687,299 730,320 717,318 667,297ZM1044,298 1062,300 1060,308 1094,299 1088,294 1087,287 1079,285 1080,292 1078,293 1076,285 1069,282 1061,285 1059,293ZM976,281 926,309 924,307 966,283 955,283 953,281 956,278ZM687,280 689,278 707,279 709,281 707,283 696,283 738,308 708,294ZM927,276 944,275 945,277 939,279ZM645,266 658,269 696,290 693,291ZM595,260 624,257 623,261 613,261 644,275 647,279 607,262 596,266ZM638,256 643,255 685,279 682,280ZM977,279 1018,256 998,257 994,256 994,253 1020,253 1024,256 980,280ZM575,275 574,294 598,301 619,299 622,301 619,304 611,304 640,311 639,315 643,316 649,314 659,319 660,317 671,321 674,319 677,322 678,320 691,322 693,325 700,323 721,328 735,327 733,333 738,332 794,346 829,343 829,338 832,337 833,343 852,343 856,348 876,345 879,349 903,348 915,351 949,349 963,352 979,350 1008,352 1018,349 1024,352 1030,348 1043,351 1046,347 1055,349 1071,339 1079,339 1057,350 1093,335 1080,338 1091,331 1097,334 1120,324 1124,318 1125,321 1135,323 1223,371 1368,386 1406,398 1430,397 1422,395 1422,392 1436,396 1474,395 1481,404 1426,418 1415,418 1409,423 1402,424 1447,432 1525,431 1528,433 1531,430 1537,430 1548,415 1553,418 1560,413 1602,413 1610,418 1626,415 1635,423 1635,440 1632,445 1632,461 1625,467 1641,472 1651,465 1651,420 1642,412 1634,414 1638,410 1623,400 1559,400 1541,395 1390,372 1339,366 1293,365 1243,358 1242,355 1279,321 1292,295 1282,293 1271,321 1261,332 1259,330 1268,320 1272,310 1269,306 1274,304 1279,292 1225,292 1209,295 1207,301 1202,292 1203,304 1207,307 1204,310 1207,332 1201,321 1198,294 1196,299 1187,300 1187,303 1183,303 1178,310 1177,305 1183,294 1170,314 1175,307 1178,311 1165,333 1160,331 1163,327 1156,332 1114,308 1123,314 1119,318 1106,307 1112,307 1098,300 1037,319 1030,318 1029,315 1040,315 1057,309 1053,305 1043,304 1038,300 994,316 932,321 915,328 903,337 897,334 898,331 909,325 911,321 918,319 894,321 898,321 898,324 890,322 895,317 922,316 956,297 957,293 969,292 967,291 1049,248 996,248 961,272 915,272 909,285 908,296 906,295 907,286 902,280 894,275 881,272 881,255 851,255 847,258 847,253 815,253 816,257 813,258 811,255 775,254 769,258 758,276 763,275 764,277 770,274 789,293 794,291 791,275 804,273 802,278 812,276 823,280 824,295 825,279 816,274 842,273 843,278 850,276 862,278 865,296 867,281 857,274 866,273 871,276 868,293 877,294 880,301 906,301 902,305 895,306 895,312 889,311 888,320 878,322 860,322 857,319 889,306 760,305 756,302 758,300 781,301 783,296 759,285 757,281 754,282 756,285 754,290 747,272 707,273 699,271 676,255 664,257 643,255 644,253 673,253 666,248 616,248 625,252 625,255 612,249 604,249 601,252 599,251 601,249 593,250 583,265 583,271 578,276 577,271ZM501,70 551,155 559,162 561,172 600,238 605,238 508,80 507,73 506,75ZM1192,16 1101,160 1097,159 1098,165 1050,239 1061,238 1065,233 1072,238 1153,94 1150,91 1155,90 1167,69 1163,67 1174,52 1176,53 1178,49 1176,47 1181,44 1184,38 1181,35Z" fill="#446177" fill-rule="evenodd" stroke="#0a1824" stroke-width="1.4"/><path d="M1110,565 1099,568 1078,580ZM922,539 961,547 1007,561 1028,551 1011,545 951,535 940,541 940,533 935,532ZM1172,532 1161,532 1152,543 1139,546 1112,561 1118,561 1161,542ZM1077,525 1073,525 1070,518 1028,515 1010,528 972,524 965,525 956,531 1006,539 1037,547 1049,540 1061,539 1062,537 1059,536 1061,533ZM1037,511 1066,515 1079,513 1065,510 1039,509ZM958,494 952,497 944,513 922,529 921,533 927,532 946,518 955,505ZM1145,467 1140,469 1140,478 1135,485 1135,491 1146,475ZM1005,466 1003,477 1007,478 1010,468ZM693,466 703,468 706,462 707,467 710,468 711,463 716,468 716,466 721,467 724,462 728,465 730,461 713,463 703,461 699,465 697,461ZM661,464 665,468 665,466 670,467 674,462 675,467 678,468 679,463 684,468 684,462 672,461 667,465 665,462ZM746,459 737,461 739,468 746,468ZM101,455 97,452 86,461 72,461 71,464 69,461 66,464 65,460 53,453 46,457 63,467 91,467ZM917,429 962,427 961,424 980,424 980,427 974,427 994,429 997,423 918,422ZM133,423 155,421 164,425 138,426ZM746,430 745,421 665,423 668,429 688,427 682,427 682,424 702,424 703,426 700,427 737,427ZM1617,429 1599,420 1589,420 1617,432 1614,454 1610,453 1593,461 1592,464 1590,461 1588,464 1586,461 1584,464 1582,461 1576,461 1566,451 1561,457 1572,467 1600,467 1618,455ZM73,420 63,420 46,429 46,451 47,432 65,421ZM13,417 36,424 45,422 23,413ZM287,411 283,415 257,418 270,412ZM348,406 347,408 315,411 291,411 304,407ZM24,410 48,419 62,413 40,400ZM548,408 713,408 730,398 549,399ZM522,398 434,401 423,412 469,408 514,408ZM687,348 710,336 693,333 691,331 693,329 728,336 727,338 714,336 692,350ZM544,323 550,323 611,349 606,350ZM807,347 801,345 794,347 738,333 733,334 733,330 730,329 718,333 717,331 722,329 700,324 693,326 650,317 635,317 634,315 640,312 614,305 604,308 626,316 633,316 625,319 565,301 494,336 443,352 330,377 318,383 309,380 286,380 215,386 208,389 185,389 173,395 170,392 148,392 125,395 105,401 98,406 106,410 109,418 107,424 131,432 205,430 218,432 223,429 274,422 278,419 323,419 320,415 325,412 415,408 411,402 406,400 415,396 415,390 419,389 421,386 419,383 424,379 433,378 437,373 443,371 444,367 453,366 531,322 536,322 603,351 675,354 688,350 689,353 721,351 722,353 739,354 743,349 759,352 766,349 770,352 772,349 793,353ZM568,298 602,308 596,300 578,295ZM758,282 782,295 787,294 770,275ZM483,36 488,44 487,47 485,46 492,51 494,59 500,66 498,68 508,76 606,236 605,239 597,240 582,252 577,275 582,271 582,265 593,249 612,248 625,254 607,241 611,239ZM1178,34 1166,47 1167,51 1160,62 1155,63 1142,82 1145,86 1141,85 1047,218 1046,221 1053,226 1051,228 1043,224 1034,235 1046,239 1052,236 1097,165 1096,159 1098,157 1101,159Z" fill="#506e84" fill-rule="evenodd" stroke="#0a1824" stroke-width="1.4"/><path d="M569,479 570,481 625,481 624,479ZM1305,452 1302,461 1305,460 1304,456 1307,454ZM357,452 357,458 360,461ZM1309,428 1308,437 1311,431ZM353,428 351,431 354,437ZM1004,425 1000,430 1004,436 1004,461ZM659,425 657,426 657,461 660,460 659,432 662,430ZM305,420 303,425 306,423ZM871,395 871,450 873,451 873,396ZM949,336 970,349 974,349ZM713,336 688,348 692,349ZM911,322 916,328 916,325ZM487,309 496,331 500,332 501,330ZM1175,308 1162,332 1165,332 1170,324ZM1198,295 1184,294 1180,299 1178,309 1185,299 1196,298ZM464,296 477,299 484,308 478,294ZM1204,294 1207,300 1209,294 1224,292 1205,292ZM438,292 453,294 455,300 458,294 457,292ZM968,283 925,307 963,288ZM695,283 699,288 737,307ZM1023,256 1017,257 978,279ZM639,256 684,279 647,258ZM1175,53 1164,68 1168,67ZM487,53 497,68 494,60ZM496,48 504,64 506,61Z" fill="#f8b334" fill-rule="evenodd" stroke="#0a1824" stroke-width="1.4"/></g>
+    <path d="M-16 232q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V366H0Z" fill="#103146" stroke="#62d7d1" stroke-width="2"/>
+    <path d="M-16 250q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#326178" stroke-width=".8" fill="none"/><path d="M-16 269q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#326178" stroke-width=".8" fill="none"/><path d="M-16 288q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#326178" stroke-width=".8" fill="none"/><path d="M-16 307q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#326178" stroke-width=".8" fill="none"/><path d="M-16 326q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#326178" stroke-width=".8" fill="none"/><path d="M-16 345q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#326178" stroke-width=".8" fill="none"/>
+    <path d="M286 166V195C286 226 264 224 267 252L270 283" stroke="#f8b334" stroke-width="4" fill="none"/>
+    <rect x="278" y="157" width="16" height="14" rx="3" fill="#f8b334"/>
+    <rect x="257" y="281" width="26" height="34" rx="5" stroke="#a6f9ec" stroke-width="2" fill="#0b1926"/>
+    <path d="M262 289H278M262 296H278M262 303H278M262 310H278" stroke="#63cfc7" stroke-width="2"/>
+    <path d="M297 163H321Q326 163 326 168V184Q326 189 331 189H483M250 298H192M154 186V222M148 186H160M148 222H160" stroke="#89a2b3" stroke-width="1.5" fill="none"/>
+    <g class="sketch-label"><text x="409" y="181">Reel + shutoff</text><text x="101" y="210">Air gap</text>
+    <text x="112" y="304">Intake screen</text><text x="407" y="268">Wave trough</text></g>
+    <path d="M389 251V236L385 242M389 236L393 242" stroke="#74e1d9" fill="none" stroke-width="1.5"/>
+    <text x="260" y="346" class="diagram-mark">Concept · hose length schematic</text></svg>
+          <figcaption><span>Fig. 02</span> Proposed surface pickup. The bow view shows a calm interval. Set air gap and hose length from the highest crest and lowest trough.</figcaption>
+        </figure>
+        <figure><a class="plate-link" href="../#photo/refuelopen" aria-label="Enlarge Ground coupling">
+      <img width="2880" height="1620" src="../photos/refuelopen.webp" srcset="../photos/refuelopen-sm.webp 736w, ../photos/refuelopen.webp 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="Twin leaves retract under the plating to expose the recessed socket, bonding point and bleed valve." loading="lazy" decoding="async">
+      <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
+          <figcaption><span>Plate B</span> The existing starboard coupling with the cover open. The refit adds keyed connectors. A sea pickup would need a separate raw-water line.</figcaption>
+        </figure>
+        <div class="actions"><a class="link" href="../viewer/#refuel?open=fuelS"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Open S 02 <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a class="link" href="../plans.html#refuel">Keyed couplings <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
+        <div class="annotation"><b>At the dock</b> Port <strong>P 01</strong> takes dry carbon pellets. Starboard <strong>S 02</strong> takes torch water. Neither connects to the crew’s freshwater system. Airborne hydrogen feeds the torches directly.</div>
+      </div>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>What stays behind</h3>
+        <p>Apply pressure to push water through <a href="https://www.usgs.gov/water-science-school/science/desalination">reverse-osmosis membranes</a> under pressure. Salts concentrate in the reject stream. At 45% recovery, every 100 tonnes pumped leaves about 55 tonnes of concentrate. Hold it separately until a safe disposal route is confirmed.</p>
+        <p>Scale and organic films cut flow. Compare filter pressure drop and product conductivity with the first clean sample. Divert poor product, flush the affected bank and re-test before it rejoins the manifold.</p>
+      </div>
+      <div class="story">
+        <h3>Keep the ship in trim</h3>
+        <p>Fill port and starboard in pairs, checking balance fore and aft as well. Stop at the first mass, trim or fill limit. Meter the clean water to the vaporisers. Keep the six forward freshwater tanks isolated. A propulsion-quality sample cannot certify drinking water.</p>
+        <p><strong>On ice, bring the heat.</strong> Test a core below the surface crust. Cut and melt clean material in a closed hopper, let grit settle, then use the same filters and checks. Budget power for melting and keep the return line warm until it drains.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band shore" id="titan" aria-labelledby="shore-title">
+    <div class="frame block">
+      <div class="kicker"><span>04</span> Titan <i></i><small>Field case &nbsp; / &nbsp; Ligeia Mare</small></div>
+      <div class="split">
+        <div class="story">
+          <h2 id="shore-title">One shore, <br>two supplies</h2>
+          <p class="standfirst">At Ligeia Mare the liquid is a source of carbon. For water, look underfoot.</p>
+          <p>Cassini found a <a href="https://www.jpl.nasa.gov/news/cassini-explores-a-methane-sea-on-titan/">methane-rich sea</a>. Titan also has a <a href="https://science.nasa.gov/saturn/moons/titan/facts/">water-ice crust</a> beneath organic deposits. A shore party could survey for an accessible clean seam while the ship processes a lake sample.</p>
+        </div>
+        <div class="story">
+          <h3>Lake line &nbsp; / &nbsp; CH₄</h3>
+          <p>Use a separate cold liquid line. As the sample warms, <a href="https://www.jpl.nasa.gov/news/experiments-show-titan-lakes-may-fizz-with-nitrogen/">dissolved nitrogen can bubble out</a>. Separate the gas and heavier hydrocarbons before metering methane to the cracker. From <strong>200 t of pure methane</strong>, expect about 150 t of carbon and 50 t of hydrogen before losses. The raw lake draw must be larger.</p>
+          <h3>Shore line &nbsp; / &nbsp; H₂O</h3>
+          <p>Core inland and inspect the ice for trapped organics. Use separate tools, hoses and a clean melt train. If the deposit is dirty or buried too deeply, leave with a carbon load and keep the water reserve for the next stop.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame block" id="stores" aria-labelledby="stores-title">
+    <div class="kicker"><span>05</span> Combined tanks <i></i><small>137 vessels &nbsp; / &nbsp; Reference fill</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="stores-title">Water between <br>the pellets</h2>
+        <p class="standfirst">All 137 propulsion tanks carry both materials. Fill a screened basket with graphite pellets and flood the spaces between them. The water stays liquid, the pellets stay in the basket.</p>
+        <p>The reference plan assigns half the internal volume to a pellet bed at 60% packing. Only 30% of the tank is solid. The other half of the plan is a water allowance, filled to 98%. That gives 49% liquid in all, including the 20% tucked between pellets.</p>
+        <p>Draw water through a screen. Feed pellets through a separate meter, draining entrained water back into the liquid circuit. Gravity can help when the deck is down. Positive feeds keep the two streams moving in free fall without depending on a uniform slurry.</p>
+        <dl class="values inventory">
+          <div><dt>Graphite</dt><dd>337.915 m³ · 574.456 t</dd></div>
+          <div><dt>Torch water</dt><dd>551.928 m³ · 550.935 t</dd></div>
+          <div><dt>Reference load</dt><dd>1,125.391 t</dd></div>
+        </dl>
+      </div>
+      <figure>
+        <svg id="bed-section" class="schematic" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="bed-section-title bed-section-desc" viewBox="0 0 486 435" >
+  <title id="bed-section-title">One combined tank at the reference fill</title><desc id="bed-section-desc">The lower half has thirty percent solid graphite and twenty percent water between pellets. The other half has twenty-nine percent free water and twenty-one percent margin. A screen holds pellets away from the water outlet. The solid outlet meters the pellets separately.</desc>
+  <defs><pattern id="bed-section-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#1c3445" stroke-width=".75"/></pattern></defs>
+  <rect width="486" height="435" fill="#0b1926"/><rect width="486" height="435" fill="url(#bed-section-grid)"/>
+  <defs>
+      <pattern id="pellets" width="20" height="20" x="32" y="202" patternUnits="userSpaceOnUse">
+        <rect width="20" height="20" fill="#246775"/>
+        <circle cx="10" cy="10" r="8.7" fill="#1a2632" stroke="#f8b334" stroke-width="1.1"/>
+        <path d="M5 9Q6 5 11 5" fill="none" stroke="#d5a15a" stroke-width="1.3"/>
+      </pattern>
+      <pattern id="void" width="9" height="9" patternTransform="rotate(42)" patternUnits="userSpaceOnUse"><path d="M0 0V9" stroke="#576e81" stroke-width="1.5"/></pattern>
+    </defs>
+    <text x="132" y="32" class="diagram-mark">Reference fill</text>
+    <rect x="30" y="50" width="204" height="304" rx="3" fill="#162b3b" stroke="#a0b9ca" stroke-width="3"/>
+    <path d="M32 52H232V115H32Z" fill="url(#void)"/>
+    <path d="M32 115H232V202H32Z" fill="#194752"/>
+    <path d="M32 115H232" stroke="#69ddd1" stroke-width="2.5"/>
+    <path d="M32 202H232V352H32Z" fill="url(#pellets)"/>
+    <path d="M32 201H232M32 347H232" stroke="#accbd4" stroke-width="3" stroke-dasharray="3 3"/>
+    <g stroke="#99acbb" stroke-width="1.4" fill="none">
+      <path d="M219 83H280M219 154H280M182 252H280M202 302H248Q258 302 258 312V319Q258 329 268 329H280"/>
+    </g>
+    <g fill="#f5f3ed"><circle cx="219" cy="83" r="3"/><circle cx="219" cy="154" r="3"/></g>
+    <circle cx="182" cy="252" r="4" fill="#f8b334"/><circle cx="202" cy="302" r="4" fill="#69ddd1"/>
+    <g class="sketch-label" style="text-anchor:start">
+      <text x="293" y="79">21% margin</text>
+      <text x="293" y="150" fill="#86e0d7">29% free water</text>
+      <text x="293" y="248" fill="#f8b334">30% graphite</text>
+      <text x="293" y="325" fill="#86e0d7">20% pore water</text>
+    </g>
+    <g class="diagram-sub" style="text-anchor:start">
+      <text x="293" y="99">Expansion and fittings</text>
+      <text x="293" y="170">Above the bed</text>
+      <text x="293" y="268">Retained pellets</text>
+      <text x="293" y="345">Between the pellets</text>
+    </g>
+    <path d="M84 353V389L79 383M84 389L89 383" stroke="#f8b334" stroke-width="3" fill="none"/>
+    <path d="M186 353V389L181 383M186 389L191 383" stroke="#69ddd1" stroke-width="3" fill="none"/>
+    <path d="M66 359H102V375H66Z" fill="#192e40" stroke="#f8b334" stroke-width="1.5"/>
+    <path d="M68 373 76 361 84 373 92 361 100 373" stroke="#f8b334" stroke-width="1.5" fill="none"/>
+    <path d="M171 359H201V366H171Z" stroke="#69ddd1" stroke-width="1.5" fill="#192e40"/>
+    <path d="M176 359V366M181 359V366M186 359V366M191 359V366M196 359V366" stroke="#69ddd1"/>
+    <g class="diagram-mark"><text x="84" y="412">Meter</text><text x="186" y="412">Screen</text></g>
+    <text x="293" y="405" style="text-anchor:start" class="diagram-mark">Proposed section</text></svg>
+        <figcaption><span>Fig. 03</span> Reference proportions in one liner. The bed occupies half the tank. The water in its pores counts towards the liquid load once. The outlets are schematic.</figcaption>
+      </figure>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>How much room is left?</h3>
+        <p>The liners give <strong>1,126.384 m³</strong> of internal volume. Separate storage would have needed two allocations of 563.192 m³. Sharing the bed’s 225.277 m³ of gaps brings the same load down to <strong>901.107 m³</strong> including the original water headspace.</p>
+        <p>The materials themselves occupy 889.843 m³. That leaves 236.541 m³ for fittings, expansion and margin. Filling every tank entirely with pellets would change the mix.</p>
+      </div>
+      <div class="story">
+        <h3>Where the limit comes from</h3>
+        <p>For a theoretical comparison, increase both allowances by a quarter. A bed covering 62.5% of the tank puts 37.5% solid graphite beside 61.25% water, including the pore water. Only 1.25% stays free. That gives <strong>1,406.738 t</strong> in the same mix before allowing for hardware.</p>
+        <p>Use the reference case for flight planning. Neither case certifies a launch or landing. Structure, lift, trim, cooling, landing gear and the reserve for climbing out can all lower the permitted mass.</p>
+      </div>
+    </div>
+  </section>
+  <section class="frame block" id="load" aria-labelledby="load-title">
+    <div class="kicker"><span>06</span> Load planner <i></i><small>SC-07 &nbsp; / &nbsp; Departure worksheet</small></div>
+    <div class="story wide">
+      <h2 id="load-title">Plan a load</h2>
+      <p>Start with empty tanks. Estimate time at a gas giant and a water source, then check how the load changes the first burn. The <a href="#stores">tank section</a> shows what fits.</p>
+    </div>
+    <div class="console">
+      <form id="load-form" class="controls" data-interactive hidden>
+        <fieldset class="selector">
+          <legend>Load case</legend>
+          <label><input type="radio" name="loadCase" value="reference" checked><span>Reference</span></label>
+          <label><input type="radio" name="loadCase" value="study"><span>Scaled</span></label>
+          <label><input type="radio" name="loadCase" value="bound"><span>Theoretical</span></label>
+        </fieldset>
+        <label class="adjust" id="scale-control" hidden>Example space <b><span data-reading="volume">1,126.384 m³</span></b>
+          <input type="range" name="volume" min="30" max="1100" step="10" value="300"></label>
+        <label class="select-world">Atmosphere
+          <select name="planet"><option value="neptune" selected>Neptune</option><option value="jupiter">Jupiter</option><option value="saturn">Saturn</option></select></label>
+        <label class="adjust">Methane by molecule <b><span data-reading="methane">5.00%</span></b>
+          <input type="range" name="methane" min="0.10" max="6" step="0.01" value="5"></label>
+        <label class="adjust">Methane captured <b><span data-reading="capture">90%</span></b>
+          <input type="range" name="capture" min="10" max="100" step="5" value="90"></label>
+        <label class="adjust">Water recovered <b><span data-reading="waterYield">45%</span></b>
+          <input type="range" name="waterYield" min="20" max="95" step="5" value="45"></label>
+        <label class="adjust">Additional payload <b><span data-reading="payload">0.0 t</span></b>
+          <input type="range" name="payload" min="0" max="300" step="5" value="0"></label>
+        <label class="check"><input type="checkbox" name="crew"><span>Include full crew water<br>27,131 L in six tanks</span></label>
+        <div class="quick">
+          <span><span data-reading="total">1,125.4 t</span> stored &nbsp;·&nbsp; <span data-reading="acceleration">9.60 g</span></span>
+          <span>Gas <span data-reading="carbonTime">153.5 h</span> &nbsp;·&nbsp; Water <span data-reading="waterTime">61.2 h</span></span>
+        </div>
+        <div class="actions">
+          <button type="button" id="restore-load" class="link">Restore reference <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12H4M11 5 4 12 11 19"/></svg></button>
+          <a class="link to-results" href="#manifest">Full results <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
+        </div>
+      </form>
+      <div class="outputs" id="manifest" tabindex="-1">
+        <div class="totals"><div><span class="label">Reaction mass</span><strong><span data-reading="total">1,125.4 t</span></strong></div>
+          <p><span data-reading="volume">1,126.384 m³</span> <br>internal space</p></div>
+        <p class="scenario" data-case="reference">Reference fill · 50% bed · 21% margin</p>
+        <p class="scenario" data-case="study" hidden>Scaled example · 50% bed · 21% margin</p>
+        <p class="scenario" data-case="bound" hidden>Theoretical packing only · 62.5% bed · 1.25% margin</p>
+        <div class="manifest">
+          <div>
+            <h3>Graphite</h3>
+            <p><span data-reading="carbon">574.5 t</span></p>
+            <dl class="values">
+              <div><dt><span data-reading="world">Neptune</span> gas</dt><dd><span data-reading="gas">3,189.0 t</span></dd></div>
+              <div><dt>Recovered C</dt><dd><span data-reading="carbonYield">180.1 kg/t</span></dd></div>
+              <div><dt>CH₄ to split</dt><dd><span data-reading="methaneFeed">767.3 t</span></dd></div>
+              <div><dt>H₂ from cracker</dt><dd><span data-reading="byproduct">192.8 t</span></dd></div>
+              <div><dt>Process time</dt><dd><span data-reading="carbonTime">153.5 h</span></dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>Torch water</h3>
+            <p><span data-reading="water">550.9 t</span></p>
+            <dl class="values">
+              <div><dt>Raw intake</dt><dd><span data-reading="liquid">1,224.3 t</span></dd></div>
+              <div><dt>Recovery</dt><dd><span data-reading="waterYield">45%</span></dd></div>
+              <div><dt>Reject stream</dt><dd><span data-reading="reject">673.4 t</span></dd></div>
+              <div><dt>Purified water</dt><dd><span data-reading="liquidSpace">551.928 m³</span></dd></div>
+              <div><dt>Process time</dt><dd><span data-reading="waterTime">61.2 h</span></dd></div>
+            </dl>
+          </div>
+        </div>
+        <p class="limit-line"><strong><span data-reading="limiter">Methane cracker</span></strong> sets the pace on the gas pass. Rates assume <span data-reading="methane">5.00%</span> methane by count, <span data-reading="capture">90%</span> capture and complete conversion of captured methane.</p>
+        <div class="manifest">
+          <div>
+            <h3>Inside the liners</h3>
+            <dl class="values">
+              <div><dt>Solid graphite</dt><dd><span data-reading="solid">337.915 m³</span></dd></div>
+              <div><dt>Pore water</dt><dd><span data-reading="pores">225.277 m³</span></dd></div>
+              <div><dt>Free water</dt><dd><span data-reading="free">326.651 m³</span></dd></div>
+              <div><dt>Margin</dt><dd><span data-reading="margin">236.541 m³</span></dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>Departure</h3>
+            <dl class="values">
+              <div><dt>Loaded mass</dt><dd><span data-reading="wet">2,125.4 t</span></dd></div>
+              <div><dt>Initial thrust</dt><dd><span data-reading="thrust">200.0 MN</span></dd></div>
+              <div><dt>Acceleration</dt><dd><span data-reading="acceleration">9.60 g</span></dd></div>
+              <div><dt>Initial flow</dt><dd><span data-reading="rate">1,525 kg/s</span></dd></div>
+              <div><dt>Time to 10 g</dt><dd><span data-reading="untilCap">56.4 s</span></dd></div>
+            </dl>
+          </div>
+        </div>
+        <p class="fine">Assumes 1,000 t dry, <span data-reading="payload">0.0 t</span> of payload and <span data-reading="crewMass">0.0 t</span> of crew water. Both torches at maximum command with 13.112 TW of jet power. <a href="../power/#thrust">See the thrust calculation</a>.</p>
+        <span class="sr" id="load-summary" role="status" aria-atomic="true"></span>
+      </div>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>Two kinds of water</h3>
+        <p>Assume <a href="https://pubs.usgs.gov/wri/1984/4369/report.pdf#page=33">998.2 kg/m³ water at 20 °C</a> and <a href="https://www.uk-cg.com/wp-content/uploads/2024/04/specialty-graphites-2024.pdf#page=2">graphite at 1,700 kg/m³</a>. The reference load carries 551,928 L of torch water. Six separate forward tanks can add 27,131 L, for a total of 579,059 L aboard.</p>
+        <p>The planner adds crew water to departure mass only. Filling those six tanks lowers the initial acceleration from 9.60 g to 9.47 g before any cargo goes aboard.</p>
+      </div>
+      <div class="story">
+        <h3>What the clock counts</h3>
+        <p>Allow 100 t/h of atmosphere through the separator and 5 t/h of pure methane through the cracker. They work in parallel, so the slower stage determines elapsed time. The water train handles 20 t/h of raw liquid on a separate stop.</p>
+        <p class="fine">The illustrative rates exclude travel, warm-up, melting, flushing, weather holds and interruptions for cooling. The totals omit any mass burned while collecting and climbing. Hydrogen from the cracker appears separately from free atmospheric H₂.</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="other">
+    <div class="frame"><a href="../power/">
+      <img src="../photos/drives-sm.webp" width="736" height="437" alt="" loading="lazy">
+      <div><span class="folio">Field guide 02</span><strong>Power plants &amp; jump drive</strong></div><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg>
+    </a></div>
+  </aside>
+</main>
+<footer>
+  <div class="frame">
+    <div class="foot-line">
+      <a class="brand" href="../"><img src="../mark.svg" alt="" width="36" height="36"> Intrepid <span>SC-07</span></a>
+      <a href="../#briefing">Mission briefing <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a href="#top">Back to top <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 10 12 3 19 10"/></svg></a>
+    </div>
+    <div class="credits">
+      <p>Intrepid is a fictional scout. See the <a href="https://github.com/gersham/intrepid/blob/main/FLIGHT.md">flight specification</a> for operating rules. The calculations here are illustrations.</p>
+      <p><a href="https://github.com/gersham/intrepid/blob/main/CREDITS.md">Asset credits</a> &nbsp;·&nbsp; <a href="../fonts/OFL.txt">Barlow fonts</a> &nbsp;·&nbsp; <a href="https://github.com/gersham/intrepid">Project on GitHub</a></p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,278 @@
+  <section class="frame block" id="flow" aria-labelledby="flow-title">
+    <div class="kicker"><span>01</span> Propulsion <i></i> <small>SC-07 &nbsp; / &nbsp; Service refit</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="flow-title">What leaves <br>the nozzle?</h2>
+        <p class="standfirst">A scout can leave port with enough power for the return trip and still run out of something to throw overboard.</p>
+        <p>The <a href="../power/#plants">two antimatter plants</a> supply energy. The plasma torches need <strong>reaction mass</strong>. Their magnetic nozzles accelerate ionised material aft, pushing the ship forward. Each torch can deliver 100 MN. The <a href="../power/#thrust">pair is capped at 10 g</a> and reaches about 9.60 g with the reference load. The <a href="../power/#steps">1,000 c jump drive</a> draws electrical power but expels nothing.</p>
+        <p>On a gas giant, send free hydrogen straight from the separator to the torches. Split the methane and send that hydrogen along too. Keep the carbon for the long climb out. Over an ocean, take the shorter route and stow purified water.</p>
+        <h3>Two ways to feed a torch</h3>
+        <p>A <a href="#stores">screened bed</a> holds graphite pellets in water. Drain and meter pellets into a vaporiser, or inject a fine stream of water and flash it to steam. The hot flow dissociates and ionises before acceleration. A hydrogen stream can bypass the tanks while the scoops are open.</p>
+        <div class="annotation"><b>Design status</b> The wing shutters, service ports and torches are aboard the 3D ship. The combined tanks use measured liner volumes from the service refit, ahead of the illustrated ship. The refinery, pickup hose and feed machinery shown here are proposed systems.</div>
+      </div>
+      <figure class="drawing">
+        <fieldset class="selector" data-interactive hidden>
+          <legend>Follow a stream</legend>
+          <label><input type="radio" name="stream" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="stream" value="carbon"><span>Carbon</span></label>
+          <label><input type="radio" name="stream" value="hydrogen"><span>Hydrogen</span></label>
+          <label><input type="radio" name="stream" value="water"><span>Water</span></label>
+        </fieldset>
+        {{FLOW}}
+        <figcaption><span>Fig. 01</span> Proposed feed paths. The dashed line carries electrical power. Refining equipment also draws from the plants.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="giants" aria-labelledby="giant-title">
+    <div class="frame block">
+      <div class="kicker"><span>02</span> Gas giants <i></i><small>Atmospheric collection &nbsp; / &nbsp; Carbon recovery</small></div>
+      <div class="split">
+        <div class="story">
+          <h2 id="giant-title">Fly the pass</h2>
+          <p class="standfirst">Before you open the shutters, set aside the mass and power to get back out with both intakes shut.</p>
+          <ol class="sequence">
+            <li><h3>Pick a way out</h3><p>Leave jump outside <a href="../power/#limits">every tidal exclusion zone</a>. Jupiter’s reaches roughly 2.94 million km from its centre. Match the atmosphere on the torches. Survey cloud depth, wind shear and lightning. Fly above the weather if the denser band costs more thrust and cooling than the extra methane is worth.</p></li>
+            <li><h3>Open both wings</h3><p>Six shutters on each wing retract into the lips. Forward motion supplies ram flow, and powered compressors keep gas moving at low airspeed. A headwind can help collection. A gust across the bow can load one wing first. Throttle back or shut both intakes if the ship starts to yaw.</p></li>
+            <li><h3>Split the stream</h3><p>Remove droplets and grit. Compress and cool the gas, then separate hydrogen, helium, methane and traces such as nitrogen. Send hydrogen to the torches and divert the inert fraction away from the cracker. Recover water separately where it occurs. Admit only clean methane to the heated cracker.</p></li>
+          </ol>
+        </div>
+        <div class="stack">
+          <figure>
+            {{photo:scoop}}
+            <figcaption><span>Plate A</span> With the shutters closed, the intake follows the leading edge. Both banks have to clear before the compressor takes a full bite.</figcaption>
+          </figure>
+          <div class="actions"><a class="link" href="../viewer/#intake?env=jovian">{{ICON:cube}} Inspect the wing {{ICON:upRight}}</a><a class="link" href="../plans.html#scoops">Shutter drawing {{ICON:upRight}}</a></div>
+          <div class="reaction">
+            <span class="label">Methane cracking &nbsp; / &nbsp; ideal split</span>
+            <div class="formula">CH₄ <span>→</span> C <span>+</span> 2H₂</div>
+            <div class="ratio"><b>750 kg C</b><b>250 kg H₂</b></div>
+            <p>One tonne of pure methane, rounded. At standard conditions, reversing the <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&amp;Mask=1">heat of formation</a> takes about 4.67 GJ per tonne. A working <a href="https://www.mdpi.com/1996-1073/14/11/3107">pyrolysis reactor</a> also has to heat its feed, keep carbon off hot surfaces and separate unreacted gas.</p>
+          </div>
+        </div>
+      </div>
+      <div class="split lower">
+        <div class="story">
+          <h3>Hold altitude while refining</h3>
+          <p>Null-g helps support the hull. Airflow over the wings can supply lift. Only the upward component of thrust helps carry the remaining weight. An aft jet can pay for scoop drag while doing very little to arrest a descent.</p>
+          <p>Free and recovered hydrogen buy time only while the plants can power the compressors, cracker and torches together. Keep watching the climb margin as the tanks fill. Hot air and compression heating leave less room to shed heat. Close the scoops before the cooling loop saturates, then climb clear on reserve.</p>
+        </div>
+        <div class="story">
+          <h3>Pack the carbon</h3>
+          <p>Collect the solids, cool them and form dense, screened pellets. Load the baskets in balanced pairs. Pellets can arrive dry and take water at a later stop. If the bed is already wet, watch the displaced water level as each batch settles.</p>
+          <p>Keep fines out of the machinery aisle. Graphite is stable in bulk, but <a href="https://cameochemicals.noaa.gov/chemical/25027">airborne dust can burn</a> and <a href="https://www.ceramaterials.com/wp-content/uploads/2026/03/CM_SDS_CarbonGraphite_Products_2_26.pdf#page=2">conductive deposits can short electrical equipment</a>. Isolate the affected feed if a filter breaks through.</p>
+        </div>
+      </div>
+      <div class="comparison">
+        <h3>How much carbon in a tonne of sky?</h3>
+        <p>Each pass below collects <strong>1,000 kg of ambient gas</strong>. The percentages count molecules. The amber bars show kilograms of carbon at ideal recovery.</p>
+        {{WORLDS}}
+        <div class="split">
+          <div class="story">
+            <h3>Count molecules, weigh the load</h3>
+            <p>One methane molecule carries about eight times the mass of a hydrogen molecule. In the Neptune example, five molecules in a hundred are methane, yet they account for about <strong>267 kg</strong> in a tonne of gas. Remove the hydrogen and about <strong>200 kg of carbon</strong> remains.</p>
+            <p class="fine">For methane mole fraction <i>x</i>, carbon yield in kg/t is 1,000 × <i>x</i> × 12.011 divided by the mean molar mass in g/mol. The assumed balance of H₂ to He by count is 86 to 14 for Jupiter, 90 to 10 for Saturn and 85 to 15 for Neptune. Trace species are omitted.</p>
+          </div>
+          <div class="story">
+            <h3>Sample before descending</h3>
+            <p>Jupiter and Saturn use rounded probe and spectrometer results. Neptune is a selected layer. <a href="https://arxiv.org/abs/2101.01063">One atmospheric model</a> puts methane at 4–6% near the equator at 2–4 bar and 2–4% near the south pole. Later <a href="https://ntrs.nasa.gov/citations/20230016814">latitude maps</a> show further structure.</p>
+            <p class="fine">Methane varies with depth and latitude. The richest layer may sit well below a safe operating altitude. A new sample can change the whole load plan.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame block" id="water" aria-labelledby="water-title">
+    <div class="kicker"><span>03</span> Water &amp; ice <i></i><small>Surface collection &nbsp; / &nbsp; Water recovery</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="water-title">Take water <br>over the side</h2>
+        <p class="standfirst">A hydrogen-rich sky can fill a torch feed. Without a source of oxygen it cannot refill a water tank. An ocean delivers both elements already bound together.</p>
+        <ol class="sequence">
+          <li><h3>Read the swell</h3><p>Approach a sheltered reach upwind of silt and floating debris. Hover on null-g with clearance above the highest crest. Keep the pickup to one side of the wash. Salt spray in the intakes and a hose snatched tight by a wave are both reasons to break off.</p></li>
+          <li><h3>Lower a screened head</h3><p>Pay out enough hose to keep the screen submerged through the troughs. A pump at the head pushes liquid up the line. A reel follows the swell. Close the shipboard valve before retrieving the hose or releasing a snagged line.</p></li>
+          <li><h3>Quarantine the first draw</h3><p>Sample into an isolated chamber. Check for salts, suspended grit, hydrocarbons and unknown chemistry. Strain the coarse material, filter the fines and route suspect batches away from the ship’s tanks. Leave if the treatment train cannot handle the sample.</p></li>
+        </ol>
+      </div>
+      <div class="stack">
+        <figure>{{HOSE}}
+          <figcaption><span>Fig. 02</span> Proposed surface pickup. The bow view shows a calm interval. Set air gap and hose length from the highest crest and lowest trough.</figcaption>
+        </figure>
+        <figure>{{photo:refuelopen}}
+          <figcaption><span>Plate B</span> The existing starboard coupling with the cover open. The refit adds keyed connectors. A sea pickup would need a separate raw-water line.</figcaption>
+        </figure>
+        <div class="actions"><a class="link" href="../viewer/#refuel?open=fuelS">{{ICON:cube}} Open S 02 {{ICON:upRight}}</a><a class="link" href="../plans.html#refuel">Keyed couplings {{ICON:upRight}}</a></div>
+        <div class="annotation"><b>At the dock</b> Port <strong>P 01</strong> takes dry carbon pellets. Starboard <strong>S 02</strong> takes torch water. Neither connects to the crew’s freshwater system. Airborne hydrogen feeds the torches directly.</div>
+      </div>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>What stays behind</h3>
+        <p>Apply pressure to push water through <a href="https://www.usgs.gov/water-science-school/science/desalination">reverse-osmosis membranes</a> under pressure. Salts concentrate in the reject stream. At 45% recovery, every 100 tonnes pumped leaves about 55 tonnes of concentrate. Hold it separately until a safe disposal route is confirmed.</p>
+        <p>Scale and organic films cut flow. Compare filter pressure drop and product conductivity with the first clean sample. Divert poor product, flush the affected bank and re-test before it rejoins the manifold.</p>
+      </div>
+      <div class="story">
+        <h3>Keep the ship in trim</h3>
+        <p>Fill port and starboard in pairs, checking balance fore and aft as well. Stop at the first mass, trim or fill limit. Meter the clean water to the vaporisers. Keep the six forward freshwater tanks isolated. A propulsion-quality sample cannot certify drinking water.</p>
+        <p><strong>On ice, bring the heat.</strong> Test a core below the surface crust. Cut and melt clean material in a closed hopper, let grit settle, then use the same filters and checks. Budget power for melting and keep the return line warm until it drains.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band shore" id="titan" aria-labelledby="shore-title">
+    <div class="frame block">
+      <div class="kicker"><span>04</span> Titan <i></i><small>Field case &nbsp; / &nbsp; Ligeia Mare</small></div>
+      <div class="split">
+        <div class="story">
+          <h2 id="shore-title">One shore, <br>two supplies</h2>
+          <p class="standfirst">At Ligeia Mare the liquid is a source of carbon. For water, look underfoot.</p>
+          <p>Cassini found a <a href="https://www.jpl.nasa.gov/news/cassini-explores-a-methane-sea-on-titan/">methane-rich sea</a>. Titan also has a <a href="https://science.nasa.gov/saturn/moons/titan/facts/">water-ice crust</a> beneath organic deposits. A shore party could survey for an accessible clean seam while the ship processes a lake sample.</p>
+        </div>
+        <div class="story">
+          <h3>Lake line &nbsp; / &nbsp; CH₄</h3>
+          <p>Use a separate cold liquid line. As the sample warms, <a href="https://www.jpl.nasa.gov/news/experiments-show-titan-lakes-may-fizz-with-nitrogen/">dissolved nitrogen can bubble out</a>. Separate the gas and heavier hydrocarbons before metering methane to the cracker. From <strong>200 t of pure methane</strong>, expect about 150 t of carbon and 50 t of hydrogen before losses. The raw lake draw must be larger.</p>
+          <h3>Shore line &nbsp; / &nbsp; H₂O</h3>
+          <p>Core inland and inspect the ice for trapped organics. Use separate tools, hoses and a clean melt train. If the deposit is dirty or buried too deeply, leave with a carbon load and keep the water reserve for the next stop.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame block" id="stores" aria-labelledby="stores-title">
+    <div class="kicker"><span>05</span> Combined tanks <i></i><small>137 vessels &nbsp; / &nbsp; Reference fill</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="stores-title">Water between <br>the pellets</h2>
+        <p class="standfirst">All 137 propulsion tanks carry both materials. Fill a screened basket with graphite pellets and flood the spaces between them. The water stays liquid, the pellets stay in the basket.</p>
+        <p>The reference plan assigns half the internal volume to a pellet bed at 60% packing. Only 30% of the tank is solid. The other half of the plan is a water allowance, filled to 98%. That gives 49% liquid in all, including the 20% tucked between pellets.</p>
+        <p>Draw water through a screen. Feed pellets through a separate meter, draining entrained water back into the liquid circuit. Gravity can help when the deck is down. Positive feeds keep the two streams moving in free fall without depending on a uniform slurry.</p>
+        <dl class="values inventory">
+          <div><dt>Graphite</dt><dd>337.915 m³ · 574.456 t</dd></div>
+          <div><dt>Torch water</dt><dd>551.928 m³ · 550.935 t</dd></div>
+          <div><dt>Reference load</dt><dd>1,125.391 t</dd></div>
+        </dl>
+      </div>
+      <figure>
+        {{BED}}
+        <figcaption><span>Fig. 03</span> Reference proportions in one liner. The bed occupies half the tank. The water in its pores counts towards the liquid load once. The outlets are schematic.</figcaption>
+      </figure>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>How much room is left?</h3>
+        <p>The liners give <strong>1,126.384 m³</strong> of internal volume. Separate storage would have needed two allocations of 563.192 m³. Sharing the bed’s 225.277 m³ of gaps brings the same load down to <strong>901.107 m³</strong> including the original water headspace.</p>
+        <p>The materials themselves occupy 889.843 m³. That leaves 236.541 m³ for fittings, expansion and margin. Filling every tank entirely with pellets would change the mix.</p>
+      </div>
+      <div class="story">
+        <h3>Where the limit comes from</h3>
+        <p>For a theoretical comparison, increase both allowances by a quarter. A bed covering 62.5% of the tank puts 37.5% solid graphite beside 61.25% water, including the pore water. Only 1.25% stays free. That gives <strong>1,406.738 t</strong> in the same mix before allowing for hardware.</p>
+        <p>Use the reference case for flight planning. Neither case certifies a launch or landing. Structure, lift, trim, cooling, landing gear and the reserve for climbing out can all lower the permitted mass.</p>
+      </div>
+    </div>
+  </section>
+  <section class="frame block" id="load" aria-labelledby="load-title">
+    <div class="kicker"><span>06</span> Load planner <i></i><small>SC-07 &nbsp; / &nbsp; Departure worksheet</small></div>
+    <div class="story wide">
+      <h2 id="load-title">Plan a load</h2>
+      <p>Start with empty tanks. Estimate time at a gas giant and a water source, then check how the load changes the first burn. The <a href="#stores">tank section</a> shows what fits.</p>
+    </div>
+    <div class="console">
+      <form id="load-form" class="controls" data-interactive hidden>
+        <fieldset class="selector">
+          <legend>Load case</legend>
+          <label><input type="radio" name="loadCase" value="reference" checked><span>Reference</span></label>
+          <label><input type="radio" name="loadCase" value="study"><span>Scaled</span></label>
+          <label><input type="radio" name="loadCase" value="bound"><span>Theoretical</span></label>
+        </fieldset>
+        <label class="adjust" id="scale-control" hidden>Example space <b>{{read:volume}}</b>
+          <input type="range" name="volume" min="30" max="1100" step="10" value="300"></label>
+        <label class="select-world">Atmosphere
+          <select name="planet"><option value="neptune" selected>Neptune</option><option value="jupiter">Jupiter</option><option value="saturn">Saturn</option></select></label>
+        <label class="adjust">Methane by molecule <b>{{read:methane}}</b>
+          <input type="range" name="methane" min="0.10" max="6" step="0.01" value="5"></label>
+        <label class="adjust">Methane captured <b>{{read:capture}}</b>
+          <input type="range" name="capture" min="10" max="100" step="5" value="90"></label>
+        <label class="adjust">Water recovered <b>{{read:waterYield}}</b>
+          <input type="range" name="waterYield" min="20" max="95" step="5" value="45"></label>
+        <label class="adjust">Additional payload <b>{{read:payload}}</b>
+          <input type="range" name="payload" min="0" max="300" step="5" value="0"></label>
+        <label class="check"><input type="checkbox" name="crew"><span>Include full crew water<br>27,131 L in six tanks</span></label>
+        <div class="quick">
+          <span>{{read:total}} stored &nbsp;·&nbsp; {{read:acceleration}}</span>
+          <span>Gas {{read:carbonTime}} &nbsp;·&nbsp; Water {{read:waterTime}}</span>
+        </div>
+        <div class="actions">
+          <button type="button" id="restore-load" class="link">Restore reference {{ICON:left}}</button>
+          <a class="link to-results" href="#manifest">Full results {{ICON:down}}</a>
+        </div>
+      </form>
+      <div class="outputs" id="manifest" tabindex="-1">
+        <div class="totals"><div><span class="label">Reaction mass</span><strong>{{read:total}}</strong></div>
+          <p>{{read:volume}} <br>internal space</p></div>
+        <p class="scenario" data-case="reference">Reference fill · 50% bed · 21% margin</p>
+        <p class="scenario" data-case="study" hidden>Scaled example · 50% bed · 21% margin</p>
+        <p class="scenario" data-case="bound" hidden>Theoretical packing only · 62.5% bed · 1.25% margin</p>
+        <div class="manifest">
+          <div>
+            <h3>Graphite</h3>
+            <p>{{read:carbon}}</p>
+            <dl class="values">
+              <div><dt>{{read:world}} gas</dt><dd>{{read:gas}}</dd></div>
+              <div><dt>Recovered C</dt><dd>{{read:carbonYield}}</dd></div>
+              <div><dt>CH₄ to split</dt><dd>{{read:methaneFeed}}</dd></div>
+              <div><dt>H₂ from cracker</dt><dd>{{read:byproduct}}</dd></div>
+              <div><dt>Process time</dt><dd>{{read:carbonTime}}</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>Torch water</h3>
+            <p>{{read:water}}</p>
+            <dl class="values">
+              <div><dt>Raw intake</dt><dd>{{read:liquid}}</dd></div>
+              <div><dt>Recovery</dt><dd>{{read:waterYield}}</dd></div>
+              <div><dt>Reject stream</dt><dd>{{read:reject}}</dd></div>
+              <div><dt>Purified water</dt><dd>{{read:liquidSpace}}</dd></div>
+              <div><dt>Process time</dt><dd>{{read:waterTime}}</dd></div>
+            </dl>
+          </div>
+        </div>
+        <p class="limit-line"><strong>{{read:limiter}}</strong> sets the pace on the gas pass. Rates assume {{read:methane}} methane by count, {{read:capture}} capture and complete conversion of captured methane.</p>
+        <div class="manifest">
+          <div>
+            <h3>Inside the liners</h3>
+            <dl class="values">
+              <div><dt>Solid graphite</dt><dd>{{read:solid}}</dd></div>
+              <div><dt>Pore water</dt><dd>{{read:pores}}</dd></div>
+              <div><dt>Free water</dt><dd>{{read:free}}</dd></div>
+              <div><dt>Margin</dt><dd>{{read:margin}}</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>Departure</h3>
+            <dl class="values">
+              <div><dt>Loaded mass</dt><dd>{{read:wet}}</dd></div>
+              <div><dt>Initial thrust</dt><dd>{{read:thrust}}</dd></div>
+              <div><dt>Acceleration</dt><dd>{{read:acceleration}}</dd></div>
+              <div><dt>Initial flow</dt><dd>{{read:rate}}</dd></div>
+              <div><dt>Time to 10 g</dt><dd>{{read:untilCap}}</dd></div>
+            </dl>
+          </div>
+        </div>
+        <p class="fine">Assumes 1,000 t dry, {{read:payload}} of payload and {{read:crewMass}} of crew water. Both torches at maximum command with 13.112 TW of jet power. <a href="../power/#thrust">See the thrust calculation</a>.</p>
+        <span class="sr" id="load-summary" role="status" aria-atomic="true"></span>
+      </div>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>Two kinds of water</h3>
+        <p>Assume <a href="https://pubs.usgs.gov/wri/1984/4369/report.pdf#page=33">998.2 kg/m³ water at 20 °C</a> and <a href="https://www.uk-cg.com/wp-content/uploads/2024/04/specialty-graphites-2024.pdf#page=2">graphite at 1,700 kg/m³</a>. The reference load carries 551,928 L of torch water. Six separate forward tanks can add 27,131 L, for a total of 579,059 L aboard.</p>
+        <p>The planner adds crew water to departure mass only. Filling those six tanks lowers the initial acceleration from 9.60 g to 9.47 g before any cargo goes aboard.</p>
+      </div>
+      <div class="story">
+        <h3>What the clock counts</h3>
+        <p>Allow 100 t/h of atmosphere through the separator and 5 t/h of pure methane through the cracker. They work in parallel, so the slower stage determines elapsed time. The water train handles 20 t/h of raw liquid on a separate stop.</p>
+        <p class="fine">The illustrative rates exclude travel, warm-up, melting, flushing, weather holds and interruptions for cooling. The totals omit any mass burned while collecting and climbing. Hydrogen from the cracker appears separately from free atmospheric H₂.</p>
+      </div>
+    </div>
+  </section>

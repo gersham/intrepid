@@ -128,12 +128,12 @@ function intakeSheet(rooms){
  const k=61.4,oy=150-45*k,ox=94-9.1*k
  const X=x=>ox+k*x,Y=y=>oy+k*y
  let out=localPlan(rooms,['scoopS'],k,ox,oy)
- for(const [x,y,v,sub] of [[11.496,45.771,'Flush shutters','Retract into each lip'],[10.201,46.8,'Compressor',''],[11.565,48.539,'Gas separator','Twin drums'],[12.562,50.214,'Liquefiers','3 cold heads']]){
+ for(const [x,y,v,sub] of [[11.496,45.771,'Flush shutters','Retract into each lip'],[10.201,46.8,'Compressor','Atmospheric intake'],[11.565,48.539,'Water separator','Methane cracker alongside'],[12.562,50.214,'Service outlets','Water and carbon to storage']]){
   out+=leader(X(x),Y(y),522,Y(y),v,sub,paper,'start',170,'scoopS')
  }
  out+=subTitle(29,107,'STARBOARD    /    FLOW AFT','start')
  out+=intakeState(313,false)+intakeState(515,true)
- out+=leader(X(8.637),Y(51.47),205,592,'To wing tanks','Separate cryogenic lines',aqua,'start',211)
+ out+=leader(X(8.637),Y(51.47),205,592,'Direct hydrogen feed','To the torches during collection only',aqua,'start',264)
  out+=dimension(44,Y(51.5),6.5*k,'6.50 m',-90)
  return out+scaleBar(535,591,k,2)
 }
@@ -149,9 +149,10 @@ function processPlant(){
  }
  for(let j=0;j<3;j++){
   const x=10.158+1.049*j,y=50.214
-  out+=line(`M11.173 49.23Q${x} 49.25 ${x} ${y}V${50.827+.114*j}L8.634 ${51.319+j*.074}`,j===1?amber:glass,.049)
-  out+=dot(x,y,.397,'#183146',muted,.05)+dot(x,y,.313,'#0c2130',[glass,amber,aqua][j],.033)
-  if(detail==='scoops')out+=text(x,y+.073,['N₂','He','H₂'][j],.218,[glass,amber,aqua][j])
+  const col=[glass,amber,aqua][j]
+  out+=line(`M11.173 49.23Q${x} 49.25 ${x} ${y}V${50.827+.114*j}L8.634 ${51.319+j*.074}`,col,.049)
+  out+=dot(x,y,.397,'#183146',muted,.05)+dot(x,y,.313,'#0c2130',col,.033)
+  if(detail==='scoops')out+=text(x,y+.073,['H₂O','C','H₂'][j],.218,col)
  }
  return out
 }
@@ -350,7 +351,7 @@ function planGate(key){
  if(key==='fuelP'||key==='fuelS'){
   const open=!!changedDoors.get(key)
   writeGate({key,closed:true},!open)
-  return (key==='fuelP'?'Port':'Starboard')+' fuel cover · '+(open?'sealed':'open')
+  return (key==='fuelP'?'Port · Dry carbon':'Starboard · Torch water')+' · '+(open?'sealed':'open')
  }
  const all=doorSchedule(),g=all.find(item=>item.key===key)
  if(!g)return ''
@@ -486,6 +487,7 @@ function fuelSheet(){
  for(const side of [-1,1]){
   const id=side===-1?'fuelP':'fuelS',mark=side===-1?'P 01':'S 02'
   const open=changedDoors.get(id)===true,c=open?aqua:amber
+  const dry=side<0,collar=dry?amber:glass,service=dry?'DRY CARBON':'TORCH WATER'
   const x=360+side*169,y=275,action=open?'OPEN':'SEALED'
   const title=side===-1?'PORT':'STARBOARD'
   out+=subTitle(x,136,title+'     /     '+mark,'middle',paper)
@@ -493,15 +495,33 @@ function fuelSheet(){
      +fillPath(cut(-w/2,-h/2,w,h,.144*k),'#07141f','#526f81',1.9)
   if(open){
    face+=fillPath(cut(-w/2+10,-h/2+14,w-20,h-28,24),'#152434',amber,2.1)
-   for(const [r,fill,edge] of [[.373,'#0b1822','#7893a4'],[.351,'#8f5e29',amber],[.295,'#2e4557',muted],[.256,'#41586b',paper],[.211,'#07131e',muted],[.154,'#533c2b',amber],[.103,'#13202a','#7893a4']])
+   for(const [r,fill,edge] of [[.373,'#0b1822','#7893a4'],[.351,dry?'#8f5e29':'#275978',collar],[.295,'#2e4557',muted],[.256,'#41586b',paper],[.211,'#07131e',muted]])
     face+=dot(0,6,r*k,fill,edge,1.25)
-   for(const a of [0,120,240])face+='<g transform="translate(0 6) rotate('+a+')">'+roundBox(-9.2,34,18.4,12,2.3,'#936638',amber,1.4)+'</g>'
+   // Match the split dust gate, water poppet and indexed master lugs on the
+   // recessed couplings. The wide lug changes side with the service.
+   if(dry){
+    face+=dot(0,6,25.7,'#405465',muted,1.1)+rule('M0 -20v52',ink,2.2)
+    for(const sign of [-1,1]){
+     face+=roundBox(sign*6-3,-10,6,32,1.5,'#283e50','#819aab',.8)
+     for(const y of [-5,17])face+=dot(sign*6,y,1.65,paper)
+    }
+   }else{
+    face+=dot(0,6,27.5,'#533c2b',amber,1.1)+dot(0,6,20.7,'#24394c',muted,1.1)
+      +dot(0,6,15.7,'#13202a','#91aab7',2.1)
+      +fillPath(trace(Array.from({length:6},(_,i)=>[9*Math.cos(i*Math.PI/3),6+9*Math.sin(i*Math.PI/3)]),true),'#936638',amber,1)
+   }
+   for(const a of [0,120,240]){
+    const master=a===(dry?120:240),lug=master?28:18
+    face+='<g transform="translate(0 6) rotate('+a+')">'+roundBox(-lug/2,35,lug,13,2.3,'#77502c',amber,1.1)
+      +roundBox(-lug/2+3,39,lug-6,5,1,collar)+'</g>'
+   }
+   face+=fillPath('M-5 -46h10l-5 6Z',paper)
    for(const sign of [-1,1]){
     const xx=sign*83
     face+=dot(xx,2,16,ink,muted,1.6)+dot(xx,2,10.6,sign<0?'#445c6a':'#806034',sign<0?glass:amber,1.4)
       +font(xx,-23,sign<0?'BOND':'BLEED',10.2,paper,'middle',true)
    }
-   face+=micro(0,-67,'FUEL    /    '+mark,paper)+micro(0,82,'GROUND FILL',amber)
+   face+=micro(0,-67,'FUEL    /    '+mark,paper)+micro(0,82,service,collar)
   }else{
    for(const sign of [-1,1]){
     const a=w/2-2,b=h/2-2,t=21
@@ -516,7 +536,7 @@ function fuelSheet(){
    }
   }
   face+=dot(-42,135,3.6,c)+subTitle(-29,139,action,'start',c)
-  out+='<g class="sheet-gate" data-gate="'+id+'" data-open="'+Number(open)+'" transform="translate('+x+' '+y+')"><title>'+title+' · '+action+'</title>'+face
+  out+='<g class="sheet-gate" data-gate="'+id+'" data-open="'+Number(open)+'" transform="translate('+x+' '+y+')"><title>'+title+' · '+service+' · '+action+'</title>'+face
      +roundBox(-w/2-10,-h/2-10,w+20,h+20,10,'transparent')+'</g>'
  }
  out+=rule('M24 438H696')+subTitle(24,466,'02   /   LONGITUDINAL SECTION','start')+micro(696,466,'DEPTH ENLARGED   × 3',muted,'end')

@@ -8,7 +8,7 @@
    "preservesInertialVelocity":true
   },
   "torch":{
-   "type":"Plasma torch","sustainedG":20,"powerSource":["p1","p2"],"propellant":"Atmospheric gases","collection":["scoopP","scoopS"],"fullTankEndurance":"Days",
+   "type":"Plasma torch","units":2,"thrustMNEach":100,"sustainedG":10,"powerSource":["p1","p2"],"propellant":"Carbon pellets and water","reference":{"dryTonnes":1000,"plantsTW":16.39,"jetEfficiency":0.8,"reserve":0.2},"directFeed":"Hydrogen","powerPlantType":"Matter–antimatter","collection":["scoopP","scoopS"],"fullTankEndurance":"Days",
    "burnProfile":{"variableThrust":true,"variableExhaustVelocity":true,"ratingAppliesTo":"bothTorches","ratedMode":"emergency","enduranceMode":"cruise"}
   },
   "gravity":{"gravPlates":true,"inertialCompensation":{"source":"gravPlates","limitG":null},"nullG":{"planetaryHover":true,"approxAccelerationG":-0.5}}
@@ -50,7 +50,7 @@
  "crossroads":{"rescue":29.775,"split":32.2,"lockAft":36,"suitDoor":39,"suitX":6.32,"bayLock":57.85},
  "tubes":{"x":5.88,"width":1.12,"ladders":[43.34,52.76],"cross":40.2,"end":54.04,"height":1.24,"upper":2.92,"lower":-1.67,"entry":0.88},
  "equipment":["p1","p2","jump"],
- "fuel":{"clearance":0.3,"scoopStart":45,"scoopEnd":51.5,"scoopDepth":1.12,"plantInner":9.55,"gases":["Nitrogen","Helium","Hydrogen"]},
+ "fuel":{"clearance":0.3,"scoopStart":45,"scoopEnd":51.5,"scoopDepth":1.12,"plantInner":9.55,"collection":["Water","Methane","Hydrogen"],"storage":{"packing":0.6,"pelletKgM3":1700,"waterFill":0.98,"waterKgM3":998.2,"layout":"floodedPelletBed","bedFraction":0.5,"potableIsolated":true}},
  "tip":{"offset":20.85,"front":60.5,"base":70.6,"outline":[[-0.68,0],[0.64,0],[0.91,0.48],[1.09,3.21],[1.09,9.21],[0.66,10.1],[-1.08,10.1],[-1.08,1.69],[-0.96,0.47]]},
  "magazine":{"host":"eng","station":58,"width":3.98,"length":4.44,"base":2.88,"roof":5.45,"missileLength":2,"doors":4,"perDoor":9,"doorSpan":[1.9,2.1],"pitch":[0.605,0.665]},
  "compactMagazine":{"host":"eng","station":58.32,"width":2.82,"length":3.2,"base":2.88,"roof":5.45,"missileLength":2,"doors":4,"perDoor":4,"doorSpan":[1.32,1.48],"pitch":[0.605,0.665]},

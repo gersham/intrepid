@@ -81,7 +81,7 @@ function frameTitle(){
   torches:['Twin 19 m cores    /    5.5 m nozzles','PROPULSION     STA 52.00 – 76.50'],
   airframe:['88.20 m overall    /    45.61 m span','FLIGHT     GEAR STOWED'],
   refuel:['Paired plug covers    /    1.65 s travel','BELLY     STA '+s.fuelPorts.station.toFixed(2)],
-  scoops:['Starboard separation plant','INTAKE     STA 45.00 – 51.50'],
+  scoops:['Starboard recovery plant','INTAKE     STA 45.00 – 51.50'],
   arms:[(compact?'16 cells    /    compact option':'36 cells    /    standard fit'),'DORSAL     STA '+selectedMagazine().station.toFixed(2)],
   cuts:['Jump drive and power plants','SECTIONS    A–A   /   B–B'],
   gear:[`Three skids    /    ${(s.mainGear.pivot*2).toFixed(2)} m stance`,`UNDERCARRIAGE     STA ${s.landingGear[0][1]} & ${s.landingGear[1][1]}`]
@@ -117,8 +117,8 @@ function frameFoot(){
    machinery:'Three grated crossings serve both sides of the drive and the plant banks',
    torches:'Four louvres per outlet    /    5.60 × 2.25 m exit',
    airframe:'Projected from the flight model    /    Details at enlarged scales',
-   refuel:'Each port operates independently on the ground. Both seal in flight.',
-   scoops:'Separate storage circuits for nitrogen, helium and hydrogen',
+   refuel:'P 01 dry carbon    /    S 02 torch water    /    Both seal in flight.',
+   scoops:'Hydrogen from the scoops or methane cracking bypasses storage.',
    gear:'Dashed arcs trace each axle. The wing panels stay level as the main saddles turn.',
    arms:'Four doors above the engineering workshop',
    cuts:'Cross sections looking forward    /    Port at left'

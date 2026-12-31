@@ -1,0 +1,206 @@
+  <section class="frame block" id="plants" aria-labelledby="plant-title">
+    <div class="kicker"><span>01</span> Twin plants <i></i><small>Machinery deck &nbsp; / &nbsp; Stations 45–52</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="plant-title">Between <br>the plants</h2>
+        <p class="standfirst">Stand on the grating at station 51.4. There’s a matter–antimatter plant against each shoulder. Turn towards the bow and the single jump drive fills the space across the aisle.</p>
+        <p>All three machines run the full height of the machinery space. The plants feed a common electrical system. Life support, flight controls, gravity control, the refinery, the two plasma torches and the jump drive all place demands on it.</p>
+        <p>The stores officer keeps two accounts. <strong>Matter and antimatter</strong> release energy in the plants. <strong>Hydrogen, water and carbon</strong> carry momentum away through the torches. The jump drive draws power without using reaction mass or a separate jump fuel.</p>
+        <div class="actions">
+          <a class="link" href="../viewer/#plant">{{ICON:cube}} Open the cutaway {{ICON:upRight}}</a>
+          <a class="link" href="../plans.html#machinery">Machinery plan {{ICON:upRight}}</a>
+        </div>
+      </div>
+      <div class="stack">
+        <figure>{{photo:service}}
+          <figcaption><span>Plate A</span> Looking aft down the central service aisle. The two plants stand to port and starboard. The jump drive is behind the camera.</figcaption>
+        </figure>
+        <div class="actions"><a class="link" href="../viewer/#service">{{ICON:cube}} Walk the aisle {{ICON:upRight}}</a>
+          <a class="link" href="../viewer/#plantstatus">Read the plant panel {{ICON:upRight}}</a></div>
+      </div>
+    </div>
+    <div class="split lower">
+      <div class="story">
+        <h3>What happens inside</h3>
+        <p>When matter meets its antimatter counterpart, their rest energy appears in the annihilation products. The useful fraction depends on those products. A magnetic field can turn a charged particle. A gamma ray passes through the field.</p>
+        <p>In the proposed plant, traps hold small packets away from the walls. Metered packets meet ordinary matter in a reaction chamber. Electromagnetic converters slow charged products and return power to the ship’s electrical bus. Shielding absorbs part of the remaining radiation, heating the coolant.</p>
+        <p><a href="https://home.cern/science/physics/antimatter/">CERN’s antimatter experiments</a> work with tiny quantities. <a href="https://home.cern/science/experiments/base/">Electromagnetic traps</a> are real. Ship-scale storage and these power converters are fictional engineering.</p>
+      </div>
+      <div class="story">
+        <h3>What stays on in a blackout</h3>
+        <p>A failed plant must stop admitting reactants. Open the electrical tie to isolate the fault. Keep containment, monitoring and cooling on independent reserve power. The healthy plant can take priority loads once the fault is isolated. Shed the refinery and inhibit jump until the margin is known.</p>
+        <p>Closing the feed stops new packets entering the chamber. It does nothing for antimatter already in storage. If the last trap loses its field, contact with the walls produces a burst of radiation and heat. A second plant buys time only if the fault stays on one side.</p>
+        <div class="annotation"><b>Proposed fault response</b> The design specifies twin plants. Backup duration, transfer limits and the output of a single surviving plant remain open.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="budget" aria-labelledby="power-title">
+    <div class="frame block">
+      <div class="kicker"><span>02</span> Energy budget <i></i><small>Worked example &nbsp; / &nbsp; Constant electrical output</small></div>
+      <div class="split">
+        <div class="story">
+          <h2 id="power-title">What a second <br>costs</h2>
+          <p class="standfirst">Take one reading from the <a href="https://github.com/gersham/intrepid/blob/main/model/avionics.py#L120">cockpit displays</a>. Port shows 8.18 TW and starboard 8.21 TW. Suppose the ship is receiving all 16.39 TW.</p>
+          <p>These are illustrative readings. At a perfect 100% conversion, the plants together would consume about <strong>91 mg of antimatter each second</strong> plus an equal mass of ordinary matter. Reduce the useful fraction and both feeds have to rise to keep the lights at the same brightness.</p>
+          <p>With equal masses, one kilogram of antimatter reacts with one kilogram of matter. The factor of two belongs in the denominator when calculating just one feed.</p>
+          <div class="equation"><strong>ṁ<sub>anti</sub> = P<sub>electric</sub> / (2ηc²)</strong>
+            <p>η is the fraction delivered as electricity. Use watts, kilograms and seconds with <a href="https://physics.nist.gov/cuu/pdf/wallet_2022.pdf#page=1">c = 299,792,458 m/s</a>.</p></div>
+        </div>
+        <div class="instrument">
+          <div class="label">Combined plant feed</div>
+          <div class="big-reading">{{read:feed}}</div>
+          <p>Antimatter per second, plus {{read:feed}} of matter.</p>
+          <label data-interactive hidden class="adjust">Electrical conversion <b>{{read:efficiency}}</b>
+            <input type="range" min="10" max="100" step="5" value="100" id="efficiency"></label>
+          <div class="energy-key" aria-hidden="true"><span>Electricity</span><span>Other energy</span></div>
+          <div class="meter" aria-hidden="true"><span id="delivered"></span></div>
+          <dl class="values">
+            <div><dt>Annihilation power</dt><dd>{{read:release}}</dd></div>
+            <div><dt>To electrical bus</dt><dd>{{read:electric}}</dd></div>
+            <div><dt>Outside electrical bus</dt><dd>{{read:lost}}</dd></div>
+          </dl>
+          <p class="fine">100% is a mathematical lower bound on feed. Some undelivered energy may escape the hull. The rest must go somewhere in the ship.</p>
+          <span class="sr" id="power-summary" role="status" aria-atomic="true"></span>
+        </div>
+      </div>
+      <div class="split lower">
+        <div class="story">
+          <h3>The cooling problem</h3>
+          <p>Even if only 1% of that 16.39 TW ended up as heat aboard, the ship would have to dispose of <strong>163.9 GW</strong>. Circulating coolant can move that heat. A heat store can delay the reckoning. Neither can make it disappear.</p>
+          <p>An ideal black surface at 1,000 K facing cold space radiates about 56.7 kW/m². That small fraction alone would take <strong>2.89 km² of emitting surface</strong>. This is a scale check using the <a href="https://physics.nist.gov/cuu/pdf/wallet_2022.pdf#page=1">Stefan–Boltzmann constant</a>. A real <a href="https://www.nasa.gov/smallsat-institute/sst-soa/thermal-control/">spacecraft cooling system</a> also has to account for emissivity and incoming radiation.</p>
+          <p class="fine">The ship has no demonstrated solution at that scale. Exhaust can carry energy away during a burn. During jump, allow separately for field losses, ship loads and cooling.</p>
+        </div>
+        <div class="story">
+          <h3>Why the scoops cannot help</h3>
+          <p>The wings collect ordinary matter. Making antimatter requires an external investment of energy and a way to capture, cool and confine the particles. Running a production line off the ship’s own annihilation power would lose energy at every stage.</p>
+          <p>A <a href="../refuel/#giants">gas-giant pass</a> can replenish torch feed while the plants keep spending their stored antimatter. No fixed endurance follows from a snapshot of the instruments. It would take an inventory and a power history for the whole trip.</p>
+          <p><strong>On the torches</strong>, doubling exhaust speed at fixed jet power halves thrust and quarters mass flow. Heat and propellant limit emergency burns. Never budget the same watts for full thrust and jump at once.</p>
+        </div>
+      </div>
+      <section id="thrust" class="lower" aria-labelledby="burn-title">
+        <div class="kicker"><span>03</span> Torch burn <i></i><small>Reference load &nbsp; / &nbsp; First four minutes</small></div>
+        <div class="split burn">
+          <div class="story">
+            <h2 id="burn-title">Holding 10 g</h2>
+            <p>Each torch delivers up to <strong>100 MN</strong>. The pair can push with 200 MN until that force would take the ship past <strong>10 g</strong>. After that, flight control reduces thrust as the ship lightens.</p>
+            <p>Take the <a href="../refuel/#load">reference load</a> of 1,125.391 t of reaction mass and a 1,000 t dry ship. Leave crew water and cargo out of this example. At ignition, 200 MN gives 9.60 g. Devote 80% of the example electrical output to jet power, 13.112 TW, and both nozzles together expel about 1,525 kg/s.</p>
+            <p>The ship reaches 10 g after about <strong>56 seconds</strong>, at 2,039.43 t. It can keep that acceleration with less thrust and faster exhaust. Watch the two traces separate at the dashed line.</p>
+            <div class="equation">
+              <strong>F = min(200 MN, m × 10 g)</strong>
+              <p>Use current ship mass <i>m</i> and 1 g = 9.80665 m/s². In the <a href="https://descanso.jpl.nasa.gov/SciTechBook/series4/Electric_Propulsion_2nd_edition.pdf#page=44">ideal jet model</a>, exhaust speed is 2P<sub>jet</sub> / F and mass flow is F² / (2P<sub>jet</sub>).</p>
+            </div>
+            <p class="fine">The trace assumes constant jet power, no drag or gravity losses, and enough cooling for the entire example. It illustrates the control law. Actual burn time depends on heat rejection, reserves and mission limits.</p>
+          </div>
+          <div class="instrument burn-panel">
+            {{BURN}}
+            <label class="adjust" data-interactive hidden>Elapsed burn <b>{{read:burnTime}}</b>
+              <input id="burn-time" type="range" min="0" max="240" value="0" step="1"></label>
+            <div role="status" aria-atomic="true">
+              <h3>{{read:governor}}</h3>
+              <dl class="values">
+                <div><dt>Ship mass at {{read:burnTime}}</dt><dd>{{read:burnMass}}</dd></div>
+                <div><dt>Combined thrust</dt><dd>{{read:burnForce}}</dd></div>
+                <div><dt>Acceleration</dt><dd>{{read:burnG}}</dd></div>
+                <div><dt>Exhaust speed</dt><dd>{{read:burnSpeed}}</dd></div>
+                <div><dt>Total flow</dt><dd>{{read:burnRate}}</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="frame block" id="steps" aria-labelledby="step-title">
+    <div class="kicker"><span>04</span> Jump sequence <i></i><small>Proposed field mechanism &nbsp; / &nbsp; SC-07</small></div>
+    <div class="split">
+      <div class="story">
+        <h2 id="step-title">A million <br>small jumps</h2>
+        <p class="standfirst">Put a pencil on the chart. Lift it and set it down nearly 300 km to the right. Do that a million times a second. Now imagine the pencil is the entire ship.</p>
+        <p>In this fictional mechanism the drive forms a field around the hull and translates everything inside it together. The next pulse begins at the new position. No exhaust plume reaches back to the last one.</p>
+        <p>The ship’s <strong>1,000 c</strong> rating describes distance covered per unit time. One possible cadence is 299.792458 km per translation at one million translations per second. That works out to 299,792,458 km each second. The step length and cadence illustrate the idea.</p>
+      </div>
+      <figure>
+        {{photo:world-orbit-warp}}
+        <figcaption><span>Plate B</span> The shutters close for jump. The trails in the viewer give the pilot a direction cue.</figcaption>
+        <a class="link" href="../viewer/#orbit?env=warp">{{ICON:cube}} See the ship in jump {{ICON:upRight}}</a>
+      </figure>
+    </div>
+    <div class="split lower">
+      <div class="instrument sequence-panel">
+        <div class="label">One ship &nbsp; / &nbsp; Five positions</div>
+        {{STEPS}}
+        <div class="step-controls" data-interactive hidden>
+          <button id="previous" type="button" aria-label="Previous step">{{ICON:left}}</button>
+          <label class="sr" for="cycle">Jump step</label>
+          <input type="range" min="0" max="4" value="1" id="cycle">
+          <button id="next" type="button" aria-label="Next step">{{ICON:right}}</button>
+        </div>
+        <dl class="values" aria-live="polite" aria-atomic="true">
+          <div><dt>Elapsed</dt><dd>{{read:ticks}}</dd></div>
+          <div><dt>Field displacement</dt><dd>{{read:distance}}</dd></div>
+          <div><dt>Local drift</dt><dd>{{read:drift}}</dd></div>
+        </dl>
+        <p class="fine">The ship moves right by translation. The equal upward arrows show its retained velocity. Centimetres of drift are too small to draw at this scale.</p>
+      </div>
+      <div class="story">
+        <h3>Keep the arrow on the chart</h3>
+        <p>Suppose Intrepid is already moving north at 20 km/s. Set the jump track east. Every microsecond the field displaces the ship east by one step while her local motion carries her another two centimetres north.</p>
+        <p>On exit she is still moving north at 20 km/s in the same inertial frame. The destination has its own velocity. The crew must match it with the torches. A jump that puts the ship beside a station can still leave the two closing far too fast to dock.</p>
+        <div class="annotation"><b>Passage estimate</b> A clear 4.25 light-year track takes <strong>{{DURATION}} hours</strong> at 1,000 c using a 365.25-day year. Add the climb to the entry point, approach, velocity matching and braking. The rating sets no timetable for those legs.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="limits" aria-labelledby="limits-title">
+    <div class="frame block">
+      <div class="kicker"><span>05</span> Tidal limits <i></i><small>Earth–Moon system &nbsp; / &nbsp; Route test</small></div>
+      <div class="split">
+        <div class="story">
+          <h2 id="limits-title">Why the Moon <br>takes thrust</h2>
+          <p class="standfirst">The drive feels the difference in gravity between one end of the hull and the other. Too steep a gradient breaks up the field.</p>
+          <p>Check <strong>each body separately</strong>. At entry, everywhere along the path and at exit, every radial gravity gradient must stay strictly below the limit. That includes the space between successive translations. Touching the boundary fails the test.</p>
+          <div class="equation">
+            <strong>2GM / r³ &lt; 10⁻¹¹ s⁻²</strong>
+            <p>Use each body’s <a href="https://ssd.jpl.nasa.gov/astro_par.html">gravitational parameter GM</a> and distance <i>r</i> from its centre. The boundary lies at <i>r</i> = ∛(2GM / 10⁻¹¹ s⁻²).</p>
+          </div>
+          <p>Earth’s radius of exclusion is about <strong>{{EARTH}} km</strong>. The Moon has its own <strong>{{MOON}} km</strong> zone. At the Moon’s <a href="https://science.nasa.gov/moon/facts/">mean distance of 384,400 km</a> the two overlap. Intrepid flies the entire lunar run on conventional propulsion.</p>
+          <p>Opposing pulls cannot cancel these exclusions. Free fall, deck gravity and null-g do nothing to clear them. Before departure, compute where each body will be as the ship passes.</p>
+        </div>
+        <div class="instrument route-panel">
+          <fieldset class="selector" data-interactive hidden>
+            <legend>Try a track</legend>
+            <label><input name="track" type="radio" value="lunar"><span>Lunar run</span></label>
+            <label><input name="track" type="radio" value="chord" checked><span>Shortcut</span></label>
+            <label><input name="track" type="radio" value="tangent"><span>Tangent</span></label>
+            <label><input name="track" type="radio" value="outside"><span>Outer track</span></label>
+          </fieldset>
+          {{ROUTE}}
+          <div class="decision" role="status" aria-atomic="true">
+            <h3>{{read:verdict}}</h3>
+            <p>{{read:routeNote}}</p>
+            <dl class="values">
+              <div><dt>Earth boundary</dt><dd>{{read:earthGap}}</dd></div>
+              <div><dt>Moon boundary</dt><dd>{{read:moonGap}}</dd></div>
+            </dl>
+          </div>
+          <p class="fine">Closest approach along the entire line, with two bodies held still. Zones and track share a distance scale. Body markers are enlarged. The test uses unrounded radii.</p>
+        </div>
+      </div>
+      <div class="split lower close-out">
+        <figure>{{photo:jumpstatus}}
+          <figcaption><span>Plate C</span> The forward service panel. A charged field still needs clearance from the gravity interlock.</figcaption>
+        </figure>
+        <div class="story">
+          <h3>Before committing the ship</h3>
+          <p>Trace the complete track through the moving exclusion zones. Leave room for error. Confirm the velocity on arrival and reserve enough reaction mass to match it. Then check the plant and cooling margins with the drive energised.</p>
+          <p>On the lunar run, the <a href="https://github.com/gersham/intrepid/blob/main/FLIGHT.md#earth-to-the-moon-and-back">standard planning example</a> allows three hours each way, including time to turn and brake. A direct jump would put both ends of the route inside the exclusion zones.</p>
+          <div class="actions">
+            <a class="link" href="../viewer/#jumpstatus">{{ICON:cube}} Inspect the interlock {{ICON:upRight}}</a>
+            <a class="link" href="../refuel/#load">Plan a torch load {{ICON:right}}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>

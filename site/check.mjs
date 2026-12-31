@@ -8,6 +8,7 @@ import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {viewRoute} from '../viewer/routes.js'
 import {presets} from '../viewer/presets.js'
+import {checkGuides} from './check-guides.mjs'
 import {drawings} from './drawings.mjs'
 import {environments} from '../viewer/environments.js'
 
@@ -39,10 +40,10 @@ for(const item of all('[id]')){
   entries.add(item.id)
 }
 assert.equal(all('h1').length,1)
-assert.match($('.facts').textContent,/Emergency burn\s*20 g/)
-assert.match($('.instruments').textContent,/1,000 c · Fuel-free · Velocity retained/)
+assert.match($('.facts').textContent,/Acceleration limit\s*10 g/)
+assert.match($('.instruments').textContent,/1,000 c · No propellant · Velocity retained/)
 assert.match($('.instruments').textContent,/Below 10⁻¹¹ s⁻² for each body/)
-assert.match($('.instruments').textContent,/20 g combined in emergencies · days at cruise/)
+assert.match($('.instruments').textContent,/2 × 100 MN · 200 MN total · 10 g limit/)
 assert(!source.includes('{{'))
 assert(!source.includes('Intrepid.glb'),'Briefing must not preload the model')
 assert.equal(all('.plate').length,sheets.length)
@@ -74,7 +75,10 @@ function verify(href,from=base){
     for(const key of ['bunks','bridgeSeats','shopSeats','doors','lift','cargo','ramp'])
       if(q.has(key))assert.equal(route.pose[key],q.get(key)==='1',href)
   }else if(path==='plans.html')assert(sheets.includes(fragment),href)
-  else if(path==='index.html')assert(entries.has(fragment),href)
+  else if(path==='index.html'){
+    if(/^(?:photo|plate)\/[a-z0-9-]+$/.test(fragment))assert($('[data-open="'+fragment+'"]'),href)
+    else assert(entries.has(fragment),href)
+  }
 }
 for(const node of all('[href],[src],[data-visit],[srcset]')){
   for(const name of ['href','src','data-visit'])if(node.hasAttribute(name))verify(node.getAttribute(name))
@@ -109,6 +113,11 @@ assert.equal(glb.toString('utf8',0,4),'glTF')
 const model=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
 assert(model.buffers.every(b=>!b.uri)&&model.images.every(i=>!i.uri))
 for(const file of ['films/Intrepid-panorama-loop.mp4','films/Intrepid-horizon-loop.mp4','viewer/LICENSES.txt'])verify(file)
+for(const href of ['refuel/','power/']){
+  assert($('#briefing a[href="'+href+'"]'))
+  assert($('#systems a[href="'+href+'"]'))
+}
+checkGuides({base,text,verify,settings,Window,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),fingerprint})
 const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb','photos/orbit-sm.webp'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))

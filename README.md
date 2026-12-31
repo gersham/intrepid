@@ -6,6 +6,11 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 [Mission briefing](https://gersham.github.io/intrepid/) · [Live ship](https://gersham.github.io/intrepid/viewer/#orbit) · [Deck plans](https://gersham.github.io/intrepid/plans.html#main) · [Gallery](https://gersham.github.io/intrepid/#gallery)
 
+## Field guides
+
+- [Refuelling](https://gersham.github.io/intrepid/refuel/) follows a scoop pass and a water pickup. Compare gas giants and estimate a carbon and water load. The refit uses combined flooded pellet beds. The reference load excludes crew water and cargo. The hose and refinery are design concepts.
+- [Power plants & jump drive](https://gersham.github.io/intrepid/power/) explores the two matter–antimatter plants, estimates their feed and tests jump tracks across the Earth–Moon system.
+
 ## Explore
 
 - [Orbit the hull](https://gersham.github.io/intrepid/viewer/#orbit) or [cut through the deck](https://gersham.github.io/intrepid/viewer/#deckplan). Drag to orbit and pinch or scroll to zoom.
@@ -16,7 +21,7 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 ## Flight specification
 
-Intrepid’s twin plasma torches trade thrust for endurance by varying exhaust velocity. Together they can sustain 20 g for a short emergency burn. Cruise endurance is measured in days. The fuel-free 1,000 c jump drive must clear every body’s tidal exclusion zone along the entire route and preserves the ship’s velocity.
+Intrepid’s twin plasma torches trade thrust for endurance by varying exhaust velocity. Each can deliver 100 MN. Flight control limits the combined thrust to 200 MN and acceleration to 10 g. Cruise endurance is measured in days. The electrically powered 1,000 c jump drive consumes no propellant. It preserves the ship’s velocity and must clear every body’s tidal exclusion zone along the entire route.
 
 See [Flight and navigation](FLIGHT.md) for the jump calculation, operating modes and example Earth–Moon and Earth–Mars missions. Keep fixed ratings in [ship.json](ship.json) under `systems`. Keep illustrative power, mass, reserves and travel times in the flight reference. The [viewer guide](viewer/CONTRACT.md#seating-and-flight) describes the controls available today.
 
@@ -33,6 +38,8 @@ npm ci --prefix viewer
 node site/build.mjs
 node site/check.mjs
 ```
+
+The [refuel](site/refuel.html) and [power](site/power.html) templates share a [page generator](site/guides.mjs), [vector figures](site/field-figures.mjs) and [styles](docs/field.css). The [calculation module](docs/field.mjs) supplies the worked examples at build time and updates the same figures in the browser. The briefing-only build includes both guides.
 
 For a briefing-only change, edit [the page](site/briefing.html), [stations](site/stations.mjs), [chart](site/chart.mjs), [drawing index](site/drawings.mjs) or [catalogue](site/catalogue.json). The [CSS](docs/flight.css) and [interaction code](docs/flight.js) live in the site directory. Run `node site/build.mjs --briefing-only` and the site check. The build updates files whose contents have changed. GitHub Pages serves the `docs` directory on `main`.
 

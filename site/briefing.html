@@ -54,7 +54,7 @@
     <div><dt>Wingspan</dt><dd>45.61 <small>m</small></dd></div>
     <div><dt>Crew / guests</dt><dd>03 <small>+</small> 02</dd></div>
     <div><dt>Jump rating</dt><dd>{{JUMP_RATING}} <small>c</small></dd></div>
-    <div><dt>Emergency burn</dt><dd>{{TORCH_G}} <small>g</small></dd></div>
+    <div><dt>Acceleration limit</dt><dd>{{TORCH_G}} <small>g</small></dd></div>
   </dl></div>
   <section class="frame block" id="briefing" aria-labelledby="mission-title">
     <div class="kicker"><span>01</span> Mission briefing <i></i> <small>Order 41 &nbsp; / &nbsp; Search and rescue</small></div>
@@ -80,6 +80,10 @@
             <a href="viewer/#guest?bunks=1">See the guest berths {{ICON:upRight}}</a>
           </details>
         </div>
+        <nav class="references" aria-label="Mission field guides">
+          <a href="refuel/">Refuelling {{ICON:upRight}}</a>
+          <a href="power/">Power plants &amp; jump drive {{ICON:upRight}}</a>
+        </nav>
       </div>
       <figure class="plot" data-phase="1">
         <figcaption><span>{{ICON:pin}} Tern Basin</span><span>Surface route &nbsp; / &nbsp; 04</span></figcaption>
@@ -100,6 +104,18 @@
       <div class="station-tabs" role="group" aria-label="Inspect a ship section">{{TABS}}</div>
       <div class="station-info" aria-live="polite">{{STATIONS}}</div>
       <div class="instruments">{{READOUT}}</div>
+      <nav class="manuals" aria-label="Technical field guides">
+        <a href="refuel/">
+          <img src="photos/world-orbit-jovian-sm.webp" width="736" height="414" alt="" loading="lazy">
+          <div><small>Field guide 01</small><strong>Refuelling</strong><span>Skim the clouds, draw water and plan a load.</span></div>
+          {{ICON:right}}
+        </a>
+        <a href="power/">
+          <img src="photos/drives-sm.webp" width="736" height="437" alt="" loading="lazy">
+          <div><small>Field guide 02</small><strong>Power plants &amp; jump drive</strong><span>Balance the plants and test a jump track.</span></div>
+          {{ICON:right}}
+        </a>
+      </nav>
     </div>
   </section>
   <section class="frame block" id="plans" aria-labelledby="drawings-title">

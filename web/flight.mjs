@@ -11,7 +11,9 @@ export function flightRatings({jump,torch}) {
     metric:'maxExternalRadialTidalGradient',thresholdPerSecondSquared:1e-11,
     inhibitAtOrAbove:true,checks:['entry','path','exit']
   })
-  assert.equal(torch.sustainedG,20)
+  assert.equal(torch.sustainedG,10)
+  assert.equal(torch.units,2)
+  assert.equal(torch.thrustMNEach,100)
   assert.equal(torch.fullTankEndurance,'Days')
   assert.deepEqual(torch.burnProfile,{
     variableThrust:true,variableExhaustVelocity:true,ratingAppliesTo:'bothTorches',

@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {dirname} from 'node:path'
+import {publishGuides} from './guides.mjs'
 import {chart} from './chart.mjs'
 import {drawings} from './drawings.mjs'
 import {stations} from './stations.mjs'
@@ -134,10 +135,11 @@ assert.deepEqual([magazine.doors,magazine.perDoor],[4,9])
 assert(read('docs/diagrams/airframe.svg','utf8').includes('45.61 m over fittings'))
 const data = {
   'Flight systems': [
-    ['Jump drive',jumpRating+' c · Fuel-free · Velocity retained'],
+    ['Jump drive',jumpRating+' c · No propellant · Velocity retained'],
     ['Tidal limit','Below '+tidalLimit+' for each body along the entire route'],
-    ['Twin plasma torches','Variable exhaust velocity · '+torch.sustainedG+' g combined in emergencies · '+torch.fullTankEndurance.toLowerCase()+' at '+torch.burnProfile.enduranceMode],
-    ['Atmospheric collection',ship.fuel.gases.join(' · ').toLowerCase()],
+    ['Twin plasma torches',torch.units+' × '+torch.thrustMNEach+' MN · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g limit'],
+    ['Reaction mass',torch.propellant+' in combined tanks · Direct hydrogen feed'],
+    ['Power plants',torch.powerPlantType+' · Two full-height units'],
     ['Gravity control','Deck gravity, inertial compensation and null-g hover']
   ],
   'Crew and payload': [
@@ -166,4 +168,5 @@ const page=read('site/briefing.html','utf8').replace(/\{\{(\w+)(?::(\w+))?\}\}/g
   return slots[slot]
 })
 put(docs+'index.html',page)
-console.log(`Built ${photos.length} photographs, ${count} sheets and ${stations.length} sections.`)
+publishGuides({put,stamp,icon,e,byId})
+console.log(`Built ${photos.length} photographs, ${count} sheets, ${stations.length} sections and two field guides.`)

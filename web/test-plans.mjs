@@ -216,11 +216,13 @@ assert.equal(checkLink('cover'),'#refuel?open=fuelS')
 assert.equal(byID('gateChoice').value,'fuelS')
 assert.equal(byID('toggleGate').textContent,'Close cover')
 
-assert.match(byID('spec').textContent,/1,000 c jump.*20 g emergency/)
+assert.match(byID('spec').textContent,/1,000 c jump.*10 g limit/)
 assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
 assert.match(byID('ratings').textContent,/days at cruise/)
 assert.match(evaluate("systemNote('jump')"),/Velocity retained/)
-assert.match(evaluate("systemNote('engineP')"),/20 g emergency with both torches/)
+assert.match(evaluate("systemNote('engineP')"),/100 MN each · 200 MN combined · 10 g limit/)
+assert.match(evaluate("systemNote('tankS1')"),/Combined tank/)
+assert.match(byID('ratings').textContent,/meter them separately/)
 
 // Exercise the file picker with a saved plan from before the flight rules.
 const loadPlan=plan=>byID('file').onchange({target:{files:[{text:async()=>JSON.stringify(plan)}]}})
@@ -235,6 +237,16 @@ legacy.systems.jump.cutoff=null
 delete legacy.systems.jump.preservesInertialVelocity
 legacy.systems.torch.burnProfile=null
 await loadPlan(legacy)
+assert.deepEqual(currentPlan(),saved)
+const older=structuredClone(legacy)
+older.systems.torch={type:'Plasma torch',sustainedG:20,powerSource:['p1','p2'],propellant:'Atmospheric gases',
+  collection:['scoopP','scoopS'],fullTankEndurance:'Days',burnProfile:null}
+delete older.fuel.storage
+delete older.fuel.collection
+older.fuel.gases=['Nitrogen','Helium','Hydrogen']
+older.name='Peregrine'
+await loadPlan(older)
+saved.name=older.name
 assert.deepEqual(currentPlan(),saved)
 const invalid=structuredClone(saved)
 invalid.name='Rejected'
