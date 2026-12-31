@@ -12,6 +12,7 @@ import {PNG} from 'pngjs'
 import visibility from './payload/visibility.json' with {type:'json'}
 import design from '../ship.json' with {type:'json'}
 import {meta} from './model.js'
+import {presets} from './presets.js'
 
 const cube=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
 
@@ -202,7 +203,9 @@ export function sightCheck({ship,stage,state,camera,action,model,controls},gl,ca
       ['walkout?open=ramp',[0,-3.4,84],[0,-1,70],'apron'],['walkout?open=ramp',[-9,-3.4,92],[0,-1,70],'apron'],
       ['walkout?open=ramp',[-17,-3.4,60],[0,-1,50],'apron'],['walkout?open=ramp',[0,-1.6,77],[0,-1,60],'ramp'],
       ['walkout?open=ramp',[3.5,-3.4,24],[0,-3.4,30],'apron'],['surface'],['gear'],['gearrock'],['noserock'],['nosepad'],
-      ['guardtop'],['guardlow'],['guardclosed'],['refuel'],['canisters'],['orbit?env=earth'],['ventral?env=earth']]){
+      ['guardtop'],['guardlow'],['guardclosed'],['refuel'],['canisters'],['orbit?env=earth'],['ventral?env=earth'],
+      // The tank views hide sections of their own.
+      ...presets.filter(p=>p.tanks).flatMap(p=>[[p.id],[p.id+'?env=berth']])]){
       settle(id)
       // Catch the wing posts part way through their travel.
       if(id==='guardlow'){

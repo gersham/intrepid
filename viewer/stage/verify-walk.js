@@ -165,15 +165,21 @@ assert(over.length === 1 && packs.length > 1);
 for (const [zone, z] of [['deck', 64.4], ['deck', 73.8], ['ramp', 74.4]])
   assert.deepEqual([...seen([1, -.96, z], [1, 4, 61], { zone, ...down })].filter(name => /Magazine [A-Z]$/.test(name)), over);
 assert(!over.some(name => seen([0, 1.5, 30], [0, 1.5, 60], { zone: 'deck' }).has(name)));
+// Joints beside the stairs show the ventral trays from a few exact spots,
+// too few for the table to find them all.
+for (const x of [-4.96, 0, 4.75]) assert(seen([x, -.96, 66.72], [x, -.96, 50], { zone: 'deck' }).has('Airframe / Ventral'));
 // The gap around the belly plug shows the fore lift from right underneath.
 const lift = 'Crew deck / Fore lift';
 assert(seen([0, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));
 assert(!seen([40, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));
-// An open docking port shows some of the sealed rooms, on its own side.
+// An open docking port shows some of the stores and the sealed rooms, on its
+// own side.
 const command = 'Crew deck / Command';
 const abeam = outerP => seen([-24.5, -3.46, 34.1], [0, 5, 34.1], { zone: 'apron', landed: true, gateIndex: { outerP: { progress: outerP } } });
 assert(abeam(1).has(command) && !abeam(0).has(command));
 assert(!seen([24.5, -3.46, 34.1], [0, 5, 34.1], { zone: 'apron', landed: true, gateIndex: { outerP: { progress: 1 } } }).has(command));
+for (const [side, gate, name] of [[-1, 'outerP', 'Port'], [1, 'outerS', 'Starboard']]) for (const progress of [0, 1])
+  assert.equal(seen([side * 16, -3.4, .6], [side * 11, 0, 34], { zone: 'apron', landed: true, gateIndex: { [gate]: { progress } } }).has(`Crew deck / ${name} stores`), progress > 0);
 // The stair doors show the stores from up the ramp, with the stern open.
 const stores = 'Crew deck / Port stores';
 assert(seen([-bayStairs.entry, 1.6, stations.at(-1) + 1], [-bayStairs.entry, 1.6, 40], { zone: 'ramp', ...down }).has(stores));

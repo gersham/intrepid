@@ -205,7 +205,7 @@ export function makeWalkView(ship, meta, apron) {
   function exterior(eye, state) {
     const open = !!state.landed && (state.rampProgress > 0 || state.pose?.cargo > 0);
     const docked = bounds => ports.some(hole => throughOpening(eye, bounds, hole));
-    // An open port also shows a little of the sealed rooms past the junction.
+    // An open port also shows a little of the stores and the sealed rooms.
     const inside = bounds => bounds && ports.some(hole => state.gateIndex?.[hole.gate]?.progress > 0 && throughOpening(eye, bounds, hole));
     // The ramp zone starts inside the bay, a little forward of the opening.
     const aboard = state.zone === 'ramp' && eye.z < rampStation + .5;
@@ -230,7 +230,7 @@ export function makeWalkView(ship, meta, apron) {
     if (!state.lockProgress && !well?.containsPoint(eye)) for (const node of lift) hide(node);
     // The load rig moves its own cargo.
     for (const { node, bounds, stern: aftward, store, sealed, port, moves, under } of inner) {
-      if (moves ? load : under?.containsPoint(eye) || (port && docked(bounds)) || (sealed && inside(bounds)) ||
+      if (moves ? load : under?.containsPoint(eye) || (port && docked(bounds)) || ((sealed || store) && inside(bounds)) ||
           (aftward && astern(bounds) && (!store || upstairs(bounds)))) continue;
       hide(node);
     }

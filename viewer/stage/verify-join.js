@@ -29,7 +29,9 @@ function part(name, area, turn, at, solo) {
   ship.add(node);
   return node;
 }
-const nodes = [part('a', 'Nose shoe', 0, [0, 0, 0]), part('b', 'Nose shoe / Tread 01', .7, [3, 1, 2]), part('c', 'Port strut', -1.2, [-4, 0, 9], true)];
+const nodes = [part('a', 'Nose shoe', 0, [0, 0, 0]), part('b', 'Nose shoe / Tread 01', .7, [3, 1, 2]), part('c', 'Nose strut', -1.2, [-4, 0, 9], true)];
+const port = [part('e', 'Port strut', .3, [-6, 0, 30]), part('f', 'Port inboard / Tread 01', .1, [-7, 0, 30])];
+for (const n of port) n.visible = false;
 const other = new Mesh(new BoxGeometry(1, 1, 1), steel);
 other.name = 'd';
 groups.d = 'Airframe / Hull';
@@ -42,11 +44,13 @@ function check() {
   ship.updateMatrixWorld(true);
   let points = 0;
   for (const { batches } of joins.list) for (const { joined, parts } of batches) {
+    if (!joined.visible) continue;
     const { position, normal, partOrigin, partTurn, color } = joined.geometry.attributes;
+    const { boundingSphere } = joined.geometry;
     for (const { mesh, at, count } of parts) for (let i = 0; i < count; ++i, ++points) {
       const own = mesh.geometry.attributes;
       v.fromBufferAttribute(own.position, i).applyMatrix4(mesh.matrixWorld);
-      assert(v.distanceTo(w.fromBufferAttribute(position, at + i)) < 1e-5);
+      assert(v.distanceTo(w.fromBufferAttribute(position, at + i)) < 1e-5 && boundingSphere.distanceToPoint(v) < 1e-5);
       v.fromBufferAttribute(own.normal, i).transformDirection(mesh.matrixWorld);
       assert(v.distanceTo(w.fromBufferAttribute(normal, at + i).normalize()) < 2e-4);
       assert(w.fromBufferAttribute(partOrigin, at + i).distanceTo(v.setFromMatrixPosition(mesh.matrixWorld)) < 1e-5);
@@ -58,6 +62,7 @@ function check() {
   return points;
 }
 joins.update();
+assert.equal(joins.list.length, 2, 'each leg is a set of its own');
 assert.equal(shown().length, 2, 'one mesh per opaque material');
 assert.equal(check(), 5 * 24);
 assert(nodes[2].visible && nodes[2].layers.mask === 1 << joinedLayer, 'a part that is a mesh keeps its own visibility');

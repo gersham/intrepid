@@ -423,7 +423,11 @@ export function createStage({ canvas, camera: eyes, state }) {
       }
     } else {
       depth.update(false);
-      if (inspection && tankCut) tankCut.render(inspection, current.section, () => draw(camera, cabin), current.tank);
+      if (inspection && tankCut) tankCut.render(inspection, current.section, () => {
+        // The cut hides sections of its own.
+        joins.update(joining);
+        draw(camera, cabin);
+      }, current.tank);
       else draw(camera, cabin);
     }
   }
