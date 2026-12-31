@@ -82,7 +82,7 @@ def gather(style,berth=False):
  else:
   # Repeated fittings are stored once (see share.py). Suits also use their lighter mesh.
   share.reset();share.WEB=atelier_suit.WEB=True
-  render.exterior(True);render.interiors()
+  render.exterior(True,exchange=True);render.interiors()
  lamps=[dict(group=grp,name=name,position=xyz(p),target=xyz(t),color=list(c),power=w,size=size,sy=sy,kind=kind,spot=spot)
         for grp,name,p,t,w,c,size,sy,kind,spot in lights if kind in ('AREA','POINT','SPOT')]
  @functools.lru_cache(None)

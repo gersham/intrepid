@@ -586,15 +586,16 @@ if (gl) {
     }
   }
   state.landed = false;
-  // Emulate the module controller swapping B to survey. Stage culling
-  // must preserve the controller's choices through the cut and back.
-  magazines[1].visible = false;
+  // Culling must preserve the controller's A/C patrol fit across view changes.
+  const patrol = design.missionBays.map(bay => bay.default === 'missiles');
+  assert.deepEqual(patrol, [true, false, true]);
+  magazines.forEach((m, i) => { m.visible = patrol[i]; });
   state.mode = 'cutaway';
   stage.render(0.016, state);
   assert(!landed.visible && !hull.cargoOpen.value && !hull.rampOpen.value);
   const clip = ship.children[0].material.clippingPlanes[0];
   assert(stage.renderer.localClippingEnabled && nodes['Crew deck / Command'].visible);
-  assert.deepEqual(magazines.map(m => m.visible), [true, false]);
+  assert.deepEqual(magazines.map(m => m.visible), patrol);
   for (const m of magazines) {
     const [low] = meta.bounds[m.name];
     assert(clip.distanceToPoint(new Vector3(...low)) < 0, 'cartridge lies above the crew deck cut');
@@ -621,8 +622,8 @@ if (gl) {
   stage.render(0.016, state);
   assert(!stage.renderer.localClippingEnabled && nodes['Crew deck / Command'].visible);
   assert.equal(canvas.width, 256);
-  assert.deepEqual(magazines.map(m => m.visible), [true, false]);
-  magazines[1].visible = true;
+  assert.deepEqual(magazines.map(m => m.visible), patrol);
+  for (const m of magazines) m.visible = true;
   state.ghost = true;
   stage.render(0.016, state);
   assert(Object.values(nodes).every(n => n.visible));

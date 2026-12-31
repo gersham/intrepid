@@ -421,7 +421,12 @@ def collect_model():
         draw_tray(w, d)
 
     wetroom.tray = tray
-    render.exterior(True)
+    # Even the socket carrying the survey array can take a magazine.
+    # Reserve the lid sweep on every socket before the crew change packs.
+    render.exterior(True, exchange=True)
+    import outfitting
+    if not outfitting.COMPACT:
+        assert len(outfitting.HINGES) == len(spec['missionBays']) * spec['magazine']['doors']
     # Both rigid tips share one mirrored, convex camera volume. Use the
     # completed Blender coordinates (X, -station, height) in viewer order.
     tips = [(abs(x), z, -y) for (name, *_), (verts, _, _) in kit.data.items()

@@ -365,9 +365,9 @@ def interiors():
  import tank_art
  tank_art.build()
  gates.build()
-def exterior(flight,turret=True):
+def exterior(flight,turret=True,*,exchange=False):
  with loft_section():
-  hull.exterior(flight);armour.detail();trim.detail();fairings.build();undercarriage.gear(flight)
+  hull.exterior(flight,exchange=exchange);armour.detail();trim.detail();fairings.build();undercarriage.gear(flight)
  import escape,stabilizers,mission
  escape.build()
  mission.machinery();mission.shoulders();mission.orbital();mission.atmosphere()

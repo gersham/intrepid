@@ -15,7 +15,9 @@ const tech = view('Systems', 'walk')
 const cargo = view('Vehicle deck', 'walk')
 orbit('orbit','Port bow', [-64,51,-37], [0,1.12,39.1], 29.99, 'The blue gunmetal skin follows the pressure hull. Mustard bands fold over the leading edges of the cranked wings.')
 orbit('stern','Plasma torches', [-34.1,15.68,124.8], [0,1.1,59.3], 32.7, 'Four horizontal vanes cross each 100 MN torch exhaust. The pair can deliver 200 MN, throttling back as the ship lightens to keep acceleration at or below 10 g.')
-orbit('exhaust','Exhaust vanes',[-23.9,8.59,87.4],[-12.1,1.75,79],33.2,'The four vanes sit 3 m aft of the wing. Follow the heat shield forward to the fixed section of the torch.')
+// Pivot at the flat end of the nozzle transition so a close orbit clears the fins.
+const outlet = [-(ship.engine.offset+ship.engine.exitInset/2),1.25,ship.engine.throat+ship.engine.nozzle-1.38]
+orbit('exhaust','Exhaust vanes',[-23.9,8.59,87.4],outlet,33.2,'The four vanes sit 3 m aft of the wing. Follow the heat shield forward to the fixed section of the torch.')
 orbit('sternmark','Stern nameplate',[-3.26,4.986,94.02],[0,4.543,85.87],25.7,'The recessed nameplate sits between the aft position lamps on the short transom.')
 orbit('transom','Tail profile', [-38.17,2.94,91.32], [0,5.82,73.6], 33.94, 'One straight slope runs from the top of the raised ramp to the transom, 6.5 m aft. The freight hatches sit to either side.')
 orbit('stabilizers','Aft stabilizers', [-27.85,15.473,100.1],[0,6.3,72.69],31.5, 'Two straight-edged fins cant outwards 32 degrees above the aft deck. Mustard stripes mark their clipped tips.')

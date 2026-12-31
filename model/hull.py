@@ -349,9 +349,9 @@ def forebody():
       box((0,v,0),(.79,.28,.025),'blueblk',.005,.1)
       for j in range(3):box((-.23+j*.23,v,.023),(.12,.09,.028),'orange' if j==0 else 'rim',.004)
  # The foredeck and the rescue coaming are built on the continuous outer skin.
-def weapons():
+def weapons(*,exchange=False):
  from outfitting import emitters,magazine
- emitters();magazine()
+ emitters();magazine(exchange=exchange)
 def nacelles(flight):
  part('Airframe / Plasma torches')
  for i in [-1,1]:
@@ -434,5 +434,5 @@ def hatch_side():
        box((x,z,.074),(.129,.408,.013),'iron',.003,.026)
        box((x,z,.081),(.017,.355,.004),'tealL',.001)
       box((x,0,.073),(.01,.936,.004),'mustard')
-def exterior(flight):
- rng.seed(488);skin(flight);forebody();tail();weapons();nacelles(flight);hatch_side()
+def exterior(flight,*,exchange=False):
+ rng.seed(488);skin(flight);forebody();tail();weapons(exchange=exchange);nacelles(flight);hatch_side()

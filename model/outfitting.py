@@ -6,7 +6,6 @@ from interior import fbox
 from share import shared
 from hardware import slab,barrel,sections
 from hatches import outline
-import share
 from mathutils import Matrix
 M=SPEC['magazine']
 TIP=SPEC['tip']
@@ -187,7 +186,9 @@ def loadout():
   raise ValueError('INTREPID_LOADOUT takes one missiles or survey entry per bay (A, B, C), separated by commas')
  return variants
 
-def magazine():
+def magazine(*,exchange=False):
+ # The viewer and its camera map need both fits. Prints use just the
+ # installed cartridge, regardless of how duplicate parts are stored.
  for index,(bay,choice) in enumerate(zip(BAYS,loadout())):
   slot=bay['id']
   y=module_station(bay['station'])
@@ -198,8 +199,8 @@ def magazine():
     box((0,y,5.531),(4.557,5.428,.24),'tile',.032,.126)
     continue
    coaming(slot,y)
-   if choice=='missiles' or share.WEB:missiles(slot,index,y)
-   if choice=='survey' or share.WEB:
+   if choice=='missiles' or exchange:missiles(slot,index,y)
+   if choice=='survey' or exchange:
     from survey_payload import survey
     part('Airframe / Survey '+slot)
     with frame((0,y,0)):

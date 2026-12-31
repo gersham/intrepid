@@ -682,8 +682,10 @@ test('fully zoomed exterior cameras complete a turn in either direction without 
   const narrowApron = forAspect(exterior.find(p => p.id === 'apron'), .31);
   const narrowFreight = forAspect(exterior.find(p => p.id === 'hatches'), .31);
   const portraitFreight = forAspect(exterior.find(p => p.id === 'hatches'), .71);
-  for (const p of [...exterior, narrowApron, narrowFreight, portraitFreight]) {
-    const fps = p === narrowFreight ? 24 : p === portraitFreight ? 90 : 60;
+  const exhaust = exterior.find(p => p.id === 'exhaust');
+  const cases = [...exterior.map(p => [p, 60]), [narrowApron, 60], [narrowFreight, 24],
+    [portraitFreight, 90], [exhaust, 24], [exhaust, 120]];
+  for (const [p, fps] of cases) {
     state.landed = p.group === 'Landed';
     for (const sign of [-1, 1]) {
       c.go(p, true);
