@@ -1,4 +1,5 @@
 import { add, clamp, cross, dot, len, mul, norm, seedRandom, sub } from './math.mjs'
+import { edges, grit, soften, sunlight, weather } from './surface.mjs'
 
 // Vesper. The shore controller walks on y=0. The three survey points are
 // standing positions beside the instruments, clear of their solid footprints.
@@ -16,11 +17,11 @@ const footprints = [
 ]
 const { sin, cos, PI } = Math, tau = 2 * PI
 const X = [1,0,0], Y = [0,1,0], Z = [0,0,1], sides = [-1,1]
-const slate = 0x34444f, black = 0x111b26, steel = 0x778a94, foil = 0xb6c7c7
-const chalk = 0xe6dac1, enamel = 0xeb692a, yellow = 0xffb339, brass = 0xb07948
-const shale = 0x342e36, flint = 0x1b1d29, tar = 0x100f17, bronze = 0x956047
-const white = [3.5,3.15,2.5], amber = [4.8,1.38,.16], ice = [.18,3.48,4.4]
-const tones = { mast: amber, fossil: white, resonator: ice, lift: [.42,1.9,2.4] }
+const slate = 0x3a3e40, black = 0x191a1b, steel = 0x6f7272, foil = 0x9b9a94
+const chalk = 0xaaa28e, enamel = 0x93492a, yellow = 0xa97a34, brass = 0x82603f
+const shale = 0x51463f, flint = 0x36383a, tar = 0x222120, bronze = 0x6e4f3a
+const white = [2,1.82,1.5], amber = [3.5,1.12,.14], ice = [.34,1.72,2]
+const tones = { mast: amber, fossil: white, resonator: ice, lift: [.28,1.3,1.6] }
 const socketZ = -124.78
 
 function centre(points) {
@@ -300,8 +301,8 @@ function fossilSpine({ stone, glow, contacts, signal, random }) {
   const runs = [[0,.083],[.093,.259],[.279,.445],[.457,.68],[.705,.839],[.869,1]]
   const section = [[-.94,-.29],[-.91,.28],[-.69,.6],[-.47,.82],[-.14,.9],[-.04,.99],
     [.08,.95],[.38,.87],[.7,.69],[.99,.15],[.87,-.45],[.44,-.83],[-.29,-.91]]
-  const strata = [tar,flint,0x2c3543,0x38525d,0x174054,0x164659,0x26404d,0x233041,
-    0x191e30,flint,0x36343d,shale,0x26252e]
+  const strata = [0x2a2826,0x3d3b39,0x555654,0x6a716e,0x3c4d52,0x40565c,0x566261,0x4a4c4b,
+    0x35383a,0x3f3c39,0x62574c,0x594d43,0x443d38]
   for (const [i,[start,end]] of runs.entries()) {
     const count = Math.ceil((end-start)*(99-55*start))
     const rows = [], times = []
@@ -320,8 +321,8 @@ function fossilSpine({ stone, glow, contacts, signal, random }) {
       }))
     }
     stone.loft((k,j) => {
-      if (j < 0) return random()<.23 ? 0x52848a : 0x173345
-      if (j === 9 && random()<.42) return 0x59444a
+      if (j < 0) return random()<.23 ? 0x6d7a76 : 0x36474c
+      if (j === 9 && random()<.42) return 0x74604f
       return strata[j]
     },rows,true)
     // On the torn ends the signal spreads into the exposed interior.
@@ -341,7 +342,7 @@ function fossilSpine({ stone, glow, contacts, signal, random }) {
       // barely visible blue meniscus to a broad, opalescent exposed face.
       const j = sin(43*t)+.28*sin(228*t) > 0 ? 5 : 4
       const w = .08+.61*random()**2
-      if (random()<.65) fissure(stone,random()<.5 ? bronze : 0x83a6a6,a[j],b[j],b[j+1],w*.42)
+      if (random()<.65) fissure(stone,random()<.5 ? bronze : 0x6d7674,a[j],b[j],b[j+1],w*.42)
       signal('vein',() => {
         fissure(glow,[.05,.6,.85],b[j],a[j],a[j-1],w,.025)
         if (w>.16) fissure(glow,[.48,2.1,2.4],b[j],a[j],a[j-1],w*.26,.041)
@@ -358,7 +359,7 @@ function fossilSpine({ stone, glow, contacts, signal, random }) {
       const t = end+gap*random(), side = 2*random()-1, front = 1.6*random()-.7
       const scale = (.12+.65*random()**2)*(1-.57*t)
       blade(stone,coil(t,side,front),coil(t+.004,side+.38*scale,front+.28*scale),
-        scale*.69,random()*tau,j%4 ? flint : 0x486574)
+        scale*.69,random()*tau,j%4 ? flint : 0x3f484a)
     }
   }
   // Unequal fans of thin cleaved vanes, swept back along the current.
@@ -368,7 +369,7 @@ function fossilSpine({ stone, glow, contacts, signal, random }) {
       const u = t+i*.006, w = 1-.65*u, z = .95*random()-.34
       const length = (reach-.28*random())*(1-.41*i/n)
       blade(stone,coil(u,.58,z),coil(u-.015-.018*random(),length,z+.41*random()),
-        w*(.52+1.03*random()),random()*tau,i%3 ? flint : 0x31404e)
+        w*(.52+1.03*random()),random()*tau,i%3 ? flint : 0x2f3436)
     }
   }
   contacts.push([-21,-118,13,8,.8])
@@ -595,7 +596,7 @@ function weatherStation({ gear, glow, lead, contacts }) {
       if (i === 9 && j > 0) continue
       const r = .12+j*.22
       const panel = [rim(a,r),rim(a,r+.22),rim(b-.007,r+.22),rim(b-.007,r)]
-      gear.face(i%6 ? (j===3 ? 0xb1ab9e : chalk) : foil,panel)
+      gear.face(i%6 ? (j===3 ? 0x8d877a : chalk) : foil,panel)
       gear.face(slate,panel.reverse())
     }
     if (i !== 9) gear.rod(i%6 === 0 ? enamel : black,rim(a),rim(b),.055)
@@ -613,7 +614,7 @@ function weatherStation({ gear, glow, lead, contacts }) {
     if (i >= 11 && i < 15) {
       for (const s of [-1,0,1]) {
         const strand = p => add(p,[.027*s,0,.036*s])
-        lead.rod(s ? 0xf49850 : brass,strand(a),strand(b),.017)
+        lead.rod(s ? 0xa5653c : brass,strand(a),strand(b),.017)
       }
     } else {
       const collar = i === 10 || i === 15
@@ -686,7 +687,7 @@ function mast(field) {
   }
   // Hinged battery panel, individual strings and a spare cable reel.
   gear.box(slate,[-14.67,1.23,-70.9],1.36,2.15,.14)
-  gear.box(0x1a3051,[-14.67,1.23,-70.8],1.25,2.03,.09)
+  gear.box(0x171f29,[-14.67,1.23,-70.8],1.25,2.03,.09)
   for (let j = -3; j <= 3; j++) gear.box(steel,[-14.67,1.23+j*.29,-70.744],1.25,.019,.022)
   for (let j = -1; j <= 1; j++) gear.box(brass,[-14.67+j*.31,1.23,-70.739],.018,2.03,.024)
   for (const s of sides) gear.box(steel,[-14.67+s*.51,.225,-70.9],.085,.45,.45)
@@ -807,7 +808,7 @@ function resonator(field) {
           return add(point,[r*sin(q),w*(.66*random()-.3),r*cos(q)])
         })
       })
-    stone.loft((j,k) => k===0 || k===7 ? 0x174153 : j===5 ? 0x476e77 : k%3 ? flint : shale,rows,true)
+    stone.loft((j,k) => k===0 || k===7 ? 0x222d31 : j===5 ? 0x475152 : k%3 ? flint : shale,rows,true)
     signal(i,() => {
       for (let j=0; j<rows.length-1; j++) {
         const a = rows[j], b = rows[j+1]
@@ -831,8 +832,8 @@ function resonator(field) {
   for (const [i,a] of rim.entries()) {
     const b = rim[(i+1)%rim.length]
     const ground = q => [29+1.33*(q[0]-29),-.045,socketZ+1.24*(q[2]-socketZ)]
-    stone.face(i%3 ? flint : 0x21404a,[ground(a),ground(b),b,a],centre)
-    stone.face(0x235367,[a,b,centre],[29,-1,socketZ])
+    stone.face(i%3 ? flint : 0x2a3335,[ground(a),ground(b),b,a],centre)
+    stone.face(0x26363b,[a,b,centre],[29,-1,socketZ])
     fissure(glow,[.1,1.57,2.03],centre,a,b,.16+random()*.57,.008,[29,-1,socketZ])
   }
   contacts.push([29,socketZ,2.1,1.59,.93])
@@ -844,7 +845,7 @@ function resonator(field) {
       const a = i*tau/7+y*.27, w = (.72+.52*random())*r
       return [x+w*sin(a),y+(random()-.5)*r*.71,w*cos(a)]
     }))
-  suspended.loft((j,k) => [0x214452,0x408590,0x152534,0x183442,0x38737b][(j+k+1)%5],rings,true)
+  suspended.loft((j,k) => [0x26353a,0x4d6063,0x1a2024,0x202a2e,0x3f5256][(j+k+1)%5],rings,true)
   for (let j=0; j<rings.length-1; j++) {
     const a = rings[j], b = rings[j+1]
     for (let k=0; k<7; k++) {
@@ -963,11 +964,11 @@ export function createFieldsite(T, group, place, seed) {
 
   const [map, inclusions, wear] = finishes(T,random)
   const glass = new T.MeshStandardMaterial({
-    vertexColors:true, roughness:.41, roughnessMap:map, metalness:.19, map, bumpMap:map, bumpScale:.038,
-    emissive:0x29afc4, emissiveMap:inclusions,
+    vertexColors:true, roughness:.36, roughnessMap:map, metalness:0, map, bumpMap:map, bumpScale:.05,
+    emissive:0x3a8791, emissiveMap:inclusions,
   })
   const paint = new T.MeshStandardMaterial({
-    vertexColors:true, roughness:.64, metalness:.31, map:wear, roughnessMap:wear, bumpMap:wear, bumpScale:.008,
+    vertexColors:true, roughness:.66, metalness:.06, map:wear, roughnessMap:wear, bumpMap:wear, bumpScale:.008,
   })
   const lamp = new T.MeshBasicMaterial({ vertexColors:true })
   const shimmer = new T.MeshBasicMaterial({ vertexColors:true })
@@ -984,8 +985,21 @@ export function createFieldsite(T, group, place, seed) {
   lead.geometry.boundingSphere.radius += .16
   const cell = field.cell.mount(root,'Seated survey cell',paint)
   const scan = field.scan.mount(root,'Section scanner',poolLight)
-  field.suspended.mount(crystal,'Suspended glass',glass)
-  field.core.mount(crystal,'Resonator veins',shimmer)
+  // The resonator spins in its own frame, clear of the static solar map.
+  const floating = glass.clone()
+  const hung = field.suspended.mount(crystal,'Suspended glass',floating)
+  // Light escapes along hairline faults in the glass, not as neon piping.
+  const faults = field.core.mount(crystal,'Resonator veins',shimmer).geometry.attributes.color
+  for (let i=0; i<faults.array.length; i++) faults.array[i] *= .46
+  // Merge only the shallowest joints so the coil keeps its cleavage. Rods and dish facets lose their six-sided silhouettes too.
+  soften(T,stone.geometry,.9)
+  soften(T,hung.geometry,.9)
+  for (const mesh of [kit,lead,cell]) edges(T,soften(T,mesh.geometry,.46))
+  const surface = grit(T), sun = sunlight(T,[stone,kit],[-136,-158,58,-38])
+  const soil = 0x86492c
+  weather(T,glass,{ grit:surface,sun,finish:'vitrified',soil,dust:.72,splash:.85,relief:1.15 })
+  weather(T,paint,{ grit:surface,sun,soil,wear:.23,grime:.55,dust:.66,splash:.34,edge:.016 })
+  weather(T,floating,{ grit:surface,finish:'vitrified',soil,dust:.18,splash:0,relief:.6 })
   const shadow = groundShadows(T,root,stone.geometry,kit.geometry,field.contacts)
   field.spill.mount(root,'Reflected work lights',poolLight).renderOrder = 2
   const lights = glow.mount(root,'Survey lamps and inclusions',lamp)
@@ -1033,7 +1047,8 @@ export function createFieldsite(T, group, place, seed) {
     crystal.position.set(29,2.91+.123*sin(time*.93)+.044*tap-.19*answer,socketZ)
     crystal.rotation.set(.047*sin(time*.7),time*.186+.13*answer,.033*sin(time*.48)-.109*answer)
     shimmer.color.setScalar((found.resonator ? .85 : .57) + .58*tap)
-    glass.emissiveIntensity = .19+.052*tap+.107*answer+(found.fossil ? .047 : 0)+(found.resonator ? .064 : 0)
+    glass.emissiveIntensity = .045+.034*tap+.09*answer+(found.fossil ? .047 : 0)+(found.resonator ? .064 : 0)
+    floating.emissiveIntensity = glass.emissiveIntensity
     const sweep = (time%5.1)/2.3
     for (const { key, start, end, path } of signals) {
       let gain
@@ -1041,7 +1056,7 @@ export function createFieldsite(T, group, place, seed) {
       else if (key === 'vein') {
         const delay = age-.42-4.61*Math.abs(path-origin)
         const wave = Math.exp(-delay*delay*4.8)+.32*Math.exp(-((delay-.87)**2)*11)
-        gain = .131+.07*sin(16*path-time*.82)+.063*tap+(found.resonator ? .097 : 0)+1.54*attack*wave
+        gain = .034+.02*sin(16*path-time*.82)+.045*tap+(found.resonator ? .06 : 0)+1.54*attack*wave
       } else if (key === 'wave') {
         const a = path-sweep, b = path+sweep-1.47
         gain = .27+.44*answer+1.3*(Math.exp(-a*a*140)+Math.exp(-b*b*140))
@@ -1058,7 +1073,7 @@ export function createFieldsite(T, group, place, seed) {
     disposed = true
     root.removeFromParent()
     root.traverse(o => o.geometry?.dispose())
-    for (const m of [glass,paint,lamp,shimmer,shadow,poolLight,map,inclusions,wear,shadow.alphaMap]) m.dispose()
+    for (const m of [glass,floating,paint,lamp,shimmer,shadow,poolLight,map,inclusions,wear,surface,sun,shadow.alphaMap]) m.dispose()
   }
   return {
     sites: stops.map(([id,name,x,z]) => ({ id, name, p:[x,1.3,z], range:3 })),

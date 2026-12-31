@@ -1,12 +1,13 @@
 // DSS Sable • interstation post and photographic survey deck.
 // +Z is towards the boarding collar. A fitting's local +Z faces its reader.
 import {seedRandom} from './math.mjs'
+import {edges,grit,weather} from './surface.mjs'
 
 const pi=Math.PI, half=pi/2, tau=pi*2, both=[-1,1]
-const ink=0x111820, coal=0x222932, steel=0x454f58, tin=0x819094, silver=0xb0c1be
-const enamel=0xd4d8c6, milk=0xf5ebcd, teal=0x126367, jade=0x318883, sea=0x13383e
-const brass=0xbb8445, gold=0xefbd73, copper=0x99533b, brown=0x552c24, ox=0x8a2420
-const signal=0xff672b, safety=0xf5993c, blue=0x31629b, cord=0x2b1a20, wine=0x58222e
+const ink=0x14171a, coal=0x25282b, steel=0x474d51, tin=0x787f80, silver=0x9ba19e
+const enamel=0xb3b3a2, milk=0xd6cdb3, teal=0x2f5553, jade=0x4a7069, sea=0x23393b
+const brass=0x92704a, gold=0xbd9862, copper=0x7f5240, brown=0x4c3127, ox=0x6e2f27
+const signal=0xc0592f, safety=0xb07a3c, blue=0x3c5470, cord=0x2a1f21, wine=0x4b2a2e
 const warm=0xffcd88, cream=0xffebc2, polar=0x99ddff, green=0x8af3c8, ruby=0xff3524
 const glow=(hex,gain=1,layer='lamps')=>({hex,gain,layer})
 const service=(hex=cream,gain=2.6)=>glow(hex,gain,'service')
@@ -379,7 +380,13 @@ function finishes(T,seed) {
     silk:basic(), letter:basic({map:atlas,side:T.DoubleSide,alphaTest:.32})
   }
   for (const [id] of instruments) mats[id]=basic()
+  // Two centuries of trolleys and hands. The paint is thin at every folded
+  // edge, oily below waist height and streaked under each fastener.
+  const wear=grit(T)
+  weather(T,mats.metal,{grit:wear,soil:0x3f3a33,wear:.215,grime:.8,dust:.42,splash:.3,edge:.013,relief:1.1})
+  weather(T,mats.print,{grit:wear,soil:0x3b362f,wear:.12,grime:.5,dust:.36,splash:.05,edge:.009,relief:.8})
   return {mats,bus,dispose(){
+    wear.dispose()
     for (const m of Object.values(mats)) m.dispose()
     for (const t of [atlas,type,grain,flare,shade]) t.dispose()
   }}
@@ -591,6 +598,7 @@ function foundry(T,root,paint,colliders,seed) {
         base+=a.position.count
       }
       geo.setIndex(new T.BufferAttribute(indices,1))
+      if (layer==='metal'||layer==='print') edges(T,geo)
       const mesh=new T.Mesh(geo,material)
       mesh.name='Sable / '+layer
       mesh.renderOrder=layer==='shade'?1:layer==='glass'?2:material.transparent?3:0
