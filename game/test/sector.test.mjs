@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { add, byId, clamp, dist, dot, len, mul, sub } from '../math.mjs'
+import { createRequire } from 'node:module'
+import { add, byId, clamp, dist, dot, len, mul, norm, sub } from '../math.mjs'
+import { createWorld } from '../draw-world.mjs'
 import { initSector, loadSector, tickSector } from '../sector.mjs'
+
+const ports = ['orbit','jovian','earth','deep']
+const landings = ['rocky','moon','atmosphere']
+const sectors = [...ports,...landings,'rings','belt']
 
 function flight(place='berth', seed=7) {
   const s = {
@@ -38,6 +44,28 @@ test('Caldera, the rings and Earth have the published approach fixes', () => {
   assert.equal(byId(s,'pod'),undefined)
 })
 
+test('all flight sectors have one reachable exit and the right kind of approach', () => {
+  for (const place of sectors) {
+    const s = flight(place)
+    const gate = byId(s,'gate')
+    assert.equal(gate.kind,'beacon')
+    assert.ok(gate.r+240 < 650)
+    assert.equal(!!byId(s,'station'),ports.includes(place))
+    assert.equal(!!byId(s,'site'),landings.includes(place))
+    assert.equal(!!byId(s,'stream'),place === 'jovian')
+    if (ports.includes(place)) assert.equal(byId(s,'station').kind,'station')
+    if (landings.includes(place)) assert.equal(byId(s,'site').kind,'buoy')
+    for (const id of ['gate','station','site','stream']) {
+      const e = byId(s,id)
+      if (e) assert.deepEqual(e.v,[0,0,0])
+    }
+  }
+  assert.equal(byId(flight('orbit'),'station').name,'Caldera Exchange')
+  assert.equal(byId(flight('jovian'),'station').name,'Pelagos Anchorage')
+  assert.equal(byId(flight('earth'),'station').name,'Meridian Station')
+  assert.equal(byId(flight('jovian'),'stream').kind,'buoy')
+})
+
 test('a change of origin drops local references and motion but preserves supplies', () => {
   const s = flight('orbit')
   const oldGate = byId(s,'gate')
@@ -57,7 +85,7 @@ test('a change of origin drops local references and motion but preserves supplie
 })
 
 test('every location has unique, reproducible, serializable contacts', () => {
-  for (const place of ['berth','orbit','rings','earth','belt','deep','moon','jovian','rocky','atmosphere','warp']) {
+  for (const place of ['berth','warp',...sectors]) {
     const { entities } = flight(place)
     assert.deepEqual(JSON.parse(JSON.stringify(entities)),flight(place).entities)
     assert.equal(new Set(entities.map(e=>e.id)).size,entities.length)
@@ -75,6 +103,32 @@ function separation(p,a,b) {
   const v = sub(b,a)
   return dist(p,add(a,mul(v,clamp(dot(sub(p,a),v)/dot(v,v),0,1))))
 }
+
+test('assisted transfers clear colliders, terminals and collection hardware', () => {
+  for (const place of sectors) {
+    const s = flight(place)
+    const fixes = s.entities.filter(e => e.kind !== 'rock')
+    const obstacles = s.entities.filter(e => ['rock','derelict','station'].includes(e.kind)
+      || e.id === 'site' || e.id === 'stream')
+    for (const dt of [0,1800,1800]) {
+      tickSector(s,dt)
+      for (const from of fixes) {
+        const stop = from.r + (from.kind === 'pod' ? 120 : 240)
+        const arrival = sub(from.p,mul(norm(from.p),stop))
+        for (const to of fixes) {
+          if (from === to) continue
+          for (const obstacle of obstacles) {
+            if (obstacle === to) continue
+            const gap = separation(obstacle.p,arrival,to.p)-obstacle.r
+            assert.ok(gap > 33,place+' '+from.id+' to '+to.id+' via '+obstacle.id)
+          }
+        }
+        for (const obstacle of s.entities) if (obstacle !== from)
+          assert.ok(separation(obstacle.p,s.flight.p,from.p) > obstacle.r+33)
+      }
+    }
+  }
+})
 
 test('clear sight lines between all fixes and room to manoeuvre around the wreck, even after drift', () => {
   for (const seed of [0,1,7,2027,0xffffffff]) {
@@ -146,4 +200,99 @@ test('resting and separating overlaps recover without damage and dead contacts a
   tickSector(s,1/60)
   assert.deepEqual(s.flight.p,wreck.p)
   assert.deepEqual(s.damage.hits,[])
+})
+
+// These are geometry checks only. Use the existing viewer package when
+// present, while keeping the simulation tests runnable in a bare checkout.
+const require = createRequire(new URL('../../viewer/package.json',import.meta.url))
+let T
+try {
+  T = require('three')
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND') throw error
+}
+const geometry = {skip:!T && 'Requires the viewer Three.js dependency'}
+
+test('moving port traffic clears the yard and every local transfer lane', geometry, t => {
+  const root = new T.Group(), world = createWorld(T,root)
+  t.after(world.dispose)
+  const transform = new T.Matrix4(), point = new T.Vector3()
+  for (const place of ports) {
+    const s = flight(place), station = byId(s,'station')
+    world.update(s,0)
+    const port = root.getObjectByName('station')
+    assert.deepEqual(port.position.toArray(),station.p)
+    const lights = port.getObjectByName('Arrival lights')
+    const guidance = lights.instanceColor.array.slice()
+    const fixes = [s.flight.p,...s.entities.map(e => e.p)]
+    const routes = ['Container feeders','Passenger tenders'].map(name => {
+      const group = port.getObjectByName(name)
+      let radius = 0
+      for (const mesh of group.children) {
+        assert.ok(mesh.isInstancedMesh)
+        const vertices = mesh.geometry.attributes.position
+        for (let i = 0; i < vertices.count; i++)
+          radius = Math.max(radius,point.fromBufferAttribute(vertices,i).length())
+      }
+      return {mesh:group.children[0],r:radius*port.scale.x}
+    })
+    const first = routes[0].mesh.instanceMatrix.array.slice()
+    for (s.time = 0; s.time <= 100; s.time += 4) {
+      world.update(s,1/60)
+      root.updateMatrixWorld(true)
+      for (const {mesh,r} of routes) for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i,transform)
+        const p = point.setFromMatrixPosition(transform.premultiply(mesh.matrixWorld)).toArray()
+        assert.ok(dist(p,station.p) > station.r+r)
+        for (let j = 0; j < fixes.length; j++) for (let k = 0; k < j; k++)
+          assert.ok(separation(p,fixes[j],fixes[k]) > r+33,place)
+      }
+    }
+    assert.notDeepEqual(routes[0].mesh.instanceMatrix.array,first)
+    s.voyage = {docked:true}
+    world.update(s,0)
+    assert.notDeepEqual(lights.instanceColor.array,guidance)
+    world.update({...s,time:0,voyage:{docked:false}},0)
+    assert.deepEqual(routes[0].mesh.instanceMatrix.array,first)
+    assert.deepEqual(lights.instanceColor.array,guidance)
+  }
+})
+
+test('landing and collection markers follow simulation time and release owned resources', geometry, t => {
+  const root = new T.Group(), sibling = new T.Group()
+  root.add(sibling)
+  const world = createWorld(T,root)
+  t.after(world.dispose)
+  const s = flight('jovian')
+  const before = structuredClone(s)
+  world.update(s,0)
+  assert.deepEqual(s,before)
+  const stream = root.getObjectByName('stream')
+  const current = stream.getObjectByName('Pelagos current').geometry
+  const initial = current.attributes.position.array.slice()
+  let released = 0
+  current.addEventListener('dispose',()=>released++)
+  s.time = .5
+  s.scoop = {active:true}
+  world.update(s,1/60)
+  assert.notDeepEqual(current.attributes.position.array,initial)
+  world.update(s,0)
+  assert.deepEqual(stream.position.toArray(),byId(s,'stream').p)
+  for (const place of landings) {
+    loadSector(s,place)
+    world.update(s,0)
+    const site = root.getObjectByName('site')
+    assert.deepEqual(site.position.toArray(),byId(s,'site').p)
+    assert.equal(site.layers.mask,1)
+    s.landed = true
+    world.update(s,0)
+    assert.equal(root.getObjectByName('Inertial contacts').visible,false)
+    s.landed = false
+    world.update(s,0)
+    assert.equal(root.getObjectByName('site'),site)
+    assert.equal(root.getObjectByName('Inertial contacts').visible,true)
+  }
+  assert.equal(released,1)
+  world.dispose()
+  assert.deepEqual(root.children,[sibling])
 })

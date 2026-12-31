@@ -20,6 +20,9 @@ function population(place, seed) {
     entities.push({ id, kind, name, p, v, r, hp:100, maxHp:100,
       hostile:false, scanned:false, dead:false })
   }
+  const gate = (name, p) => put('gate','beacon',name,p,96)
+  const station = (name, p, r) => put('station','station',name,p,r)
+  const site = (name, p) => put('site','buoy',name,p,64)
   function rocks(count) {
     const random = seedRandom(seed ^ 0x51ce)
     for (let i = 0; i < count; i++) {
@@ -31,32 +34,52 @@ function population(place, seed) {
     }
   }
 
+  // Deliberately offset each port from the straight course to the jump
+  // beacon. Arrivals, transfers and departures use the same open corridor.
   switch (place) {
     case 'orbit':
-      put('gate', 'beacon', 'Caldera jump beacon', [0,0,-5000], 96)
+      station('Caldera Exchange', [1420,120,-4760], 270)
+      gate('Caldera jump beacon', [0,0,-5000])
       put('buoy', 'buoy', 'Departure log', [-960,190,-2130], 24, [.14,-.03,.06])
+      break
+    case 'jovian':
+      put('stream', 'buoy', 'Pelagos stream', [230,-130,-3480], 190)
+      station('Pelagos Anchorage', [2400,120,-4700], 266)
+      gate('Pelagos jump beacon', [-2220,280,-6470])
+      break
+    case 'rocky':
+      site('Vesper field site', [360,-420,-3340])
+      gate('Vesper jump beacon', [-1430,390,-5440])
+      break
+    case 'moon':
+      site('Nacre lunar station', [-380,-440,-3880])
+      gate('Nacre jump beacon', [1580,280,-5890])
       break
     case 'rings':
       put('relay', 'beacon', 'Survey relay', [300,160,-4300], 64)
       put('wreck', 'derelict', 'Research vessel', [-2900,400,-9400], 144)
       put('pod', 'pod', 'Escape pod', [2200,-480,-15700], 11, [.03,-.21,-.12])
-      put('gate', 'beacon', 'Homeward beacon', [3100,-150,-21100], 96)
+      gate('Homeward beacon', [3100,-150,-21100])
       put('cache', 'cache', 'Survey recorder', [-5230,1220,-8440], 14, [-.23,.08,.11])
       rocks(shoals.length)
       break
     case 'earth':
-      put('station', 'station', 'Earth orbital station', [0,0,-5600], 220)
+      station('Meridian Station', [0,0,-5600], 220)
+      gate('Meridian jump beacon', [1970,180,-7530])
+      break
+    case 'deep':
+      station('Lantern Depot', [-1010,-120,-3960], 248)
+      gate('Outer jump beacon', [960,200,-6250])
+      put('buoy','buoy','Survey buoy',[1160,190,-2980],24,[.04,-.02,.04])
       break
     case 'belt':
-      put('cache', 'cache', 'Prospector cache', [480,-85,-4090], 14, [.12,.2,-.15])
+      put('cache', 'cache', 'Prospector cache', [480,-85,-4090], 14, [-.025,.024,-.04])
+      gate('Belt jump beacon', [-1050,155,-5840])
       rocks(8)
       break
-    case 'moon':
-    case 'jovian':
-    case 'rocky':
     case 'atmosphere':
-    case 'deep':
-      put('buoy', 'buoy', 'Survey buoy', [-180,60,-3180], 24, [.14,-.03,.06])
+      site('Cloud survey site', [150,-340,-3200])
+      gate('Atmospheric jump beacon', [1890,110,-5400])
       break
   }
   return entities
