@@ -62,6 +62,18 @@ check('the marked instruments are visible from their approaches and the windows 
     assert.ok(beyond >= 0 && beyond < 3, id + ' needs a visible instrument behind its marker')
   }
   assert.equal(sight([0,1.68,-48], [0,1.68,-104.68]), Infinity)
+  // Reproduce the approaches to the three-way sign and Control. Both
+  // recording channels must clear the top of the instrument housing.
+  assert.equal(sight([-.73,1.68,-68.26], [0,3.13,-74.456]), Infinity)
+  for (const [x,y] of [[.88,2.841],[-.51,3.607]]) {
+    assert.equal(sight([.21,1.68,-101.75], [x,y,-111.062]), Infinity)
+  }
+  // On the way back the return duct and the way out above it must be
+  // visible through the pressure frame and below the ceiling fixtures.
+  for (const z of [-99.3,-96.4,-92.87]) {
+    assert.equal(sight([.13,1.68,z], [0,3.29,-89.214]), Infinity)
+    for (const x of [-.43,.43]) assert.equal(sight([.13,1.68,z], [x,2.704,-89.164]), Infinity)
+  }
   for (const s of [-1,1]) {
     assert.equal(sight([s*4.55,1.68,-105.52], [s*19,2.1,-105.52]), Infinity)
   }
@@ -75,6 +87,9 @@ check('the marked instruments are visible from their approaches and the windows 
 check('five taps answer across the station and the selected route follows the field map', ({part,update}) => {
   const s = {time:0, evidence:{next:'airlock', found:{}}, shore:{}}
   const sample = part('specimen')
+  const spool = part('takeup')
+  assert.equal(spool.material.map, part('inlay').material.map)
+  assert.ok(spool.geometry.attributes.uv.array.every(v=>v>0 && v<1))
   const lamp = id => part(id).material.color
   update(s,0)
   assert.ok(lamp('airlock').r > lamp('quarters').r)
@@ -96,11 +111,13 @@ check('five taps answer across the station and the selected route follows the fi
   assert.ok(Math.min(...peaks.slice(3)) > 1.75*Math.max(...peaks.slice(0,3)))
   assert.ok(lamp('airlock').g > lamp('airlock').r)
   assert.ok(lamp('lab').r > lamp('quarters').r)
-  const y = sample.position.y
+  const y = sample.position.y, angle = spool.rotation.z
   update({...s, paused:true, time:2},1)
   assert.equal(sample.position.y,y)
+  assert.equal(spool.rotation.z,angle)
   update({...s, time:2},1)
   assert.notEqual(sample.position.y,y)
+  assert.notEqual(spool.rotation.z,angle)
 })
 
 check('reserve lamps and their pools sag together as the air return stalls', ({part,update}) => {
@@ -112,8 +129,9 @@ check('reserve lamps and their pools sag together as the air return stalls', ({p
   assert.doesNotMatch(shader.fragmentShader, /NUM_DIR_LIGHTS/)
   assert.match(shader.fragmentShader, /indirectDiffuse = diffuseColor.rgb \* vNacreLight/)
   assert.match(shader.vertexShader, /nacrePower\*nacreFailing/)
-  const {nacreFixed,nacreFailing} = cabin.geometry.attributes
-  assert.ok(nacreFixed.normalized && nacreFailing.normalized)
+  const {nacreFixed,nacreFailing,nacreDirection} = cabin.geometry.attributes
+  assert.ok(nacreFixed.normalized && nacreFailing.normalized && nacreDirection.normalized)
+  assert.ok(nacreDirection.array.some(v=>v<0) && nacreDirection.array.some(v=>v>0))
   assert.ok(nacreFailing.array.some(v=>v>0) && nacreFailing.array.some(v=>v===0))
   const rotation = part('impeller').rotation
   function travel(time) {
@@ -128,6 +146,64 @@ check('reserve lamps and their pools sag together as the air return stalls', ({p
   const normal = travel(0), sag = travel(4.82)
   assert.ok(sag.angle < normal.angle/5)
   assert.ok(sag.light < normal.light/2)
+})
+
+check('one shadow crosses the sealed duct only when leaving Control after the discovery', ({part,update}) => {
+  const {position,color} = part('return duct').geometry.attributes
+  const baseline = color.array.slice()
+  const camera = new THREE.PerspectiveCamera(72,16/9,.04,62000)
+  camera.position.set(-3,1.68,-104)
+  camera.rotation.y = Math.PI
+  const pose = () => [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov]
+  const before = pose()
+  function step(z,dt,nacre=true,outside=true,paused=false) {
+    const s = {view:'walk',paused,shore:{p:[.2,1.68,z]},voyage:{outside},evidence:{nacre}}
+    const snapshot = structuredClone(s)
+    update(s,dt,camera)
+    assert.deepEqual(s,snapshot)
+    assert.deepEqual(pose(),before)
+    // The effect can only interrupt the existing emission.
+    assert.ok(color.array.every((v,i)=>v>=0 && v<=baseline[i]))
+  }
+  function light(region) {
+    let now = 0, rest = 0
+    for (let i=0;i<position.count;i++) {
+      if (region(position.getX(i),position.getY(i),position.getZ(i))) {
+        now += color.getY(i)
+        rest += baseline[3*i+1]
+      }
+    }
+    assert.ok(rest>0)
+    return now/rest
+  }
+  const left = (x,y,z)=>x>1.9 && y>1 && z<-89.28
+  const right = (x,y,z)=>x< -1.9 && y>1 && z<-89.28
+  const top = (x,y)=>Math.abs(x)<.32 && y>2.45 && y<2.95
+  const deck = (x,y)=>Math.abs(x)<.28 && y<.2
+  step(-103,.1,false)
+  step(-99,.5,false)
+  step(-97,.5)
+  step(-103,.2,true,false)
+  step(-99,.5)
+  step(-103,.2)
+  step(-99.72,.5)
+  assert.equal(color.version,0)
+  step(-99.3,.5)
+  assert.ok(light(left)<.6 && light(right)===1 && light(top)===1)
+  step(-97.4,.6)
+  assert.ok(light(top)<.15 && light(deck)<.15)
+  const held = color.version
+  step(-97.4,6,true,true,true)
+  assert.equal(color.version,held)
+  step(-95.2,.8)
+  assert.ok(light(right)<.6 && light(left)===1 && light(top)===1)
+  step(-93,.6)
+  assert.deepEqual(color.array,baseline)
+  const finished = color.version
+  step(-103,4)
+  step(-99,.5)
+  step(-97,.6)
+  assert.equal(color.version,finished)
 })
 
 check('the projected shell shades the ground to port without covering the landing strip', ({part}) => {
