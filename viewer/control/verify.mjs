@@ -11,6 +11,7 @@ import { podSeats } from './seats.js';
 import { createControls } from './index.js';
 import { floorHeight, inside } from './deck.js';
 import { clearPad, standingHeight } from './surface.js';
+import { rampFoot } from './ramp.js';
 import data from './deck.json' with { type: 'json' };
 import { presets, forAspect } from '../presets.js';
 import { bindShip, meta } from '../model.js';
@@ -307,7 +308,7 @@ parked.lift = parked.ramp = parked.cargo = true;
 for (let k = 0; k <= 28; k++) {
   model.update(k ? .25 : 0, parked);
   for (const part of [...model.arms, ...model.lock]) {
-    if (k && !part.leaf && part.stroke === undefined && !part.action && !part.travel) continue;
+    if (k && !part.leaf && !part.flap && part.stroke === undefined && !part.action && !part.travel) continue;
     part.node.updateMatrixWorld(true);
     part.node.traverse(checkMesh);
   }
@@ -325,7 +326,7 @@ function atBerth(zone, x, z) {
 const hinge = spec.stations.at(-1);
 const rampLimit = spec.ramp[0] / 2 - .275;
 for (const x of [-rampLimit, -2.2, -1.48, -.74, 0, .74, 1.48, 2.2, rampLimit]) {
-  for (let z = hinge - .65; z < hinge + 5.5; z += .04) atBerth('ramp', x, z);
+  for (let z = hinge - .65; z < hinge + rampFoot; z += .04) atBerth('ramp', x, z);
 }
 for (const x of [-.35, 0, .35]) {
   for (let z = -.18; z <= spec.lift.station; z += .03) atBerth('car', x, z);

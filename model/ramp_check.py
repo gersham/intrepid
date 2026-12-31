@@ -5,7 +5,7 @@ from math import sqrt,cos,sin,tan,degrees
 import numpy as np
 from kit import SHIP as SPEC,data,frame,SHIFT,loft_section
 from mathutils.bvhtree import BVHTree
-from ramp_motion import STATION,DECK,DOWN,STOW,HEAD,STAGES,RAMP,solve,A1,MAXIMUM,WIDTH,EDGE,PIN,WEB,GASKET,PAN,LAND,CREST,CREST_RUN,profile
+from ramp_motion import STATION,DECK,DOWN,STOW,HEAD,STAGES,RAMP,solve,A1,MAXIMUM,WIDTH,EDGE,PIN,WEB,GASKET,PAN,LAND,CREST,CREST_RUN,profile,TOE,toe,toe_height,LAY,PLATE
 from scipy.optimize import brentq
 
 APC='Vehicle deck / Survey APC'
@@ -23,7 +23,7 @@ def wheel_z(y):
  if t<end:
   q=t/end
   return DECK-CREST+sqrt((CREST+r)**2-t*t)+(.015/cos(DOWN))*q*q*(3-2*q)
- return max(GROUND+RADIUS,DECK+tan(DOWN)*s+(r+.015)/cos(DOWN))
+ return max(GROUND+RADIUS,DECK+tan(DOWN)*s+(r+.015)/cos(DOWN),DECK+toe_height(s,r+.010))
 def pose(station):
  def pairs(a):
   h=[wheel_z(station+t*cos(a))-t*sin(a) for t in WHEELS]
@@ -74,18 +74,40 @@ def compare(static,start,end,mesh_at):
     if os.environ.get('EXPLAIN'):
      q=static[0][list(static[1][i])]
      print('CONTACT',pair,'at',round(float(v),3),'fixed',q.min(0).round(3),q.max(0).round(3),'moving',p.min(0).round(3),p.max(0).round(3),flush=True)
+def plate_at(v,down):
+ o=np.array([0.,STATION,DECK]);(y,z),a=toe(down);(y1,z1),a1=toe(1.)
+ return rotate(v-o-[0,y1,z1],a-a1)+o+[0,y,z]
+def fold():
+ """The toe plate against the leaf and the apron, through the whole travel."""
+ v,f,l=boxes(lambda p:p==TOE)
+ lv,lf,ll=boxes(lambda p:p==RAMP)
+ o=np.array([0.,STATION,DECK])
+ # Lugs and pins turn inside one another. Test everything beyond the knuckles.
+ far=[j for j,q in enumerate(f) if (v[list(q),1]-STATION-toe(1.)[0][0]).min()>.075]
+ f,l=[f[j] for j in far],[l[j] for j in far]
+ hits={};ground=[];reach=0.
+ for down in np.linspace(0.,1.,201):
+  u=plate_at(v,down);ground.append(u[:,2].min()-GROUND)
+  reach=max(reach,u[:,1].max()-STATION)
+  # Bring the plate into the frame of the lowered leaf.
+  w=rotate(u-o,(DOWN-STOW)*(1-down))+o
+  for i,j in bvh((lv,lf,ll)).overlap(bvh((w,f,l))):hits.setdefault((ll[i][1],l[j][1]),(round(float(down),3),np.round(w[list(f[j])].mean(0)-o,3).tolist()))
+ print('Toe plate: lies at %.2f deg, tip %.3f m beyond the leaf, reach in travel %.3f m, least height in travel %.4f m, contacts'%(
+  degrees(LAY),v[:,1].max()-STATION-sqrt(5.70087712549569**2-2.5**2),reach,min(ground)),hits,flush=True)
+ assert not hits and min(ground)>-.0005 and ground[-1]<.006
 def swing():
  # Isolate separate moving members from the jamb and surrounding overhang.
  # Deliberate contact at co-axial mounting pins is outside the aperture.
- fixed=boxes(lambda p:p not in STAGES and p not in (RAMP,GASKET) and not p.startswith(APC),
+ fixed=boxes(lambda p:p not in STAGES and p not in (RAMP,TOE,GASKET) and not p.startswith(APC),
      [-WEB,STATION+.32,GROUND+.01],[WEB,STATION+6.,2.1])
- for name in (RAMP,*STAGES):
+ for name in (RAMP,TOE,*STAGES):
   v,f,l=boxes(lambda p:p==name)
   def part_at(t):
    a=DOWN+(STOW-DOWN)*t
    if name==RAMP:
     o=np.array([0.,STATION,DECK])
     u=rotate(v-o,a-DOWN)+o
+   elif name==TOE:u=plate_at(v,1-t)
    else:
     b,L=solve(a)
     u=rotate(v-HEAD,b-A1)+HEAD+np.array([0.,cos(b),sin(b)])*((L-MAXIMUM)*STAGES[name])
@@ -170,7 +192,7 @@ def drive():
   gap=w[:,2]-DECK-np.interp(w[:,1]-STATION,grid,floor)
   for k,use in zones.items():room[k]=min(room[k],(round(float(gap[use].min()),3),round(float(station-STATION),2)))
  print('Least room over the crest and at the toe (m, station from hinge)',room,flush=True)
- assert room['belly'][0]>.22 and room['bow'][0]>.03 and room['stern'][0]>.03,room
+ assert room['belly'][0]>.22 and room['bow'][0]>.06 and room['stern'][0]>.10,room
  arms=boxes(lambda p:p in STAGES)[0]
  width=2*abs(arms[:,0]).min()
  vehicle=boxes(lambda p:p==APC)[0]
@@ -190,5 +212,6 @@ if __name__=='__main__':
  tank_art.build('T')
  print('Built',len(data),flush=True)
  swing()
+ fold()
  seal()
  drive()

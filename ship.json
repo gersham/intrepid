@@ -37,6 +37,7 @@
  "lift":{"station":2,"radius":1.51,"cabinHeight":2.47,"travel":4.68,"clearDoor":1.23,"baseClearance":0.18,"keelDepth":1.453,"collarSeat":2.342,"sleeveLength":0.648,"stepHeight":0.2,"stepProjection":0.36},
  "ramp":[6.4,5.70087712549569],
  "rampCrest":3.0,
+ "rampToe":{"hinge":5.09,"pin":0.045,"length":1.24,"width":5.9,"face":0.0185,"thickness":0.022,"start":0.5},
  "rampPinOffset":0.385,
  "rampSkinWidth":7.784,
  "bayStairs":{"axis":"x","station":60.3,"risers":12,"going":0.22,"landing":2.76,"width":1.18,"offset":4.55,"entry":4.55,"top":3.8,"bottom":1.38,"fore":59.6,"aft":61},

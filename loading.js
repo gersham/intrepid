@@ -447,7 +447,9 @@ function sledWheelDepth(y){
  const slope=Math.asin(rampDrop()/s.ramp[1]),R=s.rampCrest,q=R+r+.015,t=d+crestRun()
  if(t<=0)return D-r-.015
  if(t<q*Math.sin(slope))return D+R-Math.sqrt(q*q-t*t)
- return Math.min(-s.groundElevation-r,D+Math.tan(slope)*d-(r+.015)/Math.cos(slope))
+ const p=toePlate()
+ return Math.min(-s.groundElevation-r,D+Math.tan(slope)*d-(r+.015)/Math.cos(slope),
+  D+p.z+(d-p.x)*Math.tan(p.lay)-(r+.015-s.rampToe.face)/Math.cos(p.lay))
 }
 function poweredSled(at){
  const {carrier:{jacking,wheel,axles,stages}}=s.freight,base=-s.bayElevation-jacking

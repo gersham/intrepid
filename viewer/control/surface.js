@@ -2,7 +2,7 @@
 // Keep apron, lift and ramp separate in the overlap under the nose and tail.
 import ship from '../../ship.json' with {type:'json'}
 import {inside, move, floorHeight} from './deck.js'
-import {rampHeight} from './ramp.js'
+import {rampHeight,rampFoot} from './ramp.js'
 
 const {lift, groundElevation: ground, bayElevation:bay, cargoHatches:hatches} = ship
 const floor = floorHeight()
@@ -16,7 +16,7 @@ const lowerDoor = lift.clearDoor/2 - .239
 export const rampLane = ship.ramp[0]/2-.275
 const ramSweep = ship.rampSkinWidth/2+.275
 const deckEnd = hinge-.67
-const padEnd = toe+.34
+const padEnd = hinge+rampFoot+.04
 const door = lip - lift.stepProjection
 const travel = lift.travel
 const carRadius = lift.radius-.66
@@ -72,7 +72,7 @@ export function canSwing(s,remote=false) {
   if(s.mode!=='walk')return true
   if(s.ghost||s.zone==='ramp'||s.zone==='car')return false
   const [x,,z]=s.position
-  return (remote||z>hinge-6) && (z<deckEnd || z>hinge+ship.ramp[1]+.4 || Math.abs(x)>ramSweep)
+  return (remote||z>hinge-6) && (z<deckEnd || z>hinge+rampFoot+.4 || Math.abs(x)>ramSweep)
 }
 
 // Reserve the swept sector of both doors for a complete opening or reversal.

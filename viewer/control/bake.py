@@ -191,6 +191,10 @@ def landed_fittings():
             pivot = np.asarray(rig["pivot"])
             if rig.get("hatch"):
                 group = "cargo"
+            elif name == ramp.TOE:
+                # Narrower than the leaf and rams. Its own volume keeps the
+                # low orbit beside the ramp open.
+                group = "toe"
             elif name == ramp.RAMP or name in ramp.STAGES:
                 group = "ramp"
             else:
@@ -205,6 +209,10 @@ def landed_fittings():
                 p, angle = drop.transform(rig, t)
                 origin = np.array([p.x, p.z, -p.y])
                 axis = "y"
+            elif name == ramp.TOE:
+                (aft, up), pitch = ramp.toe(t)
+                angle = ramp.toe(0)[1] - pitch
+                origin = np.array([0, ramp.DECK+up, ramp.STATION+aft])
             elif name in ramp.STAGES:
                 pitch = ramp.STOW + (ramp.DOWN-ramp.STOW) * t
                 actuator, length = ramp.solve(pitch)

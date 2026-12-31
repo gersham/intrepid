@@ -8,9 +8,17 @@ function rampProjection(shut){
 }
 // The lowered leaf and the bay sill share a tangent arc over the hinge.
 const crestRun=()=>s.rampCrest*Math.tan(Math.asin(rampDrop()/s.ramp[1])/2)
+// Folding plate at the foot, solved as in model/ramp_motion.py. Distances aft
+// of the hinge and depths below the bay deck.
+function toePlate(){
+ const p=s.rampToe,a=Math.asin(rampDrop()/s.ramp[1]),u=p.face+p.thickness
+ const x=p.hinge*Math.cos(a)+p.pin*Math.sin(a),z=p.hinge*Math.sin(a)-p.pin*Math.cos(a)
+ const lay=Math.asin((rampDrop()-z-.003)/Math.hypot(p.length,u))-Math.atan2(u,p.length)
+ return {x,z,lay,tip:x+p.length*Math.cos(lay)-u*Math.sin(lay)}
+}
 function rampSurface(){
  const A=hingeStation(),D=-s.bayElevation,T=crestRun(),a=Math.asin(rampDrop()/s.ramp[1])
- return `M${A-T} ${D}Q${A} ${D} ${A+T*Math.cos(a)} ${D+T*Math.sin(a)}L${A+rampRun()} ${-s.groundElevation}`
+ return `M${A-T} ${D}Q${A} ${D} ${A+T*Math.cos(a)} ${D+T*Math.sin(a)}L${A+rampRun()} ${-s.groundElevation}M${A+toePlate().x} ${D+toePlate().z}L${A+toePlate().tip} ${-s.groundElevation}`
 }
 // Both outboard cylinders use the same pins and true motion as the 3D ramp.
 // Returned ordinates are stations and depths in drawing coordinates.
@@ -188,7 +196,13 @@ function rampPlan(){
   out+=line(`M${half-.066} ${f+.05}v${run-.1}`,aqua,.045)
   out+='</g>'
  }
- for(let k=0;k<12;k++){
+ // The toe plate takes the place of the last tread bay while the ramp is down.
+ if(!closed){
+  const p=toePlate(),q=s.rampToe.width
+  out+=fillPath(box(-q/2,f+p.x,q,p.tip-p.x),'#35556a','#efb076',.055)
+  out+=line(`M${-q/2+.12} ${f+p.tip-.12}h${q-.24}`,amber,.06)
+ }
+ for(let k=0;k<(closed?12:10);k++){
   const y=f+run*(k+.5)/12
   out+=line(`M${-w/2+.105} ${y}h${w-.21}`,'#6a8899',.043)
   for(const i of [-1,1]){

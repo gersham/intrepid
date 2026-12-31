@@ -1,5 +1,5 @@
 """Check exported end stops, then sweep the actual shoes and girders in ship space."""
-import realtime
+import realtime,ramp_motion
 from kit import *
 import numpy as np
 from undercarriage import legs,ramp,belly,beam_leg,shoe,flap,gear_angles,stays,runners
@@ -16,7 +16,13 @@ def endpoints():
  for key,d in realtime.ARMS.items():
   pivot=d['pivot']
   matrix=np.array(Matrix.Rotation(d.get('angle',0),3,d.get('axis','x').upper()))
-  result=(stowed[key]-pivot)@matrix.T+pivot+d.get('delta',0)
+  delta=np.array(d.get('delta',(0,0,0)),dtype=float)
+  if d.get('flap'):
+   # The toe plate's pin rides on the leaf, so carry it through the leaf's swing.
+   leaf=realtime.ARMS[ramp_motion.RAMP]
+   swing=np.array(Matrix.Rotation(leaf['angle'],3,'X'))
+   delta=swing@(np.array(pivot)-leaf['pivot'])+leaf['pivot']-pivot
+  result=(stowed[key]-pivot)@matrix.T+pivot+delta
   low=result[:,1].min()
   err=np.max(abs(result-deployed[key]))
   if ' / Tread ' not in key and ' / Mount ' not in key:print(key,'max error',round(err,7),'lowest point',round(low,4))

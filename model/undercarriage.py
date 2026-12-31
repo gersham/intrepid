@@ -538,14 +538,16 @@ def _ramp(flight):
   box((0,(L-.24+T)*.5,-.14),(W,L-.24-T,.278),'steel',.035)
   for k in range(11):
    y=T+(k+.5)*pitch
-   box((0,y,.009),(W-.21,pitch-.025,.035),'walk' if k%3 else 'deck',.009,.055)
+   # The folding toe plate replaces the tread of the last bay.
+   tread=k<10
+   if tread:box((0,y,.009),(W-.21,pitch-.025,.035),'walk' if k%3 else 'deck',.009,.055)
    for i in [-1,1]:
-    for j in range(3):box((1.26*i,y+(j-1)*.12,.033),(.78,.036,.032),'grip',.007)
+    for j in range(3 if tread else 0):box((1.26*i,y+(j-1)*.12,.033),(.78,.036,.032),'grip',.007)
     # Matched tyre tracks for the carrier and an unobstructed, ribbed
     # outboard lane to either side for wider loads and accompanying crew.
-    for j in (-1,0,1):
+    for j in (-1,0,1) if tread else ():
      box((i*2.324,y+j*.112,.032),(.852,.032,.026),'grip',.006,.014)
-    box((i*(EDGE-.117),y,.032),(.066,.381,.013),'safety',.004)
+    if tread:box((i*(EDGE-.117),y,.032),(.066,.381,.013),'safety',.004)
     box((i*(EDGE+.076),y,.009),(.126,.399,.04),'iron',.005,.037)
     if k%3==0:
      box((i*(EDGE+.076),y,.032),(.061,.204,.017),'amberL',.004,.018)
@@ -573,6 +575,8 @@ def _ramp(flight):
     for j in range(4):box((i*1.25,y+.114*(j-1.5),-.412),(.55,.047,.05),'silt',.009)
   import ramp_seal
   ramp_seal.returns()
+  import ramp_toe
+  ramp_toe.leaf()
   box((0,L*.48,-.31),(1.14,L*.87,.099),'metal',.02,.13)
   for i in [-1,1]:box((i*.42,L*.48,-.367),(.06,3.6,.026),'orange',.005)
   label('07',(0,2.32,-.37),.79,'paint',X,Y,1)
@@ -588,6 +592,9 @@ def _ramp(flight):
     if v.y>L-1.0 and v.z<0:
      v.z=max(v.z,-.42*max(L-v.y,0))
      vs[j]=tuple(world@v)
+ from ramp_motion import toe
+ (y,z),pitch=toe(0. if flight else 1.)
+ with frame((0,67+y,-2.5+z),pitch=math.degrees(pitch)):ramp_toe.flap()
  with frame((0,67,-2.5)):ramp_seal.surround()
  part('Airframe / Cargo door')
  for i in [-1,1]:

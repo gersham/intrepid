@@ -189,7 +189,7 @@ else:
  assert all(abs(d.rotation_euler.z)<.00001 for d in hatches)
 s.frame_set(1)
 if landed:
- from ramp_motion import pose,solve,STOW,DOWN,A1,MAXIMUM,HEAD,HINGE,STAGES,SHOE,label,RAMP
+ from ramp_motion import pose,solve,STOW,DOWN,A1,MAXIMUM,HEAD,HINGE,STAGES,SHOE,label,RAMP,TOE,toe,STATION,DECK
  from drop import LOCK,name_for,CARRIER,STEP,TRACKS,ease,MOTION,transform
  import mathutils
  for f,h in ((1,1.),(220,.5),(296,0.),(312,0.),(464,1.),(816,1.)):
@@ -212,6 +212,10 @@ if landed:
    assert abs(A1-obj.rotation_euler.x-ram)<.00001
    shift=mathutils.Vector((0,-math.cos(ram),math.sin(ram)))*((total-MAXIMUM)*ratio)
    assert (obj.location-shift-mathutils.Vector((0,-HEAD[1],HEAD[2]))).length<.00005
+  plate=s.objects[label(TOE)]
+  (y,z),pitch=toe((STOW-angle)/(STOW-DOWN))
+  assert (plate.location-mathutils.Vector((0,-STATION-y,DECK+z))).length<.0005,f
+  assert abs(toe(1.)[1]-plate.rotation_euler.x-pitch)<.002,f
   if f in (480,630,666,816):assert abs(angle-(DOWN if f in (480,816) else STOW))<.000001
  print('Packed lift stroke, step and actuator alignment verified across the ramp animation.')
  s.frame_set(1)

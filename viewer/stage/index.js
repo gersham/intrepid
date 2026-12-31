@@ -178,7 +178,7 @@ function trackGroups(ship, meta, furniture) {
     }
     const lid = area.startsWith('Airframe / Magazine / Lid');
     const hatch = freight.has(node.name) || area.startsWith('Airframe / Cargo hatch /');
-    if (mechanisms.has(node.name) || shutters.has(node.name) || lid || hatch || area === 'Airframe / Swing ramp' || area.startsWith('Airframe / Ramp actuator /')) {
+    if (mechanisms.has(node.name) || shutters.has(node.name) || lid || hatch || area === 'Airframe / Swing ramp' || area === 'Airframe / Ramp toe plate' || area.startsWith('Airframe / Ramp actuator /')) {
       articulated.add(node.name);
       moving.push({ node, orientation: node.quaternion.clone(), position: node.position.clone() });
     }

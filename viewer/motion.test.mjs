@@ -136,7 +136,7 @@ test('external landing matches the deck height, doors interlock and the lift rev
  const ship=shipFixture()
  const state={doors:false,landed:false,lift:false}
  const model=bindShip(ship,state)
- assert.equal(model.arms.length,116)
+ assert.equal(model.arms.length,117)
  assert.equal(model.lock.length,13)
  const car=model.lock.find(e=>meta.groups[e.name].endsWith('Pressure car'))
  const tread=model.lock.find(e=>e.action==='step')
@@ -181,6 +181,7 @@ test('external landing matches the deck height, doors interlock and the lift rev
  }
  const leaf=model.arms.find(e=>e.leaf)
  const rod=model.arms.find(e=>e.stroke===1)
+ const flap=model.arms.find(e=>e.flap)
  const head=new Vector3(...leaf.head)
  const shoe=new Vector3(0,leaf.shoe[1],leaf.shoe[0])
  const stowed=shoe.clone().applyAxisAngle(new Vector3(1,0,0),-leaf.stow).add(leaf.node.position).sub(head)
@@ -193,6 +194,10 @@ test('external landing matches the deck height, doors interlock and the lift rev
    const pin=shoe.clone().applyAxisAngle(new Vector3(1,0,0),leaf.node.rotation.x-leaf.stow).add(leaf.node.position)
    const nose=stowed.clone().applyQuaternion(rod.node.quaternion).add(rod.node.position)
    assert.ok(nose.distanceTo(pin)<.00005,'Rod pin must agree with deck clevis')
+   const knuckle=new Vector3(0,flap.up,flap.along).applyAxisAngle(new Vector3(1,0,0),leaf.node.rotation.x-leaf.stow).add(leaf.node.position)
+   assert.ok(knuckle.distanceTo(flap.node.position)<1e-5,'Toe plate must stay on its pin')
+   const swing=flap.node.rotation.x-leaf.node.rotation.x,eased=state.rampProgress**2*(3-2*state.rampProgress)
+   assert.ok(swing>=0&&swing<=flap.fold+1e-9&&(eased>flap.start||swing===0),'Toe plate stays folded until the leaf is half way down')
  }
  assert.equal(state.rampProgress,0)
  state.lift=false

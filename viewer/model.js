@@ -154,6 +154,7 @@ export function bindShip(ship,state) {
   }
   const leaf=arms.find(e=>e.leaf)
   const rams=arms.filter(e=>e.stroke!==undefined)
+  const flap=arms.find(e=>e.flap)
   // The deck pin follows a circle. Aim the head at that pin on every frame.
   // Linear interpolation between the two end positions would pull the rod free.
   function ramAt(pitch) {
@@ -172,6 +173,14 @@ export function bindShip(ship,state) {
     state.rampProgress=progress=next
     const angle=leaf.angle*MathUtils.smoothstep(next,0,1)
     leaf.node.rotation.x=angle
+    if(flap){
+      // Folded on the tread for the first half of the drop. It then swings
+      // over its pin and lands with the leaf. Closing runs the same path back.
+      const a=leaf.stow-angle, k=MathUtils.smoothstep(MathUtils.smoothstep(next,0,1),flap.start,1)
+      flap.node.position.y=leaf.pivot[1]+flap.along*Math.sin(a)+flap.up*Math.cos(a)
+      flap.node.position.z=leaf.pivot[2]+flap.along*Math.cos(a)-flap.up*Math.sin(a)
+      flap.node.rotation.x=angle+flap.fold*k
+    }
     const now=ramAt(leaf.stow-angle)
     for(const e of rams) {
       e.node.rotation.x=folded.angle-now.angle
@@ -222,6 +231,7 @@ export function bindShip(ship,state) {
   for(const part of lock)if(part.action==='close'||part.action==='open')
     gateNodes.set(part.node,part.action==='close'?'upper':'lower')
   if(leaf)gateNodes.set(leaf.node,'ramp')
+  if(flap)gateNodes.set(flap.node,'ramp')
   let first=true, cycle=state.lift?1:0, deployed=null, onRocks=false
   function landing(dt,state) {
     const landed=!!state.landed
@@ -235,7 +245,7 @@ export function bindShip(ship,state) {
     if(landed!==deployed||rough!==onRocks){
       onRocks=rough
       for(const e of arms){
-        if(e.leaf||e.stroke!==undefined)continue
+        if(e.leaf||e.flap||e.stroke!==undefined)continue
         e.node.position.fromArray(e.pivot)
         if(e.contact){e.node.quaternion.identity();e.node.scale.setScalar(1)}
         if(e.delta && landed)e.node.position.add(v.fromArray(e.delta))
