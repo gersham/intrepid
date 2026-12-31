@@ -22,8 +22,8 @@ class Lining:
  def patch(self,x1,x2,z1,z2,c=.04,r=.012):return cham(x1,x2,self.rise(z1),self.rise(z2),c,r)
  def skin(self,o,mat,holes=(),cap=.012,bevel=.004,step=.07):skin(o,self.pos,cap,-.02,mat,bevel,holes,step,flip=True,wide=.7)
  def pad(self,o,mat,t=.02,**k):cushion(o,self.pos,t,mat,flip=True,**k)
- def back(self,a,b,mat='void'):
-  n=30;band([[V(p) for p in drape(self.pos,np.full(n,x),np.linspace(0,self.end,n),np.full(n,-.03),True)] for x in (b,a)],mat)
+ def back(self,a,b,mat='void',depth=.03):
+  n=30;band([[V(p) for p in drape(self.pos,np.full(n,x),np.linspace(0,self.end,n),np.full(n,-depth),True)] for x in (b,a)],mat)
 HAB=Lining([(.30,.03),(.33,.14),(.325,.30),(.27,.50),(.235,.75),(.235,1.2),(.25,1.65),(.30,1.92),(.42,2.16),(.64,2.33),(.90,2.41)])
 def plate_tag(x,y,z,a,b='',dark=False):
  fillet((x,y,z+.0008),.088,.024,.0022,.004,'steel',.0008,2)
@@ -94,7 +94,7 @@ def builder_plate():
 def recessed_wall(length,port):
  """Pressed cabin lining: a quilted wainscot, one deep ledge and a clean upper shell."""
  l=length;w=1.72;R=HAB.rise
- HAB.back(.22,l-.22)
+ HAB.back(.22,l-.22,depth=.115 if port else .03)
  for k in range(4):hab_rib(l/2+(k-1.5)*w)
  shellmat='linen' if port else 'joinery'
  for j in range(3):
@@ -112,7 +112,7 @@ def recessed_wall(length,port):
    o=HAB.patch(a,b,1.07,1.93,.11,.018);h=[slot(b-.19,R(1.12),.16,.02)]
    HAB.skin(o,shellmat,h,.014,.005)
    if port:
-    contours(x-.05,R(1.52),.0144)
+    contours(x-.05,R(1.50),.0156)
     with HAB.on(x+.55,1.21,.0142):plate_tag(0,0,0,'CALDERA  IX','SURVEY PLATE  04')
    else:
     for k in range(26):
@@ -120,7 +120,7 @@ def recessed_wall(length,port):
     if j==2:
      with HAB.on(x,1.54,.025):builder_plate()
   else:
-   # A deep niche with a leather-lined floor.
+   # The shelf spans the full depth of the niche, in front of the liner.
    nx=x+(.0 if j else .02);nw,nh=.98,.46
    hole=rect(nx,R(1.53),nw,nh,.07,6)
    o=HAB.patch(a,b,1.07,1.93,.11,.018)
@@ -128,18 +128,20 @@ def recessed_wall(length,port):
    with HAB.on(nx,1.53,0):
     aperture((0,0,0),nw,nh,[(.0145,-.004,.073),(.0155,0,.07),(.012,.007,.065),(-.09,.02,.055),(-.1,.03,.05),(-.105,.05,.04)],'slate',7)
     geom([(p,q,-.10) for p,q in corners(nw-.05,nh-.05,.05,5)],[tuple(range(24))],'aniline')
-    fillet((0,-nh/2+.027,-.045),nw-.05,.09,.012,.008,'wood',.003,4)
+    shelf=-nh/2+.033
+    fillet((0,shelf-.006,-.043),nw-.05,.012,.108,.005,'wood',.002,4)
     bar((-nw/2+.09,nh/2-.022,-.02),(nw/2-.09,nh/2-.022,-.02),.007,.005,'coveL')
     r=random.Random(5+j);px=-nw/2+.1
     for k in range(11 if j else 7):
      t=r.uniform(.017,.036);hh=r.uniform(.17,.235);px+=t/2
-     with frame((px,-nh/2+.034+hh/2,-.055),roll=0):
+     with frame((px,shelf+hh/2,-.055)):
       fillet((0,0,0),t,hh,.072,.003,['iron','aniline','burnt','resin','olive','joinery'][r.randrange(6)],.0015,2)
       fillet((0,hh*.32,.0362),t*.7,.012,.001,.001,'paint',.0003,2)
      px+=t/2+.0015
+    if j==0:
+     lathe((.3,shelf,-.046),[(0,.034),(.005,.036),(.13,.036),(.151,.024),(.16,.024)],'nickel',Y,16)
+     cyl((.3,shelf+.169,-.046),.026,.021,'aniline',Y,16)
     light('Lounge niche',(0,nh/2-.04,-.015),(0,-nh/2,-.05),1.1,(1,.66,.38),nw*.7,.02)
-   if j==0:
-    with HAB.on(nx+.3,1.44,-.05):lathe((0,0,0),[(0,.035),(.004,.036),(.01,.03)],'nickel')
   # Upper cove with a real louvre, following the ceiling turn.
   HAB.skin(HAB.patch(a,b,1.985,2.385,.04),'slate' if port else 'iron',[slot(x,R(2.15)+m*.028,1.05,.0095) for m in range(4)])
   bar(HAB.at(a+.04,1.957,.005),HAB.at(b-.04,1.957,.005),.011,.008,'silkL' if port else 'coveL',0,Y)
@@ -231,19 +233,34 @@ def counter_front(w,z1,z2,n,tag='',mat='linen',plan=None):
   else:face(z1,z2)
   if tag and kind!='A':
    if q>.3:plate_tag(a+.062,z2-.03,.016,tag+'  0'+str(k+1),'GALLEY' if tag=='GL' else 'STOWAGE')
-def worktop(w,d,h,mat,th=.036):
- spun((0,0,h-th),w,d,[(-.004,.03,.03),(0,.008,.035),(.003,.002,.036),(.007,0,.036),(th-.006,0,.036),(th-.002,.002,.035),(th,.007,.031)],mat,5)
-def cabinet(x,y,w,tag='STW',n=4,h=.84,top='porcelain',front=None):
+def worktop(w,d,h,mat,th=.036,basin=None):
+ profile=[(-.004,.03,.03),(0,.008,.035),(.003,.002,.036),(.007,0,.036),(th-.006,0,.036),(th-.002,.002,.035),(th,.007,.031)]
+ if basin is None:return spun((0,0,h-th),w,d,profile,mat,5)
+ # Match the four corner arcs on the slab and the sink cut-out. The
+ # large flat annulus is a separate face so the bullnose shades cleanly.
+ from living import sink
+ x,y,bw,bd=basin
+ rows=[[(u,v,h-th+z) for u,v in corners(w-2*s,d-2*s,r,5)] for z,s,r in profile]
+ shell(rows,mat,False)
+ for edge,sign in [(rows[-1],1),(rows[0],-1)]:
+  hole=[(x+u,y+v,edge[0][2]) for u,v in corners(bw,bd,.069,5)]
+  geom(edge+hole,[face[::sign] for face in sides(len(edge))],mat)
+ sink(x,y,h,bw,bd,depth=.136)
+def cabinet(x,y,w,tag='STW',n=4,h=.84,top='porcelain',front=None,basin=None):
  with frame((x,y,0)):
   box((0,-.03,.07),(w-.13,.47,.14),'void',.01,.02)
-  box((0,-.012,h*.5+.03),(w-.012,.585,h-.17),'black',.006,.01)
+  # Lower the carcass under a wet counter and carry the drawer fronts
+  # on a thin rail, clear of the bowl.
+  recess=.10 if basin else 0
+  box((0,-.012,h*.5+.03-recess/2),(w-.012,.585,h-.17-recess),'black',.006,.01)
+  if basin:box((0,.27,h-.098),(w-.03,.022,.132),'black',.003)
   for s in (-1,1):skin_side=fillet((s*(w/2-.011),-.005,h*.5+.045),.022,.63,h-.13,.006,'slate',.004,3)
   with facing((0,.283,0)):
    mat=front or {'linen':'linen','porcelain':'linen','wood':'joinery','rim':'wall2','wall2':'wall2','steel':'silt'}.get(top,'joinery')
    counter_front(w-.05,.135,h-.068,n,tag or '',mat,{5:'BPDAB',4:'DBAB',3:'DBP',7:'DBDBPBD'}.get(n))
    # Finger recess below the oversailing top.
    fillet((0,h-.052,-.004),w-.05,.024,.012,.004,'void',.002,2)
-  worktop(w,.70,h,top)
+  worktop(w,.70,h,top,basin=basin)
   box((0,.262,.118),(w-.2,.008,.007),'coveL')
 def lockers(x,y,n,w=.56,tag='LK',tall=2.214,color='wall',keys=False):
  with frame((x,y,0)):
@@ -288,12 +305,13 @@ def bench(p,w,d,n=3,turn=0,mat='moss',high=False):
    limb([((s*(w/2-.035),-d/2+.14,.56),.052,.05,.4),((s*(w/2-.03),0,.575),.056,.04,.4),((s*(w/2-.035),d/2-.08,.56),.052,.05,.4),((s*(w/2-.035),d/2-.06,.40),.05,.05,.4)],'joinery',X)
 def table(p,w,d,h=.752):
  with frame(p):
-  long=w>d
-  for i in (-1,1):
-   u,v=(w*.29*i,0) if long else (0,d*.29*i)
-   lathe((u,v,0),[(0,.145),(.008,.145),(.014,.139),(.017,.12),(.024,.06),(.07,.046),(h*.6,.04),(h-.12,.052),(h-.06,.1),(h-.045,.15)],'slate',n=32)
-  spun((0,0,h),w,d,[(-.05,.16,.06),(-.046,.12,.07),(-.022,.03,.085),(-.014,.008,.09),(-.01,.002,.092),(-.005,0,.092),(.0,.0,.092),(.007,.0,.092),(.0105,.003,.09),(.012,.01,.085)],'joinery',7)
-  fillet((0,0,h+.011),w-.05,d-.05,.004,.07,'wood',.0015,7)
+  # A single socket under the reading trays leaves room for feet. Only
+  # the longer table in the captain's nook needs a pair of castings.
+  for i in ((-1,1) if max(w,d)>.75 else (0,)):
+   u,v=(w*.24*i,0) if w>d else (0,d*.24*i)
+   lathe((u,v,0),[(0,.145),(.008,.145),(.014,.139),(.017,.12),(.024,.06),(.07,.046),(h*.6,.04),(h-.12,.052),(h-.063,.096),(h-.055,.117),(h-.039,.117)],'slate',n=28)
+  spun((0,0,h),w,d,[(-.05,.12,.06),(-.046,.106,.07),(-.022,.03,.085),(-.014,.008,.09),(-.01,.002,.092),(-.005,0,.092),(.007,0,.092),(.0105,.003,.09),(.012,.016,.078),(.009,.021,.073),(.003,.024,.07)],'joinery',6)
+  fillet((0,0,h+.007),w-.05,d-.05,.012,.07,'wood',.002,6)
 def chair():
  """Dining chair: thin composite shell, separate fitted pads, cast cantilever."""
  A=np.array([(.244,.418),(.215,.452),(.13,.462),(-.09,.447),(-.17,.455),(-.207,.52),(-.217,.63),(-.262,.81),(-.325,1.03),(-.352,1.105)])
@@ -315,23 +333,27 @@ def chair():
   cushion(rounded([(-w1,z(a)),(w1,z(a)),(w2,z(b)),(-w2,z(b))],.03),pos,.026,'aniline',.022,.009,[[(-.2,z(k)),(.2,z(k))] for k in s],.007,.01,.02,flip=True,welt='strapwelt')
  for s in (-1,1):
   with frame((.145*s,0,0)):
-   limb([((0,-.24,.055),.034,.022),((0,-.1,.052),.036,.024),((0,.09,.056),.036,.028),((0,.145,.10),.034,.034),((0,.105,.2),.03,.03),((0,-.05,.32),.028,.028),((0,-.075,.38),.028,.028),((0,-.02,.41),.034,.024),((0,.12,.418),.04,.016)],'steel',X,steps=6,ends=.5)
-   for t2 in (-.2,.08):fillet((0,t2,.05),.085,.085,.02,.016,'iron',.005,4);cap((s*.028,t2,.0605),.006);cap((-s*.028,t2,.0605),.006)
+   limb([((0,-.138,.055),.034,.022),((0,-.097,.052),.036,.024),((0,.091,.052),.036,.024),((0,.18,.052),.036,.025),((0,.223,.056),.036,.028),((0,.249,.10),.034,.034),((0,.173,.2),.03,.03),((0,-.05,.32),.028,.028),((0,-.075,.38),.028,.028),((0,-.02,.439),.034,.024),((0,.12,.452),.04,.016)],'steel',X,steps=4,ends=.5)
+   # Seat centre is .923 m off axis. Register both feet with the .70
+   # and 1.02 m rails, 3.5 mm proud of the mat in the chair frame.
+   for t2 in (.923-1.02,.923-.70):
+    spun((0,t2,0),.085,.085,[(.002,0,.016),(.011,0,.016),(.046,.005,.012),(.058,.008,.009),(.060,.011,.006)],'iron',3)
+    for side in (-1,1):cap((side*.023,t2,.0605),.005)
   lathe((s*.212,-.2,.56),[(-.006,.026),(.006,.026),(.01,.022),(.0105,.01)],'steel',X*s,20)
  limb([((-.15,-.06,.40),.03,.03),((.15,-.06,.40),.03,.03)],'steel',Z)
  back=lambda u,v:drape(pos,-u,v,np.full(np.shape(u),-.0165),True)
  skin(rounded([(-.09,z(.87)),(.09,z(.87)),(.082,z(1.0)),(-.082,z(1.0))],.02),back,.0035,-.006,'slate',.0015,[slot(0,z(.955),.095,.018)],.05,flip=True)
 def dining_table():
  """Expedition table: long thin blade, inlaid work surface and two splayed castings."""
- spun((0,0,.0),.50,2.25,[(.036,.0,.16),(.05,.0,.16),(.06,.005,.155),(.066,.02,.14),(.068,.08,.1)],'slate',8)
+ spun((0,0,.0),.50,2.25,[(.018,.018,.142),(.035,.018,.142),(.036,.0,.16),(.05,.0,.16),(.06,.005,.155),(.066,.02,.14),(.068,.08,.1)],'slate',8)
  for end in (-1,1):
   y=end*.8
   for s in (-1,1):
-   limb([((s*.05,y,.06),.24,.10,.4),((s*.075,y,.16),.19,.075,.4),((s*.17,y,.42),.12,.05,.4),((s*.29,y,.63),.15,.055,.4),((s*.37,y,.7),.26,.045,.4)],'joinery',Y,steps=7,ends=.4)
+   limb([((s*.05,y,.06),.24,.10,.4),((s*.075,y,.16),.19,.075,.4),((s*.17,y,.42),.12,.05,.4),((s*.29,y,.63),.15,.055,.4),((s*.35,y,.738),.26,.055,.4)],'joinery',Y,steps=6,ends=.4)
   fillet((0,y,.10),.17,.3,.09,.04,'iron',.02,5)
   for s in (-1,1):cap((s*.055,y+.09,.1455),.008);cap((s*.055,y-.09,.1455),.008)
  limb([((0,-1.1,.695),.44,.05,.3),((0,1.1,.695),.44,.05,.3)],'slate',X,ends=.5)
- for s in (-1,1):bar((s*.3,-.95,.683),(s*.3,.95,.683),.008,.007,'coveL')
+ for s in (-1,1):bar((s*.185,-.95,.669),(s*.185,.95,.669),.008,.007,'coveL')
  light('Lounge table underlight',(0,0,.67),(0,0,.1),1.3,(1,.6,.33),.6,1.9)
  # A continuous return, not a full-width cap immediately below the
  # slate. The recessed bed is 22 mm below the load surface even after
@@ -372,11 +394,11 @@ def pantry():
    fillet((0,1.40,.161),.012,.72,.004,.004,'slate',.001,2)
   from living import mug,bottle
   for s in (-1,1):
-   for k,z in enumerate((1.065,1.352)):
+   for k,z in enumerate((1.064,1.351)):
     for j in range(6):
      x=s*.66+(j-2.5)*.142;v=(j*7+k*3+(s>0))%5
      if s<0 and k==0:
-      if j<5:mug(x,.175,z,['iron','chalk','chalk','iron','olive'][j])
+      if j<5:mug(s*.66+(j-2.5)*.15,.175,z,['iron','chalk','chalk','iron','olive'][j])
      elif (k+(s>0))%2==0:
       h=.13+.018*v;lathe((x,.165,z),[(0,.043),(.004,.046),(h-.01,.046),(h,.043),(h,.047),(h+.018,.047),(h+.021,.043)],['creamTin','olive','creamTin','iron','olive'][v]);cyl((x,.165,z+h*.55),.0464,h*.36,'chalk',Z,24)
      else:bottle(x,.165,z,['iron','olive2','teal','metal','iron'][v],.2+.012*v,.038)
@@ -393,6 +415,7 @@ def dispenser():
  """Water point and dry store share one enclosure on the hull side."""
  from living import mug
  with frame((3.848,11.926,0),turn=90):
+  box((0,-.035,.039),(1.61,.436,.078),'black',.006,.033)
   box((.43,-.02,1.14),(.84,.54,2.2),'black',.008,.01)
   box((-.43,-.15,1.14),(.84,.27,2.2),'black',.004,.01)
   for z,h in ((.41,.76),(1.93,.62)):box((-.43,.07,z),(.80,.34,h),'black',.004)
@@ -402,6 +425,7 @@ def dispenser():
   with facing((-.432,.262,0)):
    hole=rect(0,1.17,.60,.66,.07,6);w=.846
    skin(cham(-w/2,w/2,.185,2.215,.03,.012),flat,.034,-.02,'joinery',.005,[hole,rect(0,1.79,.66,.385,.03,4)],.6)
+   spun((0,1.79,0),.69,.415,[(-.038,0,.045),(.005,0,.045),(.01,.006,.039)],'black',3)
    with frame((0,1.79,.012)):screen(.60,.3375,8)
    aperture((0,1.17,.03),.60,.66,[(.0035,-.004,.074),(.0055,0,.07),(.001,.009,.064),(-.05,.03,.05),(-.26,.04,.045)],'slate',6)
    geom([(a,1.17+b,-.215) for a,b in corners(.55,.61,.045,4)],[tuple(range(20))],'steel')
@@ -410,12 +434,12 @@ def dispenser():
    for k in range(9):box(((k-4)*.05,.887,-.09),(.03,.003,.17),'void')
    bar((-.2,1.482,.0),(.2,1.482,.0),.007,.005,'silkL')
    light('Lounge water point',(0,1.46,.0),(0,.9,-.1),1.3,(1,.8,.6),.42,.02)
-   limb([((0,1.37,-.2),.05,.05,.49),((0,1.375,-.12),.04,.04,.49),((0,1.34,-.075),.032,.032,.49),((0,1.28,-.07),.026,.026,.49)],'nickel',X)
-   knob((.17,1.36,-.2),.024,.03);knob((-.17,1.36,-.2),.024,.03,cap='ember')
+   limb([((0,1.37,-.225),.05,.05,.49),((0,1.375,-.12),.04,.04,.49),((0,1.34,-.075),.032,.032,.49),((0,1.28,-.07),.026,.026,.49)],'nickel',X)
+   knob((.17,1.36,-.216),.024,.036);knob((-.17,1.36,-.216),.024,.036,cap='ember')
    # Lower waste drawer.
    skin(rect(0,.51,.70,.40,.02,3),flat,.0365,.03,'joinery',.002,[slot(0,.665,.24,.02)],.6)
    plate_tag(-.27,.655,.0365,'WATER  02','POTABLE / RECOVERED')
-  mug(-.51,.18,.888,'iron');mug(-.37,.20,.888,'chalk')
+  mug(-.594,.164,.8885,'iron');mug(-.432,.192,.8885,'chalk')
 def galleywall():
  """Upper lockers with a continuous light valance, stone upstand and rail."""
  with frame((2.516,10.52,0)):
@@ -474,11 +498,13 @@ def settee():
  for a,b in zip(spans,spans[1:]):
   sweep(a,b,O([(.10,.06),(.52,.06),(.56,.10),(.56,.17),(.10,.17)],.015)[::-1],'void',.001)
   sweep(a,b,O([(.02,.19),(.70,.19),(.795,.275),(.80,.335),(.765,.36),(.02,.36)],[.01,.05,.05,.02,.012,.01])[::-1],'slate',.004)
-  sweep(a,b,O([(.0,.36),(.075,.36),(.055,.70),(.03,1.0),(.012,1.045),(-.01,1.045),(-.01,.36)],[0,.02,.05,.03,.012,.01,0])[::-1],'joinery',.004)
-  p=path(np.linspace(a,b,9),.70,.185);hose(list(p),.005,'coveL',6,2)
+  sweep(a,b,O([(.263,.36),(.245,.42),(.205,.53),(.155,.70),(.115,.86),(.075,.975),(.044,1.045),(-.01,1.045),(-.01,.36)],[.01,0,0,0,0,.022,.019,.014,.01])[::-1],'joinery',.004)
+  p=path(np.linspace(a,b,9),.688,.188);hose(list(p),.005,'coveL',6,2)
  for u in (.25,1.1,A+.1,A+.75,B+.05,END-.25):
-  p=V(path(u,.33,.0));lathe(p,[(.02,.07),(.03,.07),(.036,.062),(.04,.04),(.2,.034)],'iron',n=24)
- seat=lambda u,v:path(u,v,.378-.055*(.76-v)+.0)
+  p=V(path(u,.33,.0));lathe(p,[(0,.07),(.03,.07),(.036,.062),(.04,.04),(.2,.034)],'iron',n=20)
+ # v runs inward from the outer shell. On the seat the sheet normal
+ # points down, while on the rising back it already faces the sitter.
+ seat=lambda u,v:path(u,v,.356+.025*(v-.25))
  zz=CubicSpline([0,.12,.3,.46,.58],[(.245,.42),(.205,.53),(.155,.70),(.115,.86),(.075,.975)])
  back=lambda u,v:path(u,zz(v)[...,0],zz(v)[...,1])
  edges=[.115,A*.5+.06,A,A+ARC/2,B,END-.115]
@@ -488,13 +514,13 @@ def settee():
   seatmap.register('sofa','Lounge sofa',eye,path((a+b)/2,.625,1.227)-eye,pitch=-.04)
   a+=.0025;b-=.0025;n=max(2,round((b-a)/.155));m=(b-a)/n
   # Vertical channels, tighter through the corner; seat pads have one cross seam.
-  cushion(rounded([(a,.225),(b,.225),(b,.775),(a,.775)],.028),seat,.085,'aniline',.034,.014,[[(a,.50),(b,.50)]]+[[(a+m*k,.50),(a+m*k,.22)] for k in range(1,n)],.010,.011,.026,flip=False,welt='strapwelt',base=-.01)
-  cushion(rounded([(a,.012),(b,.012),(b,.565),(a,.565)],.028),back,.056,'aniline',.03,.010,[[(a,.40),(b,.40)]]+[[(a+m*k,0),(a+m*k,.40)] for k in range(1,n)],.011,.0105,.026,flip=True,welt='strapwelt')
+  cushion(rounded([(a,.254),(b,.254),(b,.775),(a,.775)],.028),seat,.085,'aniline',.034,.014,[[(a,.50),(b,.50)]]+[[(a+m*k,.50),(a+m*k,.25)] for k in range(1,n)],.010,.011,.026,flip=True,welt='strapwelt',base=-.012)
+  cushion(rounded([(a,.012),(b,.012),(b,.565),(a,.565)],.028),back,.056,'aniline',.03,.010,[[(a,.40),(b,.40)]]+[[(a+m*k,0),(a+m*k,.40)] for k in range(1,n)],.011,.0105,.026,welt='strapwelt',base=-.009)
  for a,b in ((.0,.108),(END-.108,END)):
   sweep(a,b,O([(.03,.19),(.72,.19),(.80,.28),(.80,.50),(.70,.60),(.03,.66)],[.02,.05,.05,.08,.12,.02])[::-1],'joinery',.03)
   sweep(a+.008,b-.008,O([(.10,.648),(.70,.592),(.755,.55),(.765,.565),(.71,.612),(.10,.672)],[.008,.03,.008,.006,.03,.008])[::-1],'aniline',.02)
  from living import pad
- for x,y,z,turn,tilt,c in [(1.78,15.21,.655,-11,-14,'strapwelt'),(3.93,14.95,.655,-48,16,'cushion')]:
+ for x,y,z,turn,tilt,c in [(1.78,15.21,.643,-11,-14,'strapwelt'),(3.93,14.95,.643,-48,16,'cushion')]:
   with frame((x,y,z),turn=turn,pitch=-22,roll=tilt):
    pad((0,0,0),.40,.15,.38,c,.62,.008,40,24)
    loop=[(a,0,b) for a,b in corners(.392,.372,.09,8)];hose(loop+loop[:2],.0028,'stitch',6,3)
@@ -506,7 +532,7 @@ def settee():
  light('Lounge settee underlight',(2.6,14.75,.17),(2.6,14.4,0),1.,(1,.6,.33),2.3,.04)
 def low_table():
  with frame((2.417,13.767,.023)):
-  spun((0,0,0),.46,.28,[(0,0,.15),(.012,0,.15),(.02,.006,.145),(.024,.05,.11),(.05,.09,.075),(.25,.075,.09),(.29,.02,.14),(.30,.0,.15)],'slate',8)
+  spun((0,0,0),.46,.28,[(-.011,0,.15),(.012,0,.15),(.02,.006,.145),(.024,.05,.11),(.05,.09,.075),(.25,.075,.09),(.29,.02,.14),(.308,.0,.15)],'slate',8)
   spun((0,0,0),.98,.56,[(.302,.17,.09),(.306,.13,.11),(.330,.03,.145),(.338,.008,.155),(.344,0,.158),(.362,0,.158),(.369,.002,.157),(.373,.009,.15),(.373,.034,.122),(.371,.039,.116),(.35,.039,.116)],'joinery',9)
   fillet((0,0,.3605),.90,.48,.03,.115,'wood',.002,9)
   from living import tablet,mug
@@ -515,5 +541,8 @@ def low_table():
   mug(.34,.12,.3757,'iron',True)
   with frame((.17,-.09,.3755),turn=14):
    for k,(w,m) in enumerate([(.24,'resin'),(.215,'aniline')]):
-    fillet((.008*k,0,.012+.022*k),w,w*.7,.004,.006,m,.001,3);fillet((.008*k+.003,0,.0195+.022*k),w-.012,w*.7-.01,.012,.003,'cloth',.001,2);fillet((.008*k,0,.0265+.022*k) if False else (.008*k,0,.027+.022*k),w,w*.7,.003,.006,m,.001,3)
-   label('FIELD NOTES',(.0,.04,.0508),.011,'tan',X,-Y,1,.16)
+    with frame((.008*k,0,.019*k)):
+     fillet((0,0,.002),w,w*.7,.004,.006,m,.001,3)
+     fillet((.003,0,.010),w-.012,w*.7-.01,.012,.003,'cloth',.001,2)
+     fillet((0,0,.0175),w,w*.7,.003,.006,m,.001,3)
+   label('FIELD NOTES',(.0,.04,.039),.011,'tan',X,-Y,1,.16)
