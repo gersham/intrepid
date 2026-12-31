@@ -85,14 +85,17 @@ test('sandbox travel retires probes and fire in the old frame and is ignored in 
   assert.equal(campaign.place,'berth')
   const s=createGame('sandbox')
   act(s,takeoff)
+  const inventory=s.survey.probes
+  act(s,select('buoy'),{type:'probe'})
+  assert.equal(s.survey.probes,inventory-1)
   s.flight.p=[3000,-800,18000]
-  s.survey.active.push({id:1,p:[0,0,0],target:'gate'})
   s.combat.incoming.push({from:[0,0,0],to:s.flight.p.slice(),damage:500})
   act(s,travel('unknown'),travel('rings'))
   assert.equal(s.place,'rings')
   assert.ok(byId(s,'relay'))
   assert.equal(s.stats.distance,0)
   assert.equal(s.survey.active.length,0)
+  assert.equal(resume(s).survey.probes,inventory)
   assert.equal(s.damage.hull,100)
   assert.equal(s.damage.shield,100)
   const relay=byId(s,'relay')
@@ -137,6 +140,23 @@ test('a live flight resumes deterministically with distance measured from actual
     step(other,dt,input)
   }
   assert.equal(saveGame(other),saveGame(s))
+})
+
+test('reloading each probe phase returns one craft without duplicating the scan',()=>{
+  let s=createGame('sandbox')
+  act(s,travel('rings'),select('relay'),{type:'probe'})
+  const phases=[]
+  for(let i=0;i<1500 && s.survey.active.length;i++){
+    const {phase}=s.survey.active[0]
+    if(phase!==phases.at(-1)){
+      phases.push(phase)
+      s=resume(s)
+    }
+    step(s,dt)
+  }
+  assert.deepEqual(phases,['launch','outbound','scanning','return','dock'])
+  assert.equal(s.survey.probes,6)
+  assert.equal(s.stats.scans,1)
 })
 
 test('assisted approach and jump resume without counting a new origin as flight distance',()=>{
@@ -259,13 +279,20 @@ test('a pending impact survives a save and a lost ship can retry an earlier chec
 test('corrupt and incompatible checkpoints fail before the next simulation tick',()=>{
   const s=createGame('sandbox')
   act(s,travel('rings'))
+  act(s,select('relay'),{type:'probe'})
+  act(s,{type:'skirmish'})
   const json=saveGame(s)
   for(const mutate of [
     x=>x.version++, x=>x.mode='story', x=>x.seed=-1, x=>x.time=null,
     x=>x.flight.p[0]=Number.MAX_VALUE, x=>x.damage.hits=[{}],
     x=>x.place='void', x=>x.stats.distance=-10, x=>x.flight.q=[0,0,0,0],
     x=>x.flight.v=[0,0], x=>x.power.drive='360', x=>x.damage.hull=-1,
+    x=>x.power.returnDrive=null, x=>x.damage.shieldDelay='3', x=>x.combat.notices=null,
+    x=>x.combat.missileCooldown={}, x=>x.combat.nextId=null, x=>x.combat.barrel=0,
+    x=>x.survey.active[0].dir=null, x=>x.survey.active[0].phase='missing',
+    x=>x.contacts.right=[], x=>x.entities.find(e=>e.hostile).model='missing',
     x=>x.combat.bolts=[{}], x=>x.survey.active=[null], x=>x.nav.progress=2,
+    x=>x.nav.destination='warp', x=>x.mission.jumpTo='berth',
     x=>x.mission.result='finished', x=>x.entities.push(x.entities[0]),
     x=>x.entities[0].p[1]=null, x=>x.walkEye=[1,2,3,4]
   ]){
@@ -277,6 +304,13 @@ test('corrupt and incompatible checkpoints fail before the next simulation tick'
     '{"__proto__":{},'+json.slice(1),'{"bad":'+'['.repeat(50)+'0'+']'.repeat(50)+','+json.slice(1)]){
     assert.throws(()=>loadGame(bad))
   }
+  const stranded=createGame()
+  act(stranded,takeoff)
+  stranded.entities=[]
+  assert.throws(()=>loadGame(JSON.stringify(stranded)),/objective contact/)
+  const missingPhase=createGame()
+  delete missingPhase.mission.phase
+  assert.throws(()=>loadGame(JSON.stringify(missingPhase)),/mission/)
   s.flight.v[1]=Infinity
   assert.throws(()=>saveGame(s))
 })

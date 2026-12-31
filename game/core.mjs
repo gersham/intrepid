@@ -50,7 +50,10 @@ function travel(s,place,type){
   s.place=place
   s.landed=place==='berth'
   setView(s,s.landed?'cockpit':'chase')
+  // Instant transfers skip the transit tick that normally recalls the probes.
+  const probes=s.survey.probes+s.survey.active.length
   loadSector(s,place)
+  s.survey.probes=probes
   s.events.push({type,place,p:s.flight.p.slice()})
 }
 
@@ -154,8 +157,25 @@ const count=x=>Number.isSafeInteger(x) && x>=0
 const unit=x=>amount(x) && x<=1
 const percent=x=>amount(x) && x<=100
 const vector=(a,n=3)=>Array.isArray(a) && a.length===n && a.every(number)
-const route=x=>x==='' || places.includes(x)
+const destination=x=>places.includes(x) && x!=='berth' && x!=='warp'
 const serial=x=>count(x) || (text(x) && x.length>0)
+const amounts=(obj,...keys)=>keys.every(key=>amount(obj[key]))
+// The v1 save needs the precise leg within each act. Re-entering a leg
+// would repeat its side effects, including spawning a wave or rescuing Kit.
+const stages={launch:0,outbound:1,relay:2,wreck:2,contact:3,repair:4,pod:5,homeward:5,station:5}
+
+function validProbe(p){
+  return record(p) && serial(p.id) && text(p.target) && count(p.bay) && p.bay>=1 && p.bay<=6 &&
+    vector(p.p) && vector(p.dir) && vector(p.up) && (p.prior==null || vector(p.prior)) &&
+    (p.anchor==null || vector(p.anchor)) && amounts(p,'age','elapsed','speed') && unit(p.progress) &&
+    ['launch','outbound','scanning','return','dock'].includes(p.phase) &&
+    (p.phase!=='scanning' || (vector(p.start) && vector(p.tangent)))
+}
+
+function validDrone(e){
+  return ['Clasp','Auger','Crown'].includes(e.model) && count(e.wave) && vector(e.axis) &&
+    vector(e.post) && amounts(e,'hold','phase','fireAt') && unit(e.charge) && unit(e.flash)
+}
 
 // Extra fields belong to the individual systems. Check those too, including
 // JSON exponents that parse to Infinity and objects too deep to serialize.
@@ -185,37 +205,48 @@ function validate(s){
   check(places.includes(s.place) && flag(s.landed) && views.includes(s.view) &&
     text(s.target) && flag(s.paused) && text(s.room) && (s.walkEye===null || vector(s.walkEye)) &&
     Array.isArray(s.events),'bridge')
-  const {stats,flight,power,damage,combat,survey,nav,mission}=s
+  const {stats,flight,power,damage,combat,survey,nav,contacts,mission}=s
   check(record(stats) && ['kills','rescued','scans','jumps','missiles','repairs'].every(k=>count(stats[k])) &&
     amount(stats.damage) && amount(stats.distance),'statistics')
   check(record(flight) && vector(flight.p) && vector(flight.v) && vector(flight.omega) &&
     vector(flight.q,4) && Math.abs(Math.hypot(...flight.q)-1)<.001 &&
     amount(flight.speed) && unit(flight.thrust) && flag(flight.assist),'flight')
-  check(record(power) && ['drive','shields','weapons','services','propellant','diamond'].every(k=>amount(power[k])),'power')
+  check(record(power) && amounts(power,'drive','shields','weapons','services','propellant',
+    'diamond','jump','returnDrive','draw','flow'),'power')
   check(record(damage) && percent(damage.hull) && percent(damage.shield) && unit(damage.drive) &&
-    flag(damage.breach) && flag(damage.bot) && unit(damage.repair) &&
+    flag(damage.breach) && flag(damage.bot) && flag(damage.manual) && flag(damage.isolated) &&
+    unit(damage.repair) && unit(damage.pressure) && amount(damage.shieldDelay) &&
     Array.isArray(damage.hits) && damage.hits.every(h=>record(h) && amount(h.amount) && vector(h.p)),'damage')
   check(record(combat) && unit(combat.heat) && count(combat.missiles) && unit(combat.lock) &&
+    text(combat.lockId) && flag(combat.defence) && flag(combat.overheated) && places.includes(combat.place) &&
+    amounts(combat,'railCooldown','missileCooldown','defenceCooldown') && count(combat.nextId) &&
+    [-1,1].includes(combat.barrel) && record(combat.notices) && Object.values(combat.notices).every(amount) &&
     Array.isArray(combat.bolts) && combat.bolts.every(b=>record(b) && serial(b.id) &&
-      vector(b.p) && vector(b.v) && flag(b.enemy) && ['round','missile'].includes(b.kind) && number(b.ttl)) &&
+      vector(b.p) && vector(b.v) && flag(b.enemy) && ['round','missile'].includes(b.kind) &&
+      amounts(b,'ttl','damage') && (b.kind!=='missile' || text(b.target))) &&
     Array.isArray(combat.incoming) && combat.incoming.every(h=>record(h) &&
       vector(h.from) && vector(h.to) && amount(h.damage)),'combat')
-  check(record(survey) && unit(survey.progress) && count(survey.probes) &&
-    Array.isArray(survey.active) && survey.active.every(p=>record(p) &&
-      vector(p.p) && serial(p.id) && text(p.target)),'survey')
-  check(record(nav) && route(nav.destination) && flag(nav.jumping) && unit(nav.progress) &&
-    (!nav.jumping || nav.destination!==''),'navigation')
+  check(record(survey) && unit(survey.progress) && unit(survey.direct) && count(survey.probes) &&
+    places.includes(survey.place) && text(survey.target) && text(survey.hint) && flag(survey.held) &&
+    count(survey.nextBay) && survey.nextBay>=1 && survey.nextBay<=6 && Array.isArray(survey.active) &&
+    survey.probes+survey.active.length<=6 && survey.active.every(validProbe),'survey')
+  check(record(nav) && destination(nav.destination) && flag(nav.jumping) && unit(nav.progress) &&
+    (!nav.jumping || nav.destination!==s.place),'navigation')
   check(record(mission) && count(mission.stage) && text(mission.title) && text(mission.objective) &&
-    text(mission.hint) && text(mission.targetId) && route(mission.jumpTo) &&
+    text(mission.hint) && text(mission.targetId) && (mission.jumpTo==='' || destination(mission.jumpTo)) &&
+    (s.mode==='sandbox' || (text(mission.phase) && stages[mission.phase]===mission.stage)) &&
     ['playing','won','lost'].includes(mission.result),'mission')
-  check(Array.isArray(s.entities),'contacts')
+  check(record(contacts) && count(contacts.wave) && (contacts.place==='' || destination(contacts.place)) && amount(contacts.time) &&
+    (!contacts.wave || (vector(contacts.right) && vector(contacts.up))) && Array.isArray(s.entities),'contacts')
   const ids=new Set()
   for(const e of s.entities){
     check(record(e) && text(e.id) && e.id!=='' && !ids.has(e.id) && kinds.includes(e.kind) &&
       text(e.name) && vector(e.p) && vector(e.v) && amount(e.r) && number(e.hp) && amount(e.maxHp) &&
-      flag(e.hostile) && flag(e.scanned) && flag(e.dead),'contact')
+      flag(e.hostile) && flag(e.scanned) && flag(e.dead) && (e.kind!=='drone' || validDrone(e)),'contact')
     ids.add(e.id)
   }
+  if(s.mode==='campaign' && mission.result==='playing' && !nav.jumping && mission.targetId)
+    check(ids.has(mission.targetId),'objective contact')
 }
 
 export function saveGame(s){
