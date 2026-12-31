@@ -150,6 +150,17 @@
   pair([['refuel','Sealed'],['refuelmid','Travel'],['refuelopen','Open']])
   pair([['strut-main','Down'],['strut-partial','Travel'],['strut-stow','Stowed']])
   pair([['strut-nose','Level'],['strut-nosebed','Rock']])
+  pair([['suit','In the rack'],['groundcrew','On the apron']])
+  pair([['fieldteam','H6'],['crawlers','D8'],['quadout','Survey flight']])
+  pair([['overhaul','Plates shut'],['overhaulopen','Raised']])
+  pair([['bays','Sealed'],['baydoors','Open'],['payload','Array']])
+  pair([['sideaft','Fairing'],['exhaust','Louvres'],['tailbelly','Underside']])
+  pair([['boarding','Apron'],['rampfoot','Toe'],['rampsill','Sill']])
+  pair([['baya','Bay A'],['dorsal','Dorsal'],['wingroot','Wing root']])
+  pair([['hold','Bay'],['lash','Restraint'],['crossstairs','Stairs']])
+  pair([['bridge','Bridge'],['command','Command'],['jumpopen','Seats']])
+  pair([['plantcross','Power'],['plantfeed','Diamond rod'],['jumpstatus','Jump']])
+  pair([['workbench','Bench'],['overlook','Overlook']])
   function sightlines(item){
     const choices=matches.get(item)
     if(!choices){

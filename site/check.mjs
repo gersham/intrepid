@@ -275,6 +275,17 @@ for(const [route,target] of [['#photo/world-orbit-rocky',viewerUrl+'orbit?env=ro
 for(const [photo,choices] of [
   ['cellcut',['cellclosed','cellcut']],
   ['intake-earth',['intake-earth','intake-jovian']],
+  ['groundcrew',['suit','groundcrew']],
+  ['crawlers',['fieldteam','crawlers','quadout']],
+  ['overhaulopen',['overhaul','overhaulopen']],
+  ['baydoors',['bays','baydoors','payload']],
+  ['exhaust',['sideaft','exhaust','tailbelly']],
+  ['rampfoot',['boarding','rampfoot','rampsill']],
+  ['dorsal',['baya','dorsal','wingroot']],
+  ['lash',['hold','lash','crossstairs']],
+  ['command',['bridge','command','jumpopen']],
+  ['plantfeed',['plantcross','plantfeed','jumpstatus']],
+  ['overlook',['workbench','overlook']],
   ['refuelopen',['refuel','refuelmid','refuelopen']],
   ['strut-partial',['strut-main','strut-partial','strut-stow']],
   ['world-orbit-rocky',['world-orbit-rocky','world-command-rocky','world-lounge-rocky']]

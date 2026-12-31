@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080e16">
   <title>Power plants &amp; jump drive · Intrepid SC-07</title>
-  <meta name="description" content="Engineering and navigation orders for Intrepid SC-07. Check antimatter draw, the 10 g governor, exit velocity and tidal clearance before departure.">
+  <meta name="description" content="Engineering and navigation orders for Intrepid SC-07. Check diamond consumption, the 10 g governor, exit velocity and tidal clearance before departure.">
   <meta property="og:title" content="Intrepid SC-07 · Power plants &amp; jump drive">
-  <meta property="og:description" content="Engineering and navigation orders for Intrepid SC-07. Check antimatter draw, the 10 g governor, exit velocity and tidal clearance before departure.">
+  <meta property="og:description" content="Engineering and navigation orders for Intrepid SC-07. Check diamond consumption, the 10 g governor, exit velocity and tidal clearance before departure.">
   <meta property="og:image" content="https://gersham.github.io/intrepid/photos/drives.webp">
   <meta property="og:image:alt" content="A transverse passage separates the jump drive from the two power plants aft. All three span the full height of the machinery space.">
   <meta property="og:type" content="article">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="../flight.css?v=3e9ff38d4514">
-  <link rel="stylesheet" href="../field.css?v=c510a6d1831c">
-  <script id="guide-module" data-ratings="{&quot;power&quot;:{&quot;plants&quot;:2,&quot;maxGWEach&quot;:450,&quot;conversion&quot;:0.99999999,&quot;antimatterKg&quot;:5.2,&quot;matterKg&quot;:5.2},&quot;jump&quot;:{&quot;ratingC&quot;:450,&quot;drawGW&quot;:100,&quot;nominalDays&quot;:90},&quot;peakAllocation&quot;:{&quot;defenceGW&quot;:500,&quot;servicesGW&quot;:40},&quot;torch&quot;:{&quot;units&quot;:2,&quot;thrustMNEach&quot;:100,&quot;sustainedG&quot;:10},&quot;reference&quot;:{&quot;dryTonnes&quot;:1000,&quot;plantsTW&quot;:0.9,&quot;drawGW&quot;:360,&quot;jetEfficiency&quot;:0.8,&quot;thrustGain&quot;:100,&quot;reserve&quot;:0.2}}" type="module" src="../field.mjs?v=9fb0f4bfad43"></script>
+  <link rel="stylesheet" href="../flight.css?v=eb23509347f0">
+  <link rel="stylesheet" href="../field.css?v=69b310667177">
+  <script id="guide-module" data-ratings="{&quot;power&quot;:{&quot;plants&quot;:2,&quot;maxGWEach&quot;:450,&quot;conversion&quot;:0.99999999,&quot;fuel&quot;:&quot;Synthetic diamond&quot;,&quot;rodKgEach&quot;:5.2},&quot;jump&quot;:{&quot;ratingC&quot;:450,&quot;drawGW&quot;:100,&quot;nominalDays&quot;:90},&quot;peakAllocation&quot;:{&quot;defenceGW&quot;:500,&quot;servicesGW&quot;:40},&quot;torch&quot;:{&quot;units&quot;:2,&quot;thrustMNEach&quot;:100,&quot;sustainedG&quot;:10},&quot;reference&quot;:{&quot;dryTonnes&quot;:1000,&quot;plantsTW&quot;:0.9,&quot;drawGW&quot;:360,&quot;jetEfficiency&quot;:0.8,&quot;thrustGain&quot;:100,&quot;reserve&quot;:0.2}}" type="module" src="../field.mjs?v=03d89c8ab204"></script>
 </head>
 <body id="top" class="guide power">
 <a class="skip" href="#main">Skip to guide</a>
@@ -24,20 +24,20 @@
   <div class="frame bar">
     <a class="brand" href="../" aria-label="Survey Command, Intrepid home"><img src="../mark.svg" width="42" height="42" alt=""> Survey Command</a>
     <nav aria-label="Ship file"><a href="../#systems">Ship file</a><a href="../refuel/">Refuelling</a><a href="#top" aria-current="page">Power &amp; jump</a><a href="../#plans">Plans</a></nav>
-    <a class="entry" href="../viewer/?v=ca54eeba4001#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Ship viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+    <a class="entry" href="../viewer/?v=66a02ad5a5e1#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Ship viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
   </div>
 </header>
 <main id="main">
   <div class="cover">
     <a class="cover-art" href="../#photo/drives" aria-label="Enlarge Power and propulsion">
-      <img width="5120" height="3041" src="../photos/drives.webp?v=eccac5f4bfd0" srcset="../photos/drives-sm.webp?v=4785dd44dba1 736w, ../photos/drives.webp?v=eccac5f4bfd0 3200w" sizes="(max-width:850px) 100vw, 75vw" alt="A transverse passage separates the jump drive from the two power plants aft. All three span the full height of the machinery space." fetchpriority="high">
+      <img width="5120" height="3041" src="../photos/drives.webp?v=ca91eef5e1d5" srcset="../photos/drives-sm.webp?v=f2a6726dfafb 736w, ../photos/drives.webp?v=ca91eef5e1d5 3200w" sizes="(max-width:850px) 100vw, 75vw" alt="A transverse passage separates the jump drive from the two power plants aft. All three span the full height of the machinery space." fetchpriority="high">
       <span>Power and propulsion <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
     <div class="frame">
       <div class="cover-copy">
         <p class="folio"><span></span>SC-07 <i></i> Field guide 02</p>
         <h1>Power plants <br>&amp; jump drive</h1>
         <p class="intro">The standard survey passage calls for 90 days in jump. At 450 c, that puts the crew 110.88 light-years from home.</p>
-        <div class="actions"><a class="button" href="#antimatter">Calculate fuel <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
+        <div class="actions"><a class="button" href="#diamond">Calculate fuel <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a>
           <a class="link" href="#limits">Check a track <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 14 12 21 19 14"/></svg></a></div>
       </div>
     </div>
@@ -49,11 +49,11 @@
       <div class="story">
         <h2 id="plant-title">Taking <br>the watch</h2>
         <p class="standfirst">Face aft from the cross passage. Plant 01 is on your right, to port. Plant 02 is to starboard. The jump drive is directly behind you.</p>
-        <p>At handover, check the containment fields and coolant returns on both panels. Read the electrical output of each plant and compare the combined figure with the bridge log.</p>
-        <p>Enter the <strong>antimatter draw</strong> in the plant log. Record <strong>torch consumption</strong> separately. The wing scoops can top up the graphite stores and feed hydrogen to the torches. Only a depot can refill the antimatter traps.</p>
+        <p>At handover, check the conversion fields, rod travel and coolant returns on both panels. Read the electrical output of each plant and compare the combined figure with the bridge log.</p>
+        <p>Log <strong>diamond consumption</strong> in kilograms and <strong>torch propellant</strong> in tonnes. The wing scoops can recover carbon and water for the torches. They cannot replace a spent rod.</p>
         <div class="actions">
-          <a class="link" href="../viewer/?v=ca54eeba4001#plant"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Machinery section <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
-          <a class="link" href="../plans.html?v=b550520e66a3#machinery">Deck plan <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a class="link" href="../viewer/?v=66a02ad5a5e1#plant"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Machinery section <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a class="link" href="../plans.html?v=1cb7fd94cfec#machinery">Deck plan <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
         </div>
       </div>
       <div class="stack">
@@ -62,23 +62,23 @@
       <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
           <figcaption><span>Plate A</span> Looking aft between the plant jackets. The grating carries the centre aisle over the service lines.</figcaption>
         </figure>
-        <div class="actions"><a class="link" href="../viewer/?v=ca54eeba4001#service"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Service aisle <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
-          <a class="link" href="../viewer/?v=ca54eeba4001#plantstatus">Plant 01 instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
+        <div class="actions"><a class="link" href="../viewer/?v=66a02ad5a5e1#service"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Service aisle <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a class="link" href="../viewer/?v=66a02ad5a5e1#plantstatus">Plant 01 instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
       </div>
     </div>
     <div class="split lower">
       <div class="story">
-        <h3>From the traps to the main bus</h3>
-        <p>Each plant holds antimatter in electromagnetic traps. The feed meters release it in small packets. In the chamber, each packet meets an equal mass of elemental matter and the two annihilate.</p>
-        <p>The converters recover the energy of the annihilation products and feed it to the main bus. The coolant loop carries away the small amount of heat left in each converter.</p>
-        <p id="canisters">At station 51.075, a flush port beneath each plant takes one sealed M–AM canister. Each canister holds 2.6 kg of each reactant. The ship carries <strong>5.2 kg of antimatter</strong> and <strong>5.2 kg of elemental matter</strong> in all.</p>
-        <div class="actions"><a class="link" href="../viewer/?v=ca54eeba4001#canisters"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Canister ports <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a class="link" href="../refuel/#couplings">Dock connections <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
+        <h3>From diamond to the main bus</h3>
+        <p>Each plant advances a synthetic diamond rod into a narrow conversion field. Only the tip inside the field releases energy. The feed motor adjusts the advance rate to match demand on the main bus.</p>
+        <p>The polished crystal gives the drive rollers a precise surface to grip. Check the indexed collar against the mass shown on the plant panel before accepting a replacement.</p>
+        <p id="canisters">At station 51.075, a flush port under each plant takes one <strong>5.2 kg diamond rod</strong> in a keyed cartridge. The two rods supply <strong>10.4 kg</strong> of fuel in all.</p>
+        <div class="actions"><a class="link" href="../viewer/?v=66a02ad5a5e1#canisters"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Diamond rod ports <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a><a class="link" href="../refuel/#couplings">Dock connections <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a></div>
       </div>
       <div class="story">
         <h3>On a plant trip</h3>
-        <p>Confirm that both feeds to the affected chamber have closed. Open the bus tie, inhibit jump and shut down the refinery. Check reserve power at the traps, coolant pumps and monitors before transferring essential loads to the other plant.</p>
-        <p>Report the surviving plant’s output and thermal margin to the bridge. Agree on a new thrust limit before the next burn.</p>
-        <div class="annotation"><b>Containment</b> The storage traps stay energised after shutdown. Closing the feed isolates the chamber. It leaves the full remaining inventory in the traps.</div>
+        <p>Loss of the conversion field stops the reaction. The feed brake holds the rod. Open the bus tie and check for damage from stored electrical energy and hot coolant. Independent batteries keep the controls alive for restart.</p>
+        <p>One 450 GW plant can run both torches at 360 GW, leaving 90 GW for all other loads. Count only the rod in the working plant. Select <strong>One</strong> under <a href="#diamond">Plants online</a> to recalculate the passage.</p>
+        <div class="annotation"><b>Cold storage</b> With the field off, the remaining fuel is solid diamond. A cracked cartridge cannot start conversion. Isolate damaged equipment before replacing a rod.</div>
       </div>
     </div>
   </section>
@@ -88,34 +88,34 @@
       <div class="kicker"><span>02</span> Energy budget <i></i><small>Engineering &nbsp; / &nbsp; Passage orders</small></div>
       <div class="split">
         <div class="story">
-          <h2 id="power-title">Antimatter <br>draw</h2>
-          <p class="standfirst">Allow <strong><span data-reading="jumpPerLy">39.01 g</span> of antimatter per light-year</strong> in jump. The field draws 100 GW at 450 c. In 24 hours it uses <span data-reading="jumpDay">48.07 g</span>.</p>
-          <p>Each plant can put 450 GW on the bus. With both at full output, the feed meters deliver <span data-reading="perHour">18.025 g/h</span> of antimatter and the same mass of elemental matter. The torch pair alone uses <span data-reading="torchPerHour">7.210 g/h</span> per feed, or <span data-reading="quarterHour">1.80 g</span> for a quarter-hour burn.</p>
+          <h2 id="power-title">Diamond <br>draw</h2>
+          <p class="standfirst">Allow <strong><span data-reading="jumpPerLy">78.03 g</span> of diamond per light-year</strong> in jump. The field draws 100 GW at 450 c. In 24 hours it uses <span data-reading="jumpDay">96.13 g</span>.</p>
+          <p>Each plant can put 450 GW on the bus. Together they consume <span data-reading="perHour">36.050 g/h</span> at full output. The torch pair alone uses <span data-reading="torchPerHour">14.420 g/h</span>, or <span data-reading="quarterHour">3.60 g</span> for a quarter-hour burn.</p>
           <p>Both plants convert <strong><span data-reading="efficiency">99.999999%</span></strong> of the energy released in the chambers into electricity. At full output the two converters shed <span data-reading="lost">9.0 kW</span> of heat between them.</p>
         </div>
         <div class="instrument">
-          <div class="label">Antimatter feed &nbsp; / &nbsp; Full power</div>
-          <div class="big-reading"><span data-reading="feed">5.01 mg/s</span></div>
-          <p>The matter feed runs at the same rate.</p>
+          <div class="label">Both rods &nbsp; / &nbsp; Full power</div>
+          <div class="big-reading"><span data-reading="feed">10.01 mg/s</span></div>
+          <p>Each rod supplies <span data-reading="perPlant">5.007 mg/s</span> at 450 GW.</p>
           <dl class="values">
             <div><dt>Bus output</dt><dd><span data-reading="electric">900 GW</span></dd></div>
             <div><dt>Electrical conversion</dt><dd><span data-reading="efficiency">99.999999%</span></dd></div>
             <div><dt>Converter loss</dt><dd><span data-reading="lost">9.0 kW</span></dd></div>
-            <div><dt>Antimatter draw</dt><dd><span data-reading="perHour">18.025 g/h</span></dd></div>
+            <div><dt>Diamond used</dt><dd><span data-reading="perHour">36.050 g/h</span></dd></div>
           </dl>
-          <div class="equation"><strong>ṁ<sub>anti</sub> = P<sub>bus</sub> / (2ηc²)</strong>
-            <p>For kg/s, use bus power in watts, η = 0.99999999 and c = 299,792,458 m/s. Each feed supplies half the reacting mass.</p></div>
+          <div class="equation"><strong>ṁ = P<sub>bus</sub> / (ηc²)</strong>
+            <p>For kg/s, use bus power in watts, η = 0.99999999 and c = 299,792,458 m/s. This gives the total draw across all active rods.</p></div>
         </div>
       </div>
-      <section class="lower" id="antimatter" aria-labelledby="passage-title">
-        <div class="split range-brief">
+      <section class="lower" id="diamond" aria-labelledby="passage-title">
+        <div class="split range-brief" id="antimatter">
           <div class="story">
             <h3 id="passage-title">Three months in jump</h3>
-            <p class="standfirst">On a clear track at 450 c, Intrepid covers <strong><span data-reading="nominalRange">110.88 light-years</span></strong> in 90 days. The field consumes <span data-reading="nominalUse">4.326 kg</span> from each store.</p>
-            <p>Out of a full charge, that leaves <span data-reading="nominalLeft">874 g</span> of each reactant, or <span data-reading="nominalPercent">16.8%</span>. Allow for ship’s services and the departure and braking burns before fixing the arrival reserve.</p>
+            <p class="standfirst">On a clear track at 450 c, Intrepid covers <strong><span data-reading="nominalRange">110.88 light-years</span></strong> in 90 days. The field consumes <span data-reading="nominalUse">8.652 kg</span> of diamond.</p>
+            <p>Two fresh rods leave <span data-reading="nominalLeft">1,748 g</span> aboard, or <span data-reading="nominalPercent">16.8%</span>. Allow for ship’s services and the departure and braking burns before fixing the arrival reserve.</p>
           </div>
           <div class="instrument">
-            <div class="label">Full stores &nbsp; / &nbsp; 5.2 kg per feed</div>
+            <div class="label">Full stores &nbsp; / &nbsp; 10.4 kg total</div>
             <dl class="values">
               <div><dt>Nominal passage</dt><dd>90 days</dd></div>
               <div><dt>With 20% held back</dt><dd><span data-reading="reserveDays">86.55 days</span></dd></div>
@@ -126,8 +126,8 @@
         </div>
         <div class="story wide">
           <h3>Passage orders</h3>
-          <p>For <strong>30 days in jump</strong> over <span data-reading="monthRange">36.96 light-years</span>, the field consumes <span data-reading="monthUse">1,442 g</span> from each feed. With a fifth held back, round the depot order up to <strong><span data-reading="monthOrder">1,803 g</span> of each</strong>.</p>
-          <p>Enter the average watch load for life support, instruments and other services throughout the passage. Each gigawatt over 30 days costs <span data-reading="watchMonth">14.42 g</span> per feed. Add the time under thrust separately. The torches draw 360 GW in addition to the watch load.</p>
+          <p>For <strong>30 days in jump</strong> over <span data-reading="monthRange">36.96 light-years</span>, the field consumes <span data-reading="monthUse">2,884 g</span> of diamond. With a fifth held back, round the total up to <strong><span data-reading="monthOrder">3,605 g</span></strong>.</p>
+          <p>Enter the average watch load for life support, instruments and other services throughout the passage. Each gigawatt over 30 days costs <span data-reading="watchMonth">28.84 g</span> of diamond. Add the time under thrust separately. The torches draw 360 GW in addition to the watch load.</p>
         </div>
         <div class="console passage">
           <form id="passage-form" class="controls" data-interactive hidden aria-label="Passage power and reserve">
@@ -154,7 +154,8 @@
               </div>
             </div>
             <label>Reserve (%)<input type="number" name="reserve" min="0" max="99" step="1" required value="20"></label>
-            <p class="fine">Enter jump time or distance in light-years. A 100% watch load takes the full bus. Set the reserve to zero to remove the arrival minimum.</p>
+            <label>Plants online<select name="online"><option value="2" selected>Both</option><option value="1">One</option></select></label>
+            <p class="fine">Each plant adds 450 GW and one 5.2 kg rod. Watch percentages use the available output. Changing plants preserves the requested watts.</p>
             <div class="passage-presets">
               <button type="button" id="apply-nominal" class="link">90 days · No minimum <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg></button>
               <button type="button" id="restore-patrol" class="link">Reset to 30 days · 20% <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12H4M11 5 4 12 11 19"/></svg></button>
@@ -164,36 +165,37 @@
             <p id="passage-note" role="alert" hidden></p>
             <div id="passage-result" role="status" aria-atomic="true" tabindex="-1" data-state="clear">
               <div class="totals">
-                <div><span class="label">Minimum load per feed</span><strong><span data-reading="required">1.8025 kg</span></strong></div>
+                <div><span class="label">Minimum diamond load</span><strong><span data-reading="required">3.6050 kg</span></strong></div>
                 <p><span data-reading="jumpRange">36.96 ly</span> in jump<br><span data-reading="patrolTime">720.00 h</span> total<br><span data-reading="averagePower">100.00 GW</span> average</p>
               </div>
               <dl class="values">
-                <div><dt>Jump field</dt><dd><span data-reading="jumpFuel">1.4420 kg</span></dd></div>
+                <div><dt>Jump field</dt><dd><span data-reading="jumpFuel">2.8840 kg</span></dd></div>
                 <div><dt>Watch loads</dt><dd><span data-reading="watchFuel">0 g</span></dd></div>
                 <div><dt>Torch burns</dt><dd><span data-reading="burnFuel">0 g</span></dd></div>
-                <div><dt>Consumed per feed</dt><dd><span data-reading="expended">1.4420 kg</span></dd></div>
-                <div><dt>Reserve (<span data-reading="reserveTarget">20%</span>)</dt><dd><span data-reading="remaining">360.50 g</span></dd></div>
+                <div><dt>Diamond used</dt><dd><span data-reading="expended">2.8840 kg</span></dd></div>
+                <div><dt>Reserve (<span data-reading="reserveTarget">20%</span>)</dt><dd><span data-reading="remaining">721.00 g</span></dd></div>
+                <div><dt>Minimum per rod</dt><dd><span data-reading="perRod">1.8025 kg</span></dd></div>
               </dl>
               <div class="capacity-check">
-                <div class="label">From full stores &nbsp; / &nbsp; 5.2 kg each</div>
+                <div class="label">Full rods online &nbsp; / &nbsp; <span data-reading="onlineMass">10.4 kg</span></div>
                 <b><span data-reading="fuelStatus">Within capacity</span></b>
                 <div id="fuel-gauge" aria-hidden="true" style="--balance:72.26933678720319%;--reserve:20%"></div>
-                <p><span data-reading="fullBalance">3.7580 kg left per feed (72.3%)</span></p>
+                <p><span data-reading="fullBalance">7.5160 kg left (72.3%)</span></p>
                 <p>Jump time available &nbsp; <span data-reading="availableTime">86 d 13 h 7 min</span></p>
               </div>
-              <p class="fine">Load equal masses of antimatter and elemental matter. The mark on the gauge shows the selected reserve. Check <a href="#endurance">torch endurance</a> separately.</p>
+              <p class="fine">The order assumes equal loads on the active plants. The mark shows the selected reserve. Check <a href="#endurance">torch endurance</a> separately.</p>
             </div>
           </div>
         </div>
         <div class="split flight-orders">
           <div class="annotation patrol-order">
-            <b>Patrol &nbsp; / &nbsp; 2 kg per feed</b>
-            <p>Allow 10 GW for the watch throughout the 30-day crossing. Split 15 minutes of torch time between departure and braking. With 2 kg of each reactant at departure, expect <span data-reading="patrolBalance">412 g</span> of each on arrival.</p>
+            <b>Patrol &nbsp; / &nbsp; 4 kg aboard</b>
+            <p>Allow 10 GW for the watch throughout the 30-day crossing. Split 15 minutes of torch time between departure and braking. With 2 kg on each rod at departure, expect <span data-reading="patrolBalance">824 g</span> total on arrival.</p>
             <button type="button" id="apply-patrol" class="link" data-interactive hidden>Enter patrol orders <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 10 12 3 19 10"/></svg></button>
           </div>
           <div class="annotation patrol-order">
             <b>Peak demand &nbsp; / &nbsp; 15 minutes</b>
-            <p>During a burn, the bridge can assign 500 GW to shields and weapons together and 40 GW to ship’s services. With the torch pair at 360 GW, all <span data-reading="electric">900 GW</span> is committed. Fifteen minutes costs <span data-reading="peakUse">4.51 g</span> per feed. Log only the time at peak.</p>
+            <p>During a burn, the bridge can assign 500 GW to shields and weapons together and 40 GW to ship’s services. With the torch pair at 360 GW, all <span data-reading="electric">900 GW</span> is committed. Fifteen minutes costs <span data-reading="peakUse">9.01 g</span> of diamond. Log only the time at peak.</p>
             <button type="button" id="apply-peak" class="link" data-interactive hidden>Enter peak demand <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3V21M5 10 12 3 19 10"/></svg></button>
           </div>
         </div>
@@ -216,9 +218,9 @@
         <div class="split burn">
           <div class="story">
             <h2 id="burn-title">Holding 10 g</h2>
-            <p class="standfirst">Just over two minutes into a full burn, thrust starts to fall. Check the accelerometer. If it holds at 10 g, the governor has taken over.</p>
-            <p>The <a href="../refuel/#load">reference departure</a> puts 1,125.391 t of graphite and water aboard a 1,000 t dry ship. Each torch delivers 100 MN at ignition. Together they expel <span data-reading="fullRate">694.44 kg/s</span> at <span data-reading="exhaust">288 km/s</span> and accelerate Intrepid at 9.60 g.</p>
-            <p>At <strong><span data-reading="switchTime">123.78 s</span></strong> the ship’s mass falls to 2,039.43 t and acceleration reaches 10 g. The governor reduces flow and raises exhaust speed. Four minutes after ignition the torches deliver <span data-reading="endForce">192.4 MN</span> between them. Acceleration is still 10 g.</p>
+            <p class="standfirst">Watch the thrust reading during the second minute of a full burn. It will start to fall. Check the accelerometer. If it holds at 10 g, the governor has taken over.</p>
+            <p>The <a href="../refuel/#load">reference departure</a> puts 1,115.140 t of graphite and water aboard a 1,000 t dry ship. Each torch delivers 100 MN at ignition. Together they expel <span data-reading="fullRate">694.44 kg/s</span> at <span data-reading="exhaust">288 km/s</span> and accelerate Intrepid at 9.64 g.</p>
+            <p>At <strong><span data-reading="switchTime">109.02 s</span></strong> the ship’s mass falls to 2,039.43 t and acceleration reaches 10 g. The governor reduces flow and raises exhaust speed. Four minutes after ignition the torches deliver <span data-reading="endForce">191.5 MN</span> between them. Acceleration is still 10 g.</p>
             <div class="equation">
               <strong>F = min(200 MN, m × 10 g)</strong>
               <p>Use current mass <i>m</i> in kg and 1 g = 9.80665 m/s². With effective power <i>P</i> in watts, thrust is 2<i>P</i> / <i>v</i> at exhaust speed <i>v</i>. Mass flow is <i>F</i>² / (2<i>P</i>).</p>
@@ -227,7 +229,7 @@
           </div>
           <div class="instrument burn-panel">
             <svg id="burn-plot" class="schematic" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="burn-plot-title burn-plot-desc" viewBox="0 0 502 297" >
-  <title id="burn-plot-title">Initial acceleration and combined thrust over four minutes</title><desc id="burn-plot-desc">The governor takes over at 123.78 seconds. Acceleration holds at 10 g as combined thrust falls from 200 MN to 192.4 MN by the fourth minute.</desc>
+  <title id="burn-plot-title">Initial acceleration and combined thrust over four minutes</title><desc id="burn-plot-desc">The governor takes over at 109.02 seconds. Acceleration holds at 10 g as combined thrust falls from 200 MN to 191.5 MN by the fourth minute.</desc>
   <defs><pattern id="burn-plot-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#1c3445" stroke-width=".75"/></pattern></defs>
   <rect width="502" height="297" fill="#0b1926"/><rect width="502" height="297" fill="url(#burn-plot-grid)"/>
   <g class="diagram-mark">
@@ -241,13 +243,13 @@
       <text x="72" y="49">10.0</text><text x="72" y="109">9.5</text>
       <text x="72" y="180">200</text><text x="72" y="252">190</text>
     </g>
-    <path d="M282.0477739923126 36V116M282.0477739923126 166V253" stroke="#91a8b8" stroke-width="1.8" stroke-dasharray="4 4"/>
-    <path d="M84.00 92.53L85.60 92.16L87.20 91.78L88.80 91.40L90.40 91.03L92.00 90.65L93.60 90.27L95.20 89.89L96.80 89.51L98.40 89.14L100.00 88.76L101.60 88.38L103.20 88.00L104.80 87.62L106.40 87.24L108.00 86.86L109.60 86.48L111.20 86.10L112.80 85.72L114.40 85.34L116.00 84.96L117.60 84.58L119.20 84.20L120.80 83.81L122.40 83.43L124.00 83.05L125.60 82.67L127.20 82.28L128.80 81.90L130.40 81.52L132.00 81.13L133.60 80.75L135.20 80.37L136.80 79.98L138.40 79.60L140.00 79.21L141.60 78.83L143.20 78.44L144.80 78.06L146.40 77.67L148.00 77.28L149.60 76.90L151.20 76.51L152.80 76.12L154.40 75.74L156.00 75.35L157.60 74.96L159.20 74.57L160.80 74.19L162.40 73.80L164.00 73.41L165.60 73.02L167.20 72.63L168.80 72.24L170.40 71.85L172.00 71.46L173.60 71.07L175.20 70.68L176.80 70.29L178.40 69.90L180.00 69.51L181.60 69.12L183.20 68.72L184.80 68.33L186.40 67.94L188.00 67.55L189.60 67.15L191.20 66.76L192.80 66.37L194.40 65.97L196.00 65.58L197.60 65.19L199.20 64.79L200.80 64.40L202.40 64.00L204.00 63.61L205.60 63.21L207.20 62.82L208.80 62.42L210.40 62.02L212.00 61.63L213.60 61.23L215.20 60.83L216.80 60.43L218.40 60.04L220.00 59.64L221.60 59.24L223.20 58.84L224.80 58.44L226.40 58.05L228.00 57.65L229.60 57.25L231.20 56.85L232.80 56.45L234.40 56.05L236.00 55.65L237.60 55.24L239.20 54.84L240.80 54.44L242.40 54.04L244.00 53.64L245.60 53.24L247.20 52.83L248.80 52.43L250.40 52.03L252.00 51.62L253.60 51.22L255.20 50.82L256.80 50.41L258.40 50.01L260.00 49.60L261.60 49.20L263.20 48.79L264.80 48.39L266.40 47.98L268.00 47.58L269.60 47.17L271.20 46.76L272.80 46.36L274.40 45.95L276.00 45.54L277.60 45.13L279.20 44.73L280.80 44.32L282.05 44.00L282.40 44.00L284.00 44.00L285.60 44.00L287.20 44.00L288.80 44.00L290.40 44.00L292.00 44.00L293.60 44.00L295.20 44.00L296.80 44.00L298.40 44.00L300.00 44.00L301.60 44.00L303.20 44.00L304.80 44.00L306.40 44.00L308.00 44.00L309.60 44.00L311.20 44.00L312.80 44.00L314.40 44.00L316.00 44.00L317.60 44.00L319.20 44.00L320.80 44.00L322.40 44.00L324.00 44.00L325.60 44.00L327.20 44.00L328.80 44.00L330.40 44.00L332.00 44.00L333.60 44.00L335.20 44.00L336.80 44.00L338.40 44.00L340.00 44.00L341.60 44.00L343.20 44.00L344.80 44.00L346.40 44.00L348.00 44.00L349.60 44.00L351.20 44.00L352.80 44.00L354.40 44.00L356.00 44.00L357.60 44.00L359.20 44.00L360.80 44.00L362.40 44.00L364.00 44.00L365.60 44.00L367.20 44.00L368.80 44.00L370.40 44.00L372.00 44.00L373.60 44.00L375.20 44.00L376.80 44.00L378.40 44.00L380.00 44.00L381.60 44.00L383.20 44.00L384.80 44.00L386.40 44.00L388.00 44.00L389.60 44.00L391.20 44.00L392.80 44.00L394.40 44.00L396.00 44.00L397.60 44.00L399.20 44.00L400.80 44.00L402.40 44.00L404.00 44.00L405.60 44.00L407.20 44.00L408.80 44.00L410.40 44.00L412.00 44.00L413.60 44.00L415.20 44.00L416.80 44.00L418.40 44.00L420.00 44.00L421.60 44.00L423.20 44.00L424.80 44.00L426.40 44.00L428.00 44.00L429.60 44.00L431.20 44.00L432.80 44.00L434.40 44.00L436.00 44.00L437.60 44.00L439.20 44.00L440.80 44.00L442.40 44.00L444.00 44.00L445.60 44.00L447.20 44.00L448.80 44.00L450.40 44.00L452.00 44.00L453.60 44.00L455.20 44.00L456.80 44.00L458.40 44.00L460.00 44.00L461.60 44.00L463.20 44.00L464.80 44.00L466.40 44.00L468.00 44.00" stroke="#f8b334" stroke-width="3" fill="none"/>
-    <path d="M84.00 175.00L85.60 175.00L87.20 175.00L88.80 175.00L90.40 175.00L92.00 175.00L93.60 175.00L95.20 175.00L96.80 175.00L98.40 175.00L100.00 175.00L101.60 175.00L103.20 175.00L104.80 175.00L106.40 175.00L108.00 175.00L109.60 175.00L111.20 175.00L112.80 175.00L114.40 175.00L116.00 175.00L117.60 175.00L119.20 175.00L120.80 175.00L122.40 175.00L124.00 175.00L125.60 175.00L127.20 175.00L128.80 175.00L130.40 175.00L132.00 175.00L133.60 175.00L135.20 175.00L136.80 175.00L138.40 175.00L140.00 175.00L141.60 175.00L143.20 175.00L144.80 175.00L146.40 175.00L148.00 175.00L149.60 175.00L151.20 175.00L152.80 175.00L154.40 175.00L156.00 175.00L157.60 175.00L159.20 175.00L160.80 175.00L162.40 175.00L164.00 175.00L165.60 175.00L167.20 175.00L168.80 175.00L170.40 175.00L172.00 175.00L173.60 175.00L175.20 175.00L176.80 175.00L178.40 175.00L180.00 175.00L181.60 175.00L183.20 175.00L184.80 175.00L186.40 175.00L188.00 175.00L189.60 175.00L191.20 175.00L192.80 175.00L194.40 175.00L196.00 175.00L197.60 175.00L199.20 175.00L200.80 175.00L202.40 175.00L204.00 175.00L205.60 175.00L207.20 175.00L208.80 175.00L210.40 175.00L212.00 175.00L213.60 175.00L215.20 175.00L216.80 175.00L218.40 175.00L220.00 175.00L221.60 175.00L223.20 175.00L224.80 175.00L226.40 175.00L228.00 175.00L229.60 175.00L231.20 175.00L232.80 175.00L234.40 175.00L236.00 175.00L237.60 175.00L239.20 175.00L240.80 175.00L242.40 175.00L244.00 175.00L245.60 175.00L247.20 175.00L248.80 175.00L250.40 175.00L252.00 175.00L253.60 175.00L255.20 175.00L256.80 175.00L258.40 175.00L260.00 175.00L261.60 175.00L263.20 175.00L264.80 175.00L266.40 175.00L268.00 175.00L269.60 175.00L271.20 175.00L272.80 175.00L274.40 175.00L276.00 175.00L277.60 175.00L279.20 175.00L280.80 175.00L282.05 175.00L282.40 175.11L284.00 175.60L285.60 176.09L287.20 176.58L288.80 177.07L290.40 177.56L292.00 178.04L293.60 178.53L295.20 179.02L296.80 179.51L298.40 179.99L300.00 180.48L301.60 180.97L303.20 181.45L304.80 181.94L306.40 182.42L308.00 182.91L309.60 183.39L311.20 183.88L312.80 184.36L314.40 184.85L316.00 185.33L317.60 185.81L319.20 186.30L320.80 186.78L322.40 187.26L324.00 187.74L325.60 188.22L327.20 188.71L328.80 189.19L330.40 189.67L332.00 190.15L333.60 190.63L335.20 191.11L336.80 191.59L338.40 192.06L340.00 192.54L341.60 193.02L343.20 193.50L344.80 193.98L346.40 194.45L348.00 194.93L349.60 195.41L351.20 195.88L352.80 196.36L354.40 196.84L356.00 197.31L357.60 197.79L359.20 198.26L360.80 198.74L362.40 199.21L364.00 199.68L365.60 200.16L367.20 200.63L368.80 201.10L370.40 201.58L372.00 202.05L373.60 202.52L375.20 202.99L376.80 203.46L378.40 203.93L380.00 204.41L381.60 204.88L383.20 205.35L384.80 205.82L386.40 206.28L388.00 206.75L389.60 207.22L391.20 207.69L392.80 208.16L394.40 208.63L396.00 209.09L397.60 209.56L399.20 210.03L400.80 210.50L402.40 210.96L404.00 211.43L405.60 211.89L407.20 212.36L408.80 212.82L410.40 213.29L412.00 213.75L413.60 214.22L415.20 214.68L416.80 215.14L418.40 215.61L420.00 216.07L421.60 216.53L423.20 217.00L424.80 217.46L426.40 217.92L428.00 218.38L429.60 218.84L431.20 219.30L432.80 219.76L434.40 220.22L436.00 220.68L437.60 221.14L439.20 221.60L440.80 222.06L442.40 222.52L444.00 222.98L445.60 223.44L447.20 223.89L448.80 224.35L450.40 224.81L452.00 225.27L453.60 225.72L455.20 226.18L456.80 226.63L458.40 227.09L460.00 227.54L461.60 228.00L463.20 228.45L464.80 228.91L466.40 229.36L468.00 229.82" stroke="#69ddd1" stroke-width="3" fill="none"/>
+    <path d="M258.4302857257941 36V116M258.4302857257941 166V253" stroke="#91a8b8" stroke-width="1.8" stroke-dasharray="4 4"/>
+    <path d="M84.00 86.95L85.60 86.57L87.20 86.19L88.80 85.81L90.40 85.43L92.00 85.05L93.60 84.67L95.20 84.29L96.80 83.90L98.40 83.52L100.00 83.14L101.60 82.76L103.20 82.38L104.80 81.99L106.40 81.61L108.00 81.23L109.60 80.84L111.20 80.46L112.80 80.07L114.40 79.69L116.00 79.30L117.60 78.92L119.20 78.53L120.80 78.15L122.40 77.76L124.00 77.38L125.60 76.99L127.20 76.60L128.80 76.22L130.40 75.83L132.00 75.44L133.60 75.05L135.20 74.67L136.80 74.28L138.40 73.89L140.00 73.50L141.60 73.11L143.20 72.72L144.80 72.33L146.40 71.94L148.00 71.55L149.60 71.16L151.20 70.77L152.80 70.38L154.40 69.99L156.00 69.60L157.60 69.21L159.20 68.82L160.80 68.43L162.40 68.03L164.00 67.64L165.60 67.25L167.20 66.85L168.80 66.46L170.40 66.07L172.00 65.67L173.60 65.28L175.20 64.89L176.80 64.49L178.40 64.10L180.00 63.70L181.60 63.31L183.20 62.91L184.80 62.51L186.40 62.12L188.00 61.72L189.60 61.32L191.20 60.93L192.80 60.53L194.40 60.13L196.00 59.73L197.60 59.34L199.20 58.94L200.80 58.54L202.40 58.14L204.00 57.74L205.60 57.34L207.20 56.94L208.80 56.54L210.40 56.14L212.00 55.74L213.60 55.34L215.20 54.94L216.80 54.54L218.40 54.14L220.00 53.73L221.60 53.33L223.20 52.93L224.80 52.53L226.40 52.12L228.00 51.72L229.60 51.32L231.20 50.91L232.80 50.51L234.40 50.11L236.00 49.70L237.60 49.30L239.20 48.89L240.80 48.49L242.40 48.08L244.00 47.67L245.60 47.27L247.20 46.86L248.80 46.45L250.40 46.05L252.00 45.64L253.60 45.23L255.20 44.82L256.80 44.42L258.40 44.01L258.43 44.00L260.00 44.00L261.60 44.00L263.20 44.00L264.80 44.00L266.40 44.00L268.00 44.00L269.60 44.00L271.20 44.00L272.80 44.00L274.40 44.00L276.00 44.00L277.60 44.00L279.20 44.00L280.80 44.00L282.40 44.00L284.00 44.00L285.60 44.00L287.20 44.00L288.80 44.00L290.40 44.00L292.00 44.00L293.60 44.00L295.20 44.00L296.80 44.00L298.40 44.00L300.00 44.00L301.60 44.00L303.20 44.00L304.80 44.00L306.40 44.00L308.00 44.00L309.60 44.00L311.20 44.00L312.80 44.00L314.40 44.00L316.00 44.00L317.60 44.00L319.20 44.00L320.80 44.00L322.40 44.00L324.00 44.00L325.60 44.00L327.20 44.00L328.80 44.00L330.40 44.00L332.00 44.00L333.60 44.00L335.20 44.00L336.80 44.00L338.40 44.00L340.00 44.00L341.60 44.00L343.20 44.00L344.80 44.00L346.40 44.00L348.00 44.00L349.60 44.00L351.20 44.00L352.80 44.00L354.40 44.00L356.00 44.00L357.60 44.00L359.20 44.00L360.80 44.00L362.40 44.00L364.00 44.00L365.60 44.00L367.20 44.00L368.80 44.00L370.40 44.00L372.00 44.00L373.60 44.00L375.20 44.00L376.80 44.00L378.40 44.00L380.00 44.00L381.60 44.00L383.20 44.00L384.80 44.00L386.40 44.00L388.00 44.00L389.60 44.00L391.20 44.00L392.80 44.00L394.40 44.00L396.00 44.00L397.60 44.00L399.20 44.00L400.80 44.00L402.40 44.00L404.00 44.00L405.60 44.00L407.20 44.00L408.80 44.00L410.40 44.00L412.00 44.00L413.60 44.00L415.20 44.00L416.80 44.00L418.40 44.00L420.00 44.00L421.60 44.00L423.20 44.00L424.80 44.00L426.40 44.00L428.00 44.00L429.60 44.00L431.20 44.00L432.80 44.00L434.40 44.00L436.00 44.00L437.60 44.00L439.20 44.00L440.80 44.00L442.40 44.00L444.00 44.00L445.60 44.00L447.20 44.00L448.80 44.00L450.40 44.00L452.00 44.00L453.60 44.00L455.20 44.00L456.80 44.00L458.40 44.00L460.00 44.00L461.60 44.00L463.20 44.00L464.80 44.00L466.40 44.00L468.00 44.00" stroke="#f8b334" stroke-width="3" fill="none"/>
+    <path d="M84.00 175.00L85.60 175.00L87.20 175.00L88.80 175.00L90.40 175.00L92.00 175.00L93.60 175.00L95.20 175.00L96.80 175.00L98.40 175.00L100.00 175.00L101.60 175.00L103.20 175.00L104.80 175.00L106.40 175.00L108.00 175.00L109.60 175.00L111.20 175.00L112.80 175.00L114.40 175.00L116.00 175.00L117.60 175.00L119.20 175.00L120.80 175.00L122.40 175.00L124.00 175.00L125.60 175.00L127.20 175.00L128.80 175.00L130.40 175.00L132.00 175.00L133.60 175.00L135.20 175.00L136.80 175.00L138.40 175.00L140.00 175.00L141.60 175.00L143.20 175.00L144.80 175.00L146.40 175.00L148.00 175.00L149.60 175.00L151.20 175.00L152.80 175.00L154.40 175.00L156.00 175.00L157.60 175.00L159.20 175.00L160.80 175.00L162.40 175.00L164.00 175.00L165.60 175.00L167.20 175.00L168.80 175.00L170.40 175.00L172.00 175.00L173.60 175.00L175.20 175.00L176.80 175.00L178.40 175.00L180.00 175.00L181.60 175.00L183.20 175.00L184.80 175.00L186.40 175.00L188.00 175.00L189.60 175.00L191.20 175.00L192.80 175.00L194.40 175.00L196.00 175.00L197.60 175.00L199.20 175.00L200.80 175.00L202.40 175.00L204.00 175.00L205.60 175.00L207.20 175.00L208.80 175.00L210.40 175.00L212.00 175.00L213.60 175.00L215.20 175.00L216.80 175.00L218.40 175.00L220.00 175.00L221.60 175.00L223.20 175.00L224.80 175.00L226.40 175.00L228.00 175.00L229.60 175.00L231.20 175.00L232.80 175.00L234.40 175.00L236.00 175.00L237.60 175.00L239.20 175.00L240.80 175.00L242.40 175.00L244.00 175.00L245.60 175.00L247.20 175.00L248.80 175.00L250.40 175.00L252.00 175.00L253.60 175.00L255.20 175.00L256.80 175.00L258.40 175.00L258.43 175.00L260.00 175.48L261.60 175.97L263.20 176.46L264.80 176.95L266.40 177.44L268.00 177.93L269.60 178.41L271.20 178.90L272.80 179.39L274.40 179.88L276.00 180.36L277.60 180.85L279.20 181.34L280.80 181.82L282.40 182.31L284.00 182.79L285.60 183.28L287.20 183.76L288.80 184.25L290.40 184.73L292.00 185.21L293.60 185.70L295.20 186.18L296.80 186.66L298.40 187.15L300.00 187.63L301.60 188.11L303.20 188.59L304.80 189.07L306.40 189.55L308.00 190.03L309.60 190.51L311.20 190.99L312.80 191.47L314.40 191.95L316.00 192.43L317.60 192.91L319.20 193.39L320.80 193.86L322.40 194.34L324.00 194.82L325.60 195.29L327.20 195.77L328.80 196.25L330.40 196.72L332.00 197.20L333.60 197.67L335.20 198.15L336.80 198.62L338.40 199.10L340.00 199.57L341.60 200.04L343.20 200.52L344.80 200.99L346.40 201.46L348.00 201.94L349.60 202.41L351.20 202.88L352.80 203.35L354.40 203.82L356.00 204.29L357.60 204.76L359.20 205.23L360.80 205.70L362.40 206.17L364.00 206.64L365.60 207.11L367.20 207.58L368.80 208.05L370.40 208.52L372.00 208.98L373.60 209.45L375.20 209.92L376.80 210.38L378.40 210.85L380.00 211.32L381.60 211.78L383.20 212.25L384.80 212.71L386.40 213.18L388.00 213.64L389.60 214.11L391.20 214.57L392.80 215.03L394.40 215.50L396.00 215.96L397.60 216.42L399.20 216.89L400.80 217.35L402.40 217.81L404.00 218.27L405.60 218.73L407.20 219.19L408.80 219.65L410.40 220.11L412.00 220.57L413.60 221.03L415.20 221.49L416.80 221.95L418.40 222.41L420.00 222.87L421.60 223.33L423.20 223.78L424.80 224.24L426.40 224.70L428.00 225.16L429.60 225.61L431.20 226.07L432.80 226.52L434.40 226.98L436.00 227.44L437.60 227.89L439.20 228.35L440.80 228.80L442.40 229.25L444.00 229.71L445.60 230.16L447.20 230.62L448.80 231.07L450.40 231.52L452.00 231.97L453.60 232.43L455.20 232.88L456.80 233.33L458.40 233.78L460.00 234.23L461.60 234.68L463.20 235.13L464.80 235.58L466.40 236.03L468.00 236.48" stroke="#69ddd1" stroke-width="3" fill="none"/>
     <text x="84" y="277" font-size="15">0 s</text><text x="180" y="277" font-size="15">60 s</text><text x="276" y="277" font-size="15">120 s</text><text x="372" y="277" font-size="15">180 s</text><text x="468" y="277" font-size="15">240 s</text>
     <g id="burn-cursor" transform="translate(84 0)">
       <path d="M0 36V115M0 165V255" stroke="#f5f3ed" stroke-width="2.4"/>
-      <circle id="g-dot" r="6" cy="92.53219888979808" fill="#f8b334" stroke="#f5f3ed" stroke-width="2"/>
+      <circle id="g-dot" r="6" cy="86.95181713455541" fill="#f8b334" stroke="#f5f3ed" stroke-width="2"/>
       <circle id="mn-dot" r="6" cy="175" fill="#69ddd1" stroke="#f5f3ed" stroke-width="2"/>
     </g></svg>
             <label class="adjust" data-interactive hidden>Time since ignition <b><span data-reading="burnTime">0 s</span></b>
@@ -255,9 +257,9 @@
             <div role="status" aria-atomic="true">
               <h3><span data-reading="governor">Thrust limit</span></h3>
               <dl class="values">
-                <div><dt>Ship mass at <span data-reading="burnTime">0 s</span></dt><dd><span data-reading="burnMass">2,125.4 t</span></dd></div>
+                <div><dt>Ship mass at <span data-reading="burnTime">0 s</span></dt><dd><span data-reading="burnMass">2,115.1 t</span></dd></div>
                 <div><dt>Combined thrust</dt><dd><span data-reading="burnForce">200.0 MN</span></dd></div>
-                <div><dt>Acceleration</dt><dd><span data-reading="burnG">9.60 g</span></dd></div>
+                <div><dt>Acceleration</dt><dd><span data-reading="burnG">9.64 g</span></dd></div>
                 <div><dt>Exhaust speed</dt><dd><span data-reading="burnSpeed">288.00 km/s</span></dd></div>
                 <div><dt>Mass flow</dt><dd><span data-reading="burnRate">694 kg/s</span></dd></div>
               </dl>
@@ -267,20 +269,20 @@
         <div class="lower" id="endurance">
           <div class="story wide">
             <h3 id="endurance-title">Burn limits</h3>
-            <p>At maximum command the torch tanks reach the 20% mark in <span data-reading="maxMinutes">34.60 minutes</span>. At 0.5 g they last more than nine days before reaching the same mark. The two torches draw 360 GW at either setting. At lower thrust they expel less mass at higher speed.</p>
+            <p>At maximum command the torch tanks reach the 20% mark in <span data-reading="maxMinutes">34.49 minutes</span>. At 0.5 g they last more than nine days before reaching the same mark. The two torches draw 360 GW at either setting. At lower thrust they expel less mass at higher speed.</p>
           </div>
           <table class="endurance" aria-labelledby="endurance-title" aria-describedby="endurance-note">
-            <thead><tr><th scope="col">Order</th><th scope="col">To 20%</th><th scope="col">No reserve</th><th scope="col">AM to 20%</th></tr></thead>
-            <tbody><tr><th scope="row">0.5 g</th><td>230.11 h</td><td>352.37 h</td><td>1.659 kg</td></tr>
-<tr><th scope="row">0.75 g</th><td>102.27 h</td><td>156.61 h</td><td>737.36 g</td></tr>
-<tr><th scope="row">1 g</th><td>57.53 h</td><td>88.09 h</td><td>414.77 g</td></tr>
-<tr><th scope="row">2 g</th><td>14.38 h</td><td>22.02 h</td><td>103.69 g</td></tr>
-<tr><th scope="row">Max</th><td>34.60 min</td><td>52.94 min</td><td>4.16 g</td></tr></tbody>
+            <thead><tr><th scope="col">Order</th><th scope="col">To 20%</th><th scope="col">No reserve</th><th scope="col">Rod use</th></tr></thead>
+            <tbody><tr><th scope="row">0.5 g</th><td>229.50 h</td><td>350.86 h</td><td>3.309 kg</td></tr>
+<tr><th scope="row">0.75 g</th><td>102.00 h</td><td>155.94 h</td><td>1.471 kg</td></tr>
+<tr><th scope="row">1 g</th><td>57.37 h</td><td>87.71 h</td><td>827.34 g</td></tr>
+<tr><th scope="row">2 g</th><td>14.34 h</td><td>21.93 h</td><td>206.84 g</td></tr>
+<tr><th scope="row">Max</th><td>34.49 min</td><td>52.69 min</td><td>8.29 g</td></tr></tbody>
           </table>
-          <p id="endurance-note" class="fine">Start with full plant stores and the reference torch load. These times cover the torches alone. Stop when either supply reaches the selected limit. The last column gives antimatter used to reach 20% remaining. Max holds 200 MN until the governor takes over.</p>
+          <p id="endurance-note" class="fine">Start with full plant stores and the reference torch load. These times cover the torches alone. Stop when either supply reaches the selected limit. Rod use gives the total diamond consumed to reach the 20% limit. Max holds 200 MN until the governor takes over.</p>
           <div class="annotation patrol-order">
             <b>Survey order &nbsp; / &nbsp; 0.5 g</b>
-            <p>On the survey burn the graphite and water run out first, after <strong><span data-reading="tankHours">352.37 h</span></strong>. By then the plants have used <span data-reading="surveyMass">2.541 kg</span> from each feed. With a full electrical load of <span data-reading="electric">900 GW</span>, the plant feeds run dry at <strong><span data-reading="fullBusHours">288.49 h</span></strong>. Enter the other loads on the <a href="#antimatter">passage orders</a> before committing to the burn.</p>
+            <p>On the survey burn the graphite and water run out first, after <strong><span data-reading="tankHours">350.86 h</span></strong>. By then the plants have used <span data-reading="surveyMass">5.059 kg</span> of diamond. With a full electrical load of <span data-reading="electric">900 GW</span>, the rods run out at <strong><span data-reading="fullBusHours">288.49 h</span></strong>. Enter the other loads on the <a href="#diamond">passage orders</a> before committing to the burn.</p>
           </div>
         </div>
       </section>
@@ -298,10 +300,10 @@
       </div>
       <figure>
         <a class="plate-link" href="../#photo/world-orbit-warp" aria-label="Enlarge In jump">
-      <img width="2880" height="1620" src="../photos/world-orbit-warp.webp?v=2fa11e1503df" srcset="../photos/world-orbit-warp-sm.webp?v=25ec788799c0 736w, ../photos/world-orbit-warp.webp?v=2fa11e1503df 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="Both intakes are sealed. The light trails converge ahead of the bow along the jump track." loading="lazy" decoding="async">
+      <img width="2880" height="1620" src="../photos/world-orbit-warp.webp?v=f5add48140b3" srcset="../photos/world-orbit-warp-sm.webp?v=f222552144c1 736w, ../photos/world-orbit-warp.webp?v=f5add48140b3 2880w" sizes="(max-width:850px) 100vw, 46vw" alt="Both intakes are sealed. The light trails converge ahead of the bow along the jump track." loading="lazy" decoding="async">
       <span> <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></a>
         <figcaption><span>Plate B</span> Intrepid in jump with both wing intakes sealed. The light trails converge along the jump track.</figcaption>
-        <a class="link" href="../viewer/?v=ca54eeba4001#orbit?env=warp"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> External view in jump <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+        <a class="link" href="../viewer/?v=66a02ad5a5e1#orbit?env=warp"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> External view in jump <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
       </figure>
     </div>
     <div class="split lower">
@@ -312,7 +314,7 @@
   <defs><pattern id="translations-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#1c3445" stroke-width=".75"/></pattern></defs>
   <rect width="512" height="193" fill="#0b1926"/><rect width="512" height="193" fill="url(#translations-grid)"/>
   <defs><g id="scout" transform="scale(0.027730934982199737) translate(-693 -1334.25)">
-    <path stroke="currentColor" stroke-width="52" stroke-linejoin="round" fill="currentColor" fill-opacity=".3" d="M667,10 659,18 628,64 620,80 543,446 541,448 520,558 468,956 454,1026 455,1029 462,1031 462,1040 438,1165 427,1169 396,1336 90,1869 87,1872 53,1871 33,1900 9,2024 9,2095 24,2191 33,2195 31,2210 38,2236 187,2368 218,2373 223,2372 226,2367 230,2367 232,2383 242,2390 245,2395 253,2395 257,2384 387,2384 389,2386 391,2451 394,2452 406,2447 412,2448 412,2496 419,2528 477,2572 554,2650 564,2655 821,2655 831,2650 908,2572 966,2528 973,2496 973,2448 979,2447 991,2452 994,2451 996,2386 998,2384 1128,2384 1132,2395 1140,2395 1143,2390 1153,2383 1155,2367 1159,2367 1162,2372 1167,2373 1198,2368 1347,2236 1354,2210 1352,2195 1361,2191 1375,2103 1376,2024 1352,1900 1332,1871 1298,1872 1295,1869 989,1336 958,1169 947,1165 923,1040 923,1031 930,1029 931,1026 917,956 861,533 765,80 757,64 726,18 718,10Z"/>
+    <path stroke="currentColor" stroke-width="52" stroke-linejoin="round" fill="currentColor" fill-opacity=".3" d="M667,10 659,18 628,64 620,80 543,446 541,448 520,558 468,956 454,1026 455,1029 462,1031 462,1040 438,1165 427,1169 396,1336 90,1869 87,1872 53,1871 33,1900 9,2024 9,2095 24,2191 32,2195 31,2210 38,2236 187,2368 211,2373 223,2372 225,2370 235,2370 237,2372 233,2471 236,2474 396,2474 399,2471 399,2451 406,2447 412,2447 413,2512 468,2562 554,2650 568,2655 817,2655 831,2650 917,2562 972,2512 973,2447 979,2447 986,2451 986,2471 989,2474 1149,2474 1152,2471 1148,2372 1150,2370 1160,2370 1162,2372 1174,2373 1198,2368 1347,2236 1354,2210 1353,2195 1361,2191 1375,2103 1376,2024 1352,1900 1332,1871 1298,1872 1295,1869 989,1336 958,1169 947,1165 923,1040 923,1031 930,1029 931,1026 917,956 861,533 765,80 757,64 726,18 718,10Z"/>
     <path d="M693 260V2468.5" stroke="currentColor" stroke-width="32"/></g></defs>
     <path d="M84 91h44l-7 -5m7 5-7 5" stroke="#7593a6" stroke-dasharray="3 3" stroke-width="1.5" fill="none"/><path d="M184 91h44l-7 -5m7 5-7 5" stroke="#7593a6" stroke-dasharray="3 3" stroke-width="1.5" fill="none"/><path d="M284 91h44l-7 -5m7 5-7 5" stroke="#7593a6" stroke-dasharray="3 3" stroke-width="1.5" fill="none"/><path d="M384 91h44l-7 -5m7 5-7 5" stroke="#7593a6" stroke-dasharray="3 3" stroke-width="1.5" fill="none"/>
     <g data-tick="0" class="passed" transform="translate(56 91)">
@@ -350,7 +352,7 @@
         <p>On the eastbound track, the ship drifts two centimetres north between pulses. After four pulses she has covered <span data-reading="fourSteps">539.63 km</span> east and eight centimetres north.</p>
         <p>Carry the entry velocity forward to the time of arrival. Subtract the station’s velocity in the same frame. The difference is the velocity the torches must cancel before docking.</p>
         <p>If the station is at rest in that frame, Intrepid will pass it at 20 km/s. Plot the exit far enough south to brake.</p>
-        <div class="annotation"><b>Passage time</b> A clear track of 4.25 light-years takes <strong>82.79 hours</strong> in jump. Enter <span data-reading="crossingFuel">165.81 g</span> of antimatter for the field. Add watch loads and the torch legs at both ends to the <a href="#antimatter">passage orders</a>.</div>
+        <div class="annotation"><b>Passage time</b> A clear track of 4.25 light-years takes <strong>82.79 hours</strong> in jump. Enter <span data-reading="crossingFuel">331.62 g</span> of diamond for the field. Add watch loads and the torch legs at both ends to the <a href="#diamond">passage orders</a>.</div>
       </div>
     </div>
   </section>
@@ -422,7 +424,7 @@
           <p>Recalculate the burns for the departure mass and the Moon’s position at arrival. Keep the return reserve aboard through the surface stop.</p>
           <div class="annotation"><b>For onward passage</b> Check the track against the predicted position of every body at the time of crossing. Include the Sun. Confirm the exit velocity, braking reserve and thermal margin with Engineering before engaging the drive.</div>
           <div class="actions">
-            <a class="link" href="../viewer/?v=ca54eeba4001#jumpstatus"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Jump instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+            <a class="link" href="../viewer/?v=66a02ad5a5e1#jumpstatus"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Jump instruments <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
             <a class="link" href="../refuel/#load">Departure load <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg></a>
           </div>
         </div>
@@ -432,7 +434,7 @@
 
   <aside class="other">
     <div class="frame"><a href="../refuel/">
-      <img src="../photos/world-orbit-jovian-sm.webp?v=bbba9d46ab53" width="736" height="414" alt="" loading="lazy">
+      <img src="../photos/world-orbit-jovian-sm.webp?v=0cb93fc4cff4" width="736" height="414" alt="" loading="lazy">
       <div><span class="folio">Field guide 01</span><strong>Refuelling</strong></div><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg>
     </a></div>
   </aside>
@@ -448,8 +450,6 @@
       <details class="library">
         <summary>Technical references</summary>
         <ul><li><a href="https://physics.nist.gov/cuu/pdf/wallet_2022.pdf#page=1">Physical constants · NIST</a></li>
-<li><a href="https://home.cern/science/physics/antimatter/">Antimatter · CERN</a></li>
-<li><a href="https://home.cern/science/experiments/base/">Particle traps · CERN BASE</a></li>
 <li><a href="https://www.nasa.gov/smallsat-institute/sst-soa/thermal-control/">Thermal control · NASA</a></li>
 <li><a href="https://descanso.jpl.nasa.gov/SciTechBook/series4/Electric_Propulsion_2nd_edition.pdf#page=44">Electric propulsion · JPL</a></li>
 <li><a href="https://ssd.jpl.nasa.gov/astro_par.html">Gravitational parameters · JPL</a></li>
