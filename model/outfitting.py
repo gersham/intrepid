@@ -178,12 +178,13 @@ def launch_cell():
  cyl((0,0,3.061),.206,.066,'void',n=24)
 BAYS=SHIP['missionBays']
 COMPACT=M['perDoor']==4
+SURVEY=1. if COMPACT else 1.27
 
 def loadout():
- if COMPACT:return ['missiles','blank']
+ if COMPACT:return ['missiles']+['blank']*(len(BAYS)-1)
  variants=os.environ.get('INTREPID_LOADOUT',','.join(slot['default'] for slot in BAYS)).lower().split(',')
  if len(variants)!=len(BAYS) or any(key not in ('missiles','survey') for key in variants):
-  raise ValueError('INTREPID_LOADOUT takes one missiles or survey entry per bay, separated by a comma')
+  raise ValueError('INTREPID_LOADOUT takes one missiles or survey entry per bay (A, B, C), separated by commas')
  return variants
 
 def magazine():
@@ -205,8 +206,12 @@ def magazine():
      # Retract the optical head on the flush deck, leaving the
      # electronics on the same mounting points as the standard cartridge.
      inset=.054
-     shared('Survey instrument',lambda:survey(inset))
-     label(slot,(.412,1.475,5.817-inset),.141,'mustard',X,-Y,1,.128,.145)
+     # The instrument fills the same opening as four launch covers.
+     grow=Matrix.Diagonal((SURVEY,SURVEY,1,1))
+     def fitted():
+      with frame(m=grow):survey(inset)
+     shared('Survey instrument',fitted)
+     with frame(m=grow):label(slot,(.412,1.475,5.817-inset),.141,'mustard',X,-Y,1,.128,.145)
 
 def missiles(slot,index,y):
  w,d=M['width'],M['length'];h=M['roof']-M['base']
@@ -217,6 +222,8 @@ def missiles(slot,index,y):
   for s in [-1,1]:
    box((s*(w/2-.048),0,4.239),(.092,d,2.501),'steel',.019,.034)
    box((0,s*(d/2-.046),4.239),(w-.093,.092,2.501),'iron',.019,.034)
+   # A gasket ledge closes the seam below the outer edge of the covers.
+   box((0,s*(d/2-.115),5.508),(w-.2,.12,.03),'black',.004)
    for t in [-1,1]:
     box((s*(w/2-.125),t*(d/2-.138),4.246),(.117,.139,2.462),'tungsten',.017,.015)
   box((0,0,(M['roof']+M['base'])/2),(.086,d-.202,h),'iron',.009)

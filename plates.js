@@ -89,7 +89,7 @@ function frameTitle(){
   airframe:['88.20 m overall    /    45.61 m span','FLIGHT     GEAR STOWED'],
   refuel:['Two torch supplies    /    Two plant ports','VENTRAL     P 01   +   S 02'],
   scoops:['Starboard recovery plant','INTAKE     STA 45.00 – 51.50'],
-  arms:[(compact?'16 cells    /    compact option':'72 cells    /    twin fit'),'DORSAL     STA '+missionPacks().map(m=>m.station.toFixed(2)).join(' + ')],
+  arms:[(compact?'16 cells    /    compact option':'72 cells    /    1 sensor cartridge'),'DORSAL     STA '+missionPacks().map(m=>m.station.toFixed(2)).join(' + ')],
   rescue:['Six couches    /    two independent seals','KEEL    STA '+s.escapePod.station.toFixed(3)],
   drones:['Bow hatches and foredeck magazine','DORSAL    STATIONS IN METRES'],
   cuts:['Jump drive and power plants','SECTIONS    A–A   /   B–B'],

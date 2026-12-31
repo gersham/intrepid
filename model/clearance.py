@@ -32,7 +32,7 @@ def door_check():
  if not HINGES:return True
  m=SHIP['magazine'];w,d,y=m['width']*.5,m['length']*.5,m['station']
  stations=[aft_station(p[1]) for _,p in HINGES.values()]
- low=np.array([-w-.71,-max(stations)-d-.15,5.34]);high=np.array([w+.71,-min(stations)+d+.15,8.2+max(bay.get("rise",0) for bay in SHIP["missionBays"])])
+ low=np.array([-w-.71,-max(stations)-d-.15,5.34]);high=np.array([w+.71,-min(stations)+d+.15,8.7+max(bay.get("rise",0) for bay in SHIP["missionBays"])])
  obstacles=[];labels=[];faces=[];lids={k:([],[]) for k in HINGES}
  for (path,mat,*_),(verts,fs,_) in data.items():
   if path in lids:
@@ -71,7 +71,7 @@ def door_check():
  print('Sweep clashes',len(misses),misses.most_common(6))
  return not misses
 def check_deck():
- # Both packs, the deck between them and all eight leaves share one plane.
+ # The packs, the deck between them and every leaf share one plane.
  # Allow the thin stencils to stand proud.
  import outfitting as o
  from mission import LEVEL as top,slope,DECK
@@ -101,7 +101,18 @@ def check_deck():
    assert abs(high(key,'tile')-top)<.00001,key
    assert high(key)<top+.003,key
    assert abs(o.HINGES[key][1][2]+.056-top)<.00001,key
- print('All three access lids lie on the raked plane. Both packs and the deck between them lie on one plane',round(top,3),'m')
+ # One metre of deck between neighbouring openings, on the fabricated plate.
+ if not o.COMPACT:
+  half=SHIP['magazine']['width']*.5+.11
+  rims=np.array([(-y,x) for (p,m,*_),(v,_,_) in data.items() if (p,m)==('Airframe / Mission sills','shell') for x,y,z in v if abs(z-top)<.0001 and abs(x)<half])
+  spans=[]
+  for bay in o.BAYS:
+   near=rims[abs(rims[:,0]-bay['station'])<SHIP['magazine']['length']*.5+.2,0]
+   spans.append((near.min(),near.max()))
+  gaps=[b[0]-a[1] for a,b in zip(spans,spans[1:])]
+  assert len(gaps)==len(o.BAYS)-1 and max(abs(g-1) for g in gaps)<.0005,gaps
+  print('Deck between openings (m)',np.round(gaps,4))
+ print('All three access lids lie on the raked plane. Every pack and the deck between them lie on one plane',round(top,3),'m')
 
 def report(flight):
  from render import exterior,interiors

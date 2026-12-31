@@ -157,7 +157,10 @@ def skin(flight):
          e,f=[mix(p,t,(3.87-p.x)/(t.x-p.x)) for p,t in [(r[0],r[1]),(r[3],r[2])]]
          plate([e,r[1],r[2],f],'iron',.1,.008,Z)
         if b>51.4:
-         r=patch(max(a,51.4),b,1)
+         # Leave the three mission sockets clear.
+         r=patch(max(a,51.4),b,1);x=SHIP['magazine']['width']*.5+.42
+         e,f=[mix(p,t,(x-p.x)/(t.x-p.x)) for p,t in [(r[0],r[1]),(r[3],r[2])]]
+         r=[e,r[1],r[2],f]
          for panel in tube_returns(r) if b>53.65 else [r]:plate(panel,'iron',.1,.006,Z)
        continue
       # Split only the keel facets crossed by a well. Keep the skin beneath
@@ -270,6 +273,11 @@ def tail():
       # to the aft pressure bulkhead. Keep the flank returns on both sides.
       if face>0 and k==0:continue
       q=patch(a,b,k,face)
+      if face>0 and k==1:
+       # Stop outboard of the last mission socket, under the flat deck.
+       x=SHIP['magazine']['width']*.5+.62
+       e,f=[mix(p,t,(x-p.x)/(t.x-p.x)) for p,t in [(q[0],q[1]),(q[3],q[2])]]
+       q=[e,q[1],q[2],f]
       # The last skin is thinned inward below the relieved ramp sill.
       sill=face<0 and b==71
       plate(q,'carbon',.026 if sill else .106,.006 if sill else .012,Z*face)

@@ -459,8 +459,8 @@ if (gl) {
   stage.render(0, state);
   assert(!nodes['Crew deck / Command'].visible);
   const magazines = design.missionBays.map(({ id }) => nodes['Machinery / Magazine ' + id]);
-  assert.equal(magazines.length, 2);
-  assert(magazines.every(m => m?.visible), 'both cartridges show in the exterior view');
+  assert.equal(magazines.length, 3);
+  assert(magazines.every(m => m?.visible), 'every magazine section shows in the exterior view');
   assert(folding.every(part => !ship.getObjectByName(part.name).visible));
   stage.renderer.shadowMap.needsUpdate = false;
   stage.render(0.016, state);

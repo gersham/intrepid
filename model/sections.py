@@ -50,7 +50,7 @@ views.update({
 })
 # Look across both removable cartridges. The compact option occupies one plinth.
 if SHIP['magazine']['perDoor']==9:
- _a,_b=(slot['station'] for slot in SHIP['missionBays'])
+ _a,*_,_b=(slot['station'] for slot in SHIP['missionBays'])
  _mid=.5*(_a+_b)
  _run=(_b-_a)+SHIP['magazine']['length']
  views.update({

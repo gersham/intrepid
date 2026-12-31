@@ -162,8 +162,8 @@ function tankageSheet(rooms){
    out+=rule(`M${cx-width} ${hinge}h${2*width}m0 -3v6m${-2*width} 0v-6`,paper,1.2)
     +leader(cx-width,hinge,cx-88,Y(81.4),'Ramp hinge','STA '+hingeStation().toFixed(2),paper,'end',72)
   }else{
-   out+=leader(cx+6,Y(s.missionBays[0].station),cx+96,Y(46),'Pack A','',muted,'start',64)
-    +leader(cx+6,Y(s.missionBays[1].station),cx+92,Y(78),'Pack B','',muted,'start',68)
+   // The plan already letters each bay. One leader names the group.
+   out+=leader(cx+6,Y(s.missionBays[0].station),cx+92,Y(46),'Mission bays','',muted,'start',72)
   }
 
   // Land leaders on an exposed edge. At each forebody station the first

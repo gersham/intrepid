@@ -1090,34 +1090,41 @@
  },
  "magazine": {
   "host": "eng",
-  "station": 58,
-  "width": 3.98,
-  "length": 4.44,
+  "station": 58.56,
+  "width": 5,
+  "length": 5.56,
   "base": 2.88,
   "roof": 5.45,
   "missileLength": 2,
   "doors": 4,
   "perDoor": 9,
   "doorSpan": [
-   1.9,
-   2.1
+   2.42,
+   2.66
   ],
   "pitch": [
-   0.605,
-   0.665
+   0.77,
+   0.84
   ]
  },
  "missionBays": [
   {
    "id": "A",
-   "station": 58,
+   "station": 58.56,
    "rise": 1.259,
    "default": "missiles",
    "host": "eng"
   },
   {
    "id": "B",
-   "station": 72.4,
+   "station": 65.2,
+   "rise": 1.259,
+   "default": "survey",
+   "host": "bay"
+  },
+  {
+   "id": "C",
+   "station": 71.84,
    "rise": 1.259,
    "default": "missiles",
    "host": "bay"
@@ -2144,16 +2151,23 @@
   {
    "id": "magazine",
    "x": 0,
-   "y": 58,
+   "y": 58.56,
    "elevation": 4.138999999999999,
-   "area": 17.671200000000002
+   "area": 27.799999999999997
   },
   {
    "id": "magazineB",
    "x": 0,
-   "y": 72.4,
+   "y": 65.2,
    "elevation": 4.138999999999999,
-   "area": 17.671200000000002
+   "area": 27.799999999999997
+  },
+  {
+   "id": "magazineC",
+   "x": 0,
+   "y": 71.84,
+   "elevation": 4.138999999999999,
+   "area": 27.799999999999997
   },
   {
    "id": "bay",
