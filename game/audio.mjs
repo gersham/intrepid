@@ -63,6 +63,11 @@ const westIntake = [-23, 0, -85]
 const orchardOffsets = [0, .47, 1.03, 1.27, 1.51]
 const onEstuary = s => s.place === 'atmosphere' && s.voyage?.outside &&
   !s.voyage.docked && s.voyage.landedAt === s.place && !!s.shore?.p
+const sableSites = ['switchboard', 'post', 'darkroom', 'wire']
+const trayStarts = [.42, 3.24, 7.57]
+const onSable = s => s.place === 'rings' && !!(s.voyage?.wreck && s.voyage.outside && s.shore?.p)
+const fieldSites = s => onSable(s) ? sableSites : onEstuary(s) ? estuarySites : sites
+
 function proximity([x, , z], point, radius) {
   return Math.max(0, 1 - Math.hypot(x - point[0], z - point[2]) / radius)
 }
@@ -106,7 +111,7 @@ function createMixer(ctx) {
   const random = seedRandom(0x5c0709)
   const noise = pressureField(ctx, random)
   const voices = new Set(), loops = [], due = new Map(), targets = new WeakMap()
-  const tidalVoices = new Set()
+  const fieldVoices = new Set()
   const panelVoices = new Set(), world = ctx.createGain()
   const master = ctx.createGain(), sum = ctx.createWaveShaper()
   let quietUntil = 0
@@ -213,7 +218,7 @@ function createMixer(ctx) {
     voices.add(source)
     source.onended = () => {
       voices.delete(source)
-      tidalVoices.delete(source)
+      fieldVoices.delete(source)
       if (route === 'panel') panelVoices.delete(source)
       source.disconnect()
       if (!thud) body.disconnect()
@@ -227,10 +232,15 @@ function createMixer(ctx) {
   }
 
   // Use the same reflected path and voice limit as every other room.
-  // Delayed responses belong to the clearing, even on a fast travel cut.
-  function tidalBurst(...args) {
+  // Delayed responses stay behind when the player crosses the airlock.
+  function fieldBurst(...args) {
     const source = burst(...args)
-    if (source) tidalVoices.add(source)
+    if (source) fieldVoices.add(source)
+  }
+
+  function stopField() {
+    for (const source of fieldVoices) source.stop(ctx.currentTime + .012)
+    fieldVoices.clear()
   }
 
   function knock(level, pan, delay = 0, mass = 1) {
@@ -271,6 +281,10 @@ function createMixer(ctx) {
     slew(master.gain, .84, .005)
     if (key === 'tap') {
       tap('panel', long, false, -.1, 0, .56)
+    } else if (key === 'breaker') {
+      // The emergency router's spring trips just before the contact seats.
+      burst(1970, 871, .044, .31, { route: 'panel', pan: -.09, attack: .001 })
+      burst(715, 227, .095, .34, { route: 'panel', pan: -.09, delay: .029, q: 1.7 })
     } else if (key === 'market') {
       burst(490, 1660, .26, .35, { route: 'panel', pan: -.26, endPan: .15, attack: .038 })
       burst(1280, 620, .082, .48, { route: 'panel', pan: .14, delay: .137 })
@@ -314,33 +328,104 @@ function createMixer(ctx) {
     quietUntil = 0
   }
 
+  // Dead Letter. Only the regulator and vibration through the suit can be
+  // heard in Sable. Each visit gets a fresh set of mechanical timings.
+  let sable
+  function mailroom(s) {
+    if (sable?.pose !== s.shore) {
+      if (sable) stopField()
+      sable = { pose: s.shore, heard: 0, start: -Infinity, tray: -1, still: 0, copy: 0, listen: 0 }
+    }
+    return sable
+  }
+
+  // A pair of catches and the much heavier keeper. The wire carries the
+  // same three contacts from the other Intrepid, with the channels reversed.
+  function transfer(play, side, delay = 0, level = 1) {
+    play(2320, 894, .064, .39 * level, { pan: side, delay, attack: .002 })
+    play(1630, 560, .076, .31 * level, { pan: -side, delay: delay + .087 })
+    play(471, 119, .222, .46 * level, { pan: side * .24, delay: delay + .219, q: 1.3 })
+  }
+
+  function deadLetter(s, site, pan, point) {
+    const room = mailroom(s), now = ctx.currentTime
+    room.copy = 0
+    room.listen = now + 1.24
+    switch (site) {
+      case 'switchboard':
+        // Breaker, two reluctant lamp circuits, then the first index.
+        fieldBurst(2440, 732, .077, .47, { pan, attack: .001 })
+        fieldBurst(539, 117, .209, .43, { pan, delay: .037 })
+        fieldBurst(1720, 479, .096, .24, { pan: -.43, delay: .238 })
+        fieldBurst(1420, 386, .108, .21, { pan: .54, delay: .417 })
+        room.start = s.time ?? now
+        room.tray = -1
+        break
+      case 'post':
+        // Rubber feed wheel and the two edges of a single folded sheet.
+        if (point) room.post = point.slice()
+        fieldBurst(556, 167, .32, .36, { pan, attack: .019 })
+        fieldBurst(904, 2930, .35, .24, { pan, endPan: 0, delay: .116, attack: .065 })
+        fieldBurst(2120, 740, .21, .22, { pan: .09, delay: .361, attack: .016 })
+        fieldBurst(1030, 303, .12, .25, { pan, delay: .67 })
+        break
+      case 'darkroom':
+        // A double shutter, then the grain of the plate spreading outward.
+        fieldBurst(2920, 1360, .057, .32, { pan, attack: .001 })
+        fieldBurst(1380, 466, .078, .31, { pan, delay: .084, attack: .002 })
+        fieldBurst(438, 1620, 1.18, .21, { pan, endPan: -pan, delay: .17, attack: .42, q: .75 })
+        break
+      case 'wire':
+        // The reel takes up slack and brakes. Leave the end of the wire
+        // completely blank, including the regulator, until the pickup closes.
+        stopField()
+        fieldBurst(1070, 378, .092, .31, { pan })
+        fieldBurst(297, 1980, .89, .25, { pan, attack: .13, q: 2.5 })
+        transfer(fieldBurst, .43, .422, .64)
+        if (s.voyage.records?.seal) {
+          // A snip and the last of the tension bleeding off the spindle.
+          fieldBurst(2630, 718, .054, .38, { pan, delay: .975, attack: .001 })
+          fieldBurst(946, 254, .48, .18, { pan: -.34, delay: 1.016, attack: .093 })
+        } else {
+          fieldBurst(1580, 255, .235, .29, { pan, delay: .975, attack: .015 })
+        }
+        room.still = room.listen = now + 2.54
+        break
+    }
+  }
+
   function inspect(e, s) {
     const site = e.id || s.shore?.near
-    const index = estuarySites.indexOf(site)
-    if (index >= 0) {
-      if (!onEstuary(s)) return
+    const ids = fieldSites(s), index = ids.indexOf(site)
+    if (index < 0 && estuarySites.includes(site)) return
+    if (ids === sableSites) {
+      // An inspection can precede the corresponding recorder flag.
+      mailroom(s).heard |= 1 << index
+    } else if (ids === estuarySites && index >= 0) {
       // A direct notification and a late pose update can describe the
       // same filing even after the ordinary event cooldown has elapsed.
       const previous = readings.get(s.shore)
       if (previous?.place === s.place && s.voyage.records?.[site]) previous.mask |= 1 << index
     }
     const aimed = site === s.shore?.next && Number.isFinite(s.shore?.bearing)
-    const point = e.p || (index >= 0 && estuary[site])
-    const pan = point ? shorePan(s, point) : aimed ? .68 * Math.sin(s.shore.bearing) : lunar(s) ? .42 : -.39
+    const point = e.p || (ids === estuarySites && index >= 0 && estuary[site])
+    const pan = point ? shorePan(s, point) : aimed ? .68 * Math.sin(s.shore.bearing)
+      : ids === sableSites ? 0 : lunar(s) ? .42 : -.39
+    if (ids === sableSites) return deadLetter(s, site, pan, e.p)
     switch (site) {
       case 'skiff':
         // A dry iris snaps open. A streak of grit runs up the windscreen.
-        tidalBurst(1630, 583, .087, .4, { pan, attack: .002 })
-        tidalBurst(491, 177, .27, .36, { pan, delay: .04, q: 2.2 })
-        tidalBurst(382, 2620, .92, .27, { pan, endPan: .22 * pan, delay: .12, attack: .32 })
+        fieldBurst(1630, 583, .087, .4, { pan, attack: .002 })
+        fieldBurst(491, 177, .27, .36, { pan, delay: .04, q: 2.2 })
+        fieldBurst(382, 2620, .92, .27, { pan, endPan: .22 * pan, delay: .12, attack: .32 })
         break
       case 'hydrophone':
         // The tackle strains. Under the wash, a little hull nudges the
         // same wooden pile twice, heard through three kilometres of line.
-        tidalBurst(249, 731, 1.56, .22, { pan, q: 3.2, attack: .31 })
-        tidalBurst(634, 98, 2.31, .33, { pan, endPan: -.36 * pan, attack: .64 })
-        tidalBurst(432, 112, .29, .58, { pan, delay: .26, q: 1.6 })
-        tidalBurst(379, 109, .37, .41, { pan, delay: 1.24, q: 1.6 })
+        fieldBurst(249, 731, 1.56, .22, { pan, q: 3.2, attack: .31 })
+        fieldBurst(634, 98, 2.31, .33, { pan, endPan: -.36 * pan, attack: .64 })
+        fieldBurst(432, 112, .29, .58, { pan, delay: .26, q: 1.6 })
+        fieldBurst(379, 109, .37, .41, { pan, delay: 1.24, q: 1.6 })
         break
       case 'orchard':
         signal(pan, 'orchard')
@@ -389,6 +474,10 @@ function createMixer(ctx) {
   let barrel = 1, duckUntil = 0
   function event(e, s) {
     let key = e.type
+    const aboardWreck = onSable(s)
+    if (key === 'inspect' && sableSites.includes(e.id || s.shore?.near) !== aboardWreck) return
+    // Crew traffic, combat telemetry and objective chimes stay on Intrepid.
+    if (aboardWreck && key !== 'inspect' && key !== 'disembark' && key !== 'board') return
     if (key === 'fire' && e.enemy) key = 'incoming'
     if (key === 'log' && e.speaker) key = 'radio'
     // A torch button also dispatches 'select'. The switch itself clicks in fieldwork.
@@ -528,11 +617,21 @@ function createMixer(ctx) {
         latch(.41, .35, .57)
         break
       case 'disembark':
+        if (aboardWreck) {
+          transfer(fieldBurst, -.43)
+          break
+        }
         latch(.57, -.3)
         burst(2100, 325, .83, .52, { pan: .26, endPan: 0, delay: .07, attack: .061 })
         burst(475, 185, .31, .35, { delay: .47 })
         break
       case 'board':
+        if ((location === 'sable' && s.place === 'rings') || aboardWreck) {
+          stopField()
+          transfer(burst, .43)
+          burst(1720, 327, .39, .24, { pan: -.14, delay: .32, attack: .071 })
+          break
+        }
         knock(.52, .21, 0, .84)
         seal(.76, -.28, .11)
         burst(342, 830, .63, .22, { pan: .4, delay: .38, attack: .1 })
@@ -558,24 +657,47 @@ function createMixer(ctx) {
     }
   }
 
+  function magBoot(s, pace, side) {
+    const room = mailroom(s), now = ctx.currentTime
+    const load = .67 + .33 * pace
+    // A magnetic catch lands first. The thin deck flexes under the heel.
+    fieldBurst(2310, 890, .048, .27 * load, { pan: side, attack: .001 })
+    fieldBurst(157, 61, .132, .022 * load, { pan: side, delay: .009, thud: true })
+    fieldBurst(839, 269, .219, .38 * load, { pan: side, delay: .012, q: 2.5 })
+
+    // A pipe takes up a few consecutive steps at exactly the walker's
+    // cadence. The last one can arrive after the player stops.
+    if (!s.voyage.records?.switchboard || s.voyage.records.seal || now < room.listen) return
+    if (!room.copy) {
+      room.copy = random() < .52 ? 2 : 3
+      room.lag = .49 + .076 * random()
+    }
+    const pan = -side * 3.6
+    fieldBurst(1390, 517, .062, .158 * load, { pan, delay: room.lag, q: 2.7 })
+    fieldBurst(637, 203, .26, .211 * load, { pan, delay: room.lag + .012, q: 3.1 })
+    room.copy--
+    if (!room.copy) room.listen = now + 6 + random() * 6
+  }
+
   function boot(s, space, pace, side) {
+    if (onSable(s)) return magBoot(s, pace, side)
     if (s.voyage?.outside && space !== concourse) {
       // A soft contact conducted through the suit, then the sole settles.
       // Only the metal floor of the outpost carries a long return.
       const metal = inOutpost(s), weight = .63 + .37 * pace
       if (onEstuary(s)) {
         const wet = channel(s.shore.p), roots = proximity(s.shore.p, estuary.orchard, 18)
-        tidalBurst(126, 48, .143, .031 * weight, { pan: side, thud: true, attack: .008 })
-        tidalBurst(547, 145, .142, .29 * weight, { pan: side, delay: .009 })
+        fieldBurst(126, 48, .143, .031 * weight, { pan: side, thud: true, attack: .008 })
+        fieldBurst(547, 145, .142, .29 * weight, { pan: side, delay: .009 })
         // Wet silt holds the toe on release, even on the bare bank.
-        tidalBurst(336, 1240 + 770 * wet, .112 + .11 * wet, (.16 + .21 * wet) * weight,
+        fieldBurst(336, 1240 + 770 * wet, .112 + .11 * wet, (.16 + .21 * wet) * weight,
           { pan: side, delay: .059, attack: .033 })
         // The branches turn towards the walker. Leave a few steps unanswered.
         if (roots > .1 && ready('roots', .74 + .63 * random())) {
           const pan = shorePan(s, estuary.orchard)
           const level = roots * (s.voyage.records?.orchard ? .31 : .21)
-          tidalBurst(1920, 614, .23, level, { pan, delay: .17 + random() * .083, q: 2.4 })
-          tidalBurst(687, 2350, .31, .66 * level, { pan, endPan: -.5 * pan, delay: .25, attack: .08 })
+          fieldBurst(1920, 614, .23, level, { pan, delay: .17 + random() * .083, q: 2.4 })
+          fieldBurst(687, 2350, .31, .66 * level, { pan, endPan: -.5 * pan, delay: .25, attack: .08 })
         }
         return
       }
@@ -641,17 +763,18 @@ function createMixer(ctx) {
   // accidentally replay its entire evidence log.
   function fieldwork(s) {
     const previous = readings.get(s.shore)
-    // Low Water stores bare site IDs in voyage.records. Other survey
+    // Low Water and Dead Letter use bare IDs in voyage.records. Other survey
     // results use the evidence log or a port-specific key.
-    const local = onEstuary(s), ids = local ? estuarySites : sites
+    const ids = fieldSites(s)
+    const heard = ids === sableSites && sable?.pose === s.shore ? sable.heard : 0
     let mask = 0, latest
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i], bit = 1 << i
-      const filed = local ? s.voyage.records?.[id]
+      const filed = ids !== sites ? s.voyage.records?.[id]
         : s.evidence?.found?.[id] || s.voyage.records?.[s.place + '-' + id]
       if (filed) {
         mask |= bit
-        if (previous && !(previous.mask & bit)) latest = id
+        if (previous && !((previous.mask | heard) & bit)) latest = id
       }
     }
     if (previous?.place !== s.place || previous?.mask !== mask) {
@@ -669,11 +792,9 @@ function createMixer(ctx) {
   // also coalesce an explicit cue and a matching transition in the same tick.
   function voyage(s) {
     const v = s.voyage
-    const here = v?.outside ? 'shore' : v?.docked ? 'station' : s.landed ? 'ground' : 'flight'
-    if (tidalVoices.size && !onEstuary(s)) {
-      for (const source of tidalVoices) source.stop(ctx.currentTime + .012)
-      tidalVoices.clear()
-    }
+    const here = onSable(s) ? 'sable' : v?.outside ? 'shore' : v?.docked ? 'station' : s.landed ? 'ground' : 'flight'
+    if (fieldVoices.size && (fieldSites(s) === sites || (place && place !== s.place))) stopField()
+    if (here !== 'sable') sable = undefined
     if (s.place !== place) {
       if (place) clearSignal()
       place = s.place
@@ -684,8 +805,8 @@ function createMixer(ctx) {
     }
     if (location !== here) {
       if (v && location) {
-        if (here === 'shore') event({ type: 'disembark' }, s)
-        else if (location === 'shore') event({ type: 'board' }, s)
+        if (v.outside) event({ type: 'disembark' }, s)
+        else if (location === 'shore' || location === 'sable') event({ type: 'board' }, s)
         else if (here === 'station') event({ type: 'dock' }, s)
         else if (location === 'station') event({ type: 'undock' }, s)
         else event({ type: s.landed ? 'land' : 'launch' }, s)
@@ -740,6 +861,50 @@ function createMixer(ctx) {
       .024 + .083 * spray + .034 * wet + grove * (records?.orchard ? .087 : .046),
       west + (canopy - west) * spray)
     slew(walls.gain, .008 + .067 * grove)
+  }
+
+  function wreck(s, now) {
+    const room = mailroom(s), a = s.shore
+    const live = s.voyage.records?.switchboard && !s.voyage.records.seal
+    const listening = now < room.still
+    // Learn the sorter location from the field guide or the player reaching
+    // the mail slot. It stays fixed as the listener turns or walks away.
+    if (!room.post) {
+      if (a.next === 'post' && a.distance > 0 && Number.isFinite(a.bearing)) {
+        const angle = a.bearing + (a.yaw ?? 0)
+        room.post = [a.p[0] + a.distance * Math.sin(angle), 0, a.p[2] - a.distance * Math.cos(angle)]
+      } else if (a.near === 'post') room.post = a.p.slice()
+    }
+    const pan = room.post ? shorePan(s, room.post) : 0
+    const level = a.near === 'wire' ? .18 : room.post ? .24 + .76 * proximity(a.p, room.post, 21) : .51
+    // The case file gives the sorter nine seconds to move its one letter.
+    // Follow simulation time through panel pauses. Never catch up old trays.
+    const elapsed = (s.time ?? now) - room.start
+    let load = 0
+    if (live && !listening && elapsed >= trayStarts[0] && elapsed < 9) {
+      const tray = elapsed >= trayStarts[2] ? 2 : elapsed >= trayStarts[1] ? 1 : 0
+      const age = elapsed - trayStarts[tray]
+      if (age < 1.43) load = Math.sin(age * Math.PI / 1.43)
+      if (tray !== room.tray && age < .16 && voices.size < 6) {
+        fieldBurst(1110, 410, .084, .29 * level, { pan })
+        fieldBurst(350, 807, .68, .25 * level, { pan, delay: .18, attack: .11 })
+        fieldBurst(683, 178, .169, .33 * level, { pan, delay: .84 })
+      }
+      room.tray = tray
+    }
+
+    // Both valves close between breaths. With the trays parked, all six
+    // layers fall to zero. No wind or continuous machinery in the vacuum.
+    const breath = listening ? 0 : Math.sin(1.34 * now + .23 * Math.sin(.53 * now))
+    const draw = Math.max(0, (breath - .37) / .63) ** 2
+    const release = Math.max(0, (-breath - .24) / .76) ** 2
+    keel(77 + 25 * load, .089 * load * level, pan * .43)
+    torch(190 + 186 * load, .084 * load * level, pan)
+    wash(660, 0)
+    pump(176 + 18 * draw, .025 * (draw + release), .09)
+    duct(478 + 168 * draw, .087 * draw, .19)
+    leak(1310 - 451 * release, .057 * release, .13)
+    slew(walls.gain, .014)
   }
 
   function suit(s, now) {
@@ -808,18 +973,18 @@ function createMixer(ctx) {
     if (proximity(p, estuary.orchard, 17)) {
       // A single bubble breaks loose from the open earpiece.
       const pan = shorePan(s, estuary.orchard)
-      tidalBurst(418, 1790, .136, .27, { pan, attack: .041, q: 3.6 })
-      tidalBurst(1430, 360, .11, .16, { pan, delay: .082, attack: .002 })
+      fieldBurst(418, 1790, .136, .27, { pan, attack: .041, q: 3.6 })
+      fieldBurst(1430, 360, .11, .16, { pan, delay: .082, attack: .002 })
     } else if (proximity(p, estuary.skiff, 16)) {
       const pan = shorePan(s, estuary.skiff)
-      tidalBurst(272, 105, 1.17, .19, { pan, attack: .26, q: 2.1 })
-      if (s.voyage.records?.skiff) tidalBurst(1960, 512, .11, .19, { pan, delay: .47 })
+      fieldBurst(272, 105, 1.17, .19, { pan, attack: .26, q: 2.1 })
+      if (s.voyage.records?.skiff) fieldBurst(1960, 512, .11, .19, { pan, delay: .47 })
     } else {
       // A ripple through the sedge on one bank gets an answer on the other.
       const west = shorePan(s, westIntake), east = shorePan(s, estuary.orchard)
       const drift = .87 + .26 * random()
-      tidalBurst(2420 * drift, 826, .52, .17, { pan: west, attack: .116 })
-      tidalBurst(830, 2050 * drift, .69, .15, { pan: east, delay: .46 * drift, attack: .21 })
+      fieldBurst(2420 * drift, 826, .52, .17, { pan: west, attack: .116 })
+      fieldBurst(830, 2050 * drift, .69, .15, { pan: east, delay: .46 * drift, attack: .21 })
     }
   }
 
@@ -880,6 +1045,7 @@ function createMixer(ctx) {
     if (now < nextMix) return
     nextMix = now + .045
     if (quietUntil && now >= quietUntil) clearSignal()
+    if (onSable(s)) return wreck(s, now)
     if (s.voyage?.outside && space !== concourse) {
       suit(s, now)
       detail(s, space, now)
@@ -965,7 +1131,8 @@ function createMixer(ctx) {
     if (!tail) slew(master.gain, 0, .006)
     const stop = ctx.currentTime + (ctx.state === 'running' ? .04 : 0)
     for (const source of voices) if (!tail || !panelVoices.has(source)) source.stop(stop)
-    tidalVoices.clear()
+    fieldVoices.clear()
+    if (sable) sable.copy = sable.still = 0
     due.clear()
     taps.length = 0
     if (!keepPanel) readings = new WeakMap()
@@ -980,7 +1147,7 @@ function createMixer(ctx) {
   function dispose() {
     for (const source of [...loops, ...voices]) source.stop()
     voices.clear()
-    tidalVoices.clear()
+    fieldVoices.clear()
     panelVoices.clear()
     master.disconnect()
   }
@@ -1079,7 +1246,7 @@ export function createAudio() {
     }
     if (active && ctx.state === 'running') {
       mixer.update(s, dt)
-      if (review && review.pose === s.shore && onEstuary(s)) mixer.event(review, s)
+      if (review && review.pose === s.shore && review.place === s.place) mixer.event(review, s)
       review = undefined
     }
   }
@@ -1087,18 +1254,21 @@ export function createAudio() {
   function event(e, s = {}) {
     // Successful exchange receipts can also arrive via the normal log bus.
     const key = e.type === 'log' && e.speaker === 'Exchange' ? 'trade' : e.type
+    if (onSable(s) && (key === 'trade' || key === 'market')) return
     if (key === 'market' || key === 'trade' || key === 'tap') {
       if (e.ok === false || e.success === false || e.tone === 'warn') return
       if (s.paused && !paused) {
         paused = true
         hush()
       }
-      return panelCue(key, e.long)
+      const breaker = key === 'tap' && onSable(s) && s.shore.near === 'switchboard'
+      return panelCue(breaker ? 'breaker' : key, e.long)
     }
     // The reader commits on one simulation tick while the audio clock is
     // still paused. Replaying a filed reading won't change voyage.records.
-    if (key === 'inspect' && paused && !s.paused && !muted && ctx && onEstuary(s) && estuarySites.includes(e.id)) {
-      review = { type: key, id: e.id, pose: s.shore }
+    if (key === 'inspect' && paused && !s.paused && !muted && ctx) {
+      const ids = fieldSites(s)
+      if (ids !== sites && ids.includes(e.id)) review = { type: key, id: e.id, pose: s.shore, place: s.place }
       return
     }
     if (active && !s.paused && ctx.state === 'running') mixer.event(e, s)

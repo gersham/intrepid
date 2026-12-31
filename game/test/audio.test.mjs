@@ -1285,3 +1285,316 @@ test('running through the listening trees and a long frame stall cannot queue a 
   assert.equal(ctx.beds.length, 6)
   assert.ok(ctx.sources.every(src => src.loop || !src.outputs.length))
 })
+
+function sableWalk(t, saved = {}) {
+  const rig = expedition(t, 'rings', true)
+  const { s } = rig
+  s.room = 'DSS Sable'
+  s.landed = false
+  s.time = 100
+  s.voyage = { outside: true, wreck: true, landedAt: '', docked: false, records: { sable: true, ...saved } }
+  // Arbitrary origin. The sorter should follow the guide's bearing.
+  s.shore = { place: 'rings', p: [51, 1.68, 37], yaw: 0, near: '', next: 'switchboard', torch: true }
+  function tick(dt = .1) {
+    if (!s.paused) s.time += dt
+    return rig.tick(dt)
+  }
+  function step() {
+    const count = rig.ctx.sources.length
+    for (let i = 0; i < 4; i++) {
+      s.shore.p[2] -= .33
+      tick(.075)
+    }
+    return rig.ctx.sources.slice(count)
+  }
+  return { ...rig, tick, step }
+}
+
+test('Sable at idle has only a regulator with silent intervals, despite stale flight state', t => {
+  const { audio, ctx, s, tick } = sableWalk(t)
+  Object.assign(s.flight, { speed: 440, thrust: 1 })
+  Object.assign(s.damage, { hull: 10, breach: true })
+  let inlet = 0, outlet = 0, quiet = 0
+  for (let i = 0; i < 120; i++) {
+    const levels = tick()
+    assert.equal(levels[0] + levels[3] + levels[4], 0)
+    assert.ok(Math.max(...levels) < .1)
+    if (levels[2]) inlet++
+    if (levels[5]) outlet++
+    if (levels.every(n => n === 0)) quiet++
+  }
+  assert.ok(inlet > 15 && outlet > 15 && quiet > 10)
+  audio.event({ type: 'log', speaker: 'Mara · Helm' }, s)
+  for (const type of ['objective', 'alarm', 'fire', 'scan']) audio.event({ type }, s)
+  tick(70)
+  assert.equal(ctx.sources.length, 6)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('a manual emergency switch clicks through the paused reader without starting the sorter', async t => {
+  const { s, audio, ctx, tick } = sableWalk(t)
+  s.shore.near = 'switchboard'
+  tick()
+  s.paused = true
+  tick(0)
+  t.mock.timers.tick(100)
+  await audio.event({ type: 'tap' }, s)
+  assert.equal(ctx.world.value, 0)
+  const [spring, contact] = ctx.shots
+  assert.equal(ctx.shots.length, 2)
+  assert.ok(contact.startAt > spring.startAt && contact.endAt < ctx.currentTime + .14)
+  ctx.advance(.45)
+  t.mock.timers.tick(450)
+  assert.equal(ctx.state, 'suspended')
+  s.paused = false
+  tick()
+  tick(1)
+  assert.equal(ctx.beds[3].gain.value, 0)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the emergency bus indexes the sorter for nine seconds, using the guide instead of a fixed map', t => {
+  const { ctx, s, tick } = sableWalk(t)
+  tick()
+  Object.assign(s.shore, { next: 'post', bearing: Math.PI / 2, distance: 8 })
+  s.voyage.records.switchboard = true
+  tick()
+  assert.equal(ctx.shots.length, 4)
+  let runs = 0, spinning = false
+  const motor = ctx.beds[3]
+  for (let i = 1; i <= 186; i++) {
+    if (i === 55) s.shore.yaw = Math.PI
+    tick(.05)
+    const turning = motor.gain.value > .0001
+    if (turning && !spinning) {
+      runs++
+      assert.ok(runs === 1 ? motor.pan.value > .65 : motor.pan.value < -.65)
+    }
+    spinning = turning
+  }
+  assert.equal(runs, 3)
+  assert.equal(motor.gain.value, 0)
+  assert.equal(ctx.shots.length, 0)
+  const count = ctx.sources.length
+  tick(60)
+  assert.equal(ctx.sources.length, count)
+})
+
+test('a delayed record cannot fire a second breaker sequence after a direct inspection', t => {
+  const { audio, s, ctx, tick } = sableWalk(t)
+  tick()
+  audio.event({ type: 'inspect', id: 'switchboard' }, s)
+  const count = ctx.sources.length
+  tick(.12)
+  s.voyage.records.switchboard = true
+  tick(.21)
+  assert.equal(ctx.sources.length, count)
+  tick(.12)
+  assert.ok(ctx.beds[3].gain.value > 0)
+})
+
+test('Sable mag boots flex steel, then the pipes copy a short run of real contacts one beat late', t => {
+  const { ctx, s, tick, step } = sableWalk(t)
+  tick()
+  const boot = step()
+  assert.equal(boot.length, 3)
+  assert.ok(boot.some(src => !src.buffer && voice(src).gain.calls[1].value < .03))
+  assert.ok(voice(boot[0]).frequency.calls[0].value > 2000)
+  s.voyage.records.switchboard = true
+  tick()
+  tick(10)
+  const delays = []
+  for (let i = 0; i < 10; ++i) {
+    const foot = step()
+    assert.ok(foot.length === 3 || foot.length === 5)
+    if (foot.length === 3) continue
+    const [heel, , plate, copy, tail] = foot
+    delays.push(copy.startAt - heel.startAt)
+    assert.ok(voice(copy).pan.value * voice(heel).pan.value < 0)
+    assert.ok(voice(copy).gain.calls[1].value < voice(heel).gain.calls[1].value)
+    assert.ok(Math.abs((tail.startAt - copy.startAt) - (plate.startAt - heel.startAt)) < 1e-6)
+  }
+  assert.ok(delays.length === 2 || delays.length === 3)
+  assert.ok(delays.every(dt => dt > .45 && dt < .6 && Math.abs(dt - delays[0]) < 1e-6))
+  tick(1)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the paused reader files one folded sheet and a separate shutter and plate response', t => {
+  const { audio, ctx, s, tick } = sableWalk(t, { switchboard: true })
+  tick()
+  function file(id, bearing) {
+    Object.assign(s.shore, { near: id, next: id, bearing })
+    s.paused = true
+    tick(0)
+    ctx.advance(.1)
+    t.mock.timers.tick(100)
+    const sleeping = { ...s, paused: false }
+    s.voyage.records[id] = true
+    audio.event({ type: 'log', speaker: 'Orr · Ops' }, sleeping)
+    audio.event({ type: 'inspect', id }, sleeping)
+    assert.equal(ctx.state, 'suspended')
+    assert.equal(ctx.shots.length, 0)
+    s.paused = false
+    tick(0)
+    assert.ok(ctx.shots.every(src => src.buffer && src.endAt < ctx.currentTime + 1.4))
+    return ctx.shots
+  }
+  const sheet = file('post', -.7)
+  assert.equal(sheet.length, 4)
+  assert.ok(voice(sheet[0]).pan.value < 0)
+  assert.ok(sheet.at(-1).startAt - sheet[0].startAt > .6)
+  tick(2)
+  const plate = file('darkroom', .7)
+  assert.equal(plate.length, 3)
+  assert.ok(voice(plate[0]).pan.value > 0)
+  assert.ok(plate[0].endAt < plate[1].startAt)
+  assert.ok(plate[2].endAt - plate[2].startAt > 1)
+  tick(2)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('the wire plays back the transfer in reverse stereo and leaves a blank interval', t => {
+  const { audio, ctx, s, tick } = sableWalk(t, { switchboard: true, post: true, darkroom: true })
+  audio.event({ type: 'disembark', place: 'rings' }, s)
+  tick(0)
+  const arrival = ctx.shots.map(src => ({ ...voice(src), startAt: src.startAt }))
+  assert.equal(arrival.length, 3)
+  tick(1)
+  Object.assign(s.voyage.records, { wire: true, courier: true })
+  audio.event({ type: 'inspect', id: 'wire' }, s)
+  const reel = ctx.shots
+  assert.equal(reel.length, 6)
+  const copy = reel.slice(2, 5)
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs((copy[i].startAt - copy[0].startAt) - arrival[i].startAt) < 1e-6)
+    assert.equal(voice(copy[i]).pan.value, -arrival[i].pan.value)
+    assert.ok(voice(copy[i]).gain.calls[1].value < arrival[i].gain.calls[1].value)
+  }
+  assert.ok(tick(1.4).every(level => level === 0))
+  assert.equal(ctx.shots.length, 0)
+  assert.ok(tick(.9).every(level => level === 0))
+  assert.ok(tick(.5).some(level => level > 0))
+})
+
+test('cutting the wire leaves only the player’s boots, including after a reload', t => {
+  const { s, ctx, tick, step } = sableWalk(t, { switchboard: true, post: true, darkroom: true })
+  tick()
+  Object.assign(s.voyage.records, { wire: true, seal: true })
+  tick()
+  assert.equal(ctx.shots.length, 7)
+  assert.ok(ctx.shots.at(-1).endAt < ctx.currentTime + 1.55)
+  tick(3)
+  assert.equal(step().length, 3)
+  tick(3)
+  s.shore = structuredClone(s.shore)
+  tick(1)
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(step().length, 3)
+})
+
+test('pause holds the active tray and resume never replays its latch or catches up skipped mail', t => {
+  const { s, ctx, tick } = sableWalk(t)
+  tick()
+  s.voyage.records.switchboard = true
+  tick()
+  tick(.47)
+  tick(.42)
+  const loaded = ctx.beds[3].gain.value
+  assert.ok(loaded > 0)
+  s.paused = true
+  tick(0)
+  ctx.advance(.1)
+  t.mock.timers.tick(13000)
+  assert.equal(ctx.state, 'suspended')
+  assert.equal(ctx.shots.length, 0)
+  s.paused = false
+  tick(0)
+  assert.equal(ctx.state, 'running')
+  assert.equal(ctx.beds[3].gain.value, loaded)
+  assert.equal(ctx.shots.length, 0)
+  tick(30)
+  assert.equal(ctx.beds[3].gain.value, 0)
+  assert.equal(ctx.shots.length, 0)
+})
+
+test('mute cancels pending pipe contacts and forgets Dead Letter actions while the reader is asleep', t => {
+  const { s, ctx, audio, tick, step } = sableWalk(t, { switchboard: true, post: true, darkroom: true })
+  tick()
+  const echoes = step().filter(src => src.startAt > ctx.currentTime + .4)
+  assert.equal(echoes.length, 2)
+  audio.mute(true)
+  ctx.advance(.1)
+  t.mock.timers.tick(100)
+  assert.ok(echoes.every(src => src.endAt < src.startAt && src.ended))
+  assert.equal(ctx.state, 'suspended')
+  s.paused = true
+  tick(0)
+  s.voyage.records.wire = s.voyage.records.courier = true
+  audio.event({ type: 'inspect', id: 'wire' }, { ...s, paused: false })
+  audio.mute(false)
+  assert.equal(ctx.state, 'suspended')
+  s.paused = false
+  tick()
+  assert.equal(ctx.state, 'running')
+  assert.equal(ctx.shots.length, 0)
+  assert.equal(ctx.buffers.length, 1)
+})
+
+test('reeling in the tether stops Sable at the hatch even after the simulation removes the wreck flag', t => {
+  const { s, audio, ctx, tick, step } = sableWalk(t, { switchboard: true })
+  tick()
+  const delayed = step().filter(src => src.startAt > ctx.currentTime + .4)
+  assert.equal(delayed.length, 2)
+  s.voyage.outside = false
+  delete s.voyage.wreck
+  s.shore = null
+  s.view = 'chase'
+  s.room = ''
+  const count = ctx.sources.length
+  audio.event({ type: 'board', place: 'rings' }, s)
+  tick(.02)
+  assert.equal(ctx.sources.length - count, 4)
+  assert.ok(delayed.every(src => src.ended && src.endAt < src.startAt))
+  tick(1)
+  audio.event({ type: 'log', speaker: 'Mara · Helm' }, s)
+  assert.ok(ctx.shots.length > 0)
+})
+
+test('Dead Letter requires rings, a live transfer and a shore position, regardless of saved records', t => {
+  const { audio, s, ctx } = sableWalk(t, { switchboard: true })
+  const pose = s.shore
+  for (const [place, wreck, outside, shore] of [
+    ['rings', false, true, pose], ['rings', true, false, pose],
+    ['rings', true, true, null], ['moon', true, true, pose]
+  ]) {
+    Object.assign(s.voyage, { wreck, outside })
+    Object.assign(s, { place, shore })
+    for (const id of ['switchboard', 'post', 'darkroom', 'wire']) {
+      ctx.advance(.4)
+      audio.event({ type: 'inspect', id }, s)
+      assert.equal(ctx.shots.length, 0)
+    }
+  }
+})
+
+test('running on Sable leaves headroom for other cues and the wreck uses no extra loops or buffers', t => {
+  const { audio, s, ctx, tick } = sableWalk(t)
+  tick()
+  s.voyage.records.switchboard = true
+  let peak = 0
+  for (let i = 0; i < 340; i++) {
+    s.shore.p[0] += .32
+    tick(.05)
+    peak = Math.max(peak, ctx.shots.length)
+  }
+  assert.ok(peak >= 7 && peak <= 16)
+  const start = ctx.sources.length
+  for (let i = 0; i < 100; i++) audio.event({ type: 'inspect', id: 'darkroom' }, s)
+  assert.equal(ctx.sources.length - start, 3)
+  assert.equal(ctx.beds.length, 6)
+  assert.equal(ctx.buffers.length, 1)
+  assert.ok(ctx.sources.every(src => !src.buffer || src.buffer === ctx.buffers[0]))
+  tick(5)
+  assert.ok(ctx.sources.every(src => src.loop || (src.ended && !src.outputs.length)))
+})
