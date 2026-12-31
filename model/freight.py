@@ -82,7 +82,15 @@ def deck(bay,x0,x1,a,b):
  holes=[contour(x+u,y+v,.3,.313,.042) for _,x,y in cells for u,v in CORNERS]
  outline=[(x0,a),(x1,a),(x1,b),(x0,b)]
  flatdeck(outline,Z0,ROOF,grated=True)
- sheet(outline,holes,Z0-.022,Z0-.116,'iron')
+ # The vehicle lane falls away over the ramp hinge. See ramp_crest.
+ lane=None
+ if bay=='C':
+  import ramp_crest
+  edge=ramp_crest.EDGE;y=b-ramp_crest.RUN
+  lane=sh.box(-edge,y,edge,b+.1)
+  sheet([(x0,a),(x1,a),(x1,b),(edge,b),(edge,y),(-edge,y),(-edge,b),(x0,b)],holes,Z0-.022,Z0-.116,'iron')
+  with frame((0,b,Z0)):ramp_crest.sill()
+ else:sheet(outline,holes,Z0-.022,Z0-.116,'iron')
  nx,ny=(6,8) if bay=='C' else (2,12)
  w,d=(x1-x0)/nx,(b-a)/ny
  # Clip the replaceable plates round the sockets, even across a plate join.
@@ -92,6 +100,7 @@ def deck(bay,x0,x1,a,b):
    x,y=x0+k*w,a+j*d
    panel=sh.Polygon(contour(x+w/2,y+d/2,w-.012,d-.012,.032))
    panel=panel.difference(cuts)
+   if lane:panel=panel.difference(lane.buffer(.006,join_style='mitre'))
    sheet(list(panel.exterior.coords)[:-1],[list(r.coords)[:-1] for r in panel.interiors],
          Z0,Z0-.023,'nonslip' if bay=='C' else 'walk')
  for slot,x,y in cells:
@@ -115,11 +124,12 @@ def deck(bay,x0,x1,a,b):
   # ramp remains a single leaf. There is no raised rail in the tyre path.
   for s in (-1,1):
    x=s*.786
-   span=b-(BRIDGE['stations'][-1]-BL/2)
-   mid=b-span/2
+   end=b-ramp_crest.RUN-.06
+   span=end-(BRIDGE['stations'][-1]-BL/2)
+   mid=end-span/2
    box((x,mid,Z0+.003),(.164,span,.006),'black',.002,.015)
    for j in range(33):
-    yy=b-(j+.5)*span/33
+    yy=end-(j+.5)*span/33
     cyl((x,yy,Z0-.018),.032,.114,'titanium',X,12)
    for t in (-1,1):box((x+.072*t,mid,Z0+.009),(.012,span,.008),'metal',.002)
   for x in (-4.629,4.629):

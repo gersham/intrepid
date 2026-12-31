@@ -253,7 +253,9 @@ def tail():
       # to the aft pressure bulkhead. Keep the flank returns on both sides.
       if face>0 and k==0:continue
       q=patch(a,b,k,face)
-      plate(q,'carbon',.106,.012,Z*face)
+      # The last skin is thinned inward below the relieved ramp sill.
+      sill=face<0 and b==71
+      plate(q,'carbon',.026 if sill else .106,.006 if sill else .012,Z*face)
       armour(q,(['navy','tile','silt'] if face>0 else ['metal','iron','iron'])[k],.079,.039,.135,face,.085,.014)
    # Outer pressure skin from the forward freight frame to the rear jamb.
    x=SPEC['cargoEdge']+.16

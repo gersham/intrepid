@@ -1,6 +1,7 @@
 // Metres in the viewer frame (starboard, up, aft). Every pose is a pure
 // function of the loading position, including reverse playback and seeking.
 import ship from '../../ship.json' with { type:'json' }
+import { rampHeight } from './ramp.js'
 
 const { side, centre, carrier, box:[,,height], seat, carry } = ship.freight
 const deck = ship.bayElevation, ground = ship.groundElevation
@@ -14,7 +15,6 @@ const middle = bay => bay === 'C' ? 0 : bay === 'P' ? -mid : mid
 const clamped = t => Math.max(0, Math.min(1, t))
 const mix = (a,b,t) => a + (b-a)*t
 const ramp = ship.stations.at(-1)
-const slope = Math.asin((deck-ground) / ship.ramp[1])
 export const loadNames = { apc:'Survey APC', empty:'Clear deck', freight:'24 containers' }
 export const validLoad = key => typeof key === 'string' && Object.hasOwn(loadNames,key)
 export const handlingTime = 144
@@ -129,11 +129,8 @@ export function manifest(load='apc',progress=null) {
 }
 
 export function wheelHeight(z) {
-  const r=carrier.wheel, d=z-ramp
-  // Clearance above the tread bars at the break and the rounded toe.
-  if(d<=0)return deck+r+.015
-  if(d<r*Math.sin(slope))return deck+Math.sqrt(r*r-d*d)+.015
-  return Math.max(ground+r,deck-Math.tan(slope)*d+(r+.015)/Math.cos(slope))
+  // Clearance above the tread bars over the crest and at the rounded toe.
+  return deck+rampHeight(z-ramp,carrier.wheel+.015,carrier.wheel)
 }
 
 // One form of the kinematics for rendering and offline geometry checks.

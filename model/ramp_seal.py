@@ -5,14 +5,17 @@ skin goes under the ram shoes. The two long seals land outside the shoes.
 The entire seal carrier stays on the ship as the lower leaf swings away.
 """
 from kit import X,Y,Z,box,frame,part,cyl,plate,fastener
-from ramp_motion import EDGE,PAN,WEB,LENGTH as L,STOW,GASKET,LAND
+from ramp_motion import CREST_RUN,EDGE,PAN,WEB,LENGTH as L,STOW,GASKET,LAND
 from math import degrees
 
 def returns():
  # Built in the moving frame. Run an uninterrupted pan under each actuator
  # pocket, keyed into the tread's side sill. The last metre is tapered with
  # the main leaf so none of the extra structure can strike the apron.
- box((0,L/2,-.136),(2*PAN,L-.006,.216),'steel',.008)
+ a,b=CREST_RUN,L-.003
+ box((0,(a+b)/2,-.136),(2*PAN,b-a,.216),'steel',.008)
+ # Beside the tread the pan still runs to the hinge line at full height.
+ for s in (-1,1):box((s*(EDGE+PAN)/2,(a+.013)/2,-.136),(PAN-EDGE,a+.007,.216),'steel',.004)
  for sign in (-1,1):
   with frame(mirror=sign):
    inner=EDGE+.07
@@ -43,9 +46,11 @@ def surround():
  # Fixed frame. The rigid backing rails remain clear throughout the swing.
  # Only the rubber lips overlap the corresponding lands at full closure.
  part('Airframe / Cargo door')
- cyl((0,0,-.213),.165,2*(WEB-.07),'iron',X,32,.012)
+ cyl((0,0,-.270),.120,2*(WEB-.07),'iron',X,32,.012)
  part(GASKET)
- box((0,-.047,-.051),(2*WEB,.154,.096),'rubber',.008)
+ # The wiper follows the relief below the running surface. Its ends stay at deck level.
+ for s in (-1,1):box((s*(EDGE+WEB)/2,-.047,-.051),(WEB-EDGE,.154,.096),'rubber',.008)
+ box((0,.0325,-.161),(2*EDGE+.02,.165,.078),'rubber',.004)
  with frame(pitch=degrees(STOW)):
   part(LAND)
   # A transverse striker ties the toe to the overhead fairing.

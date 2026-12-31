@@ -36,6 +36,7 @@
  "fuelPorts":{"station":43.7,"loft":1.6,"offset":4.872,"height":-2.821,"release":0.29,"width":1.392,"length":1.694,"setback":0.035,"slide":0.869,"duration":1.65},
  "lift":{"station":2,"radius":1.51,"cabinHeight":2.47,"travel":4.68,"clearDoor":1.23,"baseClearance":0.18,"keelDepth":1.453,"collarSeat":2.342,"sleeveLength":0.648,"stepHeight":0.2,"stepProjection":0.36},
  "ramp":[6.4,5.70087712549569],
+ "rampCrest":3.0,
  "rampPinOffset":0.385,
  "rampSkinWidth":7.784,
  "bayStairs":{"axis":"x","station":60.3,"risers":12,"going":0.22,"landing":2.76,"width":1.18,"offset":4.55,"entry":4.55,"top":3.8,"bottom":1.38,"fore":59.6,"aft":61},

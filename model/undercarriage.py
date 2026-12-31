@@ -531,10 +531,14 @@ def _ramp(flight):
  angle=math.degrees(STOW if flight else DOWN)
  part('Airframe / Swing ramp')
  with frame((0,67,-2.5),pitch=angle):
-  box((0,L*.5-.12,-.14),(W,L-.24,.278),'steel',.035,.13)
-  for k in range(12):
-   y=(k+.5)*(L-.18)/12
-   box((0,y,.009),(W-.21,(L-.18)/12-.025,.035),'walk' if k%3 else 'deck',.009,.055)
+  # The first plates give way to the rounded heel over the hinge.
+  import ramp_crest
+  ramp_crest.leaf()
+  T=ramp_crest.RUN;pitch=(L-.18-T)/11
+  box((0,(L-.24+T)*.5,-.14),(W,L-.24-T,.278),'steel',.035)
+  for k in range(11):
+   y=T+(k+.5)*pitch
+   box((0,y,.009),(W-.21,pitch-.025,.035),'walk' if k%3 else 'deck',.009,.055)
    for i in [-1,1]:
     for j in range(3):box((1.26*i,y+(j-1)*.12,.033),(.78,.036,.032),'grip',.007)
     # Matched tyre tracks for the carrier and an unobstructed, ribbed
@@ -549,7 +553,9 @@ def _ramp(flight):
      for j in [-1,1]:fastener((i*(EDGE+.076),y+j*.103,.027),Z,.023)
   for i in [-1,1]:
    # The longitudinal side sill joins the clevis below the driving plane.
-   box((i*(EDGE+.035),L*.491,-.187),(.278,L*.971,.331),'steel',.023,.056)
+   a,b=T,L*.9765
+   box((i*(EDGE+.035),(a+b)/2,-.187),(.278,b-a,.331),'steel',.023,.056)
+   box((i*(EDGE+.087),T/2+.02,-.187),(.174,T,.331),'steel',.012)
    box((i*(EDGE-.304),L*.486,-.288),(.438,L*.947,.144),'silt',.023,.049)
    for k in range(6):
     y=.52+k*.82

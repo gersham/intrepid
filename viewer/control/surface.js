@@ -2,6 +2,7 @@
 // Keep apron, lift and ramp separate in the overlap under the nose and tail.
 import ship from '../../ship.json' with {type:'json'}
 import {inside, move, floorHeight} from './deck.js'
+import {rampHeight} from './ramp.js'
 
 const {lift, groundElevation: ground, bayElevation:bay, cargoHatches:hatches} = ship
 const floor = floorHeight()
@@ -140,7 +141,7 @@ export function standingHeight(s,x,z) {
     if(s.lockProgress!==1)return platform
     return ground+lift.stepHeight*ease((z-door+.16)/.32)+(platform-ground-lift.stepHeight)*ease((z-lip+.16)/.32)
   }
-  if(s.zone==='ramp')return bay+(ground-bay)*clamp((z-hinge)/(toe-hinge),0,1)
+  if(s.zone==='ramp')return bay+rampHeight(z-hinge)
   return floor(x,z)
 }
 

@@ -109,7 +109,7 @@ def rams(flight):
  # Keep the hinge collars below the running surface across its full width.
  for k in range(6):
   x=.43+(EDGE-.59)*k/5
-  cyl((x,67,-2.714),.204,.27,'steel',X,24,.02);cyl((x,67,-2.714),.211,.07,'iron',X,24,.01)
+  cyl((x,67,-2.774),.146,.27,'steel',X,24,.02);cyl((x,67,-2.774),.153,.07,'iron',X,24,.01)
  import kit
  from ramp_motion import RAMP,STAGES,SHOE,STOW,DOWN,solve,MINIMUM
  restore=kit.PART

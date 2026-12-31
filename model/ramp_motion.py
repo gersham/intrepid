@@ -22,6 +22,19 @@ GASKET='Airframe / Cargo door / Compression seal'
 STOW=math.asin((1.-DECK)/LENGTH)
 DOWN=math.asin((SPEC['groundElevation']-DECK)/LENGTH)
 HINGE=(0,STATION,DECK)
+# The hinge line is relieved to a true radius, tangent to the bay deck and to the
+# leaf. Slope, length and toe are those of the plain ramp. Only the corner is gone.
+CREST=SPEC['rampCrest']
+CREST_RUN=CREST*math.tan(-DOWN/2)
+def heel(u):
+ """Running surface below either tangent plane, at distance u from the hinge."""
+ return math.sqrt(CREST**2-max(0.,CREST_RUN-abs(u))**2)-CREST
+def profile(s):
+ """Height of the lowered ramp from the bay deck, s metres aft of the hinge."""
+ t=s+CREST_RUN
+ if t<=0:return 0.
+ if t<CREST*sin(-DOWN):return math.sqrt(CREST**2-t*t)-CREST
+ return max(SPEC['groundElevation']-DECK,s*math.tan(DOWN))
 HEAD=(0,STATION+.42,1.60)
 SHOE=(4.05,.24)
 def solve(a):

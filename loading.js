@@ -444,9 +444,9 @@ function sidePickup(){
 // the deck break, on the slope and at the toe. The forks remain level.
 function sledWheelDepth(y){
  const r=s.freight.carrier.wheel,d=y-hingeStation(),D=-s.bayElevation
- const slope=Math.asin(rampDrop()/s.ramp[1])
- if(d<=0)return D-r-.015
- if(d<r*Math.sin(slope))return D-Math.sqrt(r*r-d*d)-.015
+ const slope=Math.asin(rampDrop()/s.ramp[1]),R=s.rampCrest,q=R+r+.015,t=d+crestRun()
+ if(t<=0)return D-r-.015
+ if(t<q*Math.sin(slope))return D+R-Math.sqrt(q*q-t*t)
  return Math.min(-s.groundElevation-r,D+Math.tan(slope)*d-(r+.015)/Math.cos(slope))
 }
 function poweredSled(at){
@@ -482,8 +482,8 @@ function centreTransfer(){
  let out=fillPath(trace([[A,T],heel,brow,tail,[stop,T]],true),'#1e3547')
  out+=fillPath(box(start,T,A-start,D-T),'#142b3d')
  out+=line(trace([[start,T],[A,T],heel,brow,tail]),'#a8c3d1',.107)
- out+=line(`M${start} ${D}H${A}M${start} ${G}H${stop}`,'#99aeba',.085)
- out+=line(`M${A} ${D}L${rampEnd()} ${G}`,amber,.135)
+ out+=line(`M${start} ${D}H${A-crestRun()}M${start} ${G}H${stop}`,'#99aeba',.085)
+ out+=line(rampSurface(),amber,.135)
  out+=dot(A,D,.138,ink,amber,.056)
  for(let j=0;j<12;j++){
   const t=(j+.5)/12

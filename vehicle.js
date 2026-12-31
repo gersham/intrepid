@@ -6,6 +6,12 @@ function rampProjection(shut){
  const z=shut?s.tailProfile.at(-2)[1]:-s.groundElevation
  return Math.sqrt(s.ramp[1]**2-(z+s.bayElevation)**2)
 }
+// The lowered leaf and the bay sill share a tangent arc over the hinge.
+const crestRun=()=>s.rampCrest*Math.tan(Math.asin(rampDrop()/s.ramp[1])/2)
+function rampSurface(){
+ const A=hingeStation(),D=-s.bayElevation,T=crestRun(),a=Math.asin(rampDrop()/s.ramp[1])
+ return `M${A-T} ${D}Q${A} ${D} ${A+T*Math.cos(a)} ${D+T*Math.sin(a)}L${A+rampRun()} ${-s.groundElevation}`
+}
 // Both outboard cylinders use the same pins and true motion as the 3D ramp.
 // Returned ordinates are stations and depths in drawing coordinates.
 function rampActuator(shut){
@@ -213,7 +219,7 @@ function vehicleElevation(shut){
  let m=fillPath(trace([...skin,[F,T]],true),'#1c3546','#98b9c7',.078)
  m+=fillPath(box(F,T,A-F,D-T),active('bay')?'#413629':'#172d3e','#95b2c2',.083)
  if(detail==='main')m+=line(`M${F} ${T}V${D}`,'#708c9e',.062)
- m+=line(`M${F} ${D}H${A}`,'#d3e6eb',.137)
+ m+=line(`M${F} ${D}H${shut?A:A-crestRun()}`,'#d3e6eb',.137)
  // Equipment on the ceiling stays above the clear walkaround space.
  for(let j=0;j<8;j++){
   const x=F+j*(A-F)/8
@@ -231,7 +237,7 @@ function vehicleElevation(shut){
  m+=line('M75 -5.25V-2.5L77.28 -4.78L79.5 -1L80.89 -4.77L82.7 -2.4L84.6 -4.77L86 -3.8','#5c7c8e',.081)
  m+=line(trace(skin.slice(4)),aqua,.13)
  if(shut)m+=fillPath(trace([skin.at(-1),tip,[A,D]],true),'#173040')
- m+=line(trace([[A,D],tip]),amber,.235)+dot(A,D,.207,ink,amber,.09)
+ m+=line(shut?trace([[A,D],tip]):rampSurface(),amber,.235)+dot(A,D,.207,ink,amber,.09)
  const {head,shoe}=rampActuator(shut)
  m+=drawRam(head,shoe)
  // A vehicle facing aft, with the sensor pod, front glazing and four axles projected.

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import ship from '../../ship.json' with {type:'json'}
 import meta from '../payload/manifest.json' with {type:'json'}
+import {crestRun} from './ramp.js'
 import {handlingTime,manifest,pickOrder,transform,wheelHeight} from './freight.js'
 import {cycle,roofNear,roofStation,ride} from './roof.js'
 
@@ -80,7 +81,15 @@ test('all three cranes hand off, lock and release without passing through a neig
       if(c.z>ship.cargoEnd-1)near(c.extension,1)
     }
   }
-  near(wheelHeight(ship.stations.at(-1)),deck+ship.freight.carrier.wheel+.015)
+  // Six wheels cross a radius with no step at either tangent.
+  const hinge=ship.stations.at(-1),top=deck+ship.freight.carrier.wheel+.015
+  near(wheelHeight(hinge-crestRun),top)
+  assert(wheelHeight(hinge)<top-.07)
+  for(let z=hinge-1,last=0;z<hinge+4;z+=.01){
+    const fall=wheelHeight(z)-wheelHeight(z+.01)
+    assert(fall>=-1e-9&&Math.abs(fall-last)<.0004,`wheel path breaks at ${z}`)
+    last=fall
+  }
   near(wheelHeight(side.pickup),ground+ship.freight.carrier.wheel)
 })
 

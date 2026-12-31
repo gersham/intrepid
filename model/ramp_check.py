@@ -5,7 +5,7 @@ from math import sqrt,cos,sin,tan,degrees
 import numpy as np
 from kit import SHIP as SPEC,data,frame,SHIFT,loft_section
 from mathutils.bvhtree import BVHTree
-from ramp_motion import STATION,DECK,DOWN,STOW,HEAD,STAGES,RAMP,solve,A1,MAXIMUM,WIDTH,EDGE,PIN,WEB,GASKET,PAN,LAND
+from ramp_motion import STATION,DECK,DOWN,STOW,HEAD,STAGES,RAMP,solve,A1,MAXIMUM,WIDTH,EDGE,PIN,WEB,GASKET,PAN,LAND,CREST,CREST_RUN,profile
 from scipy.optimize import brentq
 
 APC='Vehicle deck / Survey APC'
@@ -14,15 +14,15 @@ FACE=.034
 WHEELS=[-2.69+1.79*k for k in range(4)]
 GROUND=SPEC['groundElevation']
 def wheel_z(y):
- # Height of a wheel centre rolling over the edge. Round off the
- # discontinuity between the horizontal floor and the inclined plane.
+ # Height of a wheel centre rolling over the crest radius. Rise to the
+ # raised grip bars along the arc, then run down to the toe.
  r=RADIUS+FACE
- s=y-STATION
- if s<=0:return DECK+r
- # Over the first angled tread rise to the raised grip bars, then down to the toe.
- if s<-r*sin(DOWN):
-  t=-s/(r*sin(DOWN))
-  return DECK+sqrt(r*r-s*s)+(.015/cos(DOWN))*t*t*(3-2*t)
+ s=y-STATION;t=s+CREST_RUN
+ if t<=0:return DECK+r
+ end=(CREST+r)*sin(-DOWN)
+ if t<end:
+  q=t/end
+  return DECK-CREST+sqrt((CREST+r)**2-t*t)+(.015/cos(DOWN))*q*q*(3-2*q)
  return max(GROUND+RADIUS,DECK+tan(DOWN)*s+(r+.015)/cos(DOWN))
 def pose(station):
  def pairs(a):
@@ -138,6 +138,8 @@ def seal():
   assert b is not None and b<=a,('heel leak',x,a,b)
  print('Raised ramp:',len(across)*len(along),'leaf rays,',len(contact)+len(across),
        'seal samples, no openings. Side/toe compression (mm)',np.round(np.array([min(contact),max(contact)])*1000,1),flush=True)
+def min_reach(p):
+ return np.min([np.hypot(p[:,1]-y,p[:,2]) for y in WHEELS],0)
 def drive():
  # The deck clamps, wedges, tie-downs and their removable fittings have been released.
  # Tyres touch the deck intentionally. Their tread contact is not a collision.
@@ -153,6 +155,22 @@ def drive():
   return rotate(v,a)+[0.,station,height],f,m
  hits={}
  compare(fixed,(SPEC['apcStation'],81.5+SHIFT,351),hits,car_at)
+ # The apron is not part of the ship, so the sweep above cannot see it. Measure the
+ # hull against the true running surface, from the bay deck to the ground.
+ hull=np.unique(np.vstack([np.linspace(v[q[k-1]],v[q[k]],12) for q in f for k in range(len(q))
+                 if min(v[q[k]][2],v[q[k-1]][2])<.35]).round(3),axis=0)
+ # Tyres and hubs roll on the surface. Leave them out.
+ hull=hull[~((abs(hull[:,0])>.95)&(min_reach(hull)<RADIUS+FACE+.02))]
+ grid=np.linspace(-14.,16.,6001);floor=np.array([profile(s) for s in grid])
+ zones=dict(belly=(abs(hull[:,1])<2.7)&(abs(hull[:,0])<.95),bow=hull[:,1]>2.7,stern=hull[:,1]<-2.7)
+ room={k:(9.,0.) for k in zones}
+ for station in np.arange(STATION-5.,STATION+9.5,.05):
+  a,height=pose(station)
+  w=rotate(hull,a)+[0.,station,height]
+  gap=w[:,2]-DECK-np.interp(w[:,1]-STATION,grid,floor)
+  for k,use in zones.items():room[k]=min(room[k],(round(float(gap[use].min()),3),round(float(station-STATION),2)))
+ print('Least room over the crest and at the toe (m, station from hinge)',room,flush=True)
+ assert room['belly'][0]>.22 and room['bow'][0]>.03 and room['stern'][0]>.03,room
  arms=boxes(lambda p:p in STAGES)[0]
  width=2*abs(arms[:,0]).min()
  vehicle=boxes(lambda p:p==APC)[0]
