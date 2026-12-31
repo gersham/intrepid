@@ -1,7 +1,11 @@
 // Keep the hull fixed in deck coordinates. The flight simulation, contact
 // field and curved bridge camera all use the very same inertial transform.
 import * as THREE from 'three'
+import {calderaSky,dressBerth} from './caldera.mjs'
+import {markHull} from './hull.mjs'
 import {orbitalLight} from './lighting.mjs'
+import {satellite} from './penumbra.mjs'
+import {flightOptics} from './optics.mjs'
 import {sightlines} from './visibility.mjs'
 import {createCurrent} from './current.mjs'
 import {createLandscape} from './landscape.mjs'
@@ -95,7 +99,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   const camera=new PerspectiveCamera(45,1,.25,FAR)
   const state=newState(quality)
   initializeGates(state)
-  const stage=createStage({canvas,camera,state})
+  const stage=createStage({canvas,camera,state,opticsProfile:flightOptics(state),skies:{rings:satellite(THREE),berth:calderaSky}})
   const textures=planet(stage)
   const suitMaps=new Map()
   let bytes=await readBinary(progress)
@@ -110,6 +114,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   stage.mount(ship,meta,ground)
   const deck=createCommandDeck(THREE,ship,canvas.ownerDocument,displaySampler)
   const pressure=createPressureLights(ship)
+  const yards=dressBerth(THREE,ground,exteriorLayer,stage.scene.getObjectByName('Orbital sky').material.uniforms.grain)
+  const plates=markHull(THREE,ship,{nozzleOffset,nozzleWidth,nozzleStation})
   let alarm=0
   const exhaust=new Group()
   exhaust.name='Port and starboard torches'
@@ -381,6 +387,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     jets.dispose()
     exhaust.removeFromParent()
     pressure.dispose()
+    plates.dispose()
+    yards.dispose()
     deck.dispose()
     stage.dispose()
     const resources=new Set()

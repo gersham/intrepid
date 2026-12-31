@@ -294,6 +294,15 @@ async function test(){
     assert.equal(deck.pick(camera,0,-.38),undefined)
     assert.equal(deck.pick(camera,0,.62),undefined)
   }
+  if(gl&&shouldCapture('caldera')){
+    tap('KeyV')
+    frame()
+    assert.equal(get().view,'chase')
+    checkFrame('caldera')
+    tap('KeyV')
+    frame()
+    assert.equal(get().view,'cockpit')
+  }
   tap('Enter')
   frame()
   assert.equal(get().place,'orbit')
