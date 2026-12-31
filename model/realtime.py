@@ -247,7 +247,7 @@ def export(style,berth=False):
    paint.update(baseColorFactor=[.115,.268,.36,.127],metallicFactor=.3,roughnessFactor=.115)
    entry['alphaMode']='BLEND'
   else:
-   c,metal,r=alloys.COATS[key[5:]] if key.startswith('hull.') else finish.PAINT[key][:3]
+   c,metal,r=alloys.COATS[key[5:]] if key.startswith('hull.') else finish.PAINT[finish.plain(key)][:3]
    paint.update(baseColorFactor=list(finish.color(c)),metallicFactor=metal,roughnessFactor=r)
   data['materials'].append(entry)
   return len(data['materials'])-1

@@ -79,7 +79,7 @@ def airfoil():
 def shoulder(k):
  # Called in the plane of each side window with the outward normal +X.
  with frame(m=basis(Y,Z,X)):
-  if k in [1,2,4]:
+  if k in [2,4]:
    aperture((0,.155,.14),.83,.209,[(0,0,.033),(.036,.009,.031),(.038,.015,.03),
            (.038,.051,.027),(.016,.061,.021),(0,.061,.019)],'olive',3)
    for j in (-1,1):
@@ -149,3 +149,173 @@ def gimbal():
     cyl((.055,.18,-.011),.069,.017,'olive2',X,12,.004)
     fastener((.066,.18,-.011),X,.026)
 
+def station():
+ # Double wishbone, spring strut and steering link behind each wheel. The
+ # working face is +X, so all of this sits inboard of the tyre.
+ for z in (-.115,.150):
+  for y in (-.215,.215):
+   bar((-.62,y,z*.7+.06),(-.300,y*.24,z),.052,.040,'iron',.008)
+  cyl((-.300,0,z),.048,.070,'steel',Z,14,.006)
+ for y in (-.150,.150):
+  a,b=V((-.545,y,.505)),V((-.350,y*.55,-.020))
+  tube(a,lerp(a,b,.52),.062,'olive2',16,bv=.006)
+  tube(lerp(a,b,.46),b,.034,'nickel',14)
+  d=(b-a).normalized();u=Y.cross(d).normalized();w=d.cross(u)
+  hose([lerp(a,b,.10+.80*j/54)+(u*cos(j*tau/9)+w*sin(j*tau/9))*.079 for j in range(55)],.0115,'black',6,1)
+ bar((-.62,.285,-.02),(-.310,.180,-.02),.036,.030,'nickel',.006)
+
+def stowage():
+ """External kit along the roof edge and beltline, strapped inside the hull envelope."""
+ for side in (-1,1):
+  with frame(mirror=side):
+   # Tow rope: laid along the gutter with swaged eyes at either end.
+   path=[(1.105,1.905,2.488),(1.118,1.30,2.482),(1.126,.35,2.482),(1.132,-.65,2.482),(1.140,-1.45,2.486),(1.145,-2.45,2.484)]
+   hose(path,.021,'steel',10,5);hose([(x,y,z+.001) for x,y,z in path],.0165,'metal',6,5)
+   for (x,y,z),d in ((path[0],1),(path[-1],-1)):
+    tube((x,y-.09*d,z),(x,y+.05*d,z),.029,'iron',12,bv=.004)
+    torus((x,y+.112*d,z),.062,.017,'metal',Z,22,8)
+   for y in (1.52,.05,-1.02,-2.05):
+    fillet((1.127,y,2.480),.094,.050,.066,.010,'black',.006,3);fastener((1.127,y,2.514),Z,.012)
+   # Folding mirror and side camera on a tubular bracket.
+   hose([(1.235,2.560,2.020),(1.330,2.610,2.060),(1.432,2.640,2.085),(1.462,2.650,2.040),(1.462,2.650,1.985)],.0135,'iron',8,5)
+   with frame((1.462,2.655,1.905),turn=9):
+    fillet((0,0,0),.150,.072,.226,.026,'black',.014,4)
+    with frame((0,-.0365,0),pitch=90):fillet((0,0,0),.122,.196,.006,.016,'mirror',.002,3)
+    fillet((0,.040,.050),.050,.030,.040,.008,'iron',.005,3);cyl((0,.056,.050),.013,.010,'visor',Y,14,.002)
+    box((0,.038,-.060),(.090,.008,.012),'amberL')
+   # Pioneer tools clamped across the forward cheek, below the cooling louvres.
+   a,b,c=V((1.419,2.944,1.541)),V((1.029,3.856,1.541)),V((1.227,1.821,2.339))
+   d=(b-a).normalized();n=d.cross(c-a).normalized();n=n if n.z>0 else -n
+   up=n.cross(d)
+   with frame(a+d*.47,m=basis(d,up,n)):
+    for v in (.115,.255):
+     tube((-.34,v,.040),(.24,v,.040),.0165,'wood',12)
+     for x in (-.20,.12):
+      fillet((x,v,.020),.052,.062,.040,.008,'iron',.005,3);fillet((x,v,.052),.034,.066,.016,.006,'safety',.004,2)
+    # Shovel: pressed blade, socket and D grip. Axe: forged head on a short haft.
+    plate([(.23,.060,.040),(.23,.170,.040),(.40,.175,.034),(.445,.115,.030),(.40,.055,.034)],'metal',.010,.003,Z)
+    bar((.20,.115,.040),(.33,.115,.044),.034,.022,'steel',.006)
+    hose([(-.33,.115,.040),(-.36,.075,.040),(-.405,.075,.040),(-.405,.155,.040),(-.36,.155,.040),(-.33,.115,.040)],.010,'black',8,3)
+    plate([(.18,.235,.040),(.24,.235,.040),(.275,.345,.040),(.155,.345,.040)],'steel',.026,.005,Z)
+    box((.21,.240,.040),(.060,.070,.044),'iron',.006)
+   # Lifting eyes at the four corners of the upper hull.
+   for y in (2.10,-3.42):
+    fillet((1.045,y,2.462),.130,.110,.026,.018,'olive',.006,3)
+    torus((1.045,y,2.505),.036,.013,'steel',X,18,8)
+    for j in (-1,1):fastener((1.045+.044*j,y+.034,2.478),Z,.010)
+   # Weld beads and drain slots break up the lower armour between the axles.
+   for y in (-1.79,0,1.79):
+    for z in (.690,1.230):fastener((1.452,y+.070,z),X,.014)
+
+def _roll(x,y,z,l,r,mat):
+ tube((x-l/2,y,z),(x+l/2,y,z),r,mat,20,bv=.012)
+ for k in (-1,1):
+  ring((x+k*l*.28,y,z),r+.006,r-.004,.036,'strap',X,20,.002);box((x+k*l*.28,y+.004,z+r+.008),(.030,.044,.012),'steel',.003)
+  torus((x+k*(l/2+.002),y,z),r*.55,.008,mat,X,18,6)
+
+def bustle():
+ # Rear basket and flare dischargers move with the sensor head.
+ y0,y1=-.835,-.520
+ for z in (.300,.480):
+  hose([(-.52,y1,z),(-.55,y0+.05,z),(-.50,y0,z),(.50,y0,z),(.55,y0+.05,z),(.52,y1,z)],.014,'iron',8,3)
+ for x in (-.42,-.14,.14,.42):tube((x,y0,.300),(x,y0,.480),.010,'iron',8)
+ for k in range(6):box((0,y0+.035+k*.050,.292),(1.02,.018,.012),'iron')
+ _roll(-.17,-.690,.395,.62,.082,'strap')
+ fillet((.335,-.690,.398),.290,.215,.176,.024,'olive',.012,4)
+ for j in (-1,1):box((.335+j*.082,-.690,.490),(.030,.226,.010),'black',.003)
+ box((.335,-.804,.430),(.060,.014,.034),'steel',.004)
+ for side in (-1,1):
+  with frame((side*.690,.250,.330),mirror=side):
+   bar((-.080,-.02,-.020),(.060,-.02,.030),.150,.040,'steel',.008)
+   for j in range(4):
+    with frame((.040+.0*j,-.150+.088*j,.060),turn=-34-9*j,pitch=33):
+     tube((0,-.030,0),(0,.128,0),.036,'olive2',16,bv=.004);ring((0,.126,0),.040,.030,.016,'iron',Y,18,.002)
+     cyl((0,.122,0),.030,.010,'ember' if j%2 else 'black',Y,16,.002)
+ # Sun hood and flank panels for the search optics.
+ with frame((0,.207,.693),pitch=9):
+  fillet((0,.060,.205),.690,.420,.024,.030,'olive',.008,4)
+  for s in (-1,1):
+   box((s*.318,.215,.070),(.016,.090,.300),'olive',.005)
+   for j in range(4):box((s*.329,-.080+.034*j,.040),(.014,.014,.250),'iron',.003)
+  with frame((0,-.190,.010),turn=180):
+   with frame(pitch=-90):fillet((0,0,0),.420,.280,.030,.020,'iron',.008,3)
+   for j in (-1,0,1):cyl((j*.110,.026,-.040),.026,.040,'brass' if j else 'black',Y,14,.003)
+
+def stern():
+ """Rear face: door gear, hitch, steps and the electrical coupling."""
+ for s in (-1,1):
+  with frame(mirror=s):
+   for z in (.965,1.42,1.875):
+    cyl((.930,-3.990,z),.026,.150,'steel',Z,14,.004)
+    bar((.915,-3.972,z),(.720,-3.972,z),.060,.022,'iron',.006,Y)
+    for x in (.750,.820):fastener((x,-3.985,z),-Y,.010)
+   # Three grab rungs lead to the roof beside the marker lamps.
+   for k in range(3):
+    z=1.880+.165*k;x=1.035-.012*k;y=-3.835+.060*k
+    hose([(x-.110,y+.030,z),(x-.108,y-.062,z),(x+.108,y-.062,z),(x+.110,y+.030,z)],.013,'safety',8,3)
+   # Convoy lamp and jerrycan clamped above each marker cluster.
+   fillet((1.170,-3.880,1.790),.110,.080,.070,.014,'black',.008,3);cyl((1.170,-3.924,1.790),.024,.012,'redL',Y,14,.002)
+ # Dogged cross bar with a central lever on the port leaf.
+ cyl((-.105,-3.986,1.330),.056,.022,'iron',Y,20,.004)
+ bar((-.105,-3.990,1.330),(-.270,-3.990,1.290),.034,.016,'safety',.005,Y)
+ for z0,z1 in ((1.385,2.080),(.780,1.275)):tube((-.105,-3.982,z0),(-.105,-3.982,z1),.012,'nickel',10)
+ # Pintle hitch and trailer socket under the tail. They clear the ramp crest on departure
+ # and stay within the length of the hull.
+ fillet((0,-3.860,.640),.420,.180,.130,.022,'steel',.012,4)
+ torus((0,-3.950,.645),.056,.019,'iron',X,22,10)
+ bar((0,-3.930,.706),(0,-4.006,.690),.060,.026,'safety',.007,X)
+ for x in (-.160,.160):
+  for z in (.603,.665):fastener((x,-3.953,z),-Y,.014)
+ fillet((.420,-3.870,.636),.140,.170,.110,.016,'iron',.008,3);cyl((.420,-3.962,.632),.042,.018,'black',Y,20,.003)
+ cyl((.420,-3.973,.632),.030,.010,'brass',Y,14,.002)
+
+def prow():
+ """Recovery winch, tow points and nose cameras under the bumper."""
+ fillet((0,3.700,.800),.760,.250,.190,.030,'black',.014,4)
+ cyl((0,3.800,.800),.066,.520,'steel',X,22,.005)
+ for k in range(16):torus(((k-7.5)*.030,3.800,.800),.068,.0145,'metal',X,20,6)
+ for s in (-1,1):
+  cyl((s*.290,3.800,.800),.098,.034,'iron',X,24,.005)
+  cyl((s*.150,3.885,.800),.020,.150,'nickel',Z,12,.003)
+  fillet((s*.215,3.868,.800),.060,.050,.180,.010,'iron',.006,3)
+ for z in (.715,.885):cyl((0,3.885,z),.020,.300,'nickel',X,12,.003)
+ hose([(0,3.830,.800),(0,3.905,.795),(.020,3.930,.770)],.012,'metal',8,3)
+ for s in (-1,1):
+  # Camera pods look past the bumper ends. Corner markers sit above them.
+  fillet((s*.985,3.700,1.055),.120,.110,.075,.016,'black',.010,4)
+  cyl((s*.985,3.762,1.055),.026,.026,'iron',Y,18,.003);cyl((s*.985,3.778,1.055),.018,.006,'visor',Y,16,.001)
+
+def _patch(x,z,w,h,mat,turn=0):
+ """Doubler plate on the +Z face with a hand-laid weld around it."""
+ with frame((x,z,0),turn=turn):
+  fillet((0,0,.008),w,h,.016,.022,mat,.004,3)
+  r=random.Random(round(1000*(x+7*z)));a,b=w/2,h/2
+  for (x0,y0),(x1,y1) in (((-a,-b),(a,-b)),((a,-b),(a,b)),((a,b),(-a,b)),((-a,b),(-a,-b))):
+   n=max(4,round((abs(x1-x0)+abs(y1-y0))/.016))
+   for j in range(n):
+    t=(j+.5)/n;orb((lerp(x0,x1,t)+r.uniform(-.0015,.0015),lerp(y0,y1,t)+r.uniform(-.0015,.0015),.004),(.011,.011,.0075+r.uniform(0,.002)),'metal',6,4)
+
+def repairs():
+ """Twelve years of surveys. Mismatched doors, doublers, tallies and a taped number plate."""
+ for s,door,mat in ((1,4,'tile'),(-1,0,'ember')):
+  # A replacement skin still in depot primer over one side door.
+  with frame(mirror=s),frame((1.339,-.491,1.958),roll=-13.27),frame((.107,(door-2)*1.177,0),m=basis(Y,Z,X)):
+   if door==4:
+    fillet((0,-.195,0),1.060,.205,.010,.030,mat,.003,3)
+    _patch(.33,.262,.30,.080,'steel',2)
+   else:
+    fillet((0,-.262,0),1.060,.080,.010,.018,mat,.003,3)
+    fillet((.482,0,0),.095,.590,.010,.018,mat,.003,3)
+ with frame((1.339,-.491,1.958),roll=-13.27):
+  with frame((.107,-1.177,0),m=basis(Y,Z,X)):_patch(-.33,-.205,.26,.150,'metal',-4)
+ with frame(mirror=-1),frame((1.339,-.491,1.958),roll=-13.27):
+  with frame((.107,0,0),m=basis(Y,Z,X)):_patch(.335,.075,.18,.130,'steel',7)
+ # Landfall tallies by the driver's door, five to a gate.
+ for s in (-1,1):
+  with frame(mirror=s),frame((1.339,-.491,1.958),roll=-13.27):
+   for j in range(17 if s>0 else 12):
+    g,k=divmod(j,5);y=1.177+.30-.115*g-(.016*k if k<4 else .024)
+    a=.052 if k==4 else .004*(-1)**j
+    bar((.1085,y-a*.7,-.028-(.050 if k<4 else .040)),(.1085,y+a*.7,.028-.050+(.0 if k<4 else -.006)),.007,.0014,'paint',0,X)
+ # The number plate cracked at one end. It is held on with tape.
+ for k in (-1,0,1):box((.545+k*.034,3.9830,1.150+.006*k),(.022,.003,.150),'strap')

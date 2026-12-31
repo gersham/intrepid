@@ -1,6 +1,8 @@
-"""Expedition pressure suit: pleated soft goods under thin wrapped shells. Faces +Y, 1.86 m."""
+"""Expedition pressure suit: pleated soft goods under a panelled hard torso. Faces +Y, 1.85 m."""
 from atelier import *
 from share import shared
+import shells
+from shells import fbox,form,surf,panel,on,decal,bolt
 # The web exporter sets WEB for a lighter mesh. Cycles and the native files keep full detail.
 WEB=False
 def _ring(n):return polar(round(n*.75/2)*2 if WEB else n)
@@ -41,28 +43,44 @@ def wrap(a,b,ra,rb,front=Y):
 def plate(pos,u,v,w,h,mat,cap=.009,r=.02,taper=0.,holes=(),cut=0.):
  o=rounded([(u-w/2,v-h/2),(u+w/2,v-h/2),(u+w/2-taper,v+h/2-cut),(u+w/2-taper-cut,v+h/2),(u-w/2+taper+cut,v+h/2),(u-w/2+taper,v+h/2-cut)] if cut else [(u-w/2,v-h/2),(u+w/2,v-h/2),(u+w/2-taper,v+h/2),(u-w/2+taper,v+h/2)],r,3)
  _skin(o,pos,cap,-.004,mat,.003,holes,.022)
+HELMET=((-.128,0,-.006,.236,.250),(-.085,0,-.002,.272,.296),(-.020,0,.002,.302,.334),(.045,0,.000,.306,.338),
+        (.105,0,-.008,.276,.306),(.148,0,-.018,.212,.238),(.178,0,-.026,.112,.130))
+def _mount(pos,u,v,h=0.):
+ """Frame on the shell with X across, Z up the surface and Y outward."""
+ p,x,z,n=on(pos,u,v,h);return frame(p,m=basis(x,n,z))
 def helmet(p,paint='chalk',look=0):
- """Hard shell with one wide moulded visor, a brow and flush side bearings."""
+ """Hard shell around a wide wrapped visor, with a sun brow, side bearings and lamps."""
  with frame(p,turn=look):
-  rows=[]
-  for k in range(15):
-   a=-.86+(pi/2+.86)*k/14;c=max(.02,cos(a)**.86);z=.022+.172*sin(a)
-   rows.append([((.150*c)*x,-.012+(.164*c)*y-(.012 if y>0 else 0)*c,z) for x,y in _ring(36)])
-  shell(rows,paint)
-  def bowl(u,v):
-   a=u/.158;b=v/.165;return np.stack([.1575*np.sin(a)*np.cos(b)**.8,-.006+.169*np.cos(a)*np.cos(b)**.8,.022+.166*np.sin(b)],-1)
-  o=rounded([(-.172,-.028),(-.10,-.088),(.10,-.088),(.172,-.028),(.165,.055),(.09,.098),(-.09,.098),(-.165,.055)],.045,5)
-  _skin(o,bowl,.004,-.01,'visor',.002,step=.02,flip=True)
-  q=drape(bowl,*np.array(offset(dense(o,.02),-.004)).T,np.full(len(dense(o,.02)),.0035),True);_hose([*q,q[0]],.0052,'black',8,1)
-  # Neck gasket and locking ring.
-  _lathe((0,0,-.150),[(0,.128),(.004,.135),(.016,.135),(.02,.129),(.03,.127),(.05,.128)],'steel',n=40)
-  _lathe((0,0,-.128),[(0,.131),(.012,.134),(.03,.13)],'black',n=40)
+  form('slate',*HELMET,n=48,p=2.25,steps=4,roll=.016)
+  pos=surf(*HELMET,p=2.25)
+  # The pressure glass sits in a proud gasket and wraps well past each temple.
+  glass=[(-.205,-.042),(-.120,-.074),(.120,-.074),(.205,-.042),(.212,.040),(.150,.088),(-.150,.088),(-.212,.040)]
+  panel(pos,offset(rounded(glass,.03,3),-.010).tolist(),'black',.0060,.004,step=.016)
+  panel(pos,glass,'visor',.0090,.034,step=.014,bevel=.004,base=.004)
+  q=np.array(dense(rounded(glass,.034,4),.02));e=drape(pos,*offset(q,-.0035).T,np.full(len(q),.0075),True)
+  _hose([*e,e[0]],.0021,'steel',6,1)
+  # Crown cover and the two cheeks close around the opening with an even seam.
+  panel(pos,[(-.262,.060),(-.222,.066),(-.158,.104),(.158,.104),(.222,.066),(.262,.060),(.236,.120),(.132,.147),(-.132,.147),(-.236,.120)],
+        paint,.0135,.016,step=.016)
+  form(paint,(.128,0,-.0135,.264,.292),(.155,0,-.0205,.206,.230),(.178,0,-.026,.134,.152),(.190,0,-.029,.050,.060),n=48,p=2.25,roll=.012)
   for i in (-1,1):
-   _lathe((i*.146,-.02,.018),[(0,.040),(.006,.040),(.010,.036),(.010,.028),(.007,.026),(.007,.004)],'steel',X*i,30)
-   # Slim lamp let into the brow above each temple.
-   n=V((i*.62,.52,.58)).normalized();q=V((i*.098,.079,.128));_limb([(q-V((i*.026,-.026,-.006)),.02,.017),(q+n*.004,.026,.022),(q+V((i*.022,-.034,-.016)),.018,.016)],'black',Z,steps=4)
-   orb(q+n*.0115,(.0075,.0045,.0075),'softL',12,8)
-  _limb([((-.045,.139,-.088),.02,.022),((0,.151,-.096),.028,.026),((.045,.139,-.088),.02,.022)],'black',Z,steps=4)
+   with frame(mirror=i):
+    panel(pos,[(.040,-.120),(.150,-.120),(.262,-.100),(.262,.044),(.226,.050),(.222,-.050),(.128,-.090),(.040,-.090)],paint,.0125,.012,step=.016)
+    # The visor turns on this bearing. A lamp and camera pod share its bracket.
+    _lathe((.150,-.022,.012),[(0,.046),(.012,.046),(.017,.042),(.017,.037),(.012,.035),(.012,.022),(.018,.020),(.018,.006)],'steel',X,30)
+    ring((.1655,-.022,.012),.0325,.0295,.002,'orange' if paint!='orange' else 'chalk',X,24)
+    _limb([((.158,-.010,.050),.018,.030,.4),((.160,.032,.082),.024,.034,.4),((.146,.080,.092),.026,.032,.4)],'black',Z,steps=4,ends=.4)
+    n=V((.10,1,-.10)).normalized()
+    _lathe(V((.146,.086,.092)),[(0,.0135),(.006,.0135),(.008,.012),(.0045,.011),(.0045,.004)],'steel',n,20)
+    cyl(V((.146,.086,.092))+n*.005,.0105,.002,'softL',n,16)
+  panel(pos,[(-.032,-.116),(.032,-.116),(.036,-.090),(-.036,-.090)],'iron',.0110,.005,[slot(j*.013,-.103,.0045,.014) for j in (-2,-1,0,1,2)],.016)
+  # Rear equalising cover and the air return.
+  with frame(turn=180):
+   back=surf(*((z,x,-y,w,d) for z,x,y,w,d in HELMET),p=2.25)
+   panel(back,[(-.196,-.112),(.196,-.112),(.196,.052),(.150,.112),(-.150,.112),(-.196,.052)],paint,.0125,.020,step=.02)
+   panel(back,[(-.046,-.060),(.046,-.060),(.038,.030),(-.038,.030)],'black',.0155,.008,louvre(0,-.014,.052,.060,5),step=.024,base=.010)
+  # The rotating half of the neck bearing.
+  _lathe((0,-.004,-.146),[(0,.126),(.003,.131),(.018,.131),(.021,.127),(.030,.124)],'steel',n=44)
 def glove(w,d,i,front):
  """Relaxed hand: palm, four curled fingers and a thumb."""
  f=V(front);d=V(d).normalized();s=d.cross(f).normalized()
@@ -74,80 +92,143 @@ def glove(w,d,i,front):
  _limb([(o,.024,.026,.48),(o+d*.03+f*.028+s*i*.006,.021,.022,.48),(o+d*.058+f*.04,.014,.015,.48)],'bolster',s,steps=3,seg=2)
 def suit(p,turn=0,number=1,worn=False,paint='chalk'):
  with frame(p,turn=turn):
-  _number(number)
+  _number(number,paint)
   shared('Suit '+paint+(' worn' if worn else ''),lambda:_suit(worn,paint))
-def _chest(u,v):return np.stack([u,.1335-.95*u*u-.55*(v-1.29)**2,v],-1)
-def _number(number):label(str(number).zfill(2),V(_chest(np.array(.070),np.array(1.309)))+Y*.0135,.026,'paint',X,Z,1)
+TORSO=((1.070,0,-.012,.290,.206),(1.120,0,-.010,.318,.232),(1.230,0,-.006,.382,.264),(1.340,0,-.006,.414,.268),
+       (1.420,0,-.012,.384,.246),(1.475,0,-.014,.302,.224))
+BELT=((.852,0,-.006,.262,.170),(.900,0,-.006,.322,.212),(.955,0,-.005,.336,.226),(1.000,0,-.005,.312,.212))
+PACK=((1.030,0,-.224,.250,.110),(1.075,0,-.232,.318,.150),(1.250,0,-.236,.344,.164),(1.400,0,-.232,.336,.156),(1.485,0,-.218,.276,.122))
+def _number(number,paint):
+ with _mount(surf(*TORSO),.110,1.408,.0118):
+  label(str(number).zfill(2),(0,0,0),.026,'ink' if paint=='chalk' else 'paint',X,Z,1)
 def _suit(worn,paint):
  soft='bolster' if not worn else 'olive'
- with frame():
+ accent='orange' if paint=='chalk' else 'chalk'
+ for i in (-1,1):
+  s=i*.097 if worn else 0
+  ankle=V((i*.108,-.008+s,.175));knee=V((i*.112,.022+s*.55,.505));hip=V((i*.092,-.004,.895))
+  # Boot: a lugged two-part sole, moulded lower, tall shaft and two ratchet straps.
+  with frame((i*.110,.020+s,0)):
+   o=rounded([(-.040,-.122),(.040,-.122),(.049,-.085),(.046,-.01),(.059,.080),(.050,.142),(.028,.166),(-.028,.166),(-.050,.142),(-.059,.080),(-.046,-.01),(-.049,-.085)],.022,3)
+   shell([[(x,y,z) for x,y in offset(o,q)] for z,q in ((.008,.004),(.011,0),(.030,0),(.033,.003),(.033,.006))],'rubber')
+   shell([[(x,y,z) for x,y in offset(o,q)] for z,q in ((.032,.005),(.035,.0025),(.042,.0025),(.045,.006),(.045,.009))],'iron')
+   for y,w in ((-.106,.070),(-.083,.084),(-.060,.082),(.030,.088),(.056,.100),(.082,.108),(.108,.104),(.133,.088)):box((0,y,.006),(w,.014,.012),'rubber')
+   _limb([((0,-.030,.262),.112,.124,.47),((0,-.034,.200),.106,.128,.47),((0,-.030,.130),.098,.142,.47),((0,-.020,.082),.098,.190,.46),((0,-.012,.044),.094,.214,.44)],soft,X,steps=4,ends=.12)
+   _limb([((0,.040,.096),.088,.062,.46),((0,.086,.076),.104,.052,.46),((0,.124,.063),.098,.036,.46),((0,.156,.052),.064,.020,.46)],paint,X,steps=4,ends=.45)
+   heel=surf((.044,0,.028,.100,.186),(.110,0,.030,.098,.150),(.165,0,.034,.100,.134))
+   with frame(turn=180):panel(heel,[(-.105,.050),(.105,.050),(.088,.108),(.046,.150),(-.046,.150),(-.088,.108)],'iron',.006,.016,step=.022)
+   shin=surf((.160,0,-.032,.104,.134),(.262,0,-.030,.112,.124))
+   panel(shin,[(-.052,.168),(.052,.168),(.062,.250),(-.062,.250)],paint,.009,.013,step=.022)
+   for y,z in ((.043,.122),(.030,.150)):
+    _limb([((-.053,y-.050,z-.020),.018,.006),((-.030,y-.006,z+.004),.018,.007),((0,y+.008,z+.010),.018,.007),((.030,y-.006,z+.004),.018,.007),((.053,y-.050,z-.020),.018,.006)],'black',V((0,.45,-.9)),steps=3)
+    fillet((i*.040,y-.018,z-.002),.012,.022,.020,.004,'steel',.002,2)
+  sleeve([(ankle+Z*.045,.058),(ankle+Z*.09,.064),(lerp(ankle,knee,.62),.074),(knee-Z*.05,.071),(knee+Z*.02,.075),(knee+Z*.09,.080),(lerp(knee,hip,.6),.096),(hip-Z*.02,.106),(hip+Z*.04,.09)],soft,22,[(.24,.52,6),(.88,.97,2)],.0060)
+  fr=V((i*.24,1,0)).normalized()
+  # Two-part shin guard, articulated knee and a long thigh cover.
+  w=wrap(lerp(ankle,knee,.30),lerp(ankle,knee,.88),.073,.080,fr)
+  plate(w,0,w.l*.50,.142,w.l*.92,paint,.010,.026,.014);plate(w,0,w.l*.50,.018,w.l*.62,'slate',.0125,.006);plate(w,0,w.l*.74,.018,.010,accent,.0140,.003)
+  k0=wrap(knee-Z*.058,knee+Z*.070,.081,.087,fr)
+  plate(k0,0,.064,.146,.122,paint,.012,.040,.012);plate(k0,0,.064,.096,.078,'grip',.0175,.028)
+  for z in (.044,.064,.084):plate(k0,0,z,.066,.007,'black',.0195,.003)
+  for q in (-1,1):_lathe(knee+V((q*.076,-.004,.004)),[(0,.027),(.010,.027),(.014,.023),(.014,.008)],'steel',X*q,20)
+  t=wrap(lerp(knee,hip,.27),lerp(knee,hip,.84),.088,.108,V((i*.55,.85,0)))
+  plate(t,0,t.l*.5,.172,t.l*.94,paint,.010,.032,.012);plate(t,-i*.030,t.l*.80,.070,.012,'slate',.0150,.005)
+  # Outer pocket with a flap, a pull and a strap around the leg.
+  t2=wrap(lerp(knee,hip,.30),lerp(knee,hip,.68),.094,.106,V((i*1,-.32,0)))
+  plate(t2,0,t2.l*.46,.104,t2.l*.86,'slate',.026,.014);plate(t2,0,t2.l*.80,.110,t2.l*.30,soft,.031,.010);plate(t2,0,t2.l*.70,.020,.026,accent,.034,.004)
+  q=lerp(knee,hip,.24);_lathe(q-Z*.009,[(0,.084),(.003,.0868),(.017,.0876),(.021,.084)],'strap',(hip-knee).normalized(),26)
+ # Pelvis, load belt and a pleated waist between two rigid rings.
+ form(soft,*BELT,n=36,roll=.022)
+ belt=surf(*BELT)
+ panel(belt,[(-.044,.868),(.044,.868),(.070,.936),(-.070,.936)],paint,.009,.014,step=.022)
+ for i in (-1,1):
+  with frame(mirror=i):panel(belt,[(.098,.884),(.190,.884),(.206,.936),(.094,.936)],paint,.009,.014,step=.022)
+ shell([[((.166+e)*x,-.005+(.111+e)*y,z) for x,y in _ring(44)] for z,e in ((.944,-.004),(.946,.002),(.984,.002),(.986,-.004))],'strap')
+ with frame((0,.113,.965)):
+  fbox((0,0,0),.060,.044,.014,'steel',.003,.010);fbox((0,.007,0),.036,.022,.006,'black',.002,.005);box((0,.0112,0),(.020,.002,.004),accent)
+ for a,m in ((-76,'slate'),(-44,'slate'),(44,'slate'),(76,'slate')):
+  with frame(turn=a):
+   r=1/sqrt((sin(radians(a))/.170)**2+(cos(radians(a))/.115)**2)
+   fillet((0,r+.018,.950),.062,.036,.088,.010,m,.006,3);fillet((0,r+.020,.982),.066,.040,.030,.010,'black',.005,3);fillet((0,r+.041,.976),.016,.005,.020,.003,'steel',.0015,2)
+ rows=[]
+ for k in range(4*5+1):
+  z=.988+k*.0046;a=(0,.0055,.0075,.0055)[k%4];rows.append([((.142+a)*x,-.006+(.098+a)*y,z) for x,y in _ring(40)])
+ shell(rows,'rubber')
+ # Hard torso. Dark composite tub, white covers and an exposed bearing at each shoulder.
+ form('slate',*TORSO,n=48,steps=4,roll=.016)
+ pos=surf(*TORSO)
+ shell([[(x*(.152+e),-.012+y*(.110+e),z) for x,y in _ring(44)] for z,e in ((1.066,0),(1.069,.004),(1.086,.004),(1.089,0))],'steel')
+ for i in (-1,1):
+  with frame(mirror=i):
+   # Breast, flank and lower rib covers.
+   panel(pos,[(.026,1.362),(.120,1.362),(.158,1.384),(.150,1.436),(.108,1.458),(.026,1.462)],paint,.0110,.013,step=.018)
+   panel(pos,[(.146,1.214),(.206,1.196),(.262,1.206),(.268,1.312),(.180,1.330),(.150,1.312)],paint,.0095,.016,step=.022)
+   panel(pos,[(.058,1.098),(.170,1.098),(.196,1.176),(.136,1.192),(.066,1.176)],paint,.0095,.013,step=.022)
+   bolt(pos,.078,1.374,.0112);bolt(pos,.140,1.402,.0112);bolt(pos,.158,1.120,.0098)
+   # Umbilical socket low on the ribs, with the hose led back over the hip.
+   c,x,z,n=on(pos,.112,1.142,.008);n=(n-Z*.12).normalized()
+   _lathe(c,[(0,.022),(.004,.024),(.014,.024),(.018,.020),(.024,.017)],'steel' if i<0 else 'orange',n,22)
+   _hose([c+n*.018,c+n*.048-Z*.010,V((.196,.090,1.090)),V((.222,.000,1.070)),V((.205,-.105,1.082)),V((.150,-.190,1.120))],.0100,'rubber',10,6)
+   # Harness webbing from the chest clip over the collarbone to the pack.
+   band([[V((.049+d+(.030 if y<.09 else .008 if y<.13 else 0),y+(.004 if y>.08 else 0),z)) for y,z in ((.1375,1.372),(.1345,1.410),(.121,1.448),(.086,1.480),(.02,1.500),(-.07,1.502),(-.15,1.488))] for d in (.017,-.017)],'strap')
+   fbox((.049,.1410,1.390),.042,.024,.010,'steel',.002,.005);fbox((.049,.1465,1.390),.026,.010,.005,'black',.001,.003)
+ decal('INTREPID',pos,-.113,1.414,.0120,.0085,'ink' if paint=='chalk' else 'paint')
+ with _mount(pos,-.113,1.398,.0116):box((0,0,0),(.050,.0014,.0035),accent)
+ # Control unit: tilted display, three gloved knobs and a guarded purge handle.
+ panel(pos,[(-.122,1.216),(.122,1.216),(.136,1.244),(.130,1.340),(-.130,1.340),(-.136,1.244)],'iron',.0190,.014,step=.022)
+ with _mount(pos,-.038,1.290,.0190):
+  fbox((0,.001,0),.126,.082,.008,'black',.002,.010);box((0,.0058,0),(.112,.0012,.068),'void')
+  for j in range(5):box((-.016*(j%3),.0068,.024-j*.012),(.076-.032*(j%3),.0014,.0034),'dim' if j in (1,3) else 'tealL')
+ for k in range(3):
+  p,x,z,n=on(pos,.060+.026*k,1.312,.0190);knob(p,.0085,.012,n,'black','titanium','paint',12,-.4*k)
+ with _mount(pos,.086,1.268,.0190):
+  fbox((0,.001,0),.076,.030,.006,'black',.002,.006)
+  hose([(-.026,.002,0),(-.024,.018,0),(-.014,.022,0),(.014,.022,0),(.024,.018,0),(.026,.002,0)],.0042,accent if paint!='chalk' else 'red',8,3)
+ for k in range(6):
+  with _mount(pos,-.090+k*.013,1.231,.0190):box((0,0,0),(.008,.002,.0038),'amberL' if k==5 else 'tealL' if k<4 else 'dim')
+ # Collar: the fixed half of the neck bearing on a raised, padded deck.
+ form(soft,(1.462,0,-.012,.290,.222),(1.492,0,-.008,.276,.258),(1.512,0,-.006,.262,.256),n=40,p=2.2,roll=.010)
+ _lathe((0,-.002,1.502),[(0,.126),(.004,.137),(.016,.139),(.020,.136),(.022,.131),(.026,.131)],'metal',n=44)
+ for k in range(3):
+  with frame((0,-.002,0),turn=(k-1)*62):fbox((0,.139,1.513),.030,.018,.010,accent if k==1 else 'black',.002,.004)
+ for i in (-1,1):
+  S_=V((i*.200,-.008,1.368));e=V((i*.268,.012,1.112));h=V((i*.264,.084,.888))
+  if worn:e+=Y*(-i*.10);h+=Y*(-i*.20)+Z*(.03 if i>0 else .13)
+  ax=V((i*.9,.02,-.42)).normalized()
+  _lathe(S_-ax*.024,[(0,.084),(.006,.090),(.020,.090),(.024,.086),(.024,.082),(.034,.082),(.038,.078)],'steel',ax,34)
+  ring(S_-ax*.011,.0912,.0885,.004,accent,ax,32)
+  sleeve([(S_+ax*.006,.077),(S_+ax*.050-Z*.022,.080),(lerp(S_,e,.55)+X*i*.012,.064),(e+Z*.02,.058),(lerp(e,h,.12),.058),(lerp(e,h,.55),.055),(h,.044)],soft,20,[(.08,.22,3),(.41,.62,6),(.86,.96,2)],.0052)
+  # Deltoid cover with a unit bar, elbow cup, split gauntlet and a wrist lock.
+  a=wrap(S_+ax*.030+Z*.050,lerp(S_,e,.64)+X*i*.012,.076,.070,V((i*1,.20,.15)))
+  plate(a,0,a.l*.50,.176,a.l*.90,paint,.011,.034,.024);plate(a,0,a.l*.22,.094,.014,accent,.0150,.004);plate(a,0,a.l*.58,.062,.052,'slate',.0170,.009)
+  b=wrap(e+Z*.040,e-Z*.032,.064,.062,V((i*.45,-1,0)));plate(b,0,b.l*.5,.092,b.l*.98,'grip',.010,.026)
+  g=wrap(lerp(e,h,.22),lerp(e,h,.86),.060,.052,V((i*.8,.55,.1)))
+  plate(g,0,g.l*.5,.140,g.l*.96,paint,.009,.020,.010)
+  if i>0:
+   # Left forearm computer. The right one carries a cuff checklist rail.
+   plate(g,0,g.l*.50,.066,g.l*.62,'black',.0155,.007);plate(g,0,g.l*.56,.050,g.l*.36,'void',.0170,.003)
+   for j in range(4):plate(g,.004*(j%2),g.l*(.44+.075*j),.034-.012*(j%2),.0030,'tealL',.0180,.001)
+  else:
+   for j in range(3):plate(g,0,g.l*(.30+.20*j),.056,.010,accent if j==1 else 'slate',.0135,.003)
+  d=(h-e).normalized();_lathe(h-d*.014,[(0,.045),(.003,.050),(.010,.050),(.012,.047),(.016,.047),(.018,.050),(.025,.050),(.028,.045)],'steel',d,28);_lathe(h+d*.012,[(0,.044),(.020,.041)],'black',d,24)
+  glove(h+d*.024,d,i,(Y+X*-i*.5).normalized())
+ # Life-support pack: a dark frame with removable covers, twin bottles and a hand rail.
+ form('slate',*PACK,n=44,roll=.018,p=3.4)
+ with frame(turn=180):
+  back=surf(*((z,x,-y,w,d) for z,x,y,w,d in PACK),p=3.4)
+  panel(back,[(-.106,1.216),(.106,1.216),(.112,1.300),(.100,1.440),(-.100,1.440),(-.112,1.300)],paint,.0100,.018,step=.024)
+  panel(back,[(-.098,1.068),(.098,1.068),(.106,1.200),(-.106,1.200)],paint,.0100,.014,louvre(0,1.134,.130,.080,6),.024)
   for i in (-1,1):
-   s=i*.097 if worn else 0
-   ankle=V((i*.105,-.012+s,.13));knee=V((i*.112,.024+s*.55,.515));hip=V((i*.092,-.004,.90))
-   # Boot: lugged sole, one-piece upper and a wrapped ankle.
-   with frame((i*.108,.028+s,0)):
-    o=rounded([(-.040,-.135),(.040,-.135),(.048,-.04),(.053,.07),(.036,.155),(-.036,.155),(-.053,.07),(-.048,-.04)],.03,4)
-    shell([[(x,y,z) for x,y in offset(o,q)] for z,q in ((0,.004),(.004,0),(.026,0),(.031,.004))],'rubber',True,False)
-    _limb([((0,-.128,.066),.078,.072,.45),((0,-.06,.085),.092,.118,.45),((0,.02,.083),.098,.112,.45),((0,.09,.062),.102,.072,.45),((0,.150,.050),.076,.044,.45)],soft,X,steps=5,ends=.4)
-    _limb([((0,.075,.070),.106,.080,.46),((0,.118,.058),.100,.060,.46),((0,.154,.050),.078,.046,.46)],'iron',X,steps=4,ends=.2)
-    for k in range(2):_limb([((-.050,.012-k*.036,.085+k*.026),.016,.006),((0,.030-k*.036,.142+k*.018),.016,.006),((.050,.012-k*.036,.085+k*.026),.016,.006)],'black',Y,steps=5)
-   sleeve([(ankle-Z*.03,.056),(ankle+Z*.06,.064),(lerp(ankle,knee,.55),.078),(knee-Z*.05,.074),(knee+Z*.02,.078),(knee+Z*.09,.082),(lerp(knee,hip,.6),.098),(hip-Z*.02,.108),(hip+Z*.04,.09)],soft,20,[(.02,.13,3),(.40,.62,5),(.90,.98,2)],.0065)
-   fr=V((i*.28,1,0)).normalized()
-   w=wrap(lerp(ankle,knee,.08),lerp(ankle,knee,.86),.071,.086,fr)
-   plate(w,0,w.l*.52,.165,w.l*.88,paint,.012,.03,.018,[slot(0,w.l*.80,.07,.006),slot(0,w.l*.77,.05,.006)])
-   k0=wrap(knee-Z*.056,knee+Z*.066,.086,.090,fr);plate(k0,0,.061,.135,.118,'iron',.018,.045);plate(k0,0,.063,.080,.066,'black',.022,.025)
-   t=wrap(lerp(knee,hip,.26),lerp(knee,hip,.84),.092,.112,V((i*.75,.8,0)))
-   plate(t,0,t.l*.5,.18,t.l*.96,paint,.011,.035,.012,[slot(0,t.l*.86,.09,.006)])
-   # Cargo pocket and a retention strap on the outer thigh.
-   t2=wrap(lerp(knee,hip,.30),lerp(knee,hip,.64),.100,.111,V((i*1,-.25,0)));plate(t2,0,t2.l*.5,.11,t2.l*.92,'slate',.026,.014);plate(t2,0,t2.l*.80,.114,t2.l*.26,soft,.030,.010)
-   q=lerp(knee,hip,.22);_lathe(q-Z*.008,[(0,.088),(.003,.0905),(.016,.0915),(.02,.088)],'black',(hip-knee).normalized(),26)
-  # Pelvis, pleated waist and load belt.
-  _limb([((0,-.005,.845),.26,.16,.48),((0,-.005,.90),.335,.215,.48),((0,-.005,.97),.34,.225,.48),((0,-.003,1.01),.32,.21,.48)],soft,X,steps=6,ends=.35)
-  rows=[]
-  for k in range(17):
-   z=.995+k*.0075;a=.008*(k%4==2)+.005*(k%4 in (1,3));rows.append([((.150+a)*x,-.003+(.100+a)*y,z) for x,y in _ring(30)])
-  shell(rows,'rubber')
-  shell([[((.168+e)*x,-.004+(.113+e)*y,z) for x,y in _ring(36)] for z,e in ((.945,-.004),(.947,0),(.983,0),(.985,-.004))],'strap')
-  fillet((0,.113,.965),.052,.012,.046,.006,'steel',.003,3)
-  for a,m in ((-62,'slate'),(-33,'slate'),(33,'slate'),(62,'slate')):
-   with frame(turn=a):
-    r=1/sqrt((sin(radians(a))/.17)**2+(cos(radians(a))/.115)**2);fillet((0,r+.016,.955),.070,.040,.088,.010,m,.006,3);fillet((0,r+.018,.985),.074,.044,.032,.010,'black',.005,3)
-  # Hard torso: one tapered casting with a parting line, collar and shoulder bearings.
-  _limb([((0,-.012,1.085),.310,.215,.46),((0,-.008,1.16),.350,.240,.44),((0,-.004,1.27),.405,.268,.42),((0,-.008,1.38),.420,.262,.42),((0,-.014,1.455),.360,.232,.46),((0,-.012,1.505),.265,.215,.49)],paint,X,steps=6,ends=.12,seg=6)
-  shell([[((.1625+e)*x*1.0,-.010+(.113+e)*y,z) for x,y in _ring(36)] for z,e in ((1.078,0),(1.08,.004),(1.094,.004),(1.096,0))],'steel')
-  chest=_chest
-  # Chest module sits flush in the casting.
-  _skin(rounded([(-.118,1.205),(.118,1.205),(.135,1.262),(.112,1.352),(-.112,1.352),(-.135,1.262)],.016,3),chest,.008,-.02,'slate',.003,step=.03,flip=True)
-  _skin(rect(-.036,1.292,.120,.074,.008,3),chest,.0115,.004,'void',.0015,step=.04,flip=True)
-  for j in range(5):
-   y=1.316-j*.012;q=V(chest(np.array(-.036),np.array(y)))+Y*.0132;box(q-X*(.010*(j%3)),(.098-.02*(j%3),.0015,.0032),'tealL' if j not in (1,3) else 'dim')
-  for k in range(3):knob(V(chest(np.array(.047+k*.024),np.array(1.268)))+Y*.0075,.0072,.010,Y,'black','titanium','paint',10)
-  bar(V(chest(np.array(-.095),np.array(1.223)))+Y*.0088,V(chest(np.array(.095),np.array(1.223)))+Y*.0088,.0035,.0012,'orange',0,Y)
-  fillet((-.105,.111,1.405),.075,.010,.022,.003,'iron',.002,2) if False else None
-  label('INTREPID',V((0,.1385 if WEB else .1365,1.384)),.012,'ink' if paint!='orange' else 'paint',X,Z,1,.22)
-  for i in (-1,1):
-   # Umbilicals plug into the lower torso and run back over the hip.
-   c=V((i*.128,.098,1.165));n=V((i*.45,1,-.05)).normalized();_lathe(c-n*.01,[(0,.024),(.016,.024),(.02,.021),(.03,.018)],'steel' if i<0 else 'iron',n,22)
-   _hose([c+n*.014,c+n*.045+V((i*.018,0,-.012)),V((i*.205,.075,1.10)),V((i*.226,-.03,1.085)),V((i*.19,-.15,1.12)),V((i*.13,-.205,1.15))],.0105,'rubber',10,6)
-   # Harness webbing over each shoulder.
-   band([[V((i*(.098+d),y,z)) for y,z in ((.1345,1.362),(.131,1.40),(.104,1.455),(.05,1.505),(-.03,1.522),(-.11,1.490))] for d in (.016*i,-.016*i)],'strap')
-   S_=V((i*.198,-.008,1.385));e=V((i*.262,.012,1.125));h=V((i*.262,.092,.895))
-   if worn:e+=Y*(-i*.10);h+=Y*(-i*.20)+Z*(.03 if i>0 else .13)
-   ax=V((i*.9,.02,-.42)).normalized();_lathe(S_-ax*.012,[(0,.082),(.010,.086),(.020,.086),(.026,.081)],'steel',ax,30)
-   sleeve([(S_,.080),(S_+ax*.045-Z*.02,.084),(lerp(S_,e,.55)+X*i*.012,.066),(e+Z*.02,.060),(lerp(e,h,.12),.060),(lerp(e,h,.55),.057),(h,.044)],soft,18,[(.10,.24,2),(.40,.62,5),(.86,.96,2)],.0055)
-   # Deltoid shell, forearm gauntlet and wrist lock.
-   a=wrap(S_+ax*.02+Z*.052,lerp(S_,e,.60)+X*i*.012,.078,.072,V((i*1,.18,.15)));plate(a,0,a.l*.50,.170,a.l*.86,paint,.012,.036,.022)
-   plate(a,0,a.l*.24,.060,.010,'orange' if paint!='orange' else 'chalk',.0135,.003)
-   g=wrap(lerp(e,h,.24),lerp(e,h,.88),.062,.052,V((i*.8,.55,.1)));plate(g,0,g.l*.5,.135,g.l*.94,paint,.010,.022,.010,[slot(0,g.l*.22,.06,.005)])
-   d=(h-e).normalized();_lathe(h-d*.012,[(0,.046),(.003,.050),(.017,.050),(.02,.046)],'steel',d,26);_lathe(h+d*.008,[(0,.046),(.018,.042)],'black',d,24)
-   glove(h+d*.022,d,i,(Y+X*-i*.5).normalized())
-  # Life-support pack: single moulding with a service door, vents and a pair of lamps.
-  _limb([((0,-.205,1.02),.285,.120,.40),((0,-.225,1.10),.345,.165,.36),((0,-.228,1.30),.360,.175,.34),((0,-.215,1.46),.330,.150,.38),((0,-.19,1.535),.27,.10,.42)],paint,X,steps=6,ends=.35,seg=5)
-  # The rack hides the service door, so the browser copy leaves it off.
+   with frame(mirror=i):
+    panel(back,[(.132,1.084),(.216,1.084),(.226,1.260),(.208,1.424),(.124,1.436),(.134,1.300)],paint,.0100,.015,step=.024)
+    # Bottles are recessed into the lower corners.
+    _lathe((.132,.276,1.052),[(0,.012),(.004,.020),(.016,.026),(.120,.026),(.132,.020),(.136,.012)],'metal',Z,20)
+    for z in (1.082,1.150):ring((.132,.276,z),.0275,.0255,.008,'black',Z,20)
   if not WEB:
-   with facing((0,-.3165,1.27),-X,Z,-Y):
-    _skin(rounded([(-.125,-.14),(.125,-.14),(.11,.13),(-.11,.13)],.02,3),flat,.0045,-.01,'slate',.002,louvre(0,-.085,.17,.06,5),.2)
-    label('07',(0,.035,.005),.06,'paint',X,Y,1);label('LIFE SUPPORT',(0,-.012,.005),.010,'paint',X,Y,1,.2)
-  _limb([((-.09,-.19,1.53),.02,.022),((-.07,-.20,1.578),.018,.02),((.07,-.20,1.578),.018,.02),((.09,-.19,1.53),.02,.022)],'black',Y,steps=5)
-  _lathe((0,-.004,1.488),[(0,.132),(.012,.142),(.03,.142),(.036,.136),(.052,.134)],'steel',n=40)
-  helmet((0,.008,1.690),paint,-16 if worn else 0)
+   decal('07',back,0,1.368,.0104,.046,'ink' if paint=='chalk' else 'paint');decal('LIFE SUPPORT',back,0,1.320,.0104,.0095,'ink' if paint=='chalk' else 'paint')
+   with _mount(back,0,1.262,.0100):
+    fbox((0,.001,0),.104,.036,.007,'black',.002,.006);box((-.014,.0052,0),(.060,.0014,.006),'tealL');box((.034,.0052,0),(.014,.0014,.014),'amberL')
+ hose([(-.074,-.226,1.476),(-.074,-.230,1.508),(-.060,-.232,1.522),(.060,-.232,1.522),(.074,-.230,1.508),(.074,-.226,1.476)],.0085,accent,10,4)
+ for i in (-1,1):_lathe((i*.118,-.226,1.462),[(0,.017),(.014,.017),(.018,.014),(.026,.014),(.028,.010)],'steel',Z,18)
+ tube((.118,-.226,1.486),(.124,-.230,1.600),.0022,'black',6)
+ helmet((0,.004,1.655),paint,-16 if worn else 0)

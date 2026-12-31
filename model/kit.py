@@ -21,6 +21,7 @@ data=defaultdict(lambda:[[],[],[]])
 lights=[]
 groups={}
 quality='draft'
+SERVICE=None
 scene=bpy.context.scene
 def lerp(a,b,t):return a+(b-a)*t
 def sample(rows,y):
@@ -87,8 +88,19 @@ def loft_section():
   m[1][3]+=SHIFT
  for _,_,p,q,*_ in lights[first_lamp:]:
   p.y=-physical(-p.y);q.y=-physical(-q.y)
+@contextlib.contextmanager
+def in_service(kind):
+ """Give everything drawn inside a field-worn finish. `kind` is a key of finish.SERVICE."""
+ global SERVICE
+ old=SERVICE
+ SERVICE=kind
+ try:yield
+ finally:SERVICE=old
 def geom(v,f,mat,bevel=0,uv=None,smooth=False):
  if not v:return
+ if SERVICE:
+  import finish
+  if mat in finish.WORN:mat=SERVICE+'.'+mat
  key=(PART,mat,round(bevel,5),bool(uv is not None),smooth)
  verts,faces,uvs=data[key]
  n=len(verts)

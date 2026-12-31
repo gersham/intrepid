@@ -33,6 +33,62 @@ PAINT={
  'concrete':('858384',.09,.6,1),'dust':('7e6c5c',.01,.8,1),'rock':('574e4a',.02,.83,1),
  'leaf':('43765c',.01,.53,.47),'skin':('bc8360',.01,.54,.3)
 }
+# Finishes on equipment that leaves the ship. The prefix picks the kind of wear:
+# (chip threshold, grease, mud, height of the finished deck below the part).
+SERVICE={'bot':(.588,1.,0.,0.),'truck':(.582,.45,1.,-2.466)}
+# Nothing chips on glass or rubber, but both still collect dirt.
+SOFT_WEAR=set('visor panelglass sensor rubber grip strap'.split())
+WORN=set('porcelain shell chalk tile iron metal rim nickel titanium steel black blueblk carbon resin safety orange ember brass navy olive olive2 paint ink wood'.split())|SOFT_WEAR
+def plain(key):
+ """The as-new finish under a worn one."""
+ head,_,tail=key.partition('.')
+ return tail if head in SERVICE else key
+def service(g,bs,kind,key,wear,metal):
+ """Chips on edges and faces, handling grease, road mud and run marks over a finished surface."""
+ f=g.math;threshold,grease,mud,ground=SERVICE[kind]
+ pos=g.node('TexCoord',output='Object')
+ def blend(t,a,b):return f('MULTIPLY_ADD',t,f('SUBTRACT',b,a),a)
+ def old(name):
+  s=bs.inputs[name];return s.links[0].from_socket if s.links else s.default_value
+ col,rough=old('Base Color'),old('Roughness');bare=metal
+ col=col if hasattr(col,'node') else tuple(col)
+ broad=g.noise(pos,5.3,4,.62,.3);fine=g.noise(pos,47 if kind=='bot' else 24,5,.72,.5)
+ if key not in SOFT_WEAR:
+  facing=g.node('NewGeometry',output='Normal')
+  edge=g.node('VectorMath',{0:g.node('Bevel',{'Radius':.006 if kind=='bot' else .014},samples=4),1:facing},output='Value',operation='DOT_PRODUCT')
+  edge=f('MULTIPLY',f('SUBTRACT',1,edge),2.6,0,True)
+  field=f('MULTIPLY_ADD',edge,.44,f('ADD',f('MULTIPLY',fine,.62),f('MULTIPLY',broad,.38)))
+  primer=f('MULTIPLY',f('SUBTRACT',field,threshold-.022),42,0,True)
+  chip=f('MULTIPLY',f('SUBTRACT',field,threshold),48,0,True)
+  # Long, shallow scores. Stretch one noise field hard along a skewed axis.
+  score=g.noise(g.vector('MULTIPLY',g.node('VectorRotate',{'Vector':pos,'Axis':(.3,.5,.8),'Angle':.7}),(3.1,210,190)),1.0,2,.5)
+  score=f('MULTIPLY',f('SUBTRACT',score,.615),13,0,True);score=f('MULTIPLY',score,f('MULTIPLY',f('SUBTRACT',broad,.44),7,0,True))
+  col=g.mix(f('MULTIPLY',primer,.85),col,color('6d4a32' if kind=='truck' else '4a4f55'))
+  col=g.mix(chip,col,color('8b8f90' if kind=='bot' else '77766f',.62))
+  col=g.mix(f('MULTIPLY',score,.55),col,color('979b9b',.7))
+  metalness=f('MAXIMUM',metal,f('MULTIPLY',chip,.86));g.set(bs,'Metallic',metalness)
+  rough=blend(chip,rough,.39)
+ if grease:
+  # Oily hand-height smears that settle around joints and under ledges.
+  hold=g.noise(pos,8.5 if kind=='bot' else 2.7,6,.74,.35)
+  runs=g.noise(g.vector('MULTIPLY',pos,(34,34,2.1)),1,3,.55)
+  smear=f('MULTIPLY',f('MULTIPLY',f('SUBTRACT',hold,.455),6.2,0,True),grease*.66)
+  runs=f('MULTIPLY',f('MULTIPLY',f('SUBTRACT',runs,.50),6,0,True),.46)
+  nook=f('MULTIPLY',f('SUBTRACT',1,g.node('AmbientOcclusion',{'Distance':.035 if kind=='bot' else .12},output='AO',samples=4)),.75)
+  dirt=f('MAXIMUM',f('MAXIMUM',smear,runs),nook)
+  col=g.mix(dirt,col,color('231d18'));rough=blend(f('MULTIPLY',dirt,.6),rough,.56)
+ if mud:
+  z=g.make('SeparateXYZ');g.set(z,0,pos)
+  height=f('SUBTRACT',z.outputs[2],ground)
+  splash=g.noise(pos,11,6,.74,.6)
+  low=f('MULTIPLY_ADD',height,-.62,f('MULTIPLY_ADD',splash,2.6,f('MULTIPLY_ADD',broad,1.2,-1.26)),True)
+  n=g.make('SeparateXYZ');g.set(n,0,g.node('NewGeometry',output='Normal'))
+  dust=f('MULTIPLY',f('MULTIPLY',n.outputs[2],f('MULTIPLY_ADD',broad,1.1,-.24),0,True),.62)
+  cake=f('MULTIPLY',f('MAXIMUM',low,dust),(.38 if key in SOFT_WEAR and key!='rubber' else .84)*mud)
+  col=g.mix(cake,col,g.mix(splash,color('54432f'),color('8d7759')));rough=blend(cake,rough,.93)
+  m=bs.inputs['Metallic'];g.set(bs,'Metallic',f('MULTIPLY',m.links[0].from_socket if m.links else m.default_value,f('SUBTRACT',1,cake)))
+  g.set(bs,'Coat Weight',0.)
+ g.set(bs,'Base Color',col);g.set(bs,'Roughness',rough)
 EMIT={
  'carDeck':((.14,.79,.93),1.79),'carSurface':((.36,1,.82),1.81),
  'carReady':((.065,.93,.71),3.2),'carTravel':((1,.52,.059),1.64),
@@ -83,6 +139,7 @@ def color(c,scale=1):return (*[i*scale for i in rgb(c)],1)
 @lru_cache(None)
 def material(key):
  m=bpy.data.materials.new(key);m.use_nodes=True
+ worn=key!=plain(key) and key.partition('.')[0];key=plain(key)
  g=Tree(m.node_tree)
  surface=g.make('OutputMaterial')
  def emit(c,strength):
@@ -198,4 +255,5 @@ def material(key):
   for cable in list(bs.inputs['Roughness'].links)+list(bs.inputs['Normal'].links):g.t.links.remove(cable)
   g.set(bs,'Roughness',.062)
  g.set(bs,'Base Color',col)
+ if worn:service(g,bs,worn,key,wear,metal)
  return m

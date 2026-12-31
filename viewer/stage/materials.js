@@ -1,4 +1,4 @@
-import { DoubleSide, MeshBasicMaterial, Vector3 } from 'three';
+import { DoubleSide, MeshBasicMaterial, Vector3, Vector4 } from 'three';
 import { lampPars, lampLighting } from './lamps.js';
 import { makeWear } from './wear.js';
 import { capturePars, captureLight } from './slipstream.js';
@@ -26,6 +26,7 @@ function projectPoint(shader) {
 
 const coatingPars = /* glsl */ `
   uniform vec3 finishFlags;
+  uniform vec4 service;
   #ifdef ARTICULATED
     uniform mat4 modelMatrix;
   #endif
@@ -136,6 +137,42 @@ const coating = /* glsl */ `
       baseRoughness += wear * (0.27 * patina + 0.115 * (coat.b - 0.5));
       diffuseColor.rgb = mix(baseCoat, diffuseColor.rgb, cabinLight);
       roughnessFactor = mix(baseRoughness, roughnessFactor, cabinLight);
+    }
+    // Equipment that works outside: x chips, y grease, z mud, w deck height.
+    if (service.x + service.y + service.z > 0.0) {
+      float bot = 1.0 - service.z;
+      vec4 field = surfaceField(surfaceTile, finishPoint * (0.92 + 1.1 * bot), finishNormal);
+      vec4 flake = surfaceField(surfaceTile, finishPoint * (3.7 + 3.4 * bot) + 0.37, finishNormal);
+      vec4 score = surfaceField(handlingMarks, finishPoint * (0.71 + 0.8 * bot), finishNormal);
+      // Rolled edges turn quickly over a short distance. That is where paint goes first.
+      float bend = length(fwidth(normal)) / max(length(fwidth(vViewPosition)), 1e-5);
+      float edge = smoothstep(45.0 + 45.0 * bot, 230.0, bend);
+      float loss = 0.55 * flake.r + 0.30 * flake.g + 0.15 * field.g + 0.20 * edge;
+      float primer = service.x * smoothstep(0.672, 0.690, loss);
+      float chip = service.x * smoothstep(0.698, 0.716, loss);
+      float line = service.x * score.r * smoothstep(0.42, 0.68, field.g) * 0.62;
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.150, 0.068, 0.031), vec3(0.068, 0.078, 0.090), bot), 0.85 * primer);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150, 0.158, 0.160), max(chip, line));
+      metalnessFactor = max(metalnessFactor, 0.86 * chip);
+      roughnessFactor = mix(roughnessFactor, 0.40, chip);
+      vec4 drip = texture2D(surfaceTile, vec2(dot(finishPoint.xz, vec2(3.7, 3.1)), finishPoint.y * 0.23));
+      float smear = 0.62 * smoothstep(0.50, 0.74, 0.7 * field.r + 0.3 * flake.b);
+      float runs = 0.34 * smoothstep(0.54, 0.72, drip.r) * (1.0 - abs(finishNormal.y));
+      #if defined(USE_COLOR_ALPHA) || defined(USE_COLOR)
+        smear = max(smear, 0.7 * (1.0 - vColor.g));
+      #endif
+      float dirt = service.y * max(smear, runs);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.012, 0.0092), dirt);
+      roughnessFactor = mix(roughnessFactor, 0.56, 0.6 * dirt);
+      if (service.z > 0.0) {
+        float height = finishPoint.y - service.w;
+        float low = saturate(-0.62 * height + 1.35 * flake.r + 0.55 * field.r - 0.10);
+        float dust = 0.62 * saturate(finishNormal.y * (1.1 * field.r - 0.24));
+        float cake = service.z * 0.84 * max(low, dust);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.089, 0.056, 0.028), vec3(0.266, 0.184, 0.100), flake.g), cake);
+        metalnessFactor *= 1.0 - cake;
+        roughnessFactor = mix(roughnessFactor, 0.93, cake);
+      }
     }
   #endif
   #ifdef ARTICULATED
@@ -250,7 +287,8 @@ function emitterFinish(material, key, grain, cabinLight, time) {
 function finish(source, grain, lamps, time, anisotropy, screens, wearTile, captureTime) {
   const name = source.name.replace(/\.\d{3}$/, '');
   const hull = name.startsWith('hull.');
-  const key = hull ? name.slice(5) : name;
+  const outside = name.match(/^(bot|truck)\.(.+)$/);
+  const key = hull ? name.slice(5) : outside ? outside[2] : name;
   const emitter = source.emissive && source.emissiveIntensity > 0 && source.emissive.getHex() !== 0;
   const display = key.startsWith('lcd.') && (source.emissiveMap || source.map);
   let material;
@@ -288,11 +326,15 @@ function finish(source, grain, lamps, time, anisotropy, screens, wearTile, captu
         new Vector3(0, +painted.has(key), +(key === 'patinated')) :
         new Vector3(+textile.has(key), smooth.has(key) ? 0 : 1,
           tread.has(key) ? 1 : floorPaint.has(key) ? 2 : key === 'wood' ? 3 : 0);
+      // Glass and rubber collect dirt without losing any paint. Match finish.py.
+      const chips = +!/^(visor|panelglass|sensor|rubber|grip|strap)$/.test(key);
+      const service = outside?.[1] === 'truck' ? new Vector4(chips, 0.35, chips || key === 'rubber' ? 1 : 0.45, -2.466) :
+        outside ? new Vector4(chips, 1, 0, 0) : new Vector4();
       if (hull) material.defines.AIRFRAME = 1;
       material.onBeforeCompile = shader => {
         projectPoint(shader);
         Object.assign(shader.uniforms, lamps.uniforms, {
-          surfaceTile: { value: grain }, finishFlags: { value: flags }, handlingMarks: { value: wearTile }, captureTime,
+          surfaceTile: { value: grain }, finishFlags: { value: flags }, service: { value: service }, handlingMarks: { value: wearTile }, captureTime,
         });
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', '#include <common>\n' + coatingPars + lampPars + capturePars)

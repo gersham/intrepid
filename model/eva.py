@@ -64,6 +64,7 @@ def forward_store(i):
   at=a+1.694+.833*j
   with frame((i*(beam(at)-.341),at,0),turn=angle):
    shared('H6 dock',robots.humanoid)
+   robots.history(j+1+(fleet['humanoidsPerBay'] if i>0 else 0))
    sbox((0,.083,2.221),.711,.137,.123,'iron',.019,.006)
    label('H6   /   '+side[0]+str(j+1),(0,.146,2.233),.041,'paint',X,Z,1,.126)
    box((0,.146,2.185),(.33,.005,.009),'tealL',.001)

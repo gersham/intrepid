@@ -19,6 +19,15 @@ def wheel():
  cyl((.237,0,0),.161,.037,'olive2',X,12,.007)
  cyl((.256,0,0),.097,.021,'metal',X,12,.004)
  cyl((.272,0,0),.056,.021,'void',X,10)
+ # Planetary hub cap, central inflation line and yellow wheel-nut witness tags.
+ ring((.262,0,0),.128,.110,.012,'rim',X,28,.003)
+ for j in range(6):
+  with frame(pitch=j*60+30):cyl((.262,0,.080),.010,.010,'void',X,6)
+ hose([(.250,.078,.078),(.266,.110,.110),(.262,.160,.160),(.226,.196,.196)],.010,'black',8,4)
+ cyl((.232,.197,.197),.020,.026,'brass',X,10)
+ for r,t in ((.352,.010),(.500,.012)):torus((.186 if r<.4 else .160,0,0),r,t,'rubber',X,44,6)
+ for j in range(0,12,2):
+  with frame(pitch=j*30):bar((.262,0,.193),(.262,.026,.214),.012,.003,'safety',0,X)
  for j in range(12):
   with frame(pitch=j*30):
    fastener((.254,0,.193),X,.017)
@@ -34,6 +43,7 @@ def axle(x,y,k):
  # Independent arm, damper and wheel. Working face is +X.
  with frame((x,y,.566)):
   shared('Rover wheel',wheel)
+  fittings.station()
   # Independent brow over each axle, with an exposed polyurethane bumper
   ax=[(-.727,.141),(-.692,.321),(-.412,.664),(.414,.664),(.693,.321),(.727,.141)]
   for j,((y1,z1),(y2,z2)) in enumerate(zip(ax,ax[1:])):
@@ -81,7 +91,13 @@ def body():
      if k==3:
       box((.114,y,.04),(.052,.851,.14),'chalk',.012)
       box((.143,y,.04),(.01,.272,.14),'orange',.003)
-     elif k in (1,2,4):
+     elif k==1:
+      # Registration door. The numerals keep the whole face to themselves.
+      label('07',(.1075,y+s*.275,.045),.262,'paint',Y*-s,Z,1,.05)
+      label('SURVEY',(.1075,y-s*.170,.112),.064,'paint',Y*-s,Z,1,.12)
+      label('INTREPID  SC-07',(.1075,y-s*.170,.018),.034,'paint',Y*-s,Z,1,.12)
+      box((.108,y-s*.170,-.045),(.006,.330,.016),'safety')
+     elif k in (2,4):
       box((.106,y,.146),(.036,.816,.189),'iron',.009)
       box((.127,y,.153),(.014,.724,.128),'panelglass',.004)
       for j in [-1,1]:
@@ -116,9 +132,6 @@ def body():
  label('R  /  0 7',(0,3.982,1.154),.118,'paint',X,Z,1)
  for i in [-1,1]:
   box((.724*i,3.947,1.136),(.121,.04,.191),'safety',.011)
-  with frame((i*1.354,-1.731,1.993),turn=-i*90):
-   label('07',(0,.162,.026),.241,'paint',X,Z,1)
-   label('SURVEY',(0,.169,-.151),.062,'paint',X,Z,1)
  with frame((0,-3.822,0),turn=180):
   fbox((0,0,1.437),1.861,1.742,.162,'black',.033,.125)
   fbox((0,.086,1.417),1.71,1.63,.064,'olive',.021,.087)
@@ -142,6 +155,7 @@ def turret():
     fastener((0,.847,.143),Y,.029)
   with frame(turn=23):
    fittings.gimbal()
+   fittings.bustle()
    box((0,0,.328),(1.236,.988,.267),'olive2',.061,.189)
    box((0,.071,.493),(.964,.751,.105),'iron',.024,.111)
    for i in [-1,1]:
@@ -163,6 +177,7 @@ def turret():
 def build():
  part('Vehicle deck / Survey APC')
  with frame((0,SPEC["apcStation"],SPEC['bayElevation']+.034)):
-  body();turret();fittings.roof();fittings.airfoil()
+  with in_service('truck'):
+   body();turret();fittings.roof();fittings.airfoil();fittings.stowage();fittings.stern();fittings.prow();fittings.repairs()
  import secure
  secure.build()
