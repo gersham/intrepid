@@ -2,7 +2,7 @@
  "name":"Intrepid",
  "shipClass":"Scout",
  "systems":{
-  "power":{"plants":2,"maxGWEach":450,"conversion":0.99999999,"antimatterKg":5.2,"matterKg":5.2},
+  "power":{"plants":2,"maxGWEach":450,"conversion":0.99999999,"fuel":"Synthetic diamond","rodKgEach":5.2},
   "peakAllocation":{"defenceGW":500,"servicesGW":40},
   "jump":{
    "ratingC":450,"drawGW":100,"nominalDays":90,"usesFuel":false,"usesTorchPropellant":false,"gravityWellExclusion":true,
@@ -10,7 +10,7 @@
    "preservesInertialVelocity":true
   },
   "torch":{
-   "type":"Plasma torch","units":2,"thrustMNEach":100,"sustainedG":10,"powerSource":["p1","p2"],"propellant":"Carbon pellets and water","reference":{"dryTonnes":1000,"plantsTW":0.9,"jetEfficiency":0.8,"thrustGain":100,"drawGW":360,"reserve":0.2},"directFeed":"Hydrogen","powerPlantType":"Matter–antimatter","collection":["scoopP","scoopS"],"fullTankEndurance":"Days",
+   "type":"Plasma torch","units":2,"thrustMNEach":100,"sustainedG":10,"powerSource":["p1","p2"],"propellant":"Carbon pellets and water","reference":{"dryTonnes":1000,"plantsTW":0.9,"jetEfficiency":0.8,"thrustGain":100,"drawGW":360,"reserve":0.2},"directFeed":"Hydrogen","powerPlantType":"Field-induced matter conversion","collection":["scoopP","scoopS"],"fullTankEndurance":"Days",
    "burnProfile":{"variableThrust":true,"variableExhaustVelocity":true,"ratingAppliesTo":"bothTorches","ratedMode":"emergency","enduranceMode":"cruise"}
   },
   "gravity":{"gravPlates":true,"inertialCompensation":{"source":"gravPlates","limitG":null},"nullG":{"planetaryHover":true,"approxAccelerationG":-0.5}}

@@ -16,8 +16,8 @@ const guides={
   power:{
     number:'02',title:'Power plants &amp; jump drive',heading:'Power plants <br>&amp; jump drive',photo:'drives',
     lead:`The standard survey passage calls for ${jump.nominalDays} days in jump. At ${fmt(jump.ratingC,0)} c, that puts the crew ${fmt(passage(nominal).distance,2)} light-years from home.`,
-    about:'Engineering and navigation orders for Intrepid SC-07. Check antimatter draw, the 10 g governor, exit velocity and tidal clearance before departure.',
-    primary:['antimatter','Calculate fuel'],secondary:['limits','Check a track'],
+    about:'Engineering and navigation orders for Intrepid SC-07. Check diamond consumption, the 10 g governor, exit velocity and tidal clearance before departure.',
+    primary:['diamond','Calculate fuel'],secondary:['limits','Check a track'],
     index:{plants:'Twin plants',budget:'Energy budget',thrust:'Torch burn',steps:'Jump sequence',limits:'Tidal limits'}
   }
 }
@@ -25,11 +25,11 @@ function ratingText(){
   const {reactantPorts,fuelPorts}=JSON.parse(readFileSync('ship.json','utf8'))
   assert.equal(peakAllocation.defenceGW+peakAllocation.servicesGW+reference.drawGW,power.plants*power.maxGWEach)
   assert.equal(power.plants*power.maxGWEach,reference.plantsTW*1000)
-  assert.equal(power.antimatterKg,power.matterKg)
+  assert.equal(power.fuel,'Synthetic diamond')
   assert(reference.drawGW>0 && reference.drawGW<=power.plants*power.maxGWEach)
   return {PLANT:fmt(power.maxGWEach,0)+' GW',JUMP_DRAW:fmt(jump.drawGW,0)+' GW',
-    ANTIMATTER:fmt(power.antimatterKg,1)+' kg',ELEMENTAL:fmt(power.matterKg,1)+' kg',
-    CANISTER:fmt(power.antimatterKg/power.plants,1)+' kg',
+    DIAMOND:fmt(capacityKg,1)+' kg',ROD:fmt(power.rodKgEach,1)+' kg',
+    ONE_MARGIN:fmt(power.maxGWEach-reference.drawGW,0)+' GW',
     CANISTER_STATION:fmt(reactantPorts.station,3),TORCH_STATION:fmt(fuelPorts.station,3),
     DEFENCE:fmt(peakAllocation.defenceGW,0)+' GW',SERVICES:fmt(peakAllocation.servicesGW,0)+' GW',
     NOMINAL:jump.nominalDays,JUMP_RATING:fmt(jump.ratingC,0)+' c',GAIN:reference.thrustGain+'×',
@@ -53,8 +53,6 @@ function enduranceTable(){
 const library={
   power:[
     ['Physical constants · NIST','https://physics.nist.gov/cuu/pdf/wallet_2022.pdf#page=1'],
-    ['Antimatter · CERN','https://home.cern/science/physics/antimatter/'],
-    ['Particle traps · CERN BASE','https://home.cern/science/experiments/base/'],
     ['Thermal control · NASA','https://www.nasa.gov/smallsat-institute/sst-soa/thermal-control/'],
     ['Electric propulsion · JPL','https://descanso.jpl.nasa.gov/SciTechBook/series4/Electric_Propulsion_2nd_edition.pdf#page=44'],
     ['Gravitational parameters · JPL','https://ssd.jpl.nasa.gov/astro_par.html'],

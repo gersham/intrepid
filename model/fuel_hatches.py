@@ -69,15 +69,45 @@ def carrier(side):
  part(FIXED+' / '+name)
 
 REACT=SHIP['reactantPorts']
-WELL_MAM=(1.014,1.968,.127)
-MAM='Airframe / Ventral canister ports'
+ROD_WELL=(1.014,1.968,.127)
+DIAMOND_DENSITY=3520. # kg/m³ at nominal specific gravity 3.52 (gia.edu/diamond)
+ROD_PORT='Airframe / Ventral canister ports'
+
+def diamond():
+ # A 12-sided crystal slides inside a sprung sleeve. Its exposed end is a
+ # truncated pyramid. Include that volume when cutting the stock to mass.
+ radius,tip,bevel=.046,.028,.014
+ volume=SHIP['systems']['power']['rodKgEach']/DIAMOND_DENSITY
+ crown=bevel*(radius**2+radius*tip+tip**2)
+ length=(volume-crown)/(3*radius**2)
+ shoulder=-.071
+ back=shoulder-length
+ assert -.316 < back < -.17
+ # Backstop, split collet and registration ring inside the 146 mm bore.
+ cyl((0,0,back-.002),.074,.004,'titanium',Z,36,.001)
+ ring((0,0,(back-.066)/2),.071,.048,-.066-back,'steel',Z,48,.001)
+ ring((0,0,-.067),.079,.063,.011,'brass',Z,48,.001)
+ ring((0,0,-.062),.062,.049,.006,'iron',Z,36,.001)
+ for k in range(6):
+  with frame(turn=15+60*k):
+   box((.0475,0,-.084),(.0062,.016,.036),'rubber',.0005)
+   box((.071,0,-.061),(.009,.004,.002),'stencil')
+ # Keep the polished nose faceted in both the native and real-time mesh.
+ section=lambda r,z:[(r*x,r*y,z) for x,y in polar(12)]
+ barrel=section(radius,shoulder)
+ table=section(tip,shoulder+bevel)
+ stock=section(radius,back)
+ loft(stock,barrel,'ice',cap=False)
+ geom(stock,[tuple(reversed(range(12)))],'ice')
+ loft(barrel,table,'glass',cap=False)
+ geom(table,[tuple(range(12))],'ice')
 
 def canister(side):
  # A separate small, indexed cartridge coupling under each plant. The
  # two skins retract into short fore/aft pockets in the same armour plate.
  name='Port' if side<0 else 'Starboard'
  tag='P 01' if side<0 else 'S 02'
- part(MAM+' / '+name)
+ part(ROD_PORT+' / '+name)
  x=REACT['length']/2;y=REACT['width']/2
  for sign in (-1,1):
   with frame(mirror=sign):
@@ -93,13 +123,13 @@ def canister(side):
     box((.733,t*.303,.0006),(.271,.008,.002),'tile')
     box((.89,t*.303,.0008),(.021,.064,.002),'mustard',.0004,.004)
    box((.637,0,.0004),(.245,.483,.0013),'navy',.0002,.022)
-  label('M–AM' if sign<0 else tag,(sign*.632,.039,.0027),.068,'stencil',X,-Y,1,.08,.202)
-  label('CANISTER' if sign<0 else 'PLANT',(sign*.632,-.058,.0027),.028,'mustard',X,-Y,1,.092,.211)
+  label('ROD' if sign<0 else tag,(sign*.632,.039,.0027),.068,'stencil',X,-Y,1,.08,.202)
+  label('DIAMOND' if sign<0 else 'PLANT',(sign*.632,-.058,.0027),.028,'mustard',X,-Y,1,.092,.211)
  # A short transfer socket goes up through the belly to the plant cradle.
  ring((0,0,-.219),.194,.145,.2,'iron',Z,32,.005)
  ring((0,0,-.268),.22,.147,.052,'steel',Z,32,.005)
  # Tapered socket, a captive plug face and two indexed locking dogs.
- cyl((0,0,-.107),.404,.043,'steel',Z,48,.006)
+ ring((0,0,-.107),.404,.073,.043,'steel',Z,48,.004)
  for r,inner,h,th,mat in [(.385,.367,-.083,.014,'titanium'),(.359,.334,-.084,.014,'navy'),
                           (.326,.279,-.073,.035,'iron'),(.293,.271,-.062,.009,'steel'),
                           (.268,.244,-.074,.018,'brass'),(.239,.221,-.076,.013,'black')]:
@@ -111,14 +141,17 @@ def canister(side):
     box((0,.295,-.059),(.094,.062,.016),'tungsten',.003,.009)
     box((0,.295,-.05),(.052,.011,.002),'amberL')
    elif k%3==1:box((0,.297,-.055),(.061,.013,.002),'mustard')
- cyl((0,0,-.087),.22,.019,'black',Z,48,.006)
- cyl((0,0,-.076),.19,.009,'tile',Z,12,.002)
+ ring((0,0,-.087),.22,.073,.019,'black',Z,48,.003)
+ ring((0,0,-.076),.19,.075,.009,'navy',Z,36,.0015)
  ring((0,0,-.069),.172,.165,.007,'mustard',Z,48)
  for sign in (-1,1):
   box((0,sign*.116,-.066),(.115,.037,.012),'iron',.003,.008)
   box((0,sign*.116,-.059),(.081,.017,.003),'brass',.001,.005)
- label('M–AM',(0,.018,-.069),.046,'stencil',X,-Y,1,.13,.174)
- label(tag,(0,-.043,-.069),.028,'mustard',X,-Y,1,.11,.155)
+ label(tag,(-.119,0,-.070),.021,'stencil',X,-Y,1,.06,.068)
+ label('ROD',(.119,.013,-.070),.019,'stencil',X,-Y,1,.07,.064)
+ label(f"{SHIP['systems']['power']['rodKgEach']:.1f} KG",(.119,-.014,-.070),.012,'mustard',X,-Y,1,.06,.064)
+ part(ROD_PORT+' / '+name+' / Diamond cartridge')
+ diamond()
  for sign in (-1,1):
   key=MOVING+' / '+name+' canister '+('aft' if sign*side>0 else 'fore')
   MOTION[key]=dict(gate='react'+name[0],drop=displacement(-Z,REACT['setback']),
@@ -133,9 +166,9 @@ def canister(side):
      c=.235+.047*m
      prism([(c,.253*j),(c+.027,.253*j),(c+.051,.312*j),(c+.024,.312*j)],0,.002,'mustard')
    box((.214,0,.001),(.349,.345,.002),'navy',.0003,.039)
-  label('M–AM' if sign<0 else tag,(sign*.215,.032,.0034),.082,'stencil',X,-Y,1,.093,.286)
-  label('CANISTER' if sign<0 else 'LOCKED',(sign*.215,-.064,.0034),.026,'mustard',X,-Y,1,.15,.273)
- part(MAM+' / '+name)
+  label('ROD' if sign<0 else tag,(sign*.215,.032,.0034),.082,'stencil',X,-Y,1,.093,.286)
+  label('DIAMOND' if sign<0 else 'LOCKED',(sign*.215,-.064,.0034),.026,'mustard',X,-Y,1,.15,.273)
+ part(ROD_PORT+' / '+name)
 
 def travel(track,progress):
  def smooth(t):

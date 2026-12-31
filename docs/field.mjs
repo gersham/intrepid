@@ -28,7 +28,7 @@ function readRatings() {
   const {systems}=JSON.parse(fs.readFileSync(new URL('../ship.json',import.meta.url),'utf8'))
   const pick=(record,...keys)=>Object.fromEntries(keys.map(k=>[k,record[k]]))
   return {
-    power:pick(systems.power,'plants','maxGWEach','conversion','antimatterKg','matterKg'),
+    power:pick(systems.power,'plants','maxGWEach','conversion','fuel','rodKgEach'),
     jump:pick(systems.jump,'ratingC','drawGW','nominalDays'),
     peakAllocation:pick(systems.peakAllocation,'defenceGW','servicesGW'),
     torch:pick(systems.torch,'units','thrustMNEach','sustainedG'),
@@ -37,8 +37,8 @@ function readRatings() {
 }
 export const ratings=readRatings()
 export const {power,jump,torch,reference,peakAllocation}=ratings
-// Each reaction draws equally from the two shipwide stores.
-export const capacityKg=Math.min(power.antimatterKg,power.matterKg)
+// All fuel readings are ship totals. Each isolated plant takes its own rod offline.
+export const capacityKg=power.plants*power.rodKgEach
 export const supplied=power.plants*power.maxGWEach/1000 // TW at the bus
 export const torchTW=reference.drawGW/1000 // the pair's electrical demand
 export const jetTW=torchTW*reference.jetEfficiency
@@ -134,25 +134,28 @@ export const stepKm=c/1000*jump.ratingC/1e6
 export const routeHours=4.25*daysPerYear*24/jump.ratingC
 export function plantFeed(busTW=supplied) {
   const released=busTW/power.conversion
-  return {released,lossKW:released*(1-power.conversion)*1e9,mg:released*1e12/(2*c*c)*1e6}
+  return {released,lossKW:released*(1-power.conversion)*1e9,mg:released*1e12/(c*c)*1e6}
 }
 
 const kgPerTWh=plantFeed(1).mg*3600/1e6
 const jumpKgDay=jump.drawGW*24/1000*kgPerTWh
 // Watch loads run continuously. The field and the torch pair draw separately.
-// All three legs are separate intervals. Each feed supplies half the reacting mass.
+// The three legs occupy separate intervals. Only rods on line are available.
 export const patrol={jumpDays:30,coastDays:0,watchGW:0,burnMinutes:0,reserve:20}
 export const nominal={...patrol,jumpDays:jump.nominalDays,reserve:0}
 export const patrolOrder={...patrol,watchGW:10,burnMinutes:15}
 export const peakOrder={...nominal,jumpDays:0,watchGW:peakAllocation.defenceGW+peakAllocation.servicesGW,burnMinutes:15}
 export function passage(settings=patrol) {
-  const {jumpDays,coastDays,watchGW,burnMinutes,reserve}=settings
+  const {jumpDays,coastDays,watchGW,burnMinutes,reserve,online=power.plants}=settings
+  if(!Number.isInteger(online)||online<1||online>power.plants)
+    return {error:'Select one or both power plants.'}
+  const availableKg=online*power.rodKgEach
   if(![jumpDays,coastDays,watchGW,burnMinutes,reserve].every(Number.isFinite) ||
     jumpDays<0 || coastDays<0 || watchGW<0 || burnMinutes<0)
     return {error:'Fill in each entry. Use zero for any leg or load you can omit.'}
   if(!Number.isInteger(reserve) || reserve<0 || reserve>99)
     return {error:'Enter a whole reserve percentage from 0 to 99.'}
-  const busGW=power.plants*power.maxGWEach
+  const busGW=online*power.maxGWEach
   if(watchGW>busGW)
     return {error:`Watch loads exceed the ${fmt(busGW,0)} GW bus limit.`}
   if(burnMinutes>0 && watchGW+reference.drawGW>busGW)
@@ -168,15 +171,15 @@ export function passage(settings=patrol) {
   if(![hours,energy,distance,load].every(Number.isFinite))return {error:'Enter a shorter passage.'}
   // Keep the entered coast and burn times when solving for available jump time.
   const fixed=((coastDays*24+burnHours)*watchGW/1000+burn)*kgPerTWh
-  const allowed=capacityKg*(1-reserve/100)
+  const allowed=availableKg*(1-reserve/100)
   const dayCost=jumpKgDay+watchGW*24/1000*kgPerTWh
   const jumpAvailable=watchGW+jump.drawGW<=busGW
   const maxJumpDays=jumpAvailable?Math.max(0,allowed-fixed)/dayCost:0
-  const balance=capacityKg-used
+  const balance=availableKg-used
   // Compare unrounded inventories. Suppress floating-point noise at equality.
   const tolerance=1e-12
   const state=balance < -tolerance?'short':used>allowed+tolerance?'reserve':'clear'
-  return {hours,distance,averageTW:energy/hours,state,maxJumpDays,
+  return {hours,distance,averageTW:energy/hours,state,maxJumpDays,availableKg,online,
     balance:Math.abs(balance)<tolerance?0:balance,allowed,
     onWatch:watch*kgPerTWh,onBurn:burn*kgPerTWh,inJump:field*kgPerTWh,
     used,remaining:load-used,load}
@@ -193,10 +196,11 @@ export function passageText(settings=patrol,p=passage(settings)) {
   const duration=fmt(Math.floor(minutes/1440),0)+' d '+fmt(Math.floor(minutes%1440/60),0)+' h '+fmt(minutes%60,0)+' min'
   const fuelStatus=p.state==='short'?'Fuel exhausted before arrival':
     p.state==='reserve'?'Below the selected reserve':'Within capacity'
-  const left=p.balance<0?mass(-p.balance,true)+' short per feed':
-    mass(p.balance)+' left per feed ('+fmt(p.balance/capacityKg*100,1)+'%)'
+  const left=p.balance<0?mass(-p.balance,true)+' short':
+    mass(p.balance)+' left ('+fmt(p.balance/p.availableKg*100,1)+'%)'
   const average=p.averageTW<.001?fmt(p.averageTW*1e6,2)+' MW':fmt(p.averageTW*1e3,2)+' GW'
-  return {fuelStatus,fullBalance:left,availableTime:duration,
+  return {fuelStatus,fullBalance:left,availableTime:duration,onlineMass:fmt(p.availableKg,1)+' kg',
+    perRod:mass(p.load/p.online,true),
     patrolTime:p.hours<1?fmt(p.hours*60,2)+' min':fmt(p.hours,2)+' h',
     jumpRange:fmt(p.distance,2)+' ly',averagePower:average,
     watchFuel:mass(p.onWatch),burnFuel:mass(p.onBurn),jumpFuel:mass(p.inJump),
@@ -263,7 +267,7 @@ export function powerText() {
   return {monthRange:fmt(month.distance,2)+' light-years',monthUse:fmt(month.used*1000,0)+' g',
     monthOrder:fmt(Math.ceil(month.load*1000),0)+' g',quarterHour:fmt(torchMg*.9,2)+' g',
     watchMonth:fmt(kgPerTWh*24*patrol.jumpDays,2)+' g',
-    patrolBalance:fmt(1000*(2-passage(patrolOrder).used),0)+' g',
+    patrolBalance:fmt(1000*(4-passage(patrolOrder).used),0)+' g',
     peakUse:fmt(passage(peakOrder).used*1000,2)+' g',
     nominalRange:fmt(rated.distance,2)+' light-years',nominalUse:fmt(rated.used,3)+' kg',
     nominalLeft:fmt(rated.balance*1000,0)+' g',nominalPercent:fmt(rated.balance/capacityKg*100,1)+'%',
@@ -272,7 +276,7 @@ export function powerText() {
     torchHours:fmt(survey.plants/3600,2)+' h',torchPerHour:fmt(torchMg*3.6,3)+' g/h',
     surveyMass:fmt(survey.usedKg,3)+' kg',
     efficiency:fmt(power.conversion*100,6)+'%',feed:fmt(mg,2)+' mg/s',
-    perHour:fmt(mg*3.6,3)+' g/h',electric:fmt(supplied*1000,0)+' GW',lost:fmt(lossKW,1)+' kW',
+    perPlant:fmt(mg/power.plants,3)+' mg/s',perHour:fmt(mg*3.6,3)+' g/h',electric:fmt(supplied*1000,0)+' GW',lost:fmt(lossKW,1)+' kW',
     jumpDay:fmt(hourly*24,2)+' g',jumpPerLy:fmt(hourly*24*daysPerYear/jump.ratingC,2)+' g',
     crossingFuel:fmt(hourly*routeHours,2)+' g',switchTime:fmt(departure.untilCap,2)+' s',
     fullRate:fmt(departure.rate,2)+' kg/s',exhaust:fmt(departure.exhaust/1000,0)+' km/s',endForce:burnText(240).burnForce,
@@ -349,7 +353,8 @@ function mountPassage(doc,write) {
   const watchUnit=form.querySelector('[name="watchUnit"]')
   const burnUnit=form.querySelector('[name="burnUnit"]')
   const jumpUnits={days:1,hours:24,ly:jump.ratingC/daysPerYear}
-  const watchUnits={GW:1,MW:1000,percent:100/(supplied*1000)}
+  const online=form.querySelector('[name="online"]')
+  const watchUnits={GW:1,MW:1000,percent:100/(power.maxGWEach*Number(online.value))}
   const burnUnits={min:1,hours:1/60}
   // Keep the entered quantity exact until the operator edits it. A rounded
   // display of 800 GW in percent, for instance, can exceed the bus limit.
@@ -359,6 +364,7 @@ function mountPassage(doc,write) {
     entries.jumpDays=original.jumpDays??entries.jumpDays/jumpUnits[jumpUnit.value]
     entries.watchGW=original.watchGW??entries.watchGW/watchUnits[watchUnit.value]
     entries.burnMinutes=original.burnMinutes??entries.burnMinutes/burnUnits[burnUnit.value]
+    entries.online=Number(online.value)
     const trip=passage(entries)
     const t=passageText(entries,trip)
     note.textContent=t.error||''
@@ -368,7 +374,7 @@ function mountPassage(doc,write) {
       const {state,balance}=trip
       result.dataset.state=state
       const gauge=doc.getElementById('fuel-gauge')
-      gauge.style.setProperty('--balance',Math.max(0,balance/capacityKg)*100+'%')
+      gauge.style.setProperty('--balance',Math.max(0,balance/trip.availableKg)*100+'%')
       gauge.style.setProperty('--reserve',entries.reserve+'%')
       write(t)
     }
@@ -391,6 +397,15 @@ function mountPassage(doc,write) {
   const resetJump=switchUnits(jumpUnit,jumpUnits,'jumpDays')
   const resetWatch=switchUnits(watchUnit,watchUnits,'watchGW')
   const resetBurn=switchUnits(burnUnit,burnUnits,'burnMinutes')
+  // Preserve the watch load in watts if a plant trips while viewing percentages.
+  function setCapacity(){
+    const watch=form.querySelector('[name="watchGW"]')
+    const percent=watchUnit.value==='percent' && watch.value!==''
+    if(percent)original.watchGW??=Number(watch.value)/watchUnits.percent
+    watchUnits.percent=100/(power.maxGWEach*Number(online.value))
+    if(percent)watch.value=String(Number((original.watchGW*watchUnits.percent).toPrecision(10)))
+  }
+  online.addEventListener('change',()=>{setCapacity();update()})
   for(const el of controls)el.addEventListener('input',update)
   form.addEventListener('submit',e=>{e.preventDefault();update()})
   function apply(entries){
@@ -398,6 +413,7 @@ function mountPassage(doc,write) {
     resetJump()
     resetWatch()
     resetBurn()
+    setCapacity()
     for(const field of controls)field.value=String(entries[field.name])
     update()
   }

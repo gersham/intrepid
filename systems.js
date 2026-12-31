@@ -365,7 +365,7 @@ function writeGate(g,open){
  else changedDoors.set(g.key,open)
 }
 const supplyCovers={fuelP:'Port · Dry carbon',fuelS:'Starboard · Torch water',
- reactP:'Port · M–AM canister',reactS:'Starboard · M–AM canister'}
+ reactP:'Port · Diamond rod',reactS:'Starboard · Diamond rod'}
 let canisterView=false
 function planGate(key){
  if(Object.hasOwn(supplyCovers,key)){
@@ -617,7 +617,7 @@ function fuelSheet(){
  out+=micro(24,781,'STA '+q.station.toFixed(2)+'   /   ±'+q.offset.toFixed(3)+' m',muted,'start')
    +micro(696,781,'OPENING   '+q.length.toFixed(3)+' × '+q.width.toFixed(3)+' m',muted,'end')
  const r=s.reactantPorts,p=s.systems.power,rk=155
- out+=rule('M24 805H696')+subTitle(24,835,'03   /   REACTANT CANISTERS','start')
+ out+=rule('M24 805H696')+subTitle(24,835,'03   /   DIAMOND ROD PORTS','start')
    +micro(696,835,'STA '+r.station.toFixed(3)+'   /   ±'+r.offset.toFixed(3)+' m',muted,'end')
  for(const side of [-1,1]){
   const tag=side<0?'P 01':'S 02',key=side<0?'reactP':'reactS',title=side<0?'PORT':'STARBOARD'
@@ -634,7 +634,8 @@ function fuelSheet(){
      +(lock?roundBox(-7,-50,14,9,2,ink,muted,1)+rule('M-4 -45h8',amber,2):'')+'</g>'
    }
    for(const d of [-1,1])face+=roundBox(-8,d*18-3,16,6,1,amber)
-   face+=font(0,4,'M–AM',11,paper,'middle',true)
+   face+=dot(0,0,12.2,amber)+dot(0,0,10,ink)+dot(0,0,7,aqua)+dot(0,0,4,paper)
+   face+=font(19,2,'ROD',5.5,paper,'middle',true)+font(-19,2,tag,5.5,paper,'middle',true)
   }
   for(const sign of [-1,1]){
    const u=sign*(open?r.slide*rk:0)
@@ -642,15 +643,15 @@ function fuelSheet(){
      +'<g transform="scale('+sign+' 1)">'+fillPath(trace([[1,-h/2+2],[w/2-12,-h/2+2],[w/2-2,-h/2+12],[w/2-2,h/2-12],[w/2-12,h/2-2],[1,h/2-2]],true),'#203e54','#57768b',1)
      +roundBox(7,-29,51,58,4,'#0e2334')+rule('M13 -14h38',amber,1.5)
      +fillPath('M11 47h11l7 10H18ZM32 47h11l7 10H39Z',amber)+'</g>'
-     +font(sign*33,4,sign<0?'M–AM':tag,13,paper,'middle',true)
-     +micro(sign*33,18,sign<0?'PLANT':'LOCK',amber,'middle',8)+'</g>'
+     +font(sign*33,4,sign<0?'ROD':tag,13,paper,'middle',true)
+     +micro(sign*33,18,sign<0?'DIAMOND':'LOCK',amber,'middle',7)+'</g>'
   }
   face+=dot(-39,95,3.5,c)+subTitle(-26,99,state,'start',c)
   out+=subTitle(x,868,title+'     /     '+tag,'middle',paper)
-     +'<g class="sheet-gate" data-gate="'+key+'" data-open="'+Number(open)+'" transform="translate('+x+' 962)"><title>'+title+' · M–AM '+tag+' · '+state+'</title>'
+     +'<g class="sheet-gate" data-gate="'+key+'" data-open="'+Number(open)+'" transform="translate('+x+' 962)"><title>'+title+' · Diamond rod '+tag+' · '+state+'</title>'
      +face+roundBox(-150,-77,300,155,10,'transparent')+'</g>'
  }
- out+=font(360,1095,'Each plant takes one sealed cartridge with '+(p.antimatterKg/p.plants).toFixed(1)+' kg of antimatter and '+(p.matterKg/p.plants).toFixed(1)+' kg of matter.',13,paper)
+ out+=font(360,1095,'One '+p.rodKgEach.toFixed(1)+' kg synthetic diamond rod per plant   /   '+(p.rodKgEach*p.plants).toFixed(1)+' kg total',13,paper)
    +micro(24,1126,'TRAVEL    '+Math.round(r.setback*1000)+' mm IN   /   '+Math.round(r.slide*1000)+' mm ASIDE',muted,'start')
    +micro(696,1126,'OPENING   '+r.length.toFixed(3)+' × '+r.width.toFixed(3)+' m',muted,'end')
  return out

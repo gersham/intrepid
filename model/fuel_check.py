@@ -22,7 +22,7 @@ def generate(full=False):
 def check():
  assert len(fuel.MOTION)==8
  for cfg,base,u,v,height,key in ((fuel.CONFIG,fuel.FIXED,FUEL_U,FUEL_Y,.04,'fuel'),
-                                 (fuel.REACT,fuel.MAM,fuel.REACT['loft'],kit.module_station(fuel.REACT['station']),0,'react')):
+                                 (fuel.REACT,fuel.ROD_PORT,fuel.REACT['loft'],kit.module_station(fuel.REACT['station']),0,'react')):
   check_pair(cfg,base,u,v,height,key)
 
 def check_pair(cfg,base,u,v,height,stem):
@@ -54,6 +54,19 @@ def check_pair(cfg,base,u,v,height,stem):
   for mesh,_ in res:
    shell={v for face,(_,mat) in zip(mesh[1],mesh[2]) if mat=='shell' for v in face}
    assert shell and abs(local(mesh[0][list(shell)])[:,2].max())<.00001
+  if stem=='react':
+   # Reconstruct the faceted crystal volume from the installed mesh rather
+   # than trusting nominal dimensions or counting the metal sleeve as fuel.
+   rod=base+' / '+title+' / Diamond cartridge'
+   points,faces,materials=boxes(lambda k:k==rod)
+   q=local(points)
+   crystal=[f for f,(_,m) in zip(faces,materials) if m in ('glass','ice')]
+   triangles=np.asarray([(f[0],f[j],f[j+1]) for f in crystal for j in range(1,len(f)-1)])
+   volume=abs(np.linalg.det(q[triangles]).sum())/6
+   mass=volume*fuel.DIAMOND_DENSITY
+   assert abs(mass-kit.SHIP['systems']['power']['rodKgEach'])<.001,(title,mass)
+   assert q[:,2].max()<-(.013+cfg['setback']+.006)
+   print(f'{title} diamond rod • {mass:.3f} kg • {(q[triangles,2].max()-q[triangles,2].min())*1000:.1f} mm')
   cast=boxes(lambda k:k==base+' / '+title)
   socket=local(cast[0])
   socket=socket[(np.abs(socket[:,0])<min(cfg['length']*.45,.68))&(np.abs(socket[:,1])<min(cfg['width']*.45,.46))]

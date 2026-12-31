@@ -1,26 +1,28 @@
 # Intrepid SC-07 · Flight and navigation
 
-Use this reference for navigation orders and load planning. The [passage calculator](https://gersham.github.io/intrepid/power/#antimatter) budgets the two plant feeds. The [load planner](https://gersham.github.io/intrepid/refuel/#load) tracks carbon, water and cargo separately.
+Use this reference for navigation orders and load planning. The [passage calculator](https://gersham.github.io/intrepid/power/#diamond) budgets the diamond rods on line. The [load planner](https://gersham.github.io/intrepid/refuel/#load) tracks carbon, water and cargo separately.
 
-## Electrical power and reactants
+## Electrical power and diamond rods
 
-Each matter–antimatter plant delivers up to **450 GW**. Both plants feed a common **900 GW** bus. Electrical conversion is **99.999999%**. The full complement is **5.2 kg of antimatter and 5.2 kg of elemental matter**. Split the 10.4 kg load evenly between the two plants. Each gram drawn from one tank requires one gram from the other. Keep crew water and torch stores out of this ledger.
+Intrepid has two **450 GW field-induced matter converters** on a common **900 GW** bus. Each plant holds one **5.2 kg synthetic diamond rod**, giving **10.4 kg** of fuel aboard. A motor advances the tip into a confined field. Only material in the field converts to energy. The conversion mechanism and **99.999999%** electrical efficiency are assumptions of the setting.
 
-Each plant takes a sealed M–AM canister with 2.600 kg of each reactant. The independent flush [ventral ports](https://gersham.github.io/intrepid/viewer/#canisters) at station 51.075 serve Plant 01 to port and Plant 02 to starboard. The larger fittings farther forward take graphite and water.
+The feed brake stops the rod if power fails. The field collapses and the remaining crystal stays solid. A damaged plant can still discharge stored electrical energy or release hot coolant. Independent batteries supply emergency controls and restart power. A surviving plant can run both torches at 360 GW with 90 GW left for other loads. Allow 40 GW for services and 50 GW remains for discretionary loads.
 
-For electrical load `P` in watts and elapsed time `t` in seconds, use the following mass in kilograms for **each** feed. Add the energies of successive legs before applying the reserve. Add simultaneous loads on the bus only once.
+Replace one keyed cartridge at a time through the [ventral ports](https://gersham.github.io/intrepid/viewer/#canisters?open=reactS) at station 51.075. Port serves Plant 01 and starboard serves Plant 02. The larger forward sockets take graphite and water for the torches. The scoops cannot replenish the rods.
+
+For electrical load `P` in watts and elapsed time `t` in seconds, calculate the **total diamond mass** in kilograms across the active rods. Add the energies of successive legs before applying the reserve. Add simultaneous loads on the bus only once.
 
 ```text
 c = 299,792,458 m/s                     η = 0.99999999
-consumed per feed = Σ(P × t) / (2 η c²)
-load per feed = consumed per feed / (1 − arrival fraction)
+diamond consumed = Σ(P × t) / (η c²)
+departure mass = diamond consumed / (1 − arrival fraction)
 ```
 
-At maximum output each feed supplies **18.025 g/h**. Reserve percentages refer to the fraction of the original load that must remain aboard. A 20% arrival reserve requires dividing consumption by 0.80.
+At maximum output each rod supplies **5.007 mg/s**. Combined consumption is **10.014 mg/s** or **36.050 g/h**. A 20% arrival reserve requires dividing consumption by 0.80. Divide the result between the active rods for equal load sharing. With one plant isolated, count only its partner’s fuel. A single full rod supports 54.09 days of jump alone, or 43.27 days with a 20% reserve.
 
 ### Peak load order
 
-At **900 GW continuous output** a fresh pair of canisters lasts **288.49 hours** (12 days 29 minutes) or **230.79 hours** (9 days 14 hours 47 minutes) with a 20% arrival reserve. Both plants draw from their own canisters at the same rate. One plant at 450 GW on its own half-load lasts just as long.
+At **900 GW continuous output** a fresh pair of rods lasts **288.49 hours** (12 days 29 minutes) or **230.79 hours** (9 days 14 hours 47 minutes) with a 20% arrival reserve. One plant at 450 GW on a single full rod lasts just as long.
 
 | Peak circuit | Power allowance |
 | --- | ---: |
@@ -33,25 +35,25 @@ This is a peak operating order. Meter actual shield, weapon and service loads du
 
 ## Jump drive
 
-The drive draws **100 GW at 450 c**, or 11.11% of combined plant capacity. It draws no carbon or water and has no separate fuel supply. At equal load sharing, each plant supplies 50 GW to the field. The torches remain idle through transit.
+The drive draws **100 GW at 450 c**, or 11.11% of combined plant capacity. The drive uses plant electricity and leaves the torch tanks untouched. At equal load sharing, each plant supplies 50 GW to the field. The torches remain idle through transit.
 
-**Nominal jump range is 110.88 light-years in 90 days**. The field uses 4.32598 kg of each reactant, leaving 0.87402 kg of each, or 16.81%. The same fuel also powers normal ship services and torch burns. Every additional continuous gigawatt over 90 days costs 43.26 g of each reactant.
+**Nominal jump range is 110.88 light-years in 90 days**. The field uses 8.65197 kg of diamond, leaving 1.74803 kg, or 16.81%. The same fuel also powers normal ship services and torch burns. Every additional continuous gigawatt over 90 days costs 86.52 g of diamond.
 
-| Jump at 450 c, field only | Days | Light-years | Left per feed |
+| Jump at 450 c, field only | Days | Light-years | Diamond left |
 | --- | ---: | ---: | ---: |
-| 20% arrival reserve | 86.55 | 106.63 | 1.040 kg |
-| Nominal three-month passage | 90.00 | 110.88 | 0.874 kg |
-| All reactants expended | 108.18 | 133.29 | 0 kg |
+| 20% arrival reserve | 86.55 | 106.63 | 2.080 kg |
+| Nominal three-month passage | 90.00 | 110.88 | 1.748 kg |
+| Both rods spent | 108.18 | 133.29 | 0 kg |
 
 For shorter passages, the following example budgets **30 days** independently of the full complement.
 
-| 30 days in continuous jump | Antimatter | Ordinary matter | Pair |
+| 30 days in continuous jump | Port rod | Starboard rod | Total |
 | --- | ---: | ---: | ---: |
 | Consumed | 1.44199 kg | 1.44199 kg | 2.88399 kg |
 | Load for 20% remaining | 1.80249 kg | 1.80249 kg | 3.60499 kg |
 | Remaining at arrival | 0.36050 kg | 0.36050 kg | 0.72100 kg |
 
-The field uses **259.2 PJ** in 720 hours and covers **36.96 light-years** on a clear track. Issue at least **1.803 kg of each reactant** when metering to whole grams. This allocation covers the drive alone. Add 14.42 g of each reactant consumed per extra GW of continuous ship services over the same 30 days. Budget the departure and braking burns separately. For example, an hour of rated torch operation on either side of the jump brings consumption to **1.456 kg per feed**, requiring **1.821 kg each** with the same reserve.
+The field uses **259.2 PJ** in 720 hours and covers **36.96 light-years** on a clear track. Allow **3.605 kg total** with a 20% reserve. When ordering each rod to whole grams, issue at least 1.803 kg per side. This allocation covers the drive alone. Add 28.84 g of diamond per extra GW of continuous ship services over the same 30 days. Budget the departure and braking burns separately. For example, an hour of rated torch operation on either side of the jump brings consumption to **2.913 kg total**, requiring **3.642 kg** when rounded up to whole grams with the same reserve.
 
 The field cuts out at a tidal gradient of **10⁻¹¹ s⁻²**. Check every external gravitating body independently.
 
@@ -80,7 +82,7 @@ The table uses the Mars and Jupiter system masses as approximations. With the Mo
 
 ## Plasma torches and gravity control
 
-The two matter–antimatter power plants supply energy. The plasma torches use **carbon pellets and water** as stored reaction mass. Each feed has its own metering circuit. The torches turn the feed into plasma and accelerate it aft through magnetic nozzles.
+The two matter converters supply energy. The plasma torches use **carbon pellets and water** as stored reaction mass. Each feed has its own metering circuit. The torches turn the feed into plasma and accelerate it aft through magnetic nozzles.
 
 In atmosphere the wing plants separate the incoming stream. They can recover water, crack methane into carbon and hydrogen, and pass collected or recovered hydrogen straight to the torches during the collection run. The 137 propulsion vessels carry no liquid hydrogen. The six forward crew tanks have a separate water system. On the ground, the ventral connectors are keyed for dry carbon on the port side (P 01) and torch water to starboard (S 02).
 
@@ -96,7 +98,7 @@ F = ṁ vₑ = 2 P_effective / vₑ
 ṁ = F² / (2 P_effective)
 ```
 
-At 200 MN the two nozzles deliver a combined **694.44 kg/s** at **288 km/s**. To extend a burn, raise the exhaust velocity and meter less reaction mass. At full power, halving thrust quarters the flow. The torch circuit draws **7.210 g/h** of each reactant at the rated setting. Check both supplies before departure.
+At 200 MN the two nozzles deliver a combined **694.44 kg/s** at **288 km/s**. To extend a burn, raise the exhaust velocity and meter less reaction mass. At full power, halving thrust quarters the flow. The torch circuit draws **14.420 g/h** of diamond at the rated setting. Check both supplies before departure.
 
 Grav plates provide deck gravity and inertial compensation. The separate null-g system supports planetary hover and approximately −0.5 g of acceleration in the ship’s sign convention. The compensation limit is unspecified. Neither system erases external velocity or reduces the mass used for torch calculations.
 
@@ -140,19 +142,19 @@ Use **1,000 tonnes dry** plus the reference propellant load. Before cargo and cr
 
 The maximum command starts at 200 MN. After **123.78 s** the ship reaches **2,039.43 t** and the governor begins holding 10 g. The throttles reduce thrust as mass falls. The table assumes a 360 GW torch draw throughout the burn, with no scooping, coasting or cooling stops.
 
-**Carbon and water run out first** at all five commands below. The two plant canisters alone could sustain the 360 GW torch demand for 721.22 hours or 576.98 hours with a 20% reserve. The figures assume full canisters at departure. Auxiliary systems, previous jumps or a different payload can change the limiting supply.
+**Carbon and water run out first** at all five commands below. The two rods alone could sustain the 360 GW torch demand for 721.22 hours or 576.98 hours with a 20% reserve. The figures assume full rods at departure. Auxiliary systems, previous jumps or a different payload can change the limiting supply.
 
-| Command | To empty | With 20% of each supply left | Each reactant used to empty |
+| Command | To empty | With 20% of each supply left | Total diamond used to empty |
 | --- | ---: | ---: | ---: |
-| Survey, 0.5 g | 352.37 h | 230.11 h | 2.541 kg |
-| Cruise, 0.75 g | 156.61 h | 102.27 h | 1.129 kg |
-| Fast transit, 1 g | 88.09 h | 57.53 h | 635.15 g |
-| High acceleration, 2 g | 22.02 h | 14.38 h | 158.79 g |
-| Maximum, 9.60 to 10 g | 52 min 56 s | 34 min 36 s | 6.36 g |
+| Survey, 0.5 g | 352.37 h | 230.11 h | 5.081 kg |
+| Cruise, 0.75 g | 156.61 h | 102.27 h | 2.258 kg |
+| Fast transit, 1 g | 88.09 h | 57.53 h | 1.270 kg |
+| High acceleration, 2 g | 22.02 h | 14.38 h | 317.58 g |
+| Maximum, 9.60 to 10 g | 52 min 56 s | 34 min 36 s | 12.72 g |
 
-**Planning a burn.** Use 360 GW to maximise time under thrust on a full load. At fixed thrust, reducing the torch draw to a fraction `k` of rated power lowers exhaust velocity and increases reaction-mass flow by `1/k`. If a long jump has left little plant fuel, compare the two limits and trim the torch draw only when that extends the burn. The flight calculation accounts for concurrent auxiliary loads and the requested arrival reserve. At 900 GW across all systems the canisters last 288.49 hours in total.
+**Planning a burn.** Use 360 GW to maximise time under thrust on a full load. At fixed thrust, reducing the torch draw to a fraction `k` of rated power lowers exhaust velocity and increases reaction-mass flow by `1/k`. If a long jump has left little plant fuel, compare the two limits and trim the torch draw only when that extends the burn. The flight calculation accounts for concurrent auxiliary loads and the requested arrival reserve. At 900 GW across all systems the rods last 288.49 hours in total.
 
-**Mixed missions.** A 30-day passage at 450 c followed by a 1 g burn down to 20% reaction mass consumes 1.857 kg of each reactant. Issue **2.321 kg each** to retain 20% on the plant feeds too. A 90-day jump leaves enough energy for 121.22 hours at the rated torch draw. A fresh carbon and water load then supports 88.09 hours at 1 g and leaves about 239 g of each reactant. These figures exclude ship services. Budget those and both approach burns before departure.
+**Mixed missions.** A 30-day passage at 450 c followed by a 1 g burn down to 20% reaction mass consumes 3.714 kg of diamond. Issue **4.642 kg total** to retain a 20% diamond reserve. A 90-day jump leaves enough energy for 121.22 hours at the rated torch draw. A fresh carbon and water load then supports 88.09 hours at 1 g and leaves about 478 g of diamond. These figures exclude ship services. Budget those and both approach burns before departure.
 
 With all six crew tanks full and no cargo, the maximum command lasts **50 min 57 s** to empty or **33 min 29 s** to reserve. A 1 g burn lasts **84.69 h** or **55.57 h** respectively. Add the actual payload when using the planner. Thermal or feed limits can shorten the burn.
 
@@ -162,10 +164,10 @@ For constant force use `t = 2 P_effective (m_initial − m_final) / F²`. For co
 
 ### Earth to the Moon and back
 
-The standard target is **three hours each way** without refuelling, plus a surface stop. An idealised straight-line check at the mean 384,400 km distance allows 30 minutes per leg for null-g ascent and landing and two minutes to reverse for braking. Each leg uses two 4,440-second burns at 1.94 g with a 120-second coast between them. With the reference mass and power, four burns leave roughly **64%** of the propellant on return. The torches consume 35.57 g of each reactant. The calculation excludes gravity losses, orbital motion, cargo and crew water. It is a timing check only.
+The standard target is **three hours each way** without refuelling, plus a surface stop. An idealised straight-line check at the mean 384,400 km distance allows 30 minutes per leg for null-g ascent and landing and two minutes to reverse for braking. Each leg uses two 4,440-second burns at 1.94 g with a 120-second coast between them. With the reference mass and power, four burns leave roughly **64%** of the propellant on return. The plants use 71.14 g of diamond for those burns. The calculation excludes gravity losses, orbital motion, cargo and crew water. It is a timing check only.
 
 ### Earth to Mars
 
-For the [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) example on 30 December 2026, separation was about 138 million km. A straight four-day leg on the torches, reversing at midpoint, takes about 0.47 g and leaves 60% of the reference propellant at arrival. Allow 692.16 g of each reactant for the four days. A real itinerary depends on the changing geometry, thrust schedule and reserve requirement.
+For the [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) example on 30 December 2026, separation was about 138 million km. A straight four-day leg on the torches, reversing at midpoint, takes about 0.47 g and leaves 60% of the reference propellant at arrival. Allow 1.385 kg of diamond for the four days. A real itinerary depends on the changing geometry, thrust schedule and reserve requirement.
 
 With a clear jump route, budget **several hours** for departure and arrival under conventional propulsion. At 450 c, traversing 138 million km takes only 1.02 seconds. The actual jump starts outside Earth’s exclusion zone and ends outside Mars’s. If the direct path cuts the Sun’s zone, plot a clear route around it.

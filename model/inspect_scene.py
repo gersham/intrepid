@@ -138,7 +138,7 @@ for f in ([1,836,847,876,948,977,988,s.frame_end,1] if landed else [1,144,s.fram
   elif f in (876,948):
    assert max(abs(a-b) for a,b in zip(o.location,(x+dx,-z-dz,y+dy)))<.00001
   else:assert o.location.length<.00001
-print('Eight flush fuel and M–AM leaves checked at the stops and through plug release.')
+print('Eight flush torch fuel and diamond port leaves checked at the stops and through plug release.')
 import json
 inventory=json.loads((base/'model/plan.json').read_text())['gates']
 sliders=[o for o in s.objects if o.get('door')]

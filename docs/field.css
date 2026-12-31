@@ -363,7 +363,7 @@
 .check span,.guide .credits p{min-width:0;overflow-wrap:anywhere}
 .burn-panel h3{font-size:30px;color:var(--amber);margin:20px 0 16px}
 .guide .burn-panel .adjust{margin-block:16px}
-#thrust,#antimatter,#endurance,#couplings,#canisters{scroll-margin-top:8px}
+#thrust,#diamond,#antimatter,#endurance,#couplings,#canisters{scroll-margin-top:8px}
 @media(max-width:1020px){
   .check{margin-top:0}
 }

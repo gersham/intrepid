@@ -642,7 +642,7 @@ async function test(){
    action('id','orbit')
    tick(.1)
    assert(model.fuel.every(m=>m.node.position.length()===0))
-   console.log('Verified both independent M–AM and fuel sockets, two-stage translation, local control, hardware picking, link and automatic flight seal.')
+   console.log('Verified both independent diamond rod and torch fuel sockets, two-stage translation, local control, hardware picking, link and automatic flight seal.')
  }
  if(process.env.SERVICE){
    const button = selector => {

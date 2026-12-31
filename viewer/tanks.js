@@ -25,7 +25,7 @@ export const tankPresets = [
     {section:5, hullCut:1.25, context:['Machinery / Stern lattice', 'Airframe / Swing ramp'], walkTo:'ramp'}),
   view('attictanks', 'Upper hull tanks', 'A', [-34.43,57.6,31.53], [-.24,3.65,43.97], 33, 1.74,
     {eye:[-16.41,118.52,113.4], target:[1.87,3.65,49.65], fov:36, framing:.35},
-    'The 46 A positions follow the roof above the cabins and vehicle bay. The rows part amidships around the jump drive and twin antimatter plants.',
+    'The 46 A positions follow the roof above the cabins and vehicle bay. The rows part amidships around the jump drive and twin matter converters.',
     {section:5.45, hullCut:2.55, context:['Machinery / Jump drive', 'Machinery / Power plants'], walkTo:'overhead'}),
   view('keeltanks', 'Keel tanks', 'K', [-19.15,-38.67,33.4], [.36,-1.3,37.19], 33, 1.74,
     {eye:[-6.3,-78.18,77.68], target:[1.85,-1.3,39.36], fov:36, framing:.39},

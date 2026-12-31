@@ -33,12 +33,13 @@ def card(system,side):
   charts=[('FIELD STABILITY',AQUA),('BUS RESERVE',MINT)]
   footer=['FIELD ARRAY','COIL BANKS','TIDAL INTERLOCK','VELOCITY HOLD']
  elif system=='plant':
-  title='POWER PLANT  '+('01' if side=='P' else '02');sub='M–AM    /    CANISTER  '+('P 01' if side=='P' else 'S 02');accent=AMBER
+  title='POWER PLANT  '+('01' if side=='P' else '02');sub='MATTER CONVERSION    /    ROD  '+('P 01' if side=='P' else 'S 02');accent=AMBER
   primary,fill=str(POWER['maxGWEach']),1
   scale='MAXIMUM OUTPUT';unit='GW'
-  samples=[('ANTIMATTER',f"{POWER['antimatterKg']/POWER['plants']:.3f}",'kg'),('ELEMENTAL MATTER',f"{POWER['matterKg']/POWER['plants']:.3f}",'kg'),('PAIR OUTPUT',f"{REF['plantsTW']:.2f}",'TW')]
+  rate=POWER['maxGWEach']*1e15/(POWER['conversion']*299792458**2)
+  samples=[('DIAMOND ROD',f"{POWER['rodKgEach']:.3f}",'kg'),('ROD DRAW',f"{rate:.3f}",'mg/s'),('PAIR OUTPUT',f"{REF['plantsTW']:.2f}",'TW')]
   charts=[('POWER OUTPUT',AMBER),('THERMAL MARGIN',AQUA)]
-  footer=['MAIN BUS','CONTAINMENT','CONVERTER','LOAD SHARE']
+  footer=['MAIN BUS','FIELD LOCK','FEED BRAKE','RESTART CELL']
  else:
   title='PLASMA TORCH';sub='FLOW TEST    /    TORCH PAIR';accent=MINT
   primary,fill=str(REF['thrustGain'])+'×',1
