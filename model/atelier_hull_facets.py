@@ -169,18 +169,15 @@ def longeron():
             (6.2,1.65,.44,3.96,4.40),
             (19.6,2.41,.75,4.39,4.98),
             (43.8,5.31,1.40,4.9,6.65),
-            (53.95,5.51,1.57,4.66,6.65),
-            # Climb beside the mission deck at the same angle as its slope.
-            (56.08,5.552,1.612,3.622,6.65),
-            (59.6,5.62,1.68,4.55,6.65),
-            (70.5,5.62,1.68,4.32,6.65),
-            (77.4,5.62,1.68,4.32-.02*6.9/11.9,6.65-1.39*6.9/11.9),
+            # Climb parallel to the raked deck, up to the freight shoulder.
+            (53.95,5.51,1.57,4.66,6.65+RISE*10.15/12.51),
+            (56.31,5.556,1.616,5.282,6.65+RISE),
+            (59.6,5.62,1.68,4.55+RISE,6.65+RISE),
+            (70.5,5.62,1.68,4.32+RISE,6.65+RISE),
+            (77.4,5.62,1.68,4.32+RISE-.02*6.9/11.9,6.65+RISE-1.39*6.9/11.9),
             # Behind the fin the ridge runs down into the roof and vanishes.
-            (*LANDING,roof_height(LANDING[1],local(LANDING[0]))-RISE-.45,
-             roof_height(LANDING[1],local(LANDING[0]))-RISE+.05)):
-        if y>=56.:
-            low+=RISE
-            high+=RISE
+            (*LANDING,roof_height(LANDING[1],local(LANDING[0]))-.45,
+             roof_height(LANDING[1],local(LANDING[0]))+.05)):
         # Leave a flat landing for the after access lid between fin shoe and ramp.
         cap=.51+.13*max(0.,min(1.,(y-60.)/10.5))
         rows.append((y,[(x-w,low),(x-.92*w,high-.42*w*STEEP),
@@ -254,14 +251,11 @@ def deck(S, end):
 
 def trough(tail):
     """Support the overhaul deck and clear the two mission cartridge coamings."""
-    top=SHIP['overhaulDeck']
-    # One slope ahead of the packs, then a level deck to the fixed stern.
-    head=local(SHIP['missionBays'][0]['station']-2.65)
+    # One raked plane, then a level deck to the fixed stern.
+    (foot,low),(head,_)=SHIP['overhaulDeck'];foot,head=local(foot),local(head)
     sections=[
         (30.4,[(1.9,5.05),(2.0,5.2),(2.7,5.26),(3.1,5.05)]),(34,[(2.05,5.15),(2.2,5.75),(3.45,5.84),(4.0,5.2)]),
-        (39.45,[(2.05,5.22),(2.25,5.6),(4.,5.6),(4.58,5.35)]),
-        (40.04,[(2.05,5.25),(2.25,top),(4.,top),(4.6,5.3)]),
-        (49.95,[(2.15,5.25),(2.42,top),(4.,top),(4.68,5.21)]),
+        (foot,[(2.05,5.22),(2.25,low),(4.,low),(4.58,5.35)]),
         (head,[(2.2,5.15),(2.45,5.512),(4.,5.512),(4.6,5.2)]),
         (71,[(2.3,5.1),(2.6,5.512),(4.,5.512),(4.6,5.2)]),
         (71+tail,[(2.3,4.9),(2.6,5.512),(3.9,5.512),(4.5,5.0)])

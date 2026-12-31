@@ -18,11 +18,14 @@ function bowProfile(){
  }
  return roomGroup('dome',out)
 }
-// Both cartridges sit in one level deck. It rises from the access deck
-// ahead of the forward pack. Both sections take their cut on this line.
+// One plane climbs from the seam ahead of the jump drive hatch to the level
+// deck around both cartridges. Both sections take their cut on this line.
+function deckAt(y){
+ const [[a,low],[b,high]]=s.overhaulDeck
+ return low+(high-low)*Math.min(1,Math.max(0,(y-a)/(b-a)))
+}
 function freightCrown(){
- const {station}=s.missionBays[0],h=5.512+s.freight.crownRise
- return [[station-4.05,-s.overhaulDeck],[station-2.65,-h],[s.stations.at(-1),-h]]
+ return [...s.overhaulDeck,[s.stations.at(-1),s.overhaulDeck[1][1]]].map(([y,z])=>[y,-z])
 }
 function hullSection(){
  const [bow,fore,lab,mess,cabin,junctionFore,junction,bridge,core,drive,plants,workshop,hinge]=s.stations
@@ -31,7 +34,7 @@ function hullSection(){
  const plate=(d,f,c='#94adbe',w=.055)=>fillPath(d,f,c,w)
  // The centre deck folds independently of the keel at the roof lift.
  const roof=[[0,-s.bow.deckAtZero],[2,-4.225],[16,-4.725],[20,-4.8173],[29,-5.082],
-             [43.45,-5.59],[44.04,-s.overhaulDeck],...freightCrown(),[hinge+2.4,-6.54-s.freight.crownRise],[86,-5.695]]
+             ...freightCrown(),[hinge+2.4,-6.54-s.freight.crownRise],[86,-5.695]]
  const keel=s.mechanicalDepths.slice(2).toReversed()
  const outline=[...roof,...s.tailProfile.slice(3),[hinge,-s.bayElevation],[hinge,2.704],...keel,[6.1,mechanicalDepth(6.1)],[3.775,1.449],[.224,1.449],[.092,1.529],[-.05,1.49],[0,1.42]]
  let out=shellProjection('mount',12.64,-6.13,1,.048)
@@ -144,7 +147,10 @@ function hullSection(){
  out+=vehicleElevation(closed)
  out+=magazineProfile()
  for(const port of s.overhauls.filter(p=>p.x<=0))
-  out+=roundBox(port.station-port.length*.5,-s.overhaulDeck,port.length,.203,.065,'#435566',glass,.055)
+{
+  const a=port.station-port.length*.5,b=a+port.length
+  out+=fillPath(trace([[a,-deckAt(a)],[b,-deckAt(b)],[b,.203-deckAt(b)],[a,.203-deckAt(a)]],true),'#435566',glass,.055)
+ }
  const q=s.atmospheric
  out+=roundBox(q.station-q.length*.5,-4.922,q.length,4.922-q.base,.086,'#1e474a',aqua,.054)
  for(let j=0;j<q.rows;j++)out+=roundBox(q.station+(j-1.5)*q.pitch-.369,-4.84,.738,.296,.058,'#426369',aqua,.041)

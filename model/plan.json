@@ -1111,19 +1111,28 @@
   {
    "id": "A",
    "station": 58,
-   "rise": 0.207,
+   "rise": 1.259,
    "default": "missiles",
    "host": "eng"
   },
   {
    "id": "B",
    "station": 72.4,
-   "rise": 1.6,
+   "rise": 1.259,
    "default": "missiles",
    "host": "bay"
   }
  ],
- "overhaulDeck": 6.06,
+ "overhaulDeck": [
+  [
+   43.45,
+   5.59
+  ],
+  [
+   55.35,
+   7.112
+  ]
+ ],
  "escapePod": {
   "station": 34.475,
   "width": 3.8,
@@ -2136,14 +2145,14 @@
    "id": "magazine",
    "x": 0,
    "y": 58,
-   "elevation": 3.0869999999999997,
+   "elevation": 4.138999999999999,
    "area": 17.671200000000002
   },
   {
    "id": "magazineB",
    "x": 0,
    "y": 72.4,
-   "elevation": 4.48,
+   "elevation": 4.138999999999999,
    "area": 17.671200000000002
   },
   {

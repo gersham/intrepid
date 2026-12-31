@@ -40,8 +40,8 @@ def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,slope=0):
         # The pin line is the pivot. The lid never leaves it.
         rig.moving(face,key,rig.turn(.03*opening,opening,(0,1,slope),side*101.),pivot=p)
         for j in (-1,1):
-            cyl((hinge,j*d*.3,0),.026,.154,'tungsten',Y,20,.002)
-            box((side*(w/2-.055),j*d*.3,.007),(.15,.154,.014),'tungsten',.002)
+            cyl((hinge,j*d*.3,0),.026,.138,'tungsten',Y,20,.002)
+            box((side*(w/2-.055),j*d*.3,.007),(.15,.138,.014),'tungsten',.002)
             for e in (-1,1):fastener((side*(w/2-.095),j*d*.3+e*.045,.015),Z,.014)
         coat='tile' if key!='driveHatch' else 'shell'
         box((0,0,-.064),(w-.055,d-.055,.079),'iron',.013,c-.007)

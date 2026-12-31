@@ -74,10 +74,18 @@ def check_deck():
  # Both packs, the deck between them and all eight leaves share one plane.
  # Allow the thin stencils to stand proud.
  import outfitting as o
- from mission import LEVEL as top
+ from mission import LEVEL as top,slope,DECK
  def high(path,mat=None):
   return max(z for (p,m,*_),(v,_,_) in data.items() if p==path and (not mat or m==mat) for x,y,z in v)
- assert abs(high('Airframe / Overhaul deck','shell')-SHIP['overhaulDeck'])<.00001
+ # One raked plane carries the three access lids. Nothing stands off it but
+ # the hinge straps and stencils.
+ def proud(path,mat=None):
+  return max(z-slope(-y) for (p,m,*_),(v,_,_) in data.items() if p==path and (not mat or m==mat) for x,y,z in v)
+ assert abs(proud(DECK,'shell'))<.00001,proud(DECK,'shell')
+ assert proud(DECK)<.03,proud(DECK)
+ for code,coat in (('JD','shell'),('R1','tile'),('R2','tile')):
+  assert abs(proud(DECK+' / '+code,coat))<.002,(code,proud(DECK+' / '+code,coat))
+  assert proud(DECK+' / '+code)<.03,code
  deck=high('Airframe / Mission sills','shell')
  assert abs(deck-top)<.00001,('Deck level',deck)
  assert high('Airframe / Mission sills')<top+.004
@@ -93,7 +101,7 @@ def check_deck():
    assert abs(high(key,'tile')-top)<.00001,key
    assert high(key)<top+.003,key
    assert abs(o.HINGES[key][1][2]+.056-top)<.00001,key
- print('Both packs and the deck between them lie on one plane',round(top,3),'m')
+ print('All three access lids lie on the raked plane. Both packs and the deck between them lie on one plane',round(top,3),'m')
 
 def report(flight):
  from render import exterior,interiors

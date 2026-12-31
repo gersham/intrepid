@@ -139,7 +139,8 @@ def trough(side):
  A=Skin(S,region,[[(1,30),(1,end+1)]]+[step(0,3,v,d,.55) for v,d in ((34,.8),(40.4,-1.1),(47.6,1.1),(52.6,-.7),(58.4,1.),(65,-1.),(70.4,1.))],
   lambda u,v,i:'steel' if u<1 else 'tile',features,name='trough',th=.1)
  film(S,region,-.115,'black');close(S,end,depth=.1)
- A.studs(.62,.08,lambda p,i:p.face.area>.8 and p.face.centroid.x>1)
+ # The level deck laps over the outer cheeks, so they carry no fasteners.
+ A.studs(.62,.08,lambda p,i:p.face.area>.8 and p.face.centroid.x>1 and not (p.face.centroid.x>2 and 39<p.face.centroid.y<SPEC['stations'][-1]))
 
 def disc_at(p,r):
  with frame(p):

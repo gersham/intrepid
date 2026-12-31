@@ -904,6 +904,7 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
  if(file.orbital?.roof===5.93||file.orbital?.slide===1.577)file.orbital=structuredClone(defaults.orbital)
  for(const key of ['missionBays','escapePod','sentries','overhaulDeck','overhauls','orbital','atmospheric'])file[key]??=defaults[key]
  for(const [i,bay] of defaults.missionBays.entries())if(file.missionBays?.[i]?.id===bay.id)file.missionBays[i].rise=bay.rise
+ if(!Array.isArray(file.overhaulDeck))file.overhaulDeck=structuredClone(defaults.overhaulDeck)
  if(!file.tip?.outline)file.tip=defaults.tip
  file.fuelPorts??=structuredClone(defaults.fuelPorts)
  file.torchAccess??=structuredClone(defaults.torchAccess)

@@ -27,7 +27,7 @@ orbit('wingline','Outer wing', [-39.8,16.2,85.4], [-11.4,2.75,60.75], 35.2, 'Out
 orbit('wingroot','Wing root',[-12.06,12.27,53.52],[-8.24,4.39,60.76],30.6,'Three insulated lines run under the narrow plates between the engine and the port rail. The plates come off from above for service.')
 orbit('winghead','Head-on profile', [0,7.58,-45], [0,.88,52], 20.45, 'Flat panels run from the chisel nose to each wing root. The emitter shrouds span 45.61 m from tip to tip.')
 orbit('bays','Mission deck',[16.618,22.944,70.453],[0,5.25,65.008],41.2,'Matching hardpoints accept a 36-cell missile pack or a survey cartridge. Change either bay in Mission.',{framing:1.28})
-orbit('baya','Bay A covers',[2.74,9.92,44.09],[.15,6.07,55.64],29.1,'Both packs lie flush in one level deck. A single slope climbs to it from the reactor hatches.',{focus:'lid1'})
+orbit('baya','Bay A covers',[2.74,9.92,44.09],[.15,6.07,55.64],29.1,'Both packs lie flush in one level deck. One gentle slope carries the three machinery hatches up to it.',{focus:'lid1'})
 orbit('magazine','Twin magazines',[-13.176,25.972,70.513],[0,5.917,64.713],43.2,'Two packs carry 72 cells under eight covers. Select a cover to move it independently.',{framing:1.3})
 orbit('payload','Survey cartridge',[4.157,13.198,78.384],[0,5.54,72.378],36.3,'A sensor cartridge replaces the aft missile pack on the same four supports. Mission lets you switch each bay independently.',{packs:{A:'missiles',B:'survey'},framing:1.3})
 orbit('overhaul','Machinery access',[6.51,12.353,56.3],[.025,5.794,49.51],35,'The centre hatch sits directly above the jump drive. The two smaller openings serve the port and starboard power plants.',{focus:'driveHatch'})

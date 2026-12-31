@@ -194,9 +194,13 @@ def check_facets():
   tangent=surface.frame_at([(u,v)])[0][0]
   degrees=np.degrees(np.arctan2(abs(tangent[2]),abs(tangent[0])))
   assert abs(degrees-desired)<.001,(u,v,degrees,desired)
- for loft,u,fore,aft,z in ((LONGERON,2.5,43.8,53.95,6.65),(LONGERON,2.5,59.6,70.5,6.65+SHIP["freight"]["crownRise"]),(BONNET,3.5,59.6,69.6,5.445)):
+ for loft,u,fore,aft,z in ((LONGERON,2.5,56.31,70.5,6.65+SHIP["freight"]["crownRise"]),(BONNET,3.5,59.6,69.6,5.445)):
   line=loft.at([(u,local(y)) for y in np.linspace(fore,aft,101)])
   assert max(abs(line[:,2]-z))<1e-7
+ # The rail climbs parallel to the raked access deck.
+ climb=LONGERON.at([(2.5,local(y)) for y in np.linspace(43.8,56.31,101)])[:,2]
+ (y0,z0),(y1,z1)=SHIP['overhaulDeck']
+ assert np.ptp(np.diff(climb))<1e-7 and abs((climb[-1]-climb[0])/12.51-(z1-z0)/(y1-y0))<1e-3
  assert np.ptp(CASE.at([(4.5,t) for t in np.linspace(4.52,6.72,51)])[:,0])<1e-7
  # Trace through the gaps between vanes to the original luminous strip.
  for sign,side in ((-1,'Port'),(1,'Starboard')):

@@ -13,11 +13,12 @@ Q=SHIP['atmospheric']
 DECK='Airframe / Overhaul deck'
 TRAY='Airframe / Atmospheric rack'
 ACCESS=SHIP['overhauls']
-CROWN=SHIP['overhaulDeck']
-# Both mission packs sit in one level deck. The only slope lies ahead of
-# them, in the clear run behind the reactor hatches.
-LEVEL=5.512+SHIP['freight']['crownRise']
-FOOT,HEAD=(SHIP['missionBays'][0]['station']-d for d in (4.05,2.65))
+# One plane climbs from the seam ahead of the jump drive hatch, under all
+# three access lids, to the level deck that carries both mission packs.
+(FOOT,LOW),(HEAD,LEVEL)=SHIP['overhaulDeck']
+GRADE=(LEVEL-LOW)/(HEAD-FOOT)
+RAKE=Matrix.Identity(4);RAKE[2][1]=GRADE
+def slope(y):return LOW+GRADE*(y-FOOT)
 
 def contour(x,y,w,d,c):
     return [(u+x,v+y) for u,v in cut(w,d,c)]
@@ -44,52 +45,38 @@ def traced(w,d,c,z,mat='rim',width=.018):
 
 def machinery():
     part(DECK)
-    # The access deck runs aft past the reactor pair to the foot of the slope.
-    plate([(-4,43.45,5.59),(4,43.45,5.59),(4,44.04,CROWN),(-4,44.04,CROWN)],'tile',.097,.005,Z)
-    # Underlap between the last nose panel and the toe of the deck ramp.
-    box((0,43.45,5.461),(7.95,.29,.081),'iron',.01)
-    for i in (-1,1):
-        bar((i*3.696,43.45,5.592),(i*3.696,44.04,CROWN+.002),.043,.007,'mustard')
-    for y0,y1,ids in ((44.04,48.394,[0]),(48.394,FOOT,[1,2])):
-        holes=[]
-        for idx in ids:
-            p=ACCESS[idx]
-            hole=sh.Polygon(contour(p['x'],p['station'],p['width'],p['length'],.245))
-            # Notch the deck round each hinge so the barrels turn freely.
-            side=-1 if p['x']<=0 else 1
-            for j in (-1,1):
-                u=p['x']+side*(p['width']/2+.015);v=p['station']+j*p['length']*.3
-                hole=hole.union(sh.box(u-.035,v-.19,u+.035,v+.19))
-            holes.append(list(hole.exterior.coords)[:-1])
-        sheet([(-4.,y0),(4.,y0),(4.,y1),(-4.,y1)],holes,CROWN,CROWN-.144,'shell')
-        for idx in ids:
-            p=ACCESS[idx];x,y,w,d=[p[k] for k in ('x','station','width','length')]
-            with frame((x,y,CROWN)):
-                hatches.throat(w,d)
-            access_lid(x,y,CROWN,w,d,.245,p['id'],p['title'],['JD','R1','R2'][idx],-1 if x<=0 else 1,DECK)
+    # Underlap between the last nose panel and the foot of the plane.
+    box((0,FOOT,LOW-.129),(7.95,.29,.081),'iron',.01)
+    holes=[]
+    for p in ACCESS:
+        hole=sh.Polygon(contour(p['x'],p['station']-FOOT,p['width'],p['length'],.245))
+        # Notch the deck round each hinge so the barrels turn freely.
+        side=-1 if p['x']<=0 else 1
+        for j in (-1,1):
+            u=p['x']+side*(p['width']/2+.015);v=p['station']-FOOT+j*p['length']*.3
+            hole=hole.union(sh.box(u-.035,v-.19,u+.035,v+.19))
+        holes.append(list(hole.exterior.coords)[:-1])
+    run=HEAD-FOOT;edge=4.05
+    # Everything fixed to this deck is drawn flat, then raked with it.
+    with frame((0,FOOT,LOW),m=RAKE):
+        sheet([(-edge,0),(edge,0),(edge,run),(-edge,run)],holes,0,-.144,'shell')
+        for p in ACCESS:
+            with frame((p['x'],p['station']-FOOT,0)):hatches.throat(p['width'],p['length'])
         for i in (-1,1):
-            box((i*3.694,(y1+y0)/2,CROWN+.001),(.045,y1-y0,.002),'mustard')
-            box((i*3.83,(y1+y0)/2,CROWN+.0008),(.016,y1-y0,.002),'iron')
-            for y in np.arange(y0+.27,y1,.606):
-                cyl((i*3.887,y,CROWN+.001),.021,.003,'metal',Z,10)
-    # Recessed inspection panels in the fixed cheeks alongside the drive.
-    for s in (-1,1):
-        with frame((s*2.68,46.135,CROWN),mirror=s):
-            traced(1.312,3.523,.208,.002,'iron',.019)
-            traced(1.235,3.447,.19,.003,'steel',.009)
-            for t in (-1,1):
-                for k in range(5):
-                    cyl((t*.559,.703*(k-2),.003),.029,.004,'tungsten',Z,10)
-                box((0,1.484*t,.002),(.658,.061,.005),'steel',.001)
-            label('LIFT   /   02',(0,-.98,.004),.097,'stencil',s*X,-Y,1,.113)
-    box((0,48.394,CROWN+.001),(8,.032,.003),'iron')
-    for y in (47.593,49.135,53.489):
-        box((0,y,CROWN+.002),(1.285,.037,.004),'metal')
-    # The letters are read from the engine side, with the bow up.
-    label('INTREPID    /    ENGINEERING',(0,48.003,CROWN+.003),.106,'primer',X,-Y,1,.215,3.07)
-    for t in (-1,1):
-        box((t*.633,51.639,CROWN+.001),(.019,3.964,.003),'iron')
-    label('SC    07',(0,51.584,CROWN+.005),.178,'stencil',-Y,-X,1,.14,1.07)
+            box((i*3.694,run/2,.001),(.045,run,.002),'mustard')
+            box((i*3.83,run/2,.0008),(.016,run,.002),'iron')
+        # Recessed inspection panels in the fixed cheeks alongside the drive.
+        for s in (-1,1):
+            with frame((s*2.68,46.135-FOOT,0),mirror=s):
+                traced(1.312,3.523,.208,.002,'iron',.019)
+                label('LIFT   /   02',(0,-.98,.004),.097,'stencil',s*X,-Y,1,.113)
+        # The letters are read from the engine side, with the bow up.
+        label('INTREPID    /    ENGINEERING',(0,48.4-FOOT,.003),.106,'primer',X,-Y,1,.215,3.07)
+        label('SC    07',(0,51.55-FOOT,.003),.178,'stencil',-Y,-X,1,.14,1.07)
+    for p,code in zip(ACCESS,('JD','R1','R2')):
+        x,y,w,d=[p[k] for k in ('x','station','width','length')]
+        access_lid(x,y,slope(y),w,d,.245,p['id'],p['title'],code,-1 if x<=0 else 1,DECK,slope=GRADE)
+    box((0,HEAD,LEVEL-.2),(8.,.24,.09),'iron',.006)
 
 def shoulders():
     """One flat deck from rail to rail, with both cartridges let in flush."""
@@ -111,8 +98,6 @@ def shoulders():
           [contour(0,y,w,d,.082) for y in centres],LEVEL,LEVEL-.067)
     for y in centres:
         with frame((0,y,LEVEL)):traced(w+.069,d+.069,.104,.001,'iron',.028)
-    plate([(-edge,FOOT,CROWN),(edge,FOOT,CROWN),(edge,HEAD,LEVEL),(-edge,HEAD,LEVEL)],'tile',.14,.006,Z)
-    for y,z in ((FOOT,CROWN),(HEAD,LEVEL)):box((0,y,z-.125),(7.95,.189,.107),'iron',.006)
     # Two edge lines and one shut line are the only marks on the deck.
     for s in (-1,1):
         for x,breadth,mat in ((3.694,.045,'mustard'),(3.83,.016,'iron')):

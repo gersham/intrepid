@@ -65,7 +65,9 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
 test('plan, interchangeable cartridges and hinge axes agree at both dorsal stations', () => {
   const {missionBays, magazine} = ship
   assert.deepEqual(plan.missionBays, missionBays)
-  assert.equal(plan.overhaulDeck,ship.overhaulDeck)
+  assert.deepEqual(plan.overhaulDeck,ship.overhaulDeck)
+  // Both packs finish flush with the level deck at the head of the slope.
+  const deck=ship.overhaulDeck[1][1]
   for (const [i, {id, station, rise}] of missionBays.entries()) {
     const slot = plan.areas.find(a => a.id === (i ? 'magazineB' : 'magazine'))
     assert.equal(slot.y, station)
@@ -75,10 +77,10 @@ test('plan, interchangeable cartridges and hinge axes agree at both dorsal stati
     for (const {pivot, gate, name} of lids) {
       const cover = covers.find(c => c.id===gate)
       assert.ok(Math.abs(cover.y-(magazine.roof+rise+.403))<1e-6)
-      if (id==='A') {
-        assert.ok(Math.abs(pivot[1]+.056-ship.overhaulDeck)<.001,gate)
-        assert.ok(Math.abs(meta.bounds[name][1][1]-ship.overhaulDeck)<.004,name)
-        assert.ok(Math.abs(cover.y-ship.overhaulDeck)<.001,gate)
+      {
+        assert.ok(Math.abs(pivot[1]+.056-deck)<.001,gate)
+        assert.ok(Math.abs(meta.bounds[name][1][1]-deck)<.004,name)
+        assert.ok(Math.abs(cover.y-deck)<.001,gate)
       }
       const j = Number(gate.slice(3)) - (i * magazine.doors + 1)
       assert.ok(j >= 0 && j < magazine.doors)
@@ -90,7 +92,7 @@ test('plan, interchangeable cartridges and hinge axes agree at both dorsal stati
       assert.ok(Math.abs(.5*(lo[2]+hi[2])-station)<.001,body+' is off centre')
       assert.ok(lo[2]>=station-magazine.length/2-.001 && hi[2]<=station+magazine.length/2+.001,body)
       assert.ok(lo[1]>=magazine.base+rise-.001 && lo[1]>ship.crewHeight,body)
-      if(id==='A' && pack==='survey') assert.ok(Math.abs(hi[1]-ship.overhaulDeck)<.003,body)
+      if(pack==='survey') assert.ok(Math.abs(hi[1]-deck)<.003,body)
     }
   }
   const gap = ship.stations.at(-1)-missionBays.at(-1).station-(magazine.length+.663)/2

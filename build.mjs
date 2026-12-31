@@ -332,7 +332,9 @@ for(const passage of [1.4,1.6,1.8]){
  assert(tip.offset+Math.max(...tip.outline.map(p=>p[0]))<beam(65))
  const cfg=s.magazine,mag=main.find(r=>r.id==='magazine')
  // The covers of both packs finish flush with one level deck.
- for(const bay of s.missionBays)close(cfg.roof+bay.rise+.403,5.512+s.freight.crownRise)
+ for(const bay of s.missionBays)close(cfg.roof+bay.rise+.403,s.overhaulDeck[1][1])
+ close(s.overhaulDeck[1][1],5.512+s.freight.crownRise)
+ for(const port of s.overhauls)assert(port.station-port.length/2>s.overhaulDeck[0][0]&&port.station+port.length/2<s.overhaulDeck[1][0])
  assert.equal(mag.host,'eng')
  assert.equal(mag.kind,'overhead')
  assert(cfg.base>s.crewHeight&&cfg.roof-cfg.base>cfg.missileLength)
