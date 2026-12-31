@@ -27,6 +27,7 @@ function canvas() {
     beginPath() { path = [] },
     moveTo(x, y) { path.push(point(x, y)) },
     lineTo(x, y) { path.push(point(x, y)) },
+    bezierCurveTo(a, b, d, e, x, y) { path.push(point(a, b), point(d, e), point(x, y)) },
     arc(x, y, r, a, b) {
       assert.ok(r > 0 && Number.isFinite(b - a))
       arcs.push({ center: point(x, y), r, sweep: b - a })
@@ -38,10 +39,17 @@ function canvas() {
     stroke() { paths.push({ color: this.strokeStyle, points: path, dash: this.dash }) },
     fill() {},
     strokeText() {},
-    measureText(s) { return { width: s.length * 7 } },
+    measureText(s) {
+      const size = Number(this.font.match(/(\d+)px/)[1])
+      const width = s.length * size * (this.font.includes('Deck') ? .53 : .61)
+      return { width, size }
+    },
     fillText(value, x, y) {
       assert.doesNotMatch(value, /NaN|Infinity|undefined/)
-      labels.push({ value, point: point(x, y), color: this.fillStyle })
+      const { size, width } = this.measureText(value)
+      const left = x - width * (this.textAlign === 'right' ? 1 : this.textAlign === 'center' ? .5 : 0)
+      labels.push({ value, point: point(x, y), color: this.fillStyle,
+        bounds: [...point(left, y - size / 2), ...point(left + width, y + size / 2)] })
     },
   }
   return { c, labels, paths, clips, arcs, stack }
@@ -55,14 +63,21 @@ function fixture() {
   const m = { id: e.id, x: 520, y: 300, visible: true, behind: false, angle: -2.678,
     range: 1024.7, closing: -3.9, selected: true, objective: true }
   const s = {
-    view: 'chase', landed: false, entities: [e], target: e.id,
+    mode: 'campaign', view: 'chase', landed: false, entities: [e], target: e.id,
+    voyage: { docked: false, outside: false, landedAt: '' },
+    trade: { credits: 265, cell: false }, approach: { active: false }, scoop: { active: false },
     flight: { p: [0, 0, 0], v: [20, 0, 0], q: [0, 0, 0, 1], speed: 20, thrust: .42, assist: true },
     nav: { jumping: false, progress: 0, destination: 'rings' },
     damage: { hull: 92, shield: 17, breach: false, bot: false, repair: 0 },
     combat: { lock: 0, heat: .24, missiles: 67, bolts: [], incoming: [] },
-    power: { weapons: 200 }, survey: { active: [], progress: 0, probes: 5, hint: '' },
+    power: { weapons: 200, propellant: 802900.8 }, survey: { active: [], progress: 0, probes: 5, hint: '' },
   }
   return { s, e, m, markers: [m] }
+}
+
+function select(f, id, name, kind, r) {
+  f.s.target = f.m.id = f.e.id = id
+  Object.assign(f.e, { kind, name, r })
 }
 
 function paint({ s, markers }, w = 1280, h = 720) {
@@ -83,20 +98,56 @@ function allows(clips, x, y) {
   })
 }
 
-test('uses live telemetry without changing simulation, projections or canvas state', () => {
+test('survey flight shows navigation and fuel without changing state or exposing combat instrumentation', () => {
   const f = fixture()
   f.s.survey.progress = .37
   const before = structuredClone(f)
   const { text, labels, arcs } = paint(f)
   assert.deepEqual(f, before)
-  for (const value of ['ASSIST', '20.0', '42%', '92%', '17%', '24%', '67', '5',
+  for (const value of ['ASSIST', '20.0', '42%', '92%', 'FUEL', '72%', 'PROBES', '5 ready',
     'RELAY 09', '1.02 km', 'OPENING', '3.9 m/s', 'SCANNING', '37%']) assert.ok(text.includes(value), value)
-  assert.equal(labels.find(t => t.value === '17%').color, coral)
+  for (const value of ['SHIELD', '17%', 'HEAT', '24%', 'MISSILES', '67', 'LOCK']) assert.ok(!text.includes(value))
+  assert.ok(!labels.some(t => t.color === coral))
   assert.ok(arcs.some(a => near(a.sweep, .37 * 2 * Math.PI)))
   f.s.flight.speed = 60
   const ticks = paint(f).labels.filter(t => t.point[0] < 200)
   assert.ok(ticks.some(t => t.value === '50' && t.point[1] > 360))
   assert.ok(ticks.some(t => t.value === '100' && t.point[1] < 360))
+})
+
+test('the optional skirmish arms and stows the sight and magazine as threats change', () => {
+  const f = fixture()
+  f.s.mode = 'sandbox'
+  f.s.power.weapons = 0
+  f.s.combat.overheated = true
+  f.s.combat.lock = 1
+  const drone = { ...f.e, id: 'watcher', kind: 'drone', hostile: true, dead: true }
+  f.s.entities.push(drone)
+  function armed(expected) {
+    const { text, paths } = paint(f)
+    for (const value of ['SHIELD', 'HEAT', '24%', 'MISSILES', '67', 'WEAPONS OFF']) {
+      assert.equal(text.includes(value), expected, value)
+    }
+    // The unarmed datum is on the left. No gun wings over the windshield.
+    const sight = paths.some(p => p.points.some(([x, y]) => x === 640 && y === 359))
+    assert.equal(sight, expected)
+  }
+  armed(false)
+  drone.dead = false
+  armed(true)
+  drone.dead = true
+  const bolt = { p: [400, 0, 0], v: [-80, 0, 0], enemy: true, ttl: 5, kind: 'round' }
+  f.s.combat.bolts.push(bolt)
+  armed(true)
+  bolt.p[1] = 34 // clears the 33 m ship
+  armed(false)
+  bolt.p[1] = 0
+  bolt.enemy = false
+  armed(false)
+  f.s.combat.incoming.push({ from: [200, 0, 0] })
+  armed(true)
+  f.s.combat.incoming.length = 0
+  armed(false)
 })
 
 test('tracks relative radial speed without a projection and honours survey status', () => {
@@ -118,20 +169,97 @@ test('tracks relative radial speed without a projection and honours survey statu
 
 test('gate and pod limits use ship speed independently of range rate', () => {
   const f = fixture()
-  f.s.target = f.m.id = f.e.id = 'gate'
+  select(f, 'gate', 'Jump beacon', 'beacon', 96)
+  f.s.survey.hint = 'F scan within 1.5 km · B probe'
+  f.s.mission = { jumpTo: 'jovian' }
   Object.assign(f.m, { range: 620, closing: 2 })
   f.s.flight.speed = 45
   const gate = paint(f)
+  assert.ok(gate.text.includes('PELAGOS'))
   assert.ok(gate.labels.some(t => t.value === '≤650 m' && t.color === cyan))
   assert.ok(gate.labels.some(t => t.value === '<45 m/s' && t.color === amber))
-  f.s.target = f.m.id = f.e.id = f.e.kind = 'pod'
+  select(f, 'pod', 'Escape pod', 'pod', 11)
   f.m.range = 400
   f.s.flight.speed = 24.9
   const pod = paint(f)
   assert.ok(pod.labels.some(t => t.value === '<400 m' && t.color === amber))
   assert.ok(pod.labels.some(t => t.value === '<25 m/s' && t.color === cyan))
+  f.m.range = 399.99
+  assert.ok(paint(f).text.includes('399.9 m'))
+  f.s.mission.phase = 'wreck'
+  assert.ok(!paint(f).text.includes('RESCUE'))
+  f.s.mission.phase = 'pod'
+  assert.ok(paint(f).text.includes('RESCUE'))
   f.s.survey.progress = .999
   assert.ok(paint(f).text.includes('99%'))
+})
+
+test('dock, landing and collection limits include body radii with strict speed gates', () => {
+  for (const [id, name, kind, radius, limit, task] of [
+    ['station', 'Caldera Exchange', 'station', 220, 670, 'DOCK'],
+    ['site', 'Nacre outpost', 'station', 117, 567, 'LAND'],
+    ['site', 'Vesper', 'beacon', 64, 514, 'LAND'],
+    ['stream', 'Pelagos stream', 'buoy', 430, 1030, 'SCOOP'],
+  ]) {
+    const f = fixture()
+    select(f, id, name, kind, radius)
+    Object.assign(f.s.survey, { target: id, hint: 'Hold F to scan · B probe', canScan: true })
+    f.s.flight.speed = 44.99
+    Object.assign(f.m, { range: limit, closing: -51 })
+    const exact = paint(f)
+    assert.ok(exact.text.includes(task) && exact.text.includes(name.toUpperCase()))
+    assert.ok(exact.text.includes('44.9') && !exact.text.some(t => /SCAN|probe/.test(t)))
+    assert.ok(exact.labels.some(t => t.value === '≤' + limit + ' m' && t.color === cyan))
+    assert.ok(exact.labels.some(t => t.value === '<45 m/s' && t.color === cyan))
+    f.m.range += .01
+    f.s.flight.speed = 45
+    f.e.scanned = true
+    f.s.survey.progress = 1
+    const outside = paint(f)
+    assert.ok(outside.labels.some(t => t.value === '≤' + limit + ' m' && t.color === amber))
+    assert.ok(outside.labels.some(t => t.value === '<45 m/s' && t.color === amber))
+    assert.ok(!outside.text.includes('SCANNED'))
+    assert.ok(outside.text.includes((limit + .1).toFixed(1) + ' m'))
+  }
+})
+
+test('station, stream and surface have distinct chart marks and contextual stores', () => {
+  const f = fixture()
+  select(f, 'station', 'Pelagos Anchorage', 'station', 190)
+  f.s.trade.cell = true
+  const station = paint(f)
+  assert.ok(station.text.includes('CELL ABOARD') && station.text.includes('265 cr'))
+  assert.equal(station.paths.filter(p => p.color === amber && p.points.length === 7).length, 2)
+  select(f, 'stream', 'Collection stream', 'buoy', 120)
+  const stream = paint(f)
+  assert.ok(stream.text.includes('TANK SPACE') && stream.text.includes('312.2 t'))
+  assert.equal(stream.paths.filter(p => p.color === amber && p.points.length === 12).length, 2)
+  f.s.scoop.complete = true
+  assert.ok(paint(f).text.includes('COMPLETE'))
+  select(f, 'site', 'Vesper', 'station', 105)
+  const site = paint(f)
+  assert.equal(site.arcs.filter(a => a.r === 13).length, 2)
+  assert.ok(!site.text.includes('CELL ABOARD') && !site.text.includes('TANK SPACE'))
+})
+
+test('remote progress wins over an idle hint and cannot leak into the next objective', () => {
+  const f = fixture()
+  Object.assign(f.s.survey, { progress: .48, target: 'relay', active: [
+    { id: 'D4', target: 'relay', phase: 'scanning', progress: .48, p: [-198, 140, -1100] },
+  ] })
+  const scanning = paint(f)
+  assert.ok(scanning.text.includes('D4 SCANNING') && scanning.text.includes('48%'))
+  f.s.survey.progress = 0
+  f.s.survey.active[0].phase = 'launch'
+  assert.ok(paint(f).text.includes('D4 LAUNCHING'))
+  f.s.survey.active[0].phase = 'outbound'
+  assert.ok(paint(f).text.includes('D4 OUTBOUND  108 m'))
+  f.s.survey.progress = .48
+  select(f, 'station', 'Meridian Station', 'station', 215)
+  const next = paint(f)
+  assert.ok(next.text.includes('DOCK') && !next.text.includes('48%'))
+  f.s.survey.active.push({ id: 'D6', target: 'station', phase: 'return' })
+  assert.ok(paint(f).text.includes('DOCK'))
 })
 
 test('compass, pitch rungs and right bank follow the ship-to-world quaternion', () => {
@@ -141,6 +269,8 @@ test('compass, pitch rungs and right bank follow the ship-to-world quaternion', 
   f.s.flight.q = [0, -q(90), 0, q(90)]
   assert.ok(paint(f).text.includes('090°'))
   f.s.flight.q = [q(10), 0, 0, q(170)]
+  assert.ok(paint(f).labels.some(t => t.value === '+10°' && t.point[0] < 210))
+  Object.assign(f.e, { kind: 'drone', hostile: true })
   assert.ok(paint(f).labels.some(t => t.value === '+10' && near(t.point[1], 361)))
   f.s.flight.q = [0, 0, -q(45), q(135)]
   const level = paint(f).labels.find(t => t.value === '0' && t.point[0] > 640)
@@ -217,14 +347,14 @@ test('a contact just under the sight brackets the message area at its actual ele
   assert.ok(paint(f).arcs.some(a => near(a.sweep, Math.PI)))
 })
 
-test('selected brackets win crowded projections, with no false bearing for an overlapping drone', () => {
+test('a selected fix wins crowded projections, with no false bearing for an overlapping drone', () => {
   const f = fixture()
   const drone = { ...f.e, id: 'drone', kind: 'drone', hostile: true }
   const other = { ...f.m, id: drone.id, selected: false, objective: false }
   f.s.entities.unshift(drone)
   f.markers.unshift(other)
-  const crowded = paint(f).paths
-  assert.ok(crowded.some(p => p.color === amber && p.points.length === 16))
+  const { paths: crowded, arcs } = paint(f)
+  assert.equal(arcs.filter(a => a.center[0] === f.m.x && a.center[1] === f.m.y).length, 2)
   assert.ok(!crowded.some(p => p.color === coral))
   other.x = 820
   assert.ok(paint(f).paths.some(p => p.color === coral))
@@ -235,17 +365,17 @@ test('selected brackets win crowded projections, with no false bearing for an ov
   assert.ok(!paint(f).paths.some(p => p.color === coral))
 })
 
-test('active repair, weapon power loss and long target text share a bounded readout', () => {
+test('leaves repair announcements to the shell and bounds long target text', () => {
   const f = fixture()
   Object.assign(f.s.damage, { breach: true, bot: true, repair: .32 })
   f.s.power.weapons = 0
   f.e.name = 'Outer Caldera long-range communications and survey array'
   f.s.survey.hint = 'Align the ship with the selected contact before initiating a scan'
   const { text } = paint(f)
-  assert.ok(text.includes('REPAIR  32%') && text.includes('WEAPONS OFF'))
+  assert.ok(text.includes('HULL') && !text.includes('REPAIR  32%') && !text.includes('WEAPONS OFF'))
   const truncated = text.filter(t => t.endsWith('…'))
   assert.equal(truncated.length, 2)
-  assert.ok(truncated.every(t => t.length * 7 <= 182))
+  assert.ok(truncated.every(t => t.length * 7 <= 198))
 })
 
 test('shell reservations stay in CSS pixels across display scales, including overlapping corners', () => {
@@ -255,12 +385,33 @@ test('shell reservations stay in CSS pixels across display scales, including ove
     const { clips, labels } = paint(f, w, h)
     assert.ok(!allows(clips, Math.min(399, w - 1), 147) && !allows(clips, w - 1, 64))
     assert.ok(!allows(clips, w / 2 + 79, h / 2 + 1) && !allows(clips, 2, h - 71))
+    assert.ok(!allows(clips, w / 2 + Math.min(w * .21, 270), h - 129))
     assert.ok(allows(clips, w / 2 - 81, h / 2 + 1) && allows(clips, 2, h - 73))
     for (const name of ['RANGE', 'THRUST', 'INCOMING', 'RELAY 09']) {
       const { point } = labels.find(t => t.value === name)
       assert.ok(allows(clips, ...point), name + ' clipped at ' + w + '×' + h)
     }
   }
+})
+
+test('quiet navigation labels stay clear of orders, crew transmissions and one another', () => {
+  const f = fixture()
+  select(f, 'station', 'Pelagos Anchorage', 'station', 220)
+  f.s.flight.speed = 44.9
+  f.m.closing = 0
+  const issues = []
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 576], [960, 540],
+    [854, 480], [812, 375], [667, 375], [640, 360], [568, 320], [390, 844], [320, 480]]) {
+    const { labels, clips } = paint(f, w, h)
+    for (const [i, { value, bounds: [x, y, r, b] }] of labels.entries()) {
+      if (!allows(clips, x, y) || !allows(clips, r, b)) issues.push([w, value, 'clipped'])
+      for (const other of labels.slice(0, i)) {
+        const [ox, oy, or, ob] = other.bounds
+        if (x < or && r > ox && y < ob && b > oy) issues.push([w, value, other.value])
+      }
+    }
+  }
+  assert.deepEqual(issues, [])
 })
 
 test('berth, jump, walk and sector changes never retain a previous combat picture', () => {
@@ -270,12 +421,17 @@ test('berth, jump, walk and sector changes never retain a previous combat pictur
   assert.ok(paint(f).text.includes('LOCKED'))
   f.s.landed = true
   const berthed = paint(f)
-  assert.ok(berthed.text.includes('SECURED') && !berthed.text.includes('LOCKED'))
+  assert.deepEqual(berthed.text, [])
   f.s.landed = false
   Object.assign(f.s.nav, { jumping: true, progress: .48 })
   const transit = paint(f)
   assert.ok(transit.text.includes('RINGS') && transit.text.includes('48%') && !transit.text.includes('RANGE'))
   f.s.nav.jumping = false
+  for (const [part, flag] of [['voyage', 'docked'], ['voyage', 'outside'], ['approach', 'active'], ['scoop', 'active']]) {
+    f.s[part][flag] = true
+    assert.deepEqual(paint(f).paths, [])
+    f.s[part][flag] = false
+  }
   f.s.entities = []
   assert.ok(!paint(f).text.includes('RELAY 09'))
   f.s.view = 'walk'

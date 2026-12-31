@@ -1,19 +1,30 @@
 import { add, clamp, dot, forward, len, mul, sub, unrotate } from './math.mjs'
 
-// Deep Survey Service • SC–07. The scales move under fixed indices. Selected
-// tracks retain their amber corners even when marked as hostile in coral.
+// Deep Survey Service • SC–07. An amber bearing identifies the selected fix.
+// Keep the centre of the windshield clear on survey and freight legs.
 const CYAN = '#76e3df', IVORY = '#f3eedc', AMBER = '#ffc068', CORAL = '#ff8277'
-const MUTED = '#a1bfc3', INK = 'rgba(3,12,23,.82)', GLASS = 'rgba(4,17,30,.70)'
+const MUTED = '#bad0d3', INK = 'rgba(3,12,23,.82)', GLASS = 'rgba(4,17,30,.73)'
 const MONO = 'ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'
-const SANS = 'Arial, sans-serif'
+const SANS = 'Deck, "Arial Narrow", Arial, sans-serif'
+const TANK_KG = 1_115_140 // SC–07 rated capacity, independent of departure load
+const PORTS = { orbit: 'Caldera', jovian: 'Pelagos', rocky: 'Vesper', moon: 'Nacre', deep: 'Deep space' }
 const DEG = Math.PI / 180, TURN = 2 * Math.PI
 const finite = Number.isFinite
 const fraction = n => clamp(n || 0, 0, 1)
 const percent = n => Math.round(100 * fraction(n)) + '%'
 const progressText = n => n >= 1 ? '100%' : Math.min(99, Math.round(100 * fraction(n))) + '%'
 const bearing = n => String((Math.round(n) + 360) % 360).padStart(3, '0')
-const speed = n => Math.abs(n).toFixed(Math.abs(n) < 25 ? 1 : 0)
-const distance = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km'
+// Show the last tenth below either approach speed limit.
+const speed = n => Math.abs(n) < 50 ? (Math.floor(Math.abs(n) * 10) / 10).toFixed(1) : Math.abs(n).toFixed()
+
+function distance(m, limits) {
+  // At the boundary display the same side of the limit as the check mark.
+  if (limits && Math.abs(m - limits.radius) < 25) {
+    const tenths = limits.strict ? Math.floor(m * 10) : Math.ceil(m * 10)
+    return (tenths / 10).toFixed(1) + ' m'
+  }
+  return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km'
+}
 
 function label(c, value, x, y, size, color, align = 'left', font = MONO, limit = 0) {
   c.font = '600 ' + size + 'px ' + font
@@ -24,7 +35,7 @@ function label(c, value, x, y, size, color, align = 'left', font = MONO, limit =
     while (n > 1 && c.measureText(value.slice(0, n) + '…').width > limit) n--
     value = value.slice(0, n).trimEnd() + '…'
   }
-  c.lineWidth = 2.5
+  c.lineWidth = font === SANS ? 2 : 2.5
   c.strokeStyle = INK
   c.strokeText(value, x, y)
   c.fillStyle = color
@@ -75,16 +86,28 @@ function gauge(c, x, y, w, amount, color) {
 
 // Keep the shell's exclusions in CSS pixels even when the instruments scale.
 // The final clip also protects against a banked ladder crossing the log.
-function layout(c, width, height) {
-  const scale = clamp(Math.min(width / 1280, height / 720), .78, 1.35)
+function layout(c, width, height, s) {
+  const jumping = s.nav.jumping || s.place === 'warp'
+  const threat = !jumping && nextThreat(s)
+  const tactical = !jumping && (!!threat || s.entities.some(e => e.hostile && !e.dead))
+  const caution = s.damage.breach || s.damage.hull < 30 || (tactical && s.combat.overheated)
+  const scale = clamp(Math.min(width / 1280, height / 720), .82, 1.35)
   c.scale(scale, scale)
   const w = width / scale, h = height / scale, cx = w / 2, cy = h / 2
-  const top = 148 / scale, bottom = h - 72 / scale, gutter = 80 / scale
+  const top = (width >= 1700 ? 178 : 148) / scale, bottom = h - 72 / scale, gutter = 80 / scale
+  const edge = clamp(width * .024, 15, 50)
+  const orders = Math.max(400, Math.min(419, width * .52) + edge + 10) / scale
+  const utility = Math.max(315, (caution ? width * .38 : 286) + edge) / scale
+  const message = (width <= 630 ? w * .4 : Math.min(280 / scale, w * .27)) + 8
+  const depth = width <= 630 ? 212 : width <= 850 || height <= 580 ? 134 : 178
   const log = [cx - gutter, cy, cx + gutter, h]
+  const radio = [cx - message, Math.max(cy, h - depth / scale), cx + message, h]
   const blocks = [
-    [0, 0, Math.min(w, 400 / scale), top],
-    [Math.max(0, w - 315 / scale), 0, w, 65 / scale],
+    [0, 0, Math.min(w, orders), top],
+    [Math.max(0, w - utility), 0, w, (caution ? 134 : Math.max(65, edge * .8 + 46)) / scale],
     log,
+    // A crew transmission can be wider than the permanent centre gutter.
+    radio,
   ]
   c.beginPath()
   c.rect(0, 0, w, bottom)
@@ -97,14 +120,15 @@ function layout(c, width, height) {
   }
   const pad = clamp(w * .028, 14, 48)
   const lane = cx - gutter - pad - 12
-  const compact = lane < 203 || bottom - top < 285
-  const axis = compact ? top + 57 : clamp(cy, top + 90, bottom - 166)
-  return { w, h, cx, cy, bottom, pad, gutter, lane, compact, axis, scale, blocks, log }
+  const compact = lane < 224 || bottom - top < 285
+  const axis = compact ? top + 54 : clamp(cy, top + 86, bottom - 166)
+  return { w, h, cx, cy, bottom, pad, gutter, lane, compact, axis, scale, blocks, log, radio,
+    jumping, tactical, threat, inlineWarning: threat && compact && width <= 630 }
 }
 
 function compass(c, l, q) {
   const { cx, blocks } = l
-  const span = Math.min(178, cx - blocks[0][2] - 18)
+  const span = Math.min(168, cx - blocks[0][2] - 18, blocks[1][0] - cx - 18)
   if (span < 36) return
   const [x,,z] = forward(q)
   if (Math.hypot(x, z) < 1e-6) return // Heading is undefined at either pole.
@@ -115,7 +139,7 @@ function compass(c, l, q) {
     c.globalAlpha = .85 - .55 * (dx / span) ** 2
     const major = deg % 15 === 0
     line(c, CYAN, 1.2, cx + dx, 26, cx + dx, major ? 36 : 31)
-    if (major && Math.abs(dx) > 47) label(c, bearing(deg), cx + dx, 47, 11, IVORY, 'center')
+    if (major && Math.abs(dx) > 47) label(c, bearing(deg), cx + dx, 47, 12, IVORY, 'center')
   }
   c.globalAlpha = 1
   glass(c, cx - 31, 17, 62, 28)
@@ -124,12 +148,39 @@ function compass(c, l, q) {
   blocks.push([cx - span - 12, 0, cx + span + 12, 59])
 }
 
+// A small artificial horizon lives at the foot of the speed tape. Keep the
+// full ladder and gunsight stowed until a threat calls for a fighting view.
 function attitude(c, l, q) {
   const { cx, cy, h, compact, gutter } = l
+  const up = unrotate(q, [0, 1, 0])
+  const pitch = Math.asin(clamp(-up[2], -1, 1)) / DEG
+  const roll = Math.atan2(up[0], up[1])
+  if (!l.tactical) {
+    if (compact) return
+    const x = l.pad + 149, y = l.axis + 70
+    c.save()
+    c.translate(x, y)
+    c.rotate(roll)
+    c.globalAlpha = .68
+    arc(c, MUTED, 1.2, 0, 0, 21, .2, Math.PI - .2)
+    arc(c, MUTED, 1.2, 0, 0, 21, Math.PI + .2, TURN - .2)
+    line(c, CYAN, 1.7, 0, -22, 0, -18)
+    for (let a = -90; a <= 90; a += 10) {
+      const dy = pitch - a
+      if (Math.abs(dy) > 16) continue
+      const reach = Math.min(a === 0 ? 18 : 10, Math.sqrt(324 - dy * dy))
+      c.globalAlpha = Math.min(1, (18 - Math.abs(dy)) / 6)
+      for (const side of [-1, 1]) {
+        line(c, CYAN, a === 0 ? 1.7 : 1.2, side * 3, dy, side * reach, dy)
+      }
+    }
+    c.restore()
+    for (const side of [-1, 1]) line(c, IVORY, 1.7, x + side * 15, y, x + side * 24, y)
+    const degrees = Math.round(pitch)
+    label(c, (degrees > 0 ? '+' : '') + degrees + '°', x, y + 33, 12, IVORY, 'center')
+    return
+  }
   if (!compact && cx - l.pad > 416) {
-    const up = unrotate(q, [0, 1, 0])
-    const pitch = Math.asin(clamp(-up[2], -1, 1)) / DEG
-    const roll = Math.atan2(up[0], up[1])
     const inner = Math.max(96, gutter + 8), spacing = clamp(h / 98, 5, 10)
     c.save()
     c.translate(cx, cy)
@@ -172,121 +223,238 @@ function attitude(c, l, q) {
 }
 
 function tachometer(c, l, s) {
-  const { pad: x, axis: y, compact, blocks } = l
+  const { pad: x, axis: y, compact, blocks, tactical, threat } = l
   const { speed: v, thrust, assist } = s.flight
-  const mode = s.landed ? 'SECURED' : assist ? 'ASSIST' : 'MANUAL'
+  const mode = assist ? 'ASSIST' : 'MANUAL'
   const color = assist ? AMBER : CYAN
-  if (!compact && !s.landed) {
+  if (compact && y + 54 > l.radio[1] && l.radio[0] < x + 115) {
+    // In short landscape the crew caption leaves only a narrow side rail.
+    const mid = l.radio[0] / 2
+    const warning = threat && (threat.missile ? 'MISSILE' : 'INCOMING')
+    glass(c, 3, y - 23, mid * 2 - 6, 48)
+    label(c, warning || mode, mid, y - 36, 11, warning ? CORAL : color, 'center', SANS)
+    label(c, speed(v), mid, y - 7, 18, IVORY, 'center')
+    label(c, 'm/s', mid, y + 12, 12, CYAN, 'center')
+    if (threat) chevron(c, mid, y + 40, threat.angle, CORAL, true, threat.aft)
+    else gauge(c, 4, y + 36, mid * 2 - 8, thrust, CYAN)
+    blocks.push([0, y - 48, mid * 2, y + 55])
+    return
+  }
+  if (!compact) {
     // Ten metres per second per graduation. The fixed index reads between ticks.
     for (let i = Math.max(0, Math.floor(v / 10) - 7); i <= v / 10 + 7; i++) {
       const dy = (v - 10 * i) * 1.22
-      if (Math.abs(dy) > 83) continue
+      if (Math.abs(dy) > 83 || (!tactical && dy > 37)) continue
       const major = i % 5 === 0
-      c.globalAlpha = .85 - .66 * (dy / 83) ** 2
+      const extent = tactical || dy < 0 ? 83 : 37
+      c.globalAlpha = .9 - .68 * (dy / extent) ** 2
       line(c, CYAN, 1.2, x + 127, y + dy, x + (major ? 140 : 133), y + dy)
-      if (major) label(c, String(10 * i), x + 146, y + dy + 1, 11, IVORY)
+      if (major) label(c, String(10 * i), x + 146, y + dy + 1, 12, IVORY)
     }
     c.globalAlpha = 1
     line(c, color, 1.8, x + 115, y - 5, x + 121, y, x + 115, y + 5)
   }
   glass(c, x, y - 22, 111, 44)
-  label(c, mode, x + 6, y - 36, 11, color, 'left', SANS)
+  if (l.inlineWarning) {
+    label(c, threat.missile ? 'MISSILE' : 'INCOMING', x + 6, y - 36, 12, CORAL)
+    chevron(c, x + 94, y - 36, threat.angle, CORAL, true, threat.aft)
+  } else label(c, mode, x + 6, y - 36, 14, color, 'left', SANS)
   label(c, speed(v), x + 8, y + 1, 26, IVORY)
   label(c, 'm/s', x + 102, y + 5, 12, CYAN, 'right')
-  if (!s.landed) {
-    label(c, 'THRUST', x + 5, y + 38, 10, MUTED, 'left', SANS)
-    label(c, percent(thrust), x + 106, y + 38, 12, CYAN, 'right')
-    gauge(c, x + 5, y + 50, 101, thrust, CYAN)
+  function meter(name, at, level, tint) {
+    label(c, name, x + 5, y + at, 13, MUTED, 'left', SANS)
+    label(c, percent(level), x + 106, y + at, 13, tint, 'right')
+    gauge(c, x + 5, y + at + 11, 101, level, tint)
   }
-  blocks.push([x - 4, y - 86, x + (compact ? 116 : 174), y + 86])
+  meter('THRUST', 38, thrust, CYAN)
+  if (!tactical && !compact && finite(s.power.propellant)) {
+    const fuel = s.power.propellant / TANK_KG
+    meter('FUEL', 71, fuel, fuel <= .2 ? AMBER : CYAN)
+  }
+  blocks.push([x - 4, y - (compact ? 47 : 86), x + (compact ? 116 : 175), y + (compact ? 58 : 112)])
 }
 
 function systems(c, l, s) {
   const { w, pad, lane, bottom, compact, blocks } = l
-  const { hull, shield, breach, bot, repair } = s.damage
+  const { hull, shield } = s.damage
   const { heat, missiles } = s.combat
-  const width = Math.min(218, lane), y = bottom - 23
-  if (width < 92 || (compact && y < l.axis + 116)) return
+  // The shell already owns the breach and repair announcements. In normal
+  // flight, call attention only to lasting damage.
+  if (!l.tactical) {
+    if (hull < 100 && !compact) {
+      label(c, 'HULL', pad + 5, l.axis + 105, 13, MUTED, 'left', SANS)
+      label(c, percent(hull / 100), pad + 106, l.axis + 105, 13, hull <= 35 ? CORAL : AMBER, 'right')
+    }
+    return
+  }
+  const width = Math.min(218, lane), y = Math.min(bottom - 23, l.axis + 145)
+  if (width < 92 || (compact && y < l.axis + 111)) return
   const right = w - pad - width
   function row(x, y, name, level, color) {
-    label(c, name, x, y, 11, MUTED, 'left', SANS)
+    label(c, name, x, y, 13, MUTED, 'left', SANS)
     if (width > 138) gauge(c, x + 58, y - 3, width - 105, level, color)
     label(c, percent(level), x + width, y, 13, color, 'right')
   }
   row(pad, y - 23, 'SHIELD', shield / 100, shield <= 20 ? CORAL : CYAN)
   row(pad, y, 'HULL', hull / 100, hull <= 35 ? CORAL : IVORY)
-  if (breach || bot) {
-    const warning = bot || repair > 0 ? 'REPAIR  ' + progressText(repair) : 'HULL BREACH'
-    label(c, warning, pad, y - 49, 12, breach ? CORAL : AMBER)
-  }
   row(right, y - 23, 'HEAT', heat, heat >= .85 ? CORAL : AMBER)
-  label(c, 'MISSILES', right, y, 11, MUTED, 'left', SANS)
+  label(c, 'MISSILES', right, y, 13, MUTED, 'left', SANS)
   label(c, String(missiles), right + 66, y, 14, missiles > 0 ? IVORY : CORAL)
   if (width >= 170) {
-    label(c, 'PROBES', right + width - 74, y, 11, MUTED, 'left', SANS)
+    label(c, 'PROBES', right + width - 74, y, 13, MUTED, 'left', SANS)
     label(c, String(s.survey.probes), right + width, y, 14, CYAN, 'right')
   }
   if (s.power.weapons === 0) label(c, 'WEAPONS OFF', w - pad, y - 49, 12, CORAL, 'right')
   blocks.push([0, y - 58, pad + width + 6, bottom], [right - 6, y - 58, w, bottom])
 }
 
-function telemetry(s, e, m) {
-  const offset = sub(e.p, s.flight.p)
-  const r = len(offset)
-  const range = finite(m?.range) ? m.range : r
-  const closing = finite(m?.closing) ? m.closing : -dot(offset, sub(e.v, s.flight.v)) / (r || 1)
-  const scanning = s.survey.progress > 0 && !e.scanned
-  const lock = e.hostile && !scanning
-  const probe = s.survey.active.some(p => p.target === e.id)
-  // Navigation and campaign enforce these approach limits using ship speed.
-  // Leave permission to jump or start a rescue to those modules.
-  if (!lock && !scanning && !probe && !s.survey.hint && !e.scanned) {
-    if (e.id === 'gate') return { range, closing, limits: { task: 'JUMP', radius: '≤650 m', inRange: range <= 650, max: 45 } }
-    if (e.kind === 'pod') return { range, closing, limits: { task: 'RESCUE', radius: '<400 m', inRange: range < 400, max: 25 } }
+// Flight tasks take priority over the survey module's idle key hints. The
+// radius of a station or collection stream is part of the entry condition.
+function approach(e, phase) {
+  if (e.id === 'site') return { task: 'LAND', radius: e.r + 450, max: 45 }
+  if (e.id === 'stream') return { task: 'SCOOP', radius: e.r + 600, max: 45 }
+  if (e.id === 'gate') return { task: 'JUMP', radius: 650, max: 45 }
+  if ((e.id === 'pod' || e.kind === 'pod') && (!phase || phase === 'pod')) {
+    return { task: 'RESCUE', radius: 400, max: 25, strict: true }
   }
-  let status, level, color
-  if (lock) {
-    level = fraction(s.combat.lock)
-    status = level === 1 ? 'LOCKED' : level ? 'LOCK' : 'NO LOCK'
-    color = level === 1 ? AMBER : CORAL
-  } else {
-    level = e.scanned ? 1 : fraction(s.survey.progress)
-    status = e.scanned ? 'SCANNED' : scanning ? 'SCANNING' : probe ? 'PROBE EN ROUTE'
-      : s.survey.hint || (range > 1500 ? 'SCAN LIMIT  1.50 km'
-        : dot(offset, forward(s.flight.q)) < r * Math.cos(40 * DEG) ? 'ALIGN TO SCAN' : 'IN SCAN CONE')
-    color = CYAN
-  }
-  return { range, closing, status, level, color, lock }
+  if (e.id === 'station' || e.kind === 'station') return { task: 'DOCK', radius: e.r + 450, max: 45 }
 }
 
-function trackReadout(c, l, e, data, shipSpeed) {
-  const { w, axis, pad, blocks } = l
-  const { range, closing, status, level, color, lock } = data
-  const width = Math.min(208, w - pad * 2 - 129), x = w - pad - width, y = axis
-  if (width < 159) return
-  const a = x + 13, b = x + width - 13
-  glass(c, x, y - 63, width, 130)
-  line(c, AMBER, 1.8, a, y - 64, a + 26, y - 64)
-  const mark = e.hostile ? CORAL : AMBER
-  line(c, mark, 1.7, a, y - 42, a + 5, y - 47, a + 10, y - 42, a + 5, y - 37, a, y - 42)
-  label(c, (e.name || e.id).toUpperCase(), a + 18, y - 41, 13, AMBER, 'left', SANS, b - a - 18)
-  label(c, 'RANGE', a, y - 12, 11, MUTED, 'left', SANS)
-  label(c, distance(range), b, y - 13, 19, IVORY, 'right')
-  const radial = Math.abs(closing) < .05 ? 'RADIAL' : closing > 0 ? 'CLOSING' : 'OPENING'
-  label(c, radial, a, y + 11, 11, MUTED, 'left', SANS)
-  label(c, speed(closing) + ' m/s', b, y + 11, 14, IVORY, 'right')
-  if (data.limits) {
-    const { task, radius, inRange, max } = data.limits
-    label(c, task, a, y + 42, 11, MUTED, 'left', SANS)
-    label(c, radius, b - 71, y + 42, 12, inRange ? CYAN : AMBER, 'right')
-    label(c, '<' + max + ' m/s', b, y + 42, 12, shipSpeed < max ? CYAN : AMBER, 'right')
-  } else {
-    const progress = lock || (level > 0 && level < 1)
-    label(c, status, a, y + 39, 11, color, 'left', SANS, b - a - (progress ? 38 : 0))
-    if (progress) label(c, progressText(level), b, y + 39, 12, color, 'right')
-    gauge(c, a, y + 51, b - a, level, color)
+function telemetry(s, e, m) {
+  const offset = sub(e.p, s.flight.p), r = len(offset)
+  const range = finite(m?.range) ? m.range : r
+  const closing = finite(m?.closing) ? m.closing : -dot(offset, sub(e.v, s.flight.v)) / (r || 1)
+  if (e.hostile) {
+    const { lockId, lock } = s.combat
+    const level = lockId && lockId !== e.id ? 0 : fraction(lock)
+    const status = level === 1 ? 'LOCKED' : level ? 'LOCK' : 'NO LOCK'
+    return { range, closing, status, level, color: level === 1 ? AMBER : CORAL }
   }
-  blocks.push([x - 4, y - 67, w, y + 70])
+
+  // Campaign can select another fix in the tick that finished a survey.
+  const survey = s.survey
+  const current = !survey.target || survey.target === e.id
+  const remote = !e.scanned && survey.active.find(p => p.target === e.id && p.phase !== 'return' && p.phase !== 'dock')
+  const level = e.scanned ? 0 : fraction(current ? survey.progress : remote?.progress)
+  const limits = approach(e, s.mission?.phase)
+  let status
+  if (level || remote?.phase === 'scanning') {
+    status = remote?.id && !(current && survey.direct) ? remote.id + ' SCANNING' : 'SCANNING'
+  } else if (remote?.phase === 'launch') status = remote.id + ' LAUNCHING'
+  else if (remote) status = remote.id && remote.p
+    ? remote.id + ' OUTBOUND  ' + distance(len(sub(e.p, remote.p))) : 'PROBE EN ROUTE'
+  else if (limits) return { range, closing, limits }
+  else if (e.scanned) status = 'SCANNED'
+  else if (current && survey.hint && survey.canScan === undefined) status = survey.hint
+  else if (range > 1500) status = 'SCAN WITHIN 1.50 km'
+  else if (dot(offset, forward(s.flight.q)) < r * Math.cos(40 * DEG) - 1e-8) status = 'ALIGN WITHIN 40°'
+  else status = 'IN SCAN CONE'
+  return { range, closing, status, level, color: CYAN }
+}
+
+// The same chart marks appear over the scene and in the selected bearing.
+function glyph(c, e, x, y, color) {
+  c.save()
+  c.translate(x, y)
+  if (e.id === 'stream') {
+    c.beginPath()
+    for (const dy of [-5, 0, 5]) {
+      c.moveTo(-8, dy + 1)
+      c.bezierCurveTo(-3, dy - 5, 3, dy + 5, 8, dy - 1)
+    }
+    stroke(c, color, 1.6)
+  } else if (e.id === 'site') {
+    arc(c, color, 1.6, 0, 15, 13, Math.PI * 1.29, Math.PI * 1.71)
+    line(c, color, 1.6, -2, 2, -2, -8, 5, -5, -2, -2)
+  } else if (e.id === 'station' || e.kind === 'station') {
+    line(c, color, 1.6, -6, -4, 0, -7, 6, -4, 6, 4, 0, 7, -6, 4, -6, -4)
+    line(c, color, 1.6, -9, 0, -3, 0)
+    line(c, color, 1.6, 3, 0, 9, 0)
+  } else if (e.id === 'gate') {
+    arc(c, color, 1.7, 0, 0, 7, .7 * Math.PI, 2.3 * Math.PI)
+    line(c, color, 1.6, 0, 7, 0, -1)
+  } else if (e.kind === 'pod') {
+    c.beginPath()
+    c.roundRect(-4.5, -8, 9, 16, 4.5)
+    stroke(c, color, 1.6)
+    line(c, color, 1.5, -4, -2, 4, -2)
+  } else {
+    line(c, color, 1.6, -6, 0, 0, -6, 6, 0, 0, 6, -6, 0)
+    if (e.scanned) arc(c, CYAN, 1.6, 0, 0, 1)
+  }
+  c.restore()
+}
+
+function limitsRow(c, a, b, y, { task, radius, max, strict }, range, shipSpeed) {
+  const narrow = b - a < 190
+  label(c, task, a, y, narrow ? 13 : 14, MUTED, 'left', SANS)
+  function condition(end, value, met) {
+    if (!narrow) {
+      const x = end - 58
+      if (met) line(c, CYAN, 1.6, x - 3, y, x - 1, y + 2, x + 4, y - 3)
+      else arc(c, AMBER, 1.5, x, y, 3)
+    }
+    label(c, value, end, y, narrow ? 11 : 12, met ? CYAN : AMBER, 'right')
+  }
+  condition(b - (narrow ? 62 : 76), (strict ? '<' : '≤') + radius + ' m', strict ? range < radius : range <= radius)
+  condition(b, '<' + max + ' m/s', shipSpeed < max)
+}
+
+function manifest(s, e, limits) {
+  if (limits?.task === 'DOCK' && finite(s.trade?.credits)) {
+    return [s.trade.cell ? 'CELL ABOARD' : 'EXCHANGE', s.trade.credits + ' cr']
+  }
+  if (e.id === 'stream' && finite(s.power.propellant)) {
+    const space = Math.max(0, TANK_KG - s.power.propellant)
+    return s.scoop?.complete ? ['COLLECTION', 'COMPLETE'] : ['TANK SPACE', (space / 1000).toFixed(1) + ' t']
+  }
+  if (e.id === 'gate' && s.mission?.jumpTo) {
+    const destination = s.mission.jumpTo
+    return ['COURSE', (PORTS[destination] || destination).toUpperCase()]
+  }
+  if (!limits && finite(s.survey.probes)) return ['PROBES', s.survey.probes + ' ready']
+}
+
+function trackReadout(c, l, s, e, data) {
+  const { w, pad, blocks, log, radio } = l
+  const { range, closing, status, level, color, limits } = data
+  const besideOrders = w - pad - blocks[0][2] - 5
+  const width = Math.min(226, w - pad * 2 - 129, besideOrders >= 172 ? besideOrders : Infinity)
+  if (width < 159) return
+  const x = w - pad - width
+  // On a small display the right-hand instrument can fit alongside the
+  // orders. Compress only its leading, keeping the numerals at full size.
+  const top = x < blocks[0][2] ? blocks[0][3] : blocks[1][3]
+  const floor = x < log[2] ? l.cy : x < radio[2] ? radio[1] : l.bottom
+  const k = clamp((floor - top) / 138, .8, 1)
+  const y = clamp(l.axis, top + 68 * k, floor - 68 * k)
+  const a = x + 14, b = x + width - 14
+  glass(c, x, y - 67 * k, width, 134 * k)
+  line(c, AMBER, 1.8, a, y - 67 * k, a + 28, y - 67 * k)
+  glyph(c, e, a + 8, y - 45 * k, e.hostile ? CORAL : AMBER)
+  label(c, (e.name || e.id).toUpperCase(), a + 26, y - 45 * k, 17, AMBER, 'left', SANS, b - a - 26)
+  label(c, 'RANGE', a, y - 13 * k, 14, MUTED, 'left', SANS)
+  label(c, distance(range, limits), b, y - 14 * k, 21, IVORY, 'right')
+  const radial = Math.abs(closing) < .1 ? 'RANGE RATE' : closing > 0 ? 'CLOSING' : 'OPENING'
+  label(c, radial, a, y + 11 * k, 14, MUTED, 'left', SANS)
+  label(c, speed(closing) + ' m/s', b, y + 11 * k, 15, IVORY, 'right')
+  if (limits) {
+    line(c, 'rgba(167,203,208,.3)', 1, a, y + 27 * k, b, y + 27 * k)
+    limitsRow(c, a, b, y + 46 * k, limits, range, s.flight.speed)
+  } else {
+    const progress = e.hostile || level > 0
+    label(c, status, a, y + (progress ? 38 : 43) * k, 14, color, 'left', SANS, b - a - (progress ? 40 : 0))
+    if (progress) {
+      label(c, progressText(level), b, y + 38 * k, 13, color, 'right')
+      gauge(c, a, y + 51 * k, b - a, level, color)
+    }
+  }
+  const extra = !l.tactical && !l.compact && y + 100 < floor && manifest(s, e, limits)
+  if (extra) {
+    label(c, extra[0], a, y + 88, 14, MUTED, 'left', SANS)
+    label(c, extra[1], b, y + 88, 13, IVORY, 'right')
+  }
+  blocks.push([x - 4, y - 70 * k, w, y + (extra ? 101 : 70 * k)])
 }
 
 function transit(c, l, nav) {
@@ -294,9 +462,9 @@ function transit(c, l, nav) {
   if (w < 360) return
   const x = w - pad - 186
   glass(c, x, axis - 36, 186, 72)
-  label(c, 'TRANSIT', x + 13, axis - 17, 11, CYAN, 'left', SANS)
+  label(c, 'TRANSIT', x + 13, axis - 17, 13, CYAN, 'left', SANS)
   label(c, progressText(nav.progress), x + 173, axis - 17, 12, CYAN, 'right')
-  label(c, nav.destination.toUpperCase(), x + 13, axis + 3, 16, IVORY)
+  label(c, (PORTS[nav.destination] || nav.destination).toUpperCase(), x + 13, axis + 3, 16, IVORY)
   gauge(c, x + 13, axis + 18, 160, nav.progress, CYAN)
 }
 
@@ -312,7 +480,7 @@ function chevron(c, x, y, angle, color, double, aft) {
 
 // The shot queue can already be drained by the time we paint. Also test
 // hostile trajectories in the ship's moving frame, limited by remaining TTL.
-function incoming(c, l, s) {
+function nextThreat(s) {
   const { p, v, q } = s.flight
   let threat, missile = false, soonest = Infinity
   for (const bolt of s.combat.bolts) {
@@ -321,7 +489,7 @@ function incoming(c, l, s) {
     const t = -dot(d, dv) / dot(dv, dv)
     if (!(t > 0) || t >= soonest) continue
     const guided = bolt.kind === 'missile'
-    if (!guided && len(add(d, mul(dv, Math.min(t, bolt.ttl)))) > 45) continue
+    if (!guided && len(add(d, mul(dv, Math.min(t, bolt.ttl)))) > 33) continue
     threat = d
     missile = guided
     soonest = t
@@ -331,7 +499,11 @@ function incoming(c, l, s) {
   if (!threat) return
   const [x, y, z] = unrotate(q, threat)
   const angle = Math.hypot(x, y) < Math.abs(z) * .05 ? (z > 0 ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(-y, x)
-  const title = (missile ? 'MISSILE' : 'INCOMING') + (z > 0 ? '  AFT' : '')
+  return { angle, missile, aft: z > 0 }
+}
+
+function incoming(c, l, { angle, missile, aft }) {
+  const title = (missile ? 'MISSILE' : 'INCOMING') + (aft ? '  AFT' : '')
   const slots = [
     [l.cx, l.cy - Math.min(154, l.cy * .46)],
     [l.blocks[0][2] + 91, l.blocks[1][3] + 35],
@@ -341,7 +513,7 @@ function incoming(c, l, s) {
   if (!slot) {
     // Narrow portrait screens may only have room for a stacked warning.
     const a = (l.cx - l.gutter) / 2, b = l.bottom - 96
-    chevron(c, a, b, angle, CORAL, true, z > 0)
+    chevron(c, a, b, angle, CORAL, true, aft)
     label(c, missile ? 'MISSILE' : 'INCOMING', a, b + 20, 11, CORAL, 'center')
     l.blocks.push([0, b - 16, l.cx - l.gutter, b + 28])
     return
@@ -361,7 +533,7 @@ function clear(l, x, y, rx, ry = rx, sight = false) {
   if (!(x >= rx && x <= l.w - rx && y >= ry && y <= l.bottom - ry)) return false
   for (const block of l.blocks) {
     // At the sight the upper half of the brackets is intentionally open below.
-    if (block === l.log && sight && y <= l.cy + ry * .35) continue
+    if ((block === l.log || block === l.radio) && sight && y <= l.cy + ry * .35) continue
     if (overlaps(block, x, y, rx, ry)) return false
   }
   return true
@@ -379,7 +551,7 @@ function edge(c, l, m, x, y, color, selected) {
     for (const side of sides) {
       const a = l.cx + side * (l.gutter + 21)
       if (!clear(l, a, y, 18)) continue
-      chevron(c, a, y, side < 0 ? 0 : Math.PI, color, selected, false)
+      chevron(c, a, y, side < 0 ? 0 : Math.PI, color, selected && l.tactical, false)
       l.blocks.push([a - 14, y - 14, a + 14, y + 14])
       placed = true
     }
@@ -402,19 +574,26 @@ function edge(c, l, m, x, y, color, selected) {
   }
 }
 
-function brackets(c, l, x, y, r, e, data) {
-  // Four open, clipped corners keep the target silhouette readable at lock.
-  c.beginPath()
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      c.moveTo(x + sx * (r - 11), y + sy * r)
-      c.lineTo(x + sx * (r - 4), y + sy * r)
-      c.lineTo(x + sx * r, y + sy * (r - 4))
-      c.lineTo(x + sx * r, y + sy * (r - 11))
+function selectedMark(c, l, x, y, r, e, data) {
+  if (e.hostile) {
+    c.beginPath()
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        c.moveTo(x + sx * (r - 11), y + sy * r)
+        c.lineTo(x + sx * (r - 4), y + sy * r)
+        c.lineTo(x + sx * r, y + sy * (r - 4))
+        c.lineTo(x + sx * r, y + sy * (r - 11))
+      }
     }
+    stroke(c, AMBER, 1.9)
+    line(c, CORAL, 1.8, x - 5, y - r - 3, x, y - r + 1, x + 5, y - r - 3)
+  } else {
+    // An open arch crowns the landmark. Nothing covers its centre or base.
+    const gap = Math.asin(12 / r)
+    arc(c, AMBER, 1.7, x, y, r, Math.PI + .22, 1.5 * Math.PI - gap)
+    arc(c, AMBER, 1.7, x, y, r, 1.5 * Math.PI + gap, TURN - .22)
+    glyph(c, e, x, y - r, AMBER)
   }
-  stroke(c, AMBER, 1.9)
-  if (e.hostile) line(c, CORAL, 1.8, x - 5, y - r - 3, x, y - r + 1, x + 5, y - r - 3)
   if (data.level > 0) {
     const overLog = y + r > l.cy && Math.abs(x - l.cx) < l.gutter + r
     const start = overLog ? Math.PI : -Math.PI / 2
@@ -427,11 +606,9 @@ function symbol(c, x, y, e, objective) {
     line(c, CORAL, 1.9, x - 8, y - 2, x, y - 8, x + 8, y - 2)
     line(c, CORAL, 1.9, x - 3, y + 6, x + 3, y + 6)
   } else {
-    const r = objective ? 10 : 6
-    c.globalAlpha = objective ? 1 : .72
-    line(c, CYAN, 1.5, x - r, y, x, y - r, x + r, y, x, y + r, x - r, y)
-    if (objective) line(c, CYAN, 1.5, x - 5, y - 13, x + 5, y - 13)
-    if (e.scanned) arc(c, CYAN, 1.5, x, y, 1)
+    c.globalAlpha = objective ? 1 : .67
+    glyph(c, e, x, y, CYAN)
+    if (objective) line(c, CYAN, 1.6, x - 6, y - 14, x + 6, y - 14)
     c.globalAlpha = 1
   }
 }
@@ -481,9 +658,9 @@ function contacts(c, l, s, markers) {
   let data
   if (selected) {
     data = telemetry(s, selected, target)
-    trackReadout(c, l, selected, data, s.flight.speed)
+    trackReadout(c, l, s, selected, data)
   }
-  incoming(c, l, s)
+  if (l.threat && !l.inlineWarning) incoming(c, l, l.threat)
   const firstSymbol = l.blocks.length
   const tracks = []
   for (const m of markers) {
@@ -497,9 +674,10 @@ function contacts(c, l, s, markers) {
   for (const { m, e, priority } of tracks) {
     const x = m.x / l.scale, y = m.y / l.scale
     const chosen = m === target
-    const r = chosen ? clamp(10 + l.h * e.r / Math.max(1, data.range), 18, 52) : m.objective ? 14 : 9
+    const r = chosen ? clamp(10 + l.h * e.r / Math.max(1, data.range), 18, 52) : m.objective ? 14 : 10
+    const height = chosen && !e.hostile ? r + 11 : r + 3
     const inView = m.visible && !m.behind
-    if (!inView || !clear(l, x, y, r + 3, r + 3, true)) {
+    if (!inView || !clear(l, x, y, r + 3, height, true)) {
       if (!priority) continue
       // A contact behind another symbol is still on screen. Suppress the
       // lower-priority glyph instead of inventing another turning cue.
@@ -509,26 +687,27 @@ function contacts(c, l, s, markers) {
     }
     if (chosen) {
       if (e.hostile) lead(c, l, s.flight, e, m, x, y, r)
-      brackets(c, l, x, y, r, e, data)
+      selectedMark(c, l, x, y, r, e, data)
     } else symbol(c, x, y, e, m.objective)
-    l.blocks.push([x - r, y - r, x + r, y + r])
+    l.blocks.push([x - r, y - height, x + r, y + r])
   }
 }
 
 export function paintHUD(c, w, h, s, markers = []) {
-  if (s.view === 'walk' || !(w > 0 && h > 220)) return
+  if (!(w > 0 && h > 220) || s.view === 'walk' || s.landed || s.voyage?.docked ||
+    s.voyage?.outside || s.approach?.active || s.scoop?.active) return
   c.save()
   try {
     c.lineJoin = c.lineCap = 'round'
     c.textBaseline = 'middle'
     c.globalAlpha = 1
     c.setLineDash([])
-    const l = layout(c, w, h)
+    const l = layout(c, w, h, s)
     tachometer(c, l, s)
     systems(c, l, s)
-    if (s.nav.jumping) {
+    if (l.jumping) {
       transit(c, l, s.nav)
-    } else if (!s.landed) {
+    } else {
       compass(c, l, s.flight.q)
       attitude(c, l, s.flight.q)
       contacts(c, l, s, markers)
