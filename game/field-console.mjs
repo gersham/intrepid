@@ -1,3 +1,4 @@
+import {openWhisper} from './whisper-reader.mjs'
 import {openPost} from './mail-reader.mjs'
 import {portFile,readingsAt} from './low-water.mjs'
 import {specimen,keys} from './shipboard.mjs'
@@ -242,7 +243,7 @@ export function createReader(root,dispatch,exposure){
     draw()
   }
   function open(s,site){
-    packet=openPost(root,s,site,dispatch,exposure)
+    packet=openWhisper(root,s,site,dispatch)||openPost(root,s,site,dispatch,exposure)
     if(packet){folded=false;return true}
     const onboard=specimen(s,site)
     if(!onboard&&!Object.hasOwn(readings,site))return false

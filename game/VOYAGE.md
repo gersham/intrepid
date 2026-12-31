@@ -1,6 +1,21 @@
 # Intrepid SC–07 · Captain’s field guide
 
-**Flight order 42 / Caldera 09**
+## Order 41 · Kestrel-4
+
+*Captain, I put the same twelve seconds of wind on both speakers. You can hear a cable strike the mast, twice. Listen to the gap in between. Someone has taken a breath.*
+
+— Intrepid, 12:17 local
+
+[Open the Tern Basin field map](https://gersham.github.io/intrepid/game/#order-41) or choose **Prologue · Tern Basin** before taking the chair. If you are already underway, choose **L → Case file → Open Order 41**. You can leave the reconstruction with **Esc**. Your orders stay on the recorder.
+
+- Choose two people for the carrier. Lin knows Compact law. Ada reads the terrain in the dark. Tomas carries a powered splint. Kestrel can catch a perimeter alarm before it transmits.
+- Send out the probes. Tap a lit position on the chart or choose a numbered order. **L** opens field notes. Time passes only when you act. Bring the surveyors back by **18:17** to keep the warm recovery bonus.
+- The light die plus skill must reach the target. Edge keeps the higher of two light dice. Drag keeps the lower. The dark die decides how well things went. A bad throw may still give you a lead.
+- Push once after a miss to roll both dice again. It costs two stress and another miss gets worse. At four stress you have to accept the next result. A natural one always stands.
+
+The settlement goes into charter escrow. Your trading purse stays separate. Filing **Directive 14** puts your next voyage on the relief tender’s priority list and covers its fee. Sealing the raw trace aboard cuts the time for ship and probe scans in half. Your first signed record stays with that voyage. You can replay the expedition without rewriting a flight already in progress.
+
+## Order 42 · Caldera 09
 
 Captain, the signal came in at 03:17. I had to turn down the receiver to be sure. That’s my little sister knocking on the inside of her suit. I taught her that code. It means *come and get me*.
 
@@ -40,6 +55,14 @@ Mara has the watch whenever you leave the chair. **L** lists the crew stations. 
 
 **F2** holds the current scene for photography. You can also select **Survey camera** on the pause screen. Drag or use the arrows to frame the shot. In flight, **V** switches between the bridge and the ship’s exterior. On foot, the lens stays at eye level. Scroll or use **+** and **−** to zoom. **0** restores the original framing. **R** shows a grid, **H** hides the controls, and **Enter** saves the image to your local terminal as a PNG. Guides and instruments stay off the photograph. **Esc** returns control to you.
 
+## The Whispers
+
+The ship has her own case file. When she asks for your help, open **L**, choose the cyan station and use **I**. She needs observations from different skies. A survey cell and a telescope at the same port count once. Try a scoop pass, a surface survey or a telescope at another port if you run short.
+
+In Avionics, find the socket common to all three rings. At the autodoctor, compare each breath with the suit’s gas supply and visor temperature. In the port robot bay, guide the crawler through both repeaters. **Backspace** recovers a step, **R** reels in the line and **G** routes as far as the next repeater. You can ask for help with the instruments. The ship will wait for you to sign any transmission.
+
+Near Nacre, check **N → Local → Lost probe 04**. Scan it, match drift below 25 m/s within 390 m and decide what to do with its recorder. **T** returns you to Kit’s trail. Check the courier pouch next time you dock at a station.
+
 ## Cargo and gas
 
 The patrol fit leaves **eight TEU** free alongside the APC. Bonded cargo takes space the moment you accept a contract. The destination pays automatically when the collar seals. Ordinary freight is yours to sell. Check your cost against the local bid before unloading. **L** opens the manifest. Under **Markets**, pick two ports to compare their prices. The purser puts together a load using the loose credits and empty locks aboard. The table shows the price of the first unit. Additional units move the price, so a mixed load can pay better than eight of a kind. The tally excludes the cost of the flight. The exchange still needs your order before anything moves.
@@ -72,6 +95,8 @@ If you accept **Route 17**, reserve one TEU. A handover at a station notice boar
 ## After the return
 
 Choose **Keep flying** at debriefing to retain the ship’s log, crew, cargo and credit balance. The new charter is called *Low Water*. Start with the prospector cache in the belt. When two stations bid on the same survey, the signal telescope is where you give your answer. Coming alongside only opens negotiations.
+
+Listen for Tally in the port robot bay after the return. If she asks to see you, take a moment to hear all three statements. The next port will honour your instructions.
 
 If you have both a charter and a postal run, choose which one to follow in **L → Case file**. Your cargo and findings stay with you when you switch. Check the key pouch after your last delivery.
 

@@ -61,7 +61,7 @@ export function tenderQuote(s){
     s.scoop?.active||s.approach?.active||s.mission?.result!=='playing')return
   const tanks=s.power.propellant<10_000,plants=s.power.diamond<.05
   if(!tanks&&!plants)return
-  const price=Math.min(90,s.trade.credits)
+  const price=s.voyage?.records?.directive14?0:Math.min(90,s.trade.credits)
   const load=[tanks&&'120 t of propellant',plants&&'an emergency cartridge pair'].filter(Boolean).join(' and ')
   return {tanks,plants,price,load}
 }

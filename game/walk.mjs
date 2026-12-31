@@ -6,7 +6,8 @@ import { commandGate, refreshGates } from '../viewer/control/gates.js'
 import { findSeat, seatById } from '../viewer/control/seats.js'
 import { compartment } from '../viewer/interface/deck.js'
 
-const starts = {bridge:'consoles', engineering:'workbench', lounge:'lounge', lab:'lab', bay:'hold'}
+const starts = {bridge:'consoles', engineering:'workbench', lounge:'lounge', lab:'lab', bay:'hold',
+  avionics:'core', med:'med', 'med bay':'med', robot:'store', 'port robot bay':'store'}
 const floor = floorHeight()
 const eyeHeight = 1.54
 const captain = seatById.get('captain')

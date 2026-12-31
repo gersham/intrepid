@@ -7,6 +7,8 @@ import {createAudio} from './audio.mjs'
 import {createChart} from './chart.mjs'
 import {createEngineering} from './engineering.mjs'
 import {nextQuality,sceneRatio} from './quality.mjs'
+import {createBasin} from './basin-board.mjs'
+import {carryReport} from './tern.mjs'
 import {createMenus} from './menus.mjs'
 import {createMarket} from './market.mjs'
 import {createReader} from './field-console.mjs'
@@ -29,11 +31,11 @@ import {makeInput} from './input.mjs'
 import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
-const PANELS=['nav','engineering','logbook','reader','market','fieldmap','photo']
+const PANELS=['basin','nav','engineering','logbook','reader','market','fieldmap','photo']
 const builders={mailroom:createMailroom,terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
-const stations=new Set(['bridge','engineering','lounge','bay','lab'])
+const stations=new Set(['bridge','engineering','lounge','bay','lab','avionics','med','robot'])
 
 export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   const win=doc.defaultView,el=id=>doc.getElementById(id)
@@ -51,7 +53,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   sounds.mute(options.muted)
   let replace='',s=createGame('campaign'),page='loading',helpFrom='title',inMenu=true
-  let graphics,input,photo,menus,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
+  let graphics,input,photo,menus,basin,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
   let accum=0,queued=[],markers=[],pendingStation='',controller=null
   let lastSave=0,pausedDraw=true,warning=false,dirty=true,blink,bootTimer
   const read=()=>({s,page,markers,graphics})
@@ -134,7 +136,8 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next)hud.clear()
     if(!menu)menus.hide()
     el('menus').hidden=!menu
-    if(menu)menus.show(next,s,{...options,saved:archive.available(),free:archive.available(true),replace,returnTo:helpFrom})
+    if(next==='basin')basin.open(!inMenu,!!(inMenu?archive.read()?.s.voyage.records.tern:s.voyage.records.tern))
+    if(menu)menus.show(next,s,{...options,basin:basin.read().phase==='end'?'Tern Basin · Report':basin.read().history.length?'Resume Tern Basin':'Prologue · Tern Basin',saved:archive.available(),free:archive.available(true),replace,returnTo:helpFrom})
     if(next==='nav')chart.update(s)
     if(next==='engineering')engineering.update(s)
     if(next==='logbook')hud.log(s,file)
@@ -170,6 +173,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     pendingStation=''
     inMenu=false
     s=data.s
+    const imported=carryReport(basin.read(),s)
     lastSave=s.time
     queued=[];markers=[]
     input.reset()
@@ -183,7 +187,10 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     pageTo()
     if(s.damage.isolated)graphics.openDoors(true)
     if(s.mission.result==='won')return pageTo('won')
-    if(data.fresh)save(true)
+    if(imported){
+      hud.say({type:'log',speaker:'Intrepid',text:'I remember the knock at Tern Basin. The field record is in your case file.'},s)
+      save(data.fresh)
+    }else if(data.fresh)save(true)
     else hud.say({type:'log',text:'Flight recorder restored. You have the ship.'},s)
   }
   function audioEvent(e){
@@ -244,6 +251,11 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(type==='reload'){win.location.reload();return}
     if(page==='loading'||page==='fault')return
     if(page==='photo')return
+    if(page==='basin')return
+    if(type==='basin'){
+      if(page==='title'||page==='logbook'&&!freeSlot(s))pageTo('basin')
+      return
+    }
     if(type==='photo'){
       if(!page||page==='pause')pageTo('photo')
       return
@@ -404,7 +416,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   function frame(delta){
     if(disposed||page==='fault'||page==='loading')return
     const dt=Math.min(.15,Math.max(0,delta))
-    const title=inMenu
+    const title=inMenu&&page!=='basin'
     if(!page){
       accum+=dt
       while(accum>=DT&&!page){
@@ -452,16 +464,74 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   function dispose(){
     if(disposed)return
     disposed=true
+    beginFlight?.(false)
     win.cancelAnimationFrame(raf)
     win.clearTimeout(bootTimer)
     win.clearTimeout(blink)
     for(const off of listeners)off()
-    for(const x of [walk,shore,reader,market,photo,input,menus,chart,engineering,sounds,graphics])x?.dispose()
+    for(const x of [walk,shore,reader,market,photo,input,menus,basin,chart,engineering,sounds,graphics])x?.dispose()
+  }
+  // A direct visit to Order 41 needs neither a WebGL context nor the large
+  // flight payload. Leave the renderer cold until the captain opens the ship.
+  let beginFlight
+  function leaveBasin(forward=false){
+    if(win.location?.hash==='#order-41'){
+      try{win.history.replaceState(null,'',win.location.pathname+win.location.search)}catch{}
+    }
+    if(beginFlight){
+      const finish=beginFlight
+      beginFlight=null
+      el('basin').hidden=true
+      el('loader').hidden=false
+      page='loading'
+      finish(forward)
+      return
+    }
+    if(inMenu){
+      pageTo('title')
+      if(forward)openVoyage()
+    }else{
+      if(carryReport(basin.read(),s))hud.say({type:'log',speaker:'Intrepid',text:'Order 41 filed. I’ve put the evidence in your log.'},s)
+      pageTo('logbook',1)
+    }
+  }
+  function openVoyage(){
+    dispatch({type:archive.available()?'continue':'start'})
+  }
+  async function startBoard(){
+    page='basin'
+    s.paused=true
+    el('loader').hidden=true
+    el('basin').hidden=false
+    const unlock=()=>sounds.unlock()
+    win.addEventListener('keydown',unlock,true)
+    win.addEventListener('pointerdown',unlock,true)
+    try{
+      basin.open(false,!!archive.read()?.s.voyage.records.tern)
+      return await new Promise(resolve=>{beginFlight=resolve})
+    }finally{
+      win.removeEventListener('keydown',unlock,true)
+      win.removeEventListener('pointerdown',unlock,true)
+    }
   }
   const ready=(async()=>{
     try{
       const paint=()=>animate?new Promise(r=>win.requestAnimationFrame(r)):Promise.resolve()
       on(el('retry'),'click',e=>{if(e.target?.closest?.('[data-do=reload]'))win.location.reload()})
+      on(el('retry'),'click',e=>{
+        if(e.target?.closest?.('[data-do=rescue]')){
+          e.preventDefault()
+          win.location.hash='order-41'
+          win.location.reload()
+        }
+      })
+      basin=createBasin(el('basin'),storage,{
+        exit:()=>leaveBasin(),cue:audioEvent,forward:()=>leaveBasin(true)
+      })
+      const forward=win.location?.hash==='#order-41'&&await startBoard()
+      if(disposed)return
+      const preload=el('flight-hull')
+      if(preload)preload.rel='preload'
       progress(.02)
       await paint()
       hud=instruments(doc)
@@ -498,6 +568,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       progress(.94)
       await paint()
       pageTo('title')
+      if(forward)openVoyage()
       frame(0)
       progress(1)
       await paint()

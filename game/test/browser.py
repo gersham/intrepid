@@ -103,7 +103,8 @@ def run(options, browser):
     def check():
         assert not errors, errors[:4]
         assert set(requests) == {item[0] for item in FILES.values()}, requests
-        assert requests.count("game/index.html") == requests.count("viewer/payload/Intrepid.glb"), requests
+        expected = requests.count("game/index.html") - int(options.basin_only)
+        assert expected == requests.count("viewer/payload/Intrepid.glb"), requests
         assert not page.locator("#fault").inner_text()
         assert page.evaluate("!document.querySelector('#scene').getContext('webgl2').isContextLost()")
 
@@ -126,6 +127,106 @@ def run(options, browser):
         peak = page.evaluate("window.sampleOutput()")
         assert 0 < peak <= 1, peak
         print("Audio peak", round(peak, 4))
+
+    def prologue():
+        """Read the actual film plates, pursue a wrong lead and resume at the mast."""
+        order = "#basin:not([hidden])"
+        def take(cmd):
+            click(order + " button[data-tern='" + cmd + "']:enabled")
+
+        def no_overflow():
+            widths = page.locator(order).evaluate("e=>[e.scrollWidth,e.clientWidth,e.scrollHeight,e.clientHeight]")
+            print("Field console dimensions", widths)
+            assert widths[0] <= widths[1] + 1
+
+        if not options.basin_only:
+            click("#menus [data-action=basin]")
+        shown(order + " [data-tern=ada]")
+        take("lin")
+        take("tomas")
+        page.wait_for_function("""() => [...document.querySelectorAll('#basin img')].length === 5 &&
+            [...document.querySelectorAll('#basin img')].every(i => i.complete && i.naturalWidth)""")
+        no_overflow()
+        shot("tern")
+        if options.basin_only:
+            page.set_viewport_size({"width": 390, "height": 844})
+            no_overflow()
+            shot("tern-phone")
+            page.set_viewport_size({"width": options.width, "height": round(options.width * 9 / 16)})
+        take("launch")
+        take("continue")
+        click("#basin [data-map=west]")
+        take("continue")
+        shot("tern-chart")
+        no_overflow()
+        if options.basin_only:
+            page.set_viewport_size({"width": 390, "height": 844})
+            no_overflow()
+            shot("tern-phone-chart")
+            page.set_viewport_size({"width": options.width, "height": round(options.width * 9 / 16)})
+        take("relay")
+        shot("buffer")
+        take("box")
+        take("continue")
+        shown(order + " [data-tern=echo]")
+        if not options.basin_only:
+            press("Escape")
+            shown("#menus [data-action=basin]")
+        page.reload(wait_until="domcontentloaded", timeout=45000)
+        if options.basin_only:
+            shown(order + " [data-tern=echo]")
+            assert requests == ["game/index.html", "game/index.html"], requests
+        else:
+            wait_title()
+            click("#menus [data-action=basin]")
+        take("echo")
+        take("continue")
+        take("camp")
+        shown("#basin .tb-camp img")
+        shot("camp")
+        click("#basin .tb-camp [data-tern=core]")
+        take("continue")
+        take("fan")
+        shot("vanguard")
+        take("law")
+        shown(order + " .tb-roll")
+        shot("roll")
+        if page.locator(order + " [data-tern=push]").is_visible():
+            take("push")
+        take("continue")
+        take("splint")
+        audible()
+        shot("seam")
+        take("continue")
+        take("sound")
+        if page.locator(order + " [data-tern=stand]").is_visible():
+            take("stand")
+        take("continue")
+        take("return")
+        take("continue")
+        shown(order + " [data-tern=hold]")
+        shot("filing")
+        take("notes")
+        shown(order + " .tb-notes")
+        press("Escape")
+        take("hold")
+        shown(order + " [data-tern=bridge]")
+        shot("tern-end")
+        if options.basin_only:
+            assert not page.evaluate("document.querySelector('#scene').getAttribute('data-engine')")
+            take("bridge")
+            shown("#actions [data-do=takeoff]", 75000)
+            page.locator("#loader").wait_for(state="hidden")
+            assert not page.url.endswith("#order-41")
+            record = resume_slot()
+            assert record["voyage"]["records"]["tern"] and not record["voyage"]["records"]["directive14"]
+            assert record["trade"]["credits"] == 900
+            listen("avionics", "bearing")
+            assert resume_slot()["voyage"]["records"]["bearing"]
+        else:
+            press("Escape")
+            shown("#menus [data-action=start]")
+        print("Order 41 complete.")
 
     def photograph():
         # Use a real download. A nonblank frame is larger than an empty
@@ -158,6 +259,63 @@ def run(options, browser):
         print("Photograph", expected, len(plate), "bytes", result.suggested_filename)
         press("Escape")
         shown("#actions [data-do=market]")
+
+    def listen(station, plate):
+        press("l")
+        cut = "#logbook [data-do=station-" + station + "].memory"
+        shown(cut + ":enabled")
+        if plate == "bearing":
+            click("#logbook [data-file='1']")
+            shot("whispers")
+        click(cut)
+        shown("#actions [data-do=station-bay]")
+        page.wait_for_timeout(340)
+        shot("room-" + plate)
+        press("i")
+        accept = "#reader .whisper [data-reader=accept]"
+        shown(accept + ":disabled")
+        shot(plate)
+        if plate == "bearing":
+            click("#reader [data-reader=node-0]")
+            shown(accept + ":disabled")
+            if options.basin_only:
+                page.set_viewport_size({"width": 390, "height": 844})
+                assert page.locator("#reader").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                shot("bearing-phone")
+                page.set_viewport_size({"width": options.width, "height": round(options.width * 9 / 16)})
+            click("#reader [data-reader=guide]")
+        elif plate == "breath":
+            # Work directly from the three instrument traces.
+            samples = page.locator("#reader .wp-telemetry").evaluate_all("""rows=>rows.map(row=>
+                [...row.querySelectorAll('i')].map(v=>v.classList.contains('on')))""")
+            real = [i for i, t in enumerate(samples)
+                    if t[:8] == t[8:16] and [False] + t[:7] == t[16:24]]
+            assert len(real) == 1
+            press(str(1 + (real[0] + 1) % 3))
+            shown(accept + ":disabled")
+            press(str(real[0] + 1))
+        elif plate == "crawler":
+            for _ in range(3):
+                click("#reader .wp-duct button.goal")
+            shown(accept + ":enabled")
+            press("Backspace")
+            shown(accept + ":disabled")
+            press("g")
+        elif plate in ("question", "tally"):
+            if plate == "tally":
+                click("#reader [data-reader=voice-1]")
+                shown("#reader [data-speaker='1']")
+                click("#reader [data-reader=voice-2]")
+                shown("#reader [data-speaker='2']")
+            press("g")
+            press("Enter")
+            shown(accept + ":disabled")
+            click("#reader [data-reader=tallySealed]" if plate == "tally" else "#reader [data-reader=listened]")
+        shown(accept + ":enabled")
+        shot(plate + "-fix")
+        click(accept)
+        page.locator("#reader").wait_for(state="hidden")
+        shown("#actions [data-do=station-bay]")
 
     def shipboard_watch():
         # Solve the locker with the two references printed on the slips.
@@ -394,6 +552,13 @@ def run(options, browser):
             assert trade["deliveries"] == 1 and not trade["contract"]
             assert not trade["cargo"]["filters"] and trade["credits"] > 730
             press("Escape")
+            if options.basin:
+                listen("robot", "crawler")
+                listen("avionics", "question")
+                assert resume_slot()["voyage"]["records"]["listened"]
+                press("c")
+                shown("#actions [data-do=undock]")
+                press("v")
             release("undock")
             jump()
 
@@ -402,6 +567,19 @@ def run(options, browser):
             jump()
 
         def nacre():
+            if options.basin:
+                press("n")
+                click("#nav [data-cmd=local]")
+                click("#nav button[data-contact=four]")
+                shot("four-plot")
+                click("#nav [data-cmd=assist]")
+                gone("#nav")
+                go("scan")
+                shown(bar + "[data-do=watchFour]", 65000)
+                shot("four")
+                click(bar + "[data-do=watchFour]")
+                gone(bar + "[data-do=watchFour]")
+                assert resume_slot()["voyage"]["records"]["fourWatch"]
             field("nacre", ("airlock", "quarters", "lab", "recorder"))
             jump()
 
@@ -462,12 +640,21 @@ def run(options, browser):
             guide()
             shown("#menus [data-action=charter]", 62000)
             shot("returned")
+            if options.basin:
+                assert "inside of my skin" in page.locator("#menus .drm-objective").inner_text()
+                assert "Four listening" in page.locator("#menus .drm-leg").inner_text()
             click("#menus [data-action=charter]")
             shown(ordinary)
             press("l")
             click("#logbook [data-file='1']")
             shot("case-file")
             press("Escape")
+            if options.basin:
+                listen("robot", "tally")
+                assert resume_slot()["voyage"]["records"]["tallySealed"]
+                press("c")
+                shown("#actions [data-do=undock]")
+                press("v")
             release("undock")
             jump()
 
@@ -513,6 +700,8 @@ def run(options, browser):
             assert record["charter"] and record["voyage"]["records"]["refuge"]
             assert record["stats"]["rescued"] == 1 and record["stats"]["kills"] == 0
             assert len(record["evidence"]["found"]) == 7 and not record["trade"]["cargo"]["seeds"]
+            if options.basin:
+                assert record["voyage"]["records"]["tallyHeard"]
             print("Charter complete", record["time"], "s", record["trade"]["credits"], "cr")
             press("Escape")
             press("l")
@@ -601,7 +790,14 @@ def run(options, browser):
         print("Both expeditions complete.")
 
     try:
-        page.goto(HOME, wait_until="domcontentloaded", timeout=45000)
+        page.goto(HOME + ("#order-41" if options.basin_only else ""), wait_until="domcontentloaded", timeout=45000)
+        if options.basin_only:
+            shown("#basin [data-tern=ada]")
+            print("Orders ready before flight", page.evaluate("Math.round(performance.now())"), "ms")
+            assert requests == ["game/index.html"], requests
+            prologue()
+            check()
+            return
         wait_title()
         print(page.evaluate("""() => {
           const gl = document.querySelector('#scene').getContext('webgl2')
@@ -614,6 +810,9 @@ def run(options, browser):
             check()
             return
         shot("title")
+        if options.basin:
+            prologue()
+            check()
         for mode in ("high", "fast", "balanced"):
             click("#menus [data-action=quality]")
             shown("#menus [data-quality=" + mode + "]")
@@ -692,6 +891,9 @@ def run(options, browser):
         shot("lounge")
         if options.voyage:
             shipboard_watch()
+            if options.basin:
+                listen("avionics", "bearing")
+                listen("med", "breath")
         else:
             click("#actions [data-do=station-bay]")
             shot("hold")
@@ -718,6 +920,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--capture", help="Save inspection frames with this prefix")
+    parser.add_argument("--basin", action="store_true", help="Carry Order 41 through the voyage")
+    parser.add_argument("--basin-only", action="store_true", help="Test Order 41 and the flight handoff")
     parser.add_argument("--voyage", action="store_true", help="Play both expeditions at normal speed")
     parser.add_argument("--post", action="store_true", help="Board Sable and carry Route 17 after Low Water")
     parser.add_argument("--resume", nargs=2, metavar=("CAPTURE", "LEG"), help="Start at a previously recorded leg")

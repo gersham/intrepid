@@ -1,4 +1,6 @@
 import {activeMail,mailNext,mailBrief,mailNotes} from './dead-letter.mjs'
+import {fourNotes} from './four.mjs'
+import {tallyNote,fieldLead,skyCount,notices,ports,witnessNotes} from './whispers.mjs'
 import {watchLead,watchNotes} from './shipboard.mjs'
 import {fieldWork} from './low-water.mjs'
 import {hold,GOODS,PORTS,CAPACITY} from './trade.mjs'
@@ -33,6 +35,7 @@ export function chapters(s){
     filed:!!flags[id],name,detail:flags[id]?detail:'Awaiting reading'
   }))})
   const all=[]
+  if(r.bearing||r.thread)all.push(chapter('The Whispers',witnessNotes(s),r))
   if(r.sable||r.tetherOffer)all.push(chapter('Dead Letter',mailNotes(r),r))
   if(r.lowWater)all.push(chapter('Low Water',tides,r))
   if(s.mode!=='sandbox'||s.charter||Object.keys(f).length){
@@ -43,8 +46,9 @@ export function chapters(s){
   for(const [place,port] of Object.entries(PORTS)){
     if(!r[place+'-scope']&&!r[place+'-notice'])continue
     all.push(chapter(port.name,[
-      [place+'-notice','Notice board','Passage and freight notices copied.'],
-      [place+'-scope','Signal telescope','Narrowband recording received.']
+      [place+'-notice','Notice board',r['charter-'+place]?notices.earth:notices[place]],
+      [place+'-scope','Signal telescope',place==='earth'&&r.archive?'Survey sent to Meridian. Three skiffs have asked for the same charts under one registration.':
+        place==='deep'&&r.refuge?'Lantern has hidden the survey under a screen of living leaves.':ports[place]]
     ],r))
   }
   return all
@@ -75,10 +79,36 @@ export function bindCasebook(root,s,radio,make,file=0){
     label(observations,task.done?'Closed file  /  Low Water':'Open file  /  Low Water')
     observations.append(make('strong','',task.title),make('p','',task.detail))
   }
+  if(s.mode==='sandbox'&&r.secondWatch){
+    label(observations,'Article VI   /   '+(r.tallyHeard?'Decision':'Crew petition'))
+    observations.append(make('strong','','Eleven washers'),make('p','',tallyNote(r)))
+  }
+  const missing=fourNotes(s)
+  if(missing){
+    label(observations,'Nacre   /   '+(r.fourReceipt?'Signed receipt':'Personal favour'))
+    observations.append(make('strong','','The lost probe'),make('p','',missing))
+  }
+  const skies=skyCount(s)
+  if(skies||s.mode==='campaign'||s.charter){
+    label(observations,'Intrepid   /   '+(r.secondWatch?'Second watch':skies+' '+(skies===1?'sky':'skies')))
+    observations.append(make('strong','','The Whispers'),make('p','',fieldLead(s)))
+  }
   const aboard=watchLead(s)
   if(aboard&&aboard.id!=='galleyKey'){
     label(observations,'Aboard Intrepid   /   Optional')
     observations.append(make('strong','','The fourth cup'),make('p','',aboard.hint))
+  }
+  if(s.mode==='campaign'||s.charter){
+    label(observations,'Flight order 41   /   Kestrel-4')
+    observations.append(make('strong','','The silence at Tern Basin'),make('p','',!r.tern?
+      'A pair of missing surveyors and twelve seconds of wind. Open the field reconstruction to recover the earlier record.':
+      (r.directive14?'Directive 14 filed. The Service covers relief tender costs.':'Raw trace sealed aboard. Ship and probe scans run twice as fast.')+
+      (r.ternCore?' The entire core is aboard.':'')+(r.ternLog?' The original mast log predates the clamp.':'')+(r.ternCavity?' The cavity lies 810 m below the ledge.':'')))
+    const recovery=make('div','glass-controls'),entry=make('button','',r.tern?'Review Order 41':'Open Order 41')
+    entry.type='button'
+    entry.dataset.do='basin'
+    recovery.append(entry)
+    observations.append(recovery)
   }
   const groups=chapters(s)
   if(!groups.length){

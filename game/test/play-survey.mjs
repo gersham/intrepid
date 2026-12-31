@@ -163,6 +163,22 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   }
   function surface(to,sites){
     jump(to)
+    if(to==='moon'){
+      press('KeyN')
+      click('#nav [data-cmd=local]')
+      click('#nav button[data-contact=four]')
+      shot('four-chart')
+      click('#nav [data-cmd=assist]')
+      assert.equal(s().target,'four')
+      scan('four')
+      assert.ok(s().voyage.records.fourLog)
+      shot('four-fix')
+      mainPress('recoverFour')
+      assert.equal(s().voyage.records.fourHome,true)
+      assert.equal(s().stats.rescued,0)
+      reload()
+      assert.ok(byId(s(),'four').dead)
+    }
     rendezvous('site')
     approach('land')
     away()
@@ -172,6 +188,42 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     }
     board()
     approach('launch')
+  }
+  function listen(station,room,id,control,decision){
+    press('KeyL')
+    const sel='#logbook [data-do=station-'+station+']'
+    assert.ok(doc.querySelector(sel)?.classList.contains('memory'),id+' / '+diagnostic())
+    click(sel)
+    assert.equal(s().room,room)
+    shot('interior-'+station)
+    press('KeyI')
+    assert.equal(page(),'reader',id)
+    assert.ok(doc.querySelector('#reader .'+control))
+    shot('listen-'+id)
+    const next='#reader [data-reader=accept]'
+    assert.equal(doc.querySelector(next).disabled,true)
+    if(id==='contact'||id==='tally'){
+      if(id==='tally'){
+        click('#reader [data-reader=voice-1]')
+        assert.equal(doc.querySelector('#reader [data-speaker="1"]').hidden,false)
+        click('#reader [data-reader=voice-2]')
+      }
+      press('KeyG')
+      press()
+      assert.equal(page(),'reader')
+      click('#reader [data-reader='+decision+']')
+    }else{
+      if(id==='bearing'){
+        click('#reader [data-reader=node-0]')
+        assert.equal(doc.querySelector(next).disabled,true)
+      }
+      for(let i=0;i<(id==='thread'?3:1);i++)press('KeyG')
+    }
+    assert.equal(doc.querySelector(next).disabled,false,id)
+    shot('listen-'+id+'-fix')
+    click(next)
+    assert.equal(page(),'')
+    assert.ok(s().voyage.records[decision||id])
   }
   function visitSable(){
     const tether='#actions [data-do=tether]'
@@ -268,6 +320,7 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     assert.equal(s().stats.kills,0)
     assert.equal(s().stats.rescued,1)
     assert.ok(s().voyage.records.refuge)
+    assert.ok(s().voyage.records.tallyHeard)
     assert.equal(s().mission.title,'Independent charter')
     press('KeyL')
     click('#logbook [data-file="1"]')
@@ -347,6 +400,8 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     assert.ok(s().voyage.records[id])
     if(id==='locker')reload()
   }
+  listen('avionics','avionics','bearing','wp-bus')
+  reload()
   press('KeyC')
   press('KeyV')
   assert.equal(s().view,'chase')
@@ -365,8 +420,16 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   wait(()=>s().scoop.progress>.57)
   shot('intake-cruise')
   wait(()=>s().scoop.complete&&!s().scoop.active)
+  listen('med','med bay','breath','wp-patients')
+  press('KeyC')
+  press('KeyV')
   surface('rocky',['mast','fossil','resonator'])
+  listen('robot','port robot bay','thread','wp-route')
+  listen('avionics','avionics','contact','wp-reply','knocked')
+  press('KeyC')
+  press('KeyV')
   surface('moon',['airlock','quarters','lab','recorder'])
+  assert.ok(!s().voyage.records.secondWatch,'A landing is not a hard dock')
   jump('rings')
   scan('relay')
   scan('wreck')
@@ -404,6 +467,9 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   assert.equal(page(),'won')
   shot('home')
   assert.match(s().mission.hint,/spoon/)
+  assert.ok(s().voyage.records.fourReceipt)
+  assert.ok(s().voyage.records.secondWatch)
+  assert.match(s().mission.hint,/every empty ship/)
   assert.match(s().mission.debrief,/2 port logs/)
   assert.equal(s().stats.kills,0)
   assert.equal(Object.keys(s().evidence.found).length,7)
@@ -424,6 +490,10 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   click('#logbook [data-file="1"]')
   shot('charter')
   press('Escape')
+  listen('robot','port robot bay','tally','wp-art','tallyPublic')
+  assert.equal(s().voyage.records.tallyHeard,undefined)
+  press('KeyC')
+  press('KeyV')
   // Continue from the returned ship with the original crew and hold.
   approach('undock')
   jump('belt')
@@ -458,6 +528,7 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   away()
   read('scope')
   assert.ok(s().voyage.records.refuge)
+  assert.ok(s().voyage.records.tallyHeard)
   board()
   reload()
   assert.equal(s().trade.credits,balance+1260)

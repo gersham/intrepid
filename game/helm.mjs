@@ -1,5 +1,6 @@
 // Enter always invokes the same command as the gold button. Keep the
 // current order reachable even when the pilot inspects a side contact.
+import {serviceFour,hintFour} from './four.mjs'
 import {canCross,wreckKnown,dropAt} from './dead-letter.mjs'
 import {tenderQuote} from './fuel.mjs'
 import {fieldDone,reception} from './low-water.mjs'
@@ -96,6 +97,9 @@ export function controls(s){
     actions.push(tracking)
   }else if(e.id==='pod'&&m.phase==='pod'){
     approach(pickup,399.9,25)
+  }else if(e.id==='four'&&e.scanned&&!v.records?.fourWatch){
+    if(serviceFour(s,e))actions.push(['recoverFour','','Bring Four home'],['watchFour','','Leave on watch'])
+    else actions.push(tracking)
   }else if(e.id==='site'){
     approach(['land','','Land'],e.r+450)
   }else if(e.id==='stream'){
@@ -129,6 +133,7 @@ export function helmHint(s){
   if(wreckKnown(s)&&s.target==='wreck')return canCross(s)
     ?'Enter crosses to Sable by tether. T returns to your orders.'
     :'G takes you within tether range of the wreck. Hold below 25 m/s.'
+  if(s.target==='four'&&s.place==='moon'&&!s.landed&&targetOf(s))return hintFour(s,targetOf(s))
   if(s.mode!=='sandbox')return m.hint
   if(m.title==='Dead Letter'){
     if(dropAt(s))return m.hint

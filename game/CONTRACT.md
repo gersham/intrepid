@@ -20,6 +20,8 @@ The game build bundles the page, fonts, license notices and code into `docs/game
 ## Flight and persistence
 
 - `runtime.mjs` translates keyboard, mouse, touch and console events into orders. The chart, recorder, exchange and field instruments suspend time while open. Every activity, including a transfer between shipside and the surface, goes through the same dispatch function.
+- `tern.mjs` runs Order 41 on a separate expedition clock. `basin-board.mjs` and `tern-map.mjs` present its illustrated map, crew, time costs and evidence. A direct `#order-41` visit defers the WebGL context and hull fetch until the player leaves the field map. The `intrepid.2149.order41.v1` recorder stores a seed and a bounded sequence of decisions. It replays and validates those decisions on load. A signed report is imported once per voyage. An independent free flight never imports it.
+- `whispers.mjs` counts distinct sky observations and validates the instruments in `whisper-reader.mjs`. A Tern crew brings its own puzzle seed into the voyage unless a bearing has already been filed. Existing ships keep the flight seed. `four.mjs` tracks the missing probe separately from the six reusable vehicles. Both the courier and Tally’s petition resolve at a station docking.
 - `core.mjs` advances the ship in ticks of 1/60 s. Distances are metres, velocities are m/s, quaternions are XYZW and the hull points down local −Z. Jump arrival establishes a new sector origin before the distance tally runs. Only one of normal flight, an approach or a gas pass owns motion at a time.
 - `sector.mjs` supplies the contacts for each location. `navigation.mjs`, `flight.mjs`, `approach.mjs` and `scoop.mjs` run the helm. The reactor, drive and fuel ratings live in `power.mjs`. Ship damage and a voluntary free-flight exercise use the same repair and power systems as the voyage.
 - `campaign.mjs` advances the rescue. `evidence.mjs` tracks the seven physical sites. `low-water.mjs` tracks the follow-on charter and mutually exclusive survey offers. The port ledger in `trade.mjs` owns the hold, locked freight, quotes and settlement. The panel code shows those values without keeping a second balance. The planner in `freight.mjs` prices stacks with the exchange’s own rates and searches the affordable combinations that fit the free locks. Quotes assume one direct crossing. They never place an order.
@@ -59,10 +61,14 @@ The first command runs the unit and component tests serially. The second flies b
 For an isolated browser check, install Python Playwright and its bundled Chromium in a test environment. The runner fulfils just the issued HTML and model requests from disk. No HTTP listener or existing browser profile is used.
 
 ```sh
+python game/test/browser.py --basin-only --capture field
+python game/test/browser.py --post --basin --capture complete
 python game/test/browser.py --capture checkout
 python game/test/browser.py --voyage --capture expedition
 python game/test/browser.py --resume expedition nacre --capture replay
 python game/test/browser.py --resume expedition ring --post --capture post
 ```
+
+The first command checks direct entry, field notes, crew selection, reload, narrow displays and the handoff to the bridge. The second plays the field expedition and the full voyage, including the Whispers instruments, missing probe, postal detour and the petition after the return.
 
 The short flight covers undocking preparations, a trade, a contract, the camera download, a real page reload and a walk aboard. A detached Web Audio analyser measures the final output in the isolated test page. The longer flight uses the same visible buttons, map directions and prompts as a pilot. Recorded leg files contain only the isolated test profile's browser storage. The replay example requires the longer flight to have reached Nacre. The last command resumes at the rings and takes the postal detour. Use `--post` without `--resume` to fly that entire route from Caldera.

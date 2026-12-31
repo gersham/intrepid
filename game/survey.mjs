@@ -4,6 +4,9 @@ const SHIP_RANGE = 1500, PROBE_RANGE = 6000, RACKS = 6
 const CONE = Math.cos(40 * Math.PI / 180)
 const EJECT_TIME = .85, DOCK_TIME = 1.15
 const smooth = t => t * t * (3 - 2 * t)
+// The sealed TB-07-C recording lets the correlator reject delayed copies
+// on the first sweep. A filed trace remains in the Compact archive.
+const reference = s => s.voyage?.records?.tern && !s.voyage.records.directive14 ? 2 : 1
 const fraction = t => t >= 1 - 1e-10 ? 1 : t
 
 export function initSurvey(s) {
@@ -23,6 +26,7 @@ function reading(e) {
     case 'relay': return 'Distress bearing decoded'
     case 'wreck': return 'Escape cradle empty'
     case 'cache': return 'Stores manifest recovered'
+    case 'four': return 'SC-07 signature · eighteen months of storm plates'
     case 'pod': return 'Life signs detected'
     case 'buoy': return 'Drift reference acquired'
     case 'gate': return 'Transit carrier identified'
@@ -143,7 +147,7 @@ function track(s, p, dt) {
       enterPhase(p, 'scanning')
     }
   } else {
-    p.progress = fraction(p.elapsed / 1.6)
+    p.progress = fraction(p.elapsed * reference(s) / 1.6)
     const arc = smooth(p.progress) * Math.min(.65, 46 / radius)
     p.dir = add(mul(p.start, Math.cos(arc)), mul(p.tangent, Math.sin(arc)))
     p.p = sub(e.p, mul(p.dir, radius))
@@ -215,7 +219,7 @@ export function tickSurvey(s, dt, input) {
 
   if (input.scan && survey.canScan) {
     const rate = clamp((s.power?.services ?? 40) / 40, .75, 1.5)
-    survey.direct = fraction(survey.direct + dt * rate / 2.4)
+    survey.direct = fraction(survey.direct + dt * rate * reference(s) / 2.4)
     if (survey.direct === 1) complete(s, e)
   } else survey.direct = 0
 

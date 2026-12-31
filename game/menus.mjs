@@ -60,12 +60,12 @@ const mainMenu = ['title', 'Main menu']
 const sandbox = ['sandbox', 'Free play']
 const newVoyage = ['start', 'New voyage']
 
-function title(saved,free) {
+function title(saved,free,basin) {
   return `${mast}<div class="drm-center">
     <div class="drm-identity">${wordmark}
       <p class="drm-hook">${signal}Five taps. Mara knows that knock.</p>
     </div>
-    ${choices(saved && ['continue', 'Continue voyage'], saved ? newVoyage : ['start', 'Start voyage'], free ? ['continue-free','Resume free play'] : sandbox, help)}
+    ${choices(saved && ['continue', 'Continue voyage'], saved ? newVoyage : ['start', 'Start voyage'], free ? ['continue-free','Resume free play'] : sandbox, ['basin',basin || 'Prologue · Tern Basin'], help)}
   </div><footer>${settings}${credits}</footer>`
 }
 
@@ -186,7 +186,7 @@ const reference = `<div class="drm-keys">${controls.map(([name, rows]) => `<sect
   <div class="drm-notes">
     <p><b>Enter</b> Use the highlighted action. L → Markets compares ports. Dock to trade at the Exchange.
       On foot, press I or Enter to inspect. Outside, N opens the site map and F switches your light.</p>
-    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight. Y isolates a breach. H sends Patch.</p>
+    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight. Y isolates a breach. H sends Patch. <b>L</b> lists stations. Cyan leads are from Intrepid.</p>
     <p class="drm-optional">Free play only · <kbd>K</kbd> starts a skirmish. <kbd>Space</kbd> fires guns. <kbd>R</kbd> launches a missile.</p>
   </div>`
 
@@ -274,7 +274,7 @@ export function createMenus(root, dispatch, onSelect = null) {
       }
     } else back = next === 'pause' ? 'resume' : next === 'title' ? null : 'title'
     muted = !!info.muted
-    const html = next === 'title' ? title(info.saved,info.free) : next === 'replace' ? confirmReplace(info.replace==='sandbox') : next === 'pause' ? pause(s)
+    const html = next === 'title' ? title(info.saved,info.free,info.basin) : next === 'replace' ? confirmReplace(info.replace==='sandbox') : next === 'pause' ? pause(s)
       : next === 'help' ? guide(back, manual) : debrief(next === 'won', s)
     if (changed || markup !== html) {
       const focus = changed ? (page === 'help' ? 'help' : null) : doc.activeElement?.dataset?.action
@@ -555,6 +555,7 @@ const styles = `
   text-transform: uppercase;
   letter-spacing: .14em;
 }
+.drm .drm-choices button[data-action="basin"] span{letter-spacing:.06em}
 .drm-choices button[data-action="help"] span { letter-spacing: .09em }
 .drm-choices button::before, .drm-choices button::after {
   content: '';

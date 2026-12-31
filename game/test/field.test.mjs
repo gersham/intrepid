@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {createReader} from '../field-console.mjs'
+import {fixOf,duct,route,leads,isLife} from '../whispers.mjs'
 import {plotSite} from '../field-map.mjs'
 import {controls} from '../helm.mjs'
 const require=createRequire(new URL('../../viewer/package.json',import.meta.url))
@@ -21,6 +22,71 @@ function setup(t){
   t.after(()=>{reader.dispose();window.close()})
   return {s,root,reader,actions,dispatch,find,click,press}
 }
+
+test('read the instruments manually, backtrack a crawler and keep the two signatures in the captain’s hands',t=>{
+  const {s,reader,actions,find,click,press}=setup(t)
+  Object.assign(s,{view:'walk',seed:7,room:'avionics'})
+  const r={tern:true,'orbit-scope':true,'jovian-scope':true}
+  s.voyage={outside:false,records:r}
+  const ready=()=>!find('[data-reader=accept]').disabled
+  const signed=()=>actions.filter(e=>e.type==='record')
+  assert.ok(reader.open(s,'bearing'))
+  click('node-0')
+  press('Enter')
+  assert.ok(!ready()&&!signed().length)
+  click('node-'+fixOf(s))
+  press('Enter')
+  press('Enter')
+  assert.deepEqual(signed(),[{type:'record',id:'bearing',answer:fixOf(s)}])
+  r.bearing=true
+  s.room='med bay'
+  assert.ok(reader.open(s,'breath'))
+  const live=leads(s).findIndex(isLife)
+  press('Digit'+(1+(live+1)%3))
+  assert.ok(!ready())
+  press('Digit'+(1+live))
+  press('Enter')
+  assert.equal(signed().at(-1).answer,live)
+  r.breath=true
+  s.room='port robot bay'
+  assert.ok(reader.open(s,'thread'))
+  const d=duct(s),path=d.stops.slice(1).flatMap((stop,i)=>route(d,d.stops[i],stop))
+  for(const op of path)press('Arrow'+op[0].toUpperCase()+op.slice(1))
+  assert.ok(ready())
+  press('Backspace')
+  assert.ok(!ready())
+  click('step-'+d.stops[3])
+  assert.ok(ready())
+  press('KeyR')
+  assert.ok(!ready())
+  for(let i=0;i<3;i++)press('KeyG')
+  press('Enter')
+  assert.deepEqual(signed().at(-1).answer,path)
+  r.thread=true
+  for(const id of ['contact','tally']){
+    s.room=id==='contact'?'avionics':'port robot bay'
+    assert.ok(reader.open(s,id))
+    const n=signed().length
+    press('KeyG')
+    press('Enter')
+    assert.ok(!ready()&&signed().length===n)
+    if(id==='tally'){
+      click('voice-2')
+      assert.equal(find('[data-speaker="2"]').hidden,false)
+      assert.ok(!ready())
+    }
+    press('Digit2')
+    assert.ok(ready())
+    press('Escape')
+    assert.ok(reader.open(s,id))
+    assert.ok(!ready()&&signed().length===n)
+    press('Digit1')
+    press('Enter')
+    assert.deepEqual(signed().at(-1),{type:'record',id,answer:id==='contact'?'knocked':'tallyPublic'})
+    s.mode='sandbox'
+    r.knocked=r.secondWatch=true
+  }
+})
 
 test('the emergency bus restores only three intact feeds and powers the mailroom',t=>{
   const {s,reader,actions,find,click,press}=setup(t)

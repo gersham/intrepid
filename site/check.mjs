@@ -121,6 +121,8 @@ function verify(href,from=base){
     for(const bay of ['A','B','C'])if(q.has('bay'+bay))assert.equal(route.pose.packs[bay],q.get('bay'+bay),href)
     for(const key of ['bunks','bridgeSeats','shopSeats','doors','lift','cargo','ramp'])
       if(q.has(key))assert.equal(route.pose[key],q.get(key)==='1',href)
+  }else if(path==='game/index.html'){
+    assert.equal(fragment,'order-41',href)
   }else if(path==='plans.html'){
     const [drawing,query]=fragment.split('?')
     assert(sheets.includes(drawing),href)
@@ -166,6 +168,8 @@ const glb=readFileSync(local('viewer/payload/Intrepid.glb'))
 assert(viewer.includes(fingerprint(glb).slice(0,16)), 'Viewer cache key must match the release')
 const game=text('game/index.html')
 assert.equal(all('a[href="game/?v='+version('game/index.html')+'"]').length,2)
+assert.equal(all('a[href="game/?v='+version('game/index.html')+'#order-41"]').length,1)
+assert(game.includes('#order-41') && game.includes('id="basin"'))
 assert(game.includes('name="ship-revision" content="'+fingerprint(glb).slice(0,16)+'"'))
 assert(game.includes('../viewer/payload/Intrepid.glb?v='))
 assert(game.includes('Dead Reckoning') && game.includes('id="scene"') && game.includes('id="orders"'))

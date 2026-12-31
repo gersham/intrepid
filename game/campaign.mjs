@@ -1,3 +1,4 @@
+import { message } from './whispers.mjs'
 import { breach } from './damage.mjs'
 import { byId, dist } from './math.mjs'
 
@@ -104,6 +105,9 @@ function enter(s, phase) {
     radio(s, ...transmissions[phase])
   }
 
+  if(phase==='nacre'&&byId(s,'four')&&!s.voyage.records?.fourLog){
+    radio(s,'Intrepid','I lost a storm probe here two years ago. She just turned her dish to look at us. N → Local → Lost probe 04 if we have time.')
+  }
   // A probe can reach the wreck before the relay. Keep the last quiet save.
   const imminent = knownWreck || (phase === 'wreck' && probing(s, 'wreck'))
   if (saves.has(phase) && !s.damage.breach && !s.voyage.outside && !imminent) {
@@ -193,7 +197,8 @@ function finish(s) {
   const logs = Object.keys(s.voyage.records ?? {}).filter(id => id.endsWith('-notice') || id.endsWith('-scope'))
   const hauls = s.trade.deliveries || 0
   const port = logs.length ? ` · ${logs.length} port ${logs.length === 1 ? 'log' : 'logs'}` : ''
-  m.debrief = `${found}/7 sites · ${records}/3 signals${port} · ${hauls} ${hauls === 1 ? 'haul' : 'hauls'} · ${s.trade.credits} cr`
+  const four = s.voyage.records?.fourReceipt ? (s.voyage.records.fourHome ? ' · Four aboard' : ' · Four listening') : ''
+  m.debrief = `${found}/7 sites · ${records}/3 signals${port}${four} · ${hauls} ${hauls === 1 ? 'haul' : 'hauls'} · ${s.trade.credits} cr`
   // A passenger notice or a trace at the observatory makes the final reply personal.
   if (s.voyage.records?.ceramic) {
     m.hint = 'Kit takes her cup from the table. Down in the sealed locker, a spoon clinks against the rim.'
@@ -212,6 +217,7 @@ function finish(s) {
   } else {
     m.hint = 'Three taps on the galley door. Two back from Mara. The light’s still on.'
   }
+  if(s.voyage.records?.secondWatch)m.hint+=' Intrepid · “'+message(s.voyage.records)+'”'
   radio(s, 'Meridian', m.hint, 'good')
   s.events.push({ type: 'win', text: m.hint })
 }

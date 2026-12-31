@@ -42,7 +42,27 @@ function aboard(position, {load = 'apc', reduced = true, model} = {}) {
   return {walk, s, v, canvas, camera, actions, emit, key, pointer, run, look}
 }
 
-test('the four station cuts land on the actual deck and present the corresponding action', () => {
+test('listening stations put you on the right deck with a clear sightline, including after a reload',()=>{
+  const {walk,s,v,actions}=aboard()
+  const records={tern:true,'orbit-scope':true,'jovian-scope':true}
+  s.voyage={outside:false,records}
+  for(const [station,room,id] of [['avionics','avionics','bearing'],['med','med bay','breath'],
+      ['robot','port robot bay','thread'],['avionics','avionics','contact']]){
+    walk.enter(s,station)
+    assert.equal(s.room,room)
+    const [x,,z]=s.walkEye
+    assert.ok(inside(x,z,v.load))
+    for(const spot of [station,undefined]){
+      walk.enter(s,spot)
+      walk.interact(s)
+      assert.deepEqual(actions.pop(),{type:'inspect',id},station+' · '+walk.prompt(s))
+    }
+    records[id]=true
+  }
+  walk.dispose()
+})
+
+test('the five station cuts land on the actual deck and present the corresponding action', () => {
   const {walk,s,v,camera,actions,canvas} = aboard()
   for (const [station,room,hint,action] of [
     ['bridge','bridge',/captain/i,{type:'view',view:'cockpit'}],

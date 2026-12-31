@@ -57,6 +57,26 @@ test('ship scan includes the 1,500 m and 40° limits and records one immutable f
   assert.equal(fixes[0].to[1], 0)
 })
 
+test('the sealed Tern recording halves acquisition time for ship and probe, leaving their range and transit alone', () => {
+  for (const records of [{}, {tern:true, directive14:true}, {tern:true, directive14:false}]) {
+    const factor = records.tern && !records.directive14 ? 2 : 1
+    const s = game(contact('relay')), p = game(contact('relay'))
+    s.voyage = p.voyage = {records}
+    tick(s, scan, 144 / factor - 1)
+    assert.equal(s.stats.scans, 0)
+    tick(s, scan)
+    assert.equal(s.stats.scans, 1)
+    tick(p, deploy)
+    for (let i = 0; i < 300 && p.survey.active[0]?.phase !== 'scanning'; i++) tick(p)
+    assert.equal(p.survey.active[0]?.phase, 'scanning')
+    tick(p, {}, 96 / factor - 1)
+    assert.equal(p.stats.scans, 0)
+    tick(p)
+    assert.equal(p.stats.scans, 1)
+    assert.equal(p.survey.last.source, 'D1')
+  }
+})
+
 test('range, aim, release and retargeting never transfer a partial lock', () => {
   const a = contact('relay', [0, 0, -1500.01]), b = contact('wreck', [800, 0, 0])
   const s = game(a, b)

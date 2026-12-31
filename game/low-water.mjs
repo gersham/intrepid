@@ -73,6 +73,7 @@ export function readPort(s,id){
   r[key]=true
   if(id==='notice'&&s.mode==='sandbox'&&!r.lowWater){
     r.lowWater=true
+    r['charter-'+s.place]=true
     lead(s,'Survey charter on the board. A listening station lost its weather log. First lead is in a prospector cache in the asteroid belt.','Freight office')
   }else{
     lead(s,portFiles[key]?.log || (id==='scope'

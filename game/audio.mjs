@@ -279,7 +279,16 @@ function createMixer(ctx) {
   function panelCue(key, long) {
     if (!ready(key, key === 'market' ? .48 : key === 'trade' ? .12 : .045)) return
     slew(master.gain, .84, .005)
-    if (key === 'tap') {
+    if (key === 'seam') {
+      // Local recorder, then the missing third hit through the rock.
+      for (const delay of [0, .28, .56]) tap('panel', false, true, -.32, delay, .52)
+      for (const delay of [1.31, 1.59]) tap('panel', false, true, .45, delay, .46)
+      burst(154, 68, .53, .44, { route: 'panel', delay: 1.85, attack: .081, q: 1.46 })
+    } else if (key === 'dice') {
+      for (const [delay, pan] of [[0,-.34],[.08,.29],[.12,-.17],[.19,.18],[.26,.18]]) {
+        burst(1520, 530, .048, .38 - delay, { route:'panel', attack:.002, delay, pan })
+      }
+    } else if (key === 'tap') {
       tap('panel', long, false, -.1, 0, .56)
     } else if (key === 'breaker') {
       // The emergency router's spring trips just before the contact seats.
@@ -1166,13 +1175,13 @@ export function createAudio() {
     if ((active || panel) && ctx?.state === 'suspended') ctx.resume().catch(() => {})
   }
 
-  function rest(afterPanel) {
+  function rest(afterPanel, tail = 420) {
     clearTimeout(timer)
     panel = afterPanel
     timer = setTimeout(() => {
       panel = false
       suspend()
-    }, afterPanel ? 420 : 75)
+    }, afterPanel ? tail : 75)
   }
 
   function wake() {
@@ -1220,7 +1229,7 @@ export function createAudio() {
       if (muted || (duringPause ? !panel : !active)) return
     }
     // Start the sleep timer on the audible side of device wake-up.
-    if (duringPause) rest(true)
+    if (duringPause) rest(true, key === 'seam' ? 2500 : 420)
     try {
       mixer ??= createMixer(ctx)
       mixer.panelCue(key, long)
@@ -1255,7 +1264,7 @@ export function createAudio() {
     // Successful exchange receipts can also arrive via the normal log bus.
     const key = e.type === 'log' && e.speaker === 'Exchange' ? 'trade' : e.type
     if (onSable(s) && (key === 'trade' || key === 'market')) return
-    if (key === 'market' || key === 'trade' || key === 'tap') {
+    if (key === 'market' || key === 'trade' || key === 'tap' || key === 'dice' || key === 'seam') {
       if (e.ok === false || e.success === false || e.tone === 'warn') return
       if (s.paused && !paused) {
         paused = true

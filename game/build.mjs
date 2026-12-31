@@ -20,7 +20,7 @@ const rev=stamp(readFileSync(source))
 const nodePaths=[resolve(root,'node_modules'),dirname(dirname(fromViewer.resolve('esbuild/package.json')))]
 const base={
   absWorkingDir:root,bundle:true,legalComments:'none',target:'es2022',logLevel:'warning',nodePaths,
-  loader:{'.jpg':'binary','.glb':'binary','.webp':'dataurl'},
+  loader:{'.jpg':'binary','.jpeg':'dataurl','.glb':'binary','.webp':'dataurl'},
   define:{'__INTREPID_REV__':JSON.stringify(rev),'__INTREPID_BYTES__':String(statSync(source).size)}
 }
 function publish(path,data) {
@@ -47,7 +47,7 @@ if(test){
   const text=p=>readFileSync(p,'utf8')
   const title='Dead Reckoning · Intrepid SC-07'
   const font=(file,family,weight)=>'@font-face{font-family:'+family+';font-style:normal;font-weight:'+weight+';font-display:swap;src:url(data:font/ttf;base64,'+readFileSync('../model/assets/'+file).toString('base64')+') format("truetype")}'
-  const css=font('barlow-Barlow-Bold.ttf','Flight',700)+font('barlowcondensed-BarlowCondensed-SemiBold.ttf','Deck',600)+text('flight.css')
+  const css=font('barlow-Barlow-Bold.ttf','Flight',700)+font('barlowcondensed-BarlowCondensed-SemiBold.ttf','Deck',600)+text('flight.css')+text('basin.css')+text('whispers.css')
   const license=[text('../viewer/LICENSES.txt'),text('../model/assets/barlow-OFL.txt')].join('\n')
   const html=text('page.html').replaceAll('@TITLE@',title).replaceAll('@REV@',rev).replace('@CSS@',()=>css)
     .replace('@CODE@',()=>'/*!\n'+license+'\n*/\n'+js.replace(/<\/script/gi,'<\\/script'))

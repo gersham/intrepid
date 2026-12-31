@@ -54,6 +54,7 @@ function population(place, seed) {
     case 'moon':
       site('Nacre lunar station', [-380,-440,-3880])
       gate('Nacre jump beacon', [1580,280,-5890])
+      put('four','cache','Lost probe 04',[-1770,390,-2380],13,[.19,.07,.1])
       break
     case 'rings':
       put('relay', 'beacon', 'Survey relay', [300,160,-4300], 64)
@@ -94,6 +95,11 @@ export function loadSector(s, place) {
   s.landed = place === 'berth'
   s.target = ''
   s.entities = population(place, s.seed)
+  if(place==='moon'&&s.voyage?.records?.fourLog){
+    const four=s.entities.find(e=>e.id==='four')
+    four.scanned=true
+    four.dead=!!s.voyage.records.fourHome
+  }
   Object.assign(s.flight, {
     p:[0,0,0], v:[0,0,0], q:[0,0,0,1], omega:[0,0,0],
     speed:0, thrust:0, assist:false,

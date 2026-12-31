@@ -14,6 +14,8 @@ import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
 import {initEvidence,tickEvidence} from './evidence.mjs'
 import {ESTUARY,readPort,fileSurvey,sounding} from './low-water.mjs'
 import {boardSable,inspectSable,validMail,mailOrders,mailNext} from './dead-letter.mjs'
+import {tickFour,handleFour,validFour} from './four.mjs'
+import {tickSignals,validSignals} from './whispers.mjs'
 import {fileAboard} from './shipboard.mjs'
 import {initCampaign,tickCampaign,stageOf} from './campaign.mjs'
 
@@ -166,6 +168,7 @@ function controls(s,input){
       case 'board': crossHatch(s,false); break
       case 'inspect': inspect(s,action.id,frame,action.answer); break
       case 'tether': boardSable(s); break
+      case 'watchFour': case 'recoverFour': handleFour(s,action.type); break
       case 'trackRoute': {
         const r=s.voyage.records
         if(s.mode==='sandbox'&&mailNext(r)&&r.lowWater&&!r.refuge&&!r.archive){
@@ -235,6 +238,8 @@ export function step(s,dt=TICK,input){
       tickSurvey(s,dt,frame)
       tickTrade(s,dt,frame)
       tickEvidence(s,dt,frame)
+      tickFour(s)
+      tickSignals(s)
       if(s.mode==='sandbox')sounding(s)
       const place=s.place
       tickCampaign(s,dt,frame)
@@ -278,6 +283,9 @@ function checkVoyage(s){
   check((v.wreck===undefined||flag(v.wreck))&&(!v.wreck||v.outside&&v.records.sable&&s.place==='rings'&&
     !s.nav.jumping&&!s.landed&&!v.docked&&s.entities.some(e=>e.id==='wreck'&&e.scanned&&!e.dead)),'transfer')
   check(validMail(v.records),'postal circuit')
+  check(validSignals(v.records),'ship memory')
+  check(v.signalSeed===undefined||(v.records.tern&&v.signalSeed===(v.signalSeed>>>0)),'signal seed')
+  check(validFour(v.records),'storm recorder')
   check((!v.records.locker||v.records.ticket)&&(!v.records.ceramic||v.records.locker),'shipboard record')
   check(Object.values(v.records).every(flag)&&!(v.records.archive&&v.records.refuge)&&
     (!(v.records.archive||v.records.refuge)||v.records.sounding&&ESTUARY.every(id=>v.records[id])),'survey record')

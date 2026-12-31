@@ -1,3 +1,5 @@
+import {fileSignal,signalHere} from './whispers.mjs'
+
 // The galley ticket and the physical seal stay on their decks. Only the
 // evidence marks travel in the saved flight. The serials can be reprinted
 // from an older voyage with the same hull and seed.
@@ -20,6 +22,8 @@ export function watchLead(s){
 
 export function findAboard(s){
   if(s.view!=='walk'||s.voyage?.outside||s.damage?.breach)return
+  const signal=signalHere(s)
+  if(signal)return signal
   const clue=watchLead(s)
   return clue?.room===s.room?clue:undefined
 }
@@ -35,6 +39,7 @@ export function watchNotes(s){
 
 export function fileAboard(s,id,answer){
   if(!id||findAboard(s)?.id!==id)return
+  if(signalHere(s))return fileSignal(s,id,answer)
   const {order,seal}=numbers(s)
   if(id==='ceramic'&&answer!==order+seal)return
   s.voyage.records[id]=true
@@ -99,7 +104,7 @@ function brassKey(order){
 }
 
 export function specimen(s,id){
-  if(findAboard(s)?.id!==id||!id)return
+  if(findAboard(s)?.id!==id||!id||signalHere(s))return
   const {order,seal}=numbers(s)
   const instrument='The fourth cup'
   if(id==='galleyKey')return {

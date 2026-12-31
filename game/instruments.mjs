@@ -1,5 +1,6 @@
 import {clamp} from './math.mjs'
 import {wreckOrder} from './dead-letter.mjs'
+import {leadSignal} from './whispers.mjs'
 import {watchLead} from './shipboard.mjs'
 import {bindCasebook} from './casebook.mjs'
 import {controls,helmHint} from './helm.mjs'
@@ -43,15 +44,26 @@ function populateLog(el,s,records,file) {
   deck.append(element('h3','',s.voyage.outside?'Field party':'Crew stations'),element('p','lead',s.mission.title==='Low Water'?s.voyage.outside?'Choose a waypoint to set a walking route.':'Enter any station to take a closer look. C returns you to the helm.':s.mission.objective+'. '+s.mission.hint))
   const stations=element('div','deck glass-controls')
   const extra=watchLead(s)
+  const busy=s.nav.jumping||s.approach.active||s.scoop.active
+  const signal=leadSignal(s)
+  if(!s.voyage.outside&&signal&&!s.damage?.breach){
+    const b=button('station-'+signal.station,'',signal.name)
+    b.classList.add('lead-found','memory')
+    b.append(element('span','',signal.label))
+    b.disabled=!!busy
+    stations.append(b)
+  }
   if(s.voyage.outside){
     stations.append(button('fieldmap','N','Open site map'))
   }else for(const [id,room,sub] of [['bridge','Bridge','Command'],['lounge','Lounge','Crew deck'],['engineering','Workshop','Engineering'],['bay','Vehicle bay','Lower deck'],['lab','Survey lab','Foredeck']]){
     const b=button('station-'+id,'',room)
+    b.disabled=!!busy
     const mark=extra?.room===id&&!s.damage?.breach
     if(mark)b.classList.add('lead-found')
     b.append(element('span','',mark?extra.label:sub))
     stations.append(b)
   }
+  if(busy)deck.append(element('p','lead','Stations reopen after the manoeuvre.'))
   deck.append(stations)
   const files=element('section','documents')
   bindCasebook(files,s,messages,element,file)

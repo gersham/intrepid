@@ -632,6 +632,42 @@ function collectionPass(T, paint, b, seed) {
   }
 }
 
+// Local callsign Four. One sail failed to open after the flare. A bonded
+// steel cage carries the plate magazine behind the optical head. The long
+// boom is sized for a magnetic survey, out beyond the drive and bus currents.
+function lostFour(b){
+  const {box,band,tube}=b
+  tube(slate,[0,0,-2],[0,0,1.8],2.32,2.32,8)
+  tube(orange,[0,0,1.8],[0,0,2.48],2.32,1.85,8)
+  for(const z of [-2,-1.4,1.54,1.81])band(tin,0,0,z,2.24,2.4,.13,0,tau,8)
+  for(let i=0;i<8;i++){
+    const a=i*tau/8
+    tube(tin,[cos(a)*2.32,sin(a)*2.32,-2],[cos(a)*2.32,sin(a)*2.32,1.81],.062)
+    box(i===2?pulse:gold,cos(a)*1.77,sin(a)*1.77,2.37,.18,.23,.26,a)
+  }
+  dish(b,-.82,.46,3.05,2.03)
+  tube(steel,[1.32,-.65,1.97],[1.32,-.65,3.6],.56,.69,12)
+  tube(glass,[1.32,-.65,3.59],[1.32,-.65,3.66],.56)
+  band(brass,1.32,-.65,3.68,.48,.68,.07)
+  tube(slate,[-.85,-1.1,-1.84],[-2,-5.4,-2.66],.16,.088)
+  tube(tin,[-2,-5.4,-2.66],[-3.5,-10.8,-3.52],.088,.04)
+  tube(gold,[-3.5,-10.8,-3.52],[-3.59,-11.13,-3.57],.22,.18)
+  for(const side of sides){
+    tube(tin,[side*1.85,0,0],[side*4.2,0,0],.188)
+    tube(brass,[side*2.57,-.32,0],[side*2.57,.32,0],.26)
+    tube(slate,[side*4.02,0,0],[side*4.02,side*1.74,0],.11)
+    for(let j=0;j<(side>0?1:3);j++){
+      const x=side*(5.43+j*2.94)
+      box(cell,x,0,0,2.77,3.54,.14)
+      for(let k=0;k<7;k++)box(k%3?slate:tin,x+1.38-k*.46,0,.085,.033,3.54,.032)
+      for(let k=0;k<9;k++)box(k===0||k===8?tin:brass,x,1.7-k*.425,.105,2.75,.03,.023)
+    }
+  }
+  for(let j=0;j<3;j++)box(j===0?tin:cell,7.05,0,-1.44,2.9,3.53,.093,0,1.46+j*.106)
+  box(pulse,-12.86,0,0,.23,.33,.3)
+  b.node.rotation.set(-.04,.25,-.17)
+}
+
 function recorder(b) {
   const { box, tube } = b
   box(orange,0,0,0,17,10,10)
@@ -1907,7 +1943,10 @@ function makeContact(T, paint, parent, e, s) {
       else if (e.id === 'stream') { animate = collectionPass(T,paint,b,s.seed); radius = 190 }
       else { buoy(b); radius = 24 }
       break
-    case 'cache': recorder(b); radius = 14; break
+    case 'cache':
+      if(e.id==='four'){lostFour(b);radius=13}
+      else {recorder(b);radius=14}
+      break
   }
   b.finish()
   moving?.finish()
@@ -1936,7 +1975,12 @@ function makeContact(T, paint, parent, e, s) {
       case 'buoy':
         if (contact.id === 'buoy') node.rotation.y = rest.y + time*.12
         break
-      case 'cache': node.rotation.x = rest.x + time*.11; break
+      case 'cache':
+        if(contact.id==='four'){
+          node.rotation.z=rest.z+time*.048
+          node.rotation.y=rest.y+.19*sin(time*.31)
+        }else node.rotation.x=rest.x+time*.11
+        break
     }
   } }
 }

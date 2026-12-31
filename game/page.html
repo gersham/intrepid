@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#050c13">
 <meta name="description" content="Take command of Intrepid. Trade at orbital stations, skim a gas giant and follow a missing survey crew into the dark on Nacre.">
 <meta name="ship-revision" content="@REV@">
-<link rel="preload" as="fetch" href="../viewer/payload/Intrepid.glb?v=@REV@" crossorigin="anonymous">
+<link id="flight-hull" as="fetch" href="../viewer/payload/Intrepid.glb?v=@REV@" crossorigin="anonymous">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%2308111b'/%3E%3Cpath fill='%23ffc068' d='M22 3 41 37 25 32 22 15 19 32 3 37Z'/%3E%3C/svg%3E">
 <title>@TITLE@</title>
 <style>@CSS@</style>
@@ -35,6 +35,7 @@
     <div id="touch" hidden></div>
   </div>
   <div id="curtain" aria-hidden="true"></div>
+  <div id="basin" class="panel" role="dialog" aria-modal="true" aria-label="Order 41 · The silence at Tern Basin" hidden></div>
   <div id="nav" class="panel" hidden></div>
   <div id="engineering" class="panel" hidden></div>
   <div id="logbook" class="panel" hidden></div>
@@ -76,7 +77,7 @@
         <p>“Three short, two long. That’s my sister’s call.”</p>
       </div>
       <p id="fault" hidden></p>
-      <div id="retry" class="glass-controls" hidden><button data-do="reload">Retry</button><a href="../viewer/">Ship viewer</a></div>
+      <div id="retry" class="glass-controls" hidden><button data-do="reload">Retry</button><a href="#order-41" data-do="rescue">Order 41</a><a href="../viewer/">Ship viewer</a></div>
       <noscript>Enable JavaScript and WebGL 2 for flight.</noscript>
     </div>
   </section>

@@ -6,6 +6,12 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 [Mission briefing](https://gersham.github.io/intrepid/) · [Play Dead Reckoning](https://gersham.github.io/intrepid/game/) · [Live ship](https://gersham.github.io/intrepid/viewer/#orbit) · [Deck plans](https://gersham.github.io/intrepid/plans.html#main) · [Gallery](https://gersham.github.io/intrepid/#gallery)
 
+## Flight order 41 · The silence at Tern Basin
+
+[Open the field map](https://gersham.github.io/intrepid/game/#order-41). Two surveyors have missed their calls. Their weather mast keeps sending the same twelve seconds of wind. The loose cable strikes the pole at exactly the same instant every time.
+
+Choose two specialists for the carrier. You have six hours of daylight to reach the ledge, find out who was at Camp East and bring the surveyors back. What you tell the Compact will follow you to Caldera. **L** opens your field notes. The recorder holds your place after each order.
+
 ## Flight order 42 · Dead Reckoning
 
 Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos. Take command at [Caldera 09](https://gersham.github.io/intrepid/game/), pick up a survey cell at the Exchange, skim the upper atmosphere and follow her trail on foot. The ship carries the APC and space for eight TEU of trade goods.
@@ -13,6 +19,8 @@ Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos.
 Press **Enter** for the highlighted action. From the chair, touch the left side of the console for the chart or the right side for ship systems. **N** opens the chart, **G** engages flight guidance, **V** changes cameras and **C** leaves the chair. Use **I** to inspect a find and **L** to review transmissions. The flight recorder keeps a local checkpoint. Free flight leaves that record intact.
 
 Press **F2** for the survey camera at any point in a flight or ground excursion. **Enter** saves a clean photograph. There is something else to look for aboard Intrepid. Check the galley orders in the lounge once you have a survey cell.
+
+If Intrepid calls you to Avionics, go. The cyan station in **L** is hers. Take a reading, compare it with another sky and come back when she asks. At Nacre, **N → Local** also lists a probe she lost two years ago.
 
 The wreck in the rings has a working postal address. Scan her, repair your hull and choose **Board Sable** to investigate *Dead Letter*. The sorting deck can put you on a four-port trading run.
 
