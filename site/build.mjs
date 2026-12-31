@@ -8,6 +8,7 @@ import {fmt} from '../docs/field.mjs'
 import {chart} from './chart.mjs'
 import {drawings} from './drawings.mjs'
 import {inspectionStations} from './stations.mjs'
+import {checkExport, meshRecord} from './check-model.mjs'
 import {flightRatings} from '../web/flight.mjs'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
@@ -28,6 +29,11 @@ function put(path,data) {
 const mesh = 'viewer/payload/Intrepid.glb'
 const docs = 'docs/'
 if(!flags.has('--briefing-only')){
+  if(flags.has('--new-mesh')) {
+    const record=meshRecord()
+    checkExport(record,read(mesh))
+    put('site/mesh.json',JSON.stringify(record,null,2)+'\n')
+  }
   run('build.mjs','--vectors')
   // These files have just one tracked copy, in the web edition.
   if(!flags.has('--new-mesh')) {
@@ -87,7 +93,7 @@ assert.equal(byId.size,photos.length)
 const hero = ['orbit','trailing','parked','winghead']
 const medium = new Set([...hero,'cellcut','cellclosed','deck','world-orbit-rocky','section'])
 const groups = ['All',...new Set(photos.map(p=>p.group))]
-const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','guestnight','sternlift','weathergate','tierlocks','world-command-rocky','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
+const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','guestnight','sternlift','weathergate','tierlocks','world-command-rocky','crawlers','keelseal','workbench','crossstairs','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
 const gallery = [...new Set([...chosen,...photos])]
 const camera = route => {
   assert(viewRoute(route),'Bad camera '+route)
@@ -192,7 +198,8 @@ const data = {
     ['Freight capacity',teu+' TEU · '+perHold+' port, '+vehicle+' centre, '+perHold+' starboard · Two tiers','stowage'],
     ['Loading gear','Three overhead cranes · Four flush deck locks per stack','hoists'],
     ['Damage control',(bots.bays*bots.humanoidsPerBay)+' H6 repair units · '+(bots.bays*bots.spidersPerBay)+' D8 crawlers · '+bots.bays+' charging bays','store'],
-    ['Dorsal lift','Junction to upper hull via the attic airlock','rescue'],
+    ['Boarding lift',ship.lift.travel+' m travel · Flush keel seal · '+Math.round(ship.lift.stepHeight*100)+' cm step','apronkeel'],
+    ['Dorsal lift','Junction to weather deck via the attic airlock','rescue'],
     ['Vehicle bay',ship.bayWidth+' m wide · '+ship.bayHeight+' m high','bayplan'],
     ['Access points',plan.gates.length+' mapped doors and hatches','deckplan'],
     ['Landing gear','Two folding main shoes · 46 articulated tread blocks in all','gearrock']

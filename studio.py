@@ -46,6 +46,45 @@ SECTIONS = (
     *((3400, 76, shot) for shot in ('tailcut','wingcut','watercut','atticcut','keelcut')),
     *((3040, 68, shot) for shot in ('reactors', 'placement', 'magcut', 'probecut', 'noseframe', 'probestation', 'loungeframe', 'liftcut', 'socketcut')),
 )
+# Record the moving lift and freight gear with the same controls the crew
+# use. Keep the capture names independent of the published plate numbers.
+OPERATION_FRAMES = {
+    'docking': 'dockring',
+    'stores': 'fieldteam',
+    'crawlers': 'crawlers',
+    'apronkeel': 'keelseal',
+    'hydraulics': 'hydraulics',
+    'compressor': 'compressor',
+    'supplys': 'pickaisle',
+    'apron-cargo': 'sternlift',
+    'cargo-complete': 'tierlocks',
+    'bowtrunk': 'forebus',
+    'tailtrunk': 'aftruns',
+    'lock-inner': 'weathergate',
+    'lock-roof': 'roofwalk',
+    'canistersopen': 'plantfeed',
+}
+LOCATION_VIEWS = ('orbit', 'docking', 'stores', 'crawlers', 'apronkeel', 'hydraulics', 'compressor', 'supplys', 'bowtrunk', 'tailtrunk')
+LOCATION_OPTIONS = dict(WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1',
+                        FOREDECK='1', REFUEL='1', HANDLING='1', PREFIX='loc-')
+
+
+def collect_locations(frames, final, worlds):
+    frames = Path(frames)
+    final.mkdir(parents=True, exist_ok=True)
+    stems = [*worlds, 'intake-jovian', 'intake-earth']
+    published = {**OPERATION_FRAMES, **{name: name for name in stems}}
+    if len(set(worlds)) != 30:
+        raise ValueError('Expected three views for each of ten locations')
+    for capture, plate in published.items():
+        image = frames / f'loc-{capture}.png'
+        dest = final / f'{plate}.png'
+        if not dest.exists() or image.read_bytes() != dest.read_bytes():
+            temp = dest.with_suffix('.tmp')
+            shutil.copyfile(image, temp)
+            temp.replace(dest)
+
+
 def stills(opts):
     from cinema.print_cameras import renderer
 
@@ -170,36 +209,10 @@ def main():
         run(PY, '-Bu', 'model/clearance.py', INTREPID_MAGAZINE='16')
     elif opts.task == 'locations':
         run('node', 'site/build.mjs')
-        frames=ROOT/'renders/realtime'
-        final=ROOT/'renders/final'
-        final.mkdir(parents=True, exist_ok=True)
-        # Record the moving lift and freight gear with the same controls the crew
-        # use. Keep the capture names independent of the published plate numbers.
-        operations={
-            'docking':'dockring',
-            'stores':'fieldteam',
-            'supplys':'pickaisle',
-            'apron-cargo':'sternlift',
-            'cargo-complete':'tierlocks',
-            'bowtrunk':'forebus',
-            'tailtrunk':'aftruns',
-            'lock-inner':'weathergate',
-            'lock-roof':'roofwalk',
-            'canistersopen':'plantfeed',
-        }
-        run('node', 'viewer/build.mjs', '--test', 'orbit', 'docking', 'stores', 'supplys', 'bowtrunk', 'tailtrunk',
-            WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1', FOREDECK='1', REFUEL='1', HANDLING='1', PREFIX='loc-')
-        catalogue=json.loads((ROOT/'site/catalogue.json').read_text())
-        for plate in catalogue:
-            name=plate['id']
-            if plate['group']=='Worlds' or name in ('intake-jovian','intake-earth'):
-                operations[name]=name
-        for capture,plate in operations.items():
-            image=frames/f'loc-{capture}.png'
-            dest=final/f'{plate}.png'
-            temp=dest.with_suffix('.tmp')
-            shutil.copyfile(image, temp)
-            temp.replace(dest)
+        run('node', 'viewer/build.mjs', '--test', *LOCATION_VIEWS, **LOCATION_OPTIONS)
+        catalogue = json.loads((ROOT / 'site/catalogue.json').read_text())
+        worlds = [plate['id'] for plate in catalogue if plate['group'] == 'Worlds']
+        collect_locations(ROOT / 'renders/realtime', ROOT / 'renders/final', worlds)
     else:
         run(PY, '-B', 'model/assets/fetch.py')
         opts.device = ['--threads',str(opts.threads)] + (['--metal'] if opts.metal else [])

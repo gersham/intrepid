@@ -10,6 +10,7 @@ import {viewRoute} from '../viewer/routes.js'
 import {tankRegister} from './tanks.mjs'
 import {presets} from '../viewer/presets.js'
 import {checkGuides} from './check-guides.mjs'
+import {checkExport, checkModel} from './check-model.mjs'
 import {drawings} from './drawings.mjs'
 import {environments} from '../viewer/environments.js'
 
@@ -48,6 +49,9 @@ assert.equal(all('h1').length,1)
 assert.match($('.facts').textContent,/Freight capacity\s*24 TEU/)
 assert.match($('.instruments').textContent,/24 TEU · 6 port, 12 centre, 6 starboard/)
 assert.match($('.instruments').textContent,/4 H6 repair units · 8 D8 crawlers · 2 charging bays/)
+for (const camera of ['apronkeel','rescue','stowage','hoists','store']) {
+  assert($('.instruments a[href="viewer/#'+camera+'"]'), 'Missing technical readout link to '+camera)
+}
 const tailBank=register.groups.find(g=>g.view==='tailtanks')
 assert(source.includes(tailBank.cells.reduce((v,c)=>v+c.volume,0).toFixed(3)+' m³'))
 assert.equal(all('#trailer [data-log]').length,8)
@@ -151,16 +155,20 @@ assert.equal(glb.readUInt32LE(8),glb.length)
 assert.equal(glb.toString('utf8',0,4),'glTF')
 const model=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
 assert(model.buffers.every(b=>!b.uri)&&model.images.every(i=>!i.uri))
+checkExport(JSON.parse(readFileSync(new URL('./mesh.json', import.meta.url))), glb)
+checkModel(model, require('../viewer/payload/manifest.json'))
 for(const file of ['films/Intrepid-panorama-loop.mp4','films/Intrepid-horizon-loop.mp4','viewer/LICENSES.txt'])verify(file)
 for(const href of ['refuel/','power/']){
   assert($('#briefing a[href="'+href+'"]'))
   assert($('#systems a[href="'+href+'"]'))
 }
 checkGuides({base,text,verify,settings,Window,register,ship:JSON.parse(readFileSync(resolve(root,'../ship.json'))),fingerprint})
+const publicFiles=[]
 const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb','photos/orbit-sm.webp'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
   if(!info.isFile())continue
+  if(name!=='.nojekyll')publicFiles.push(name)
   assert(info.size < 100*1024*1024,'Oversize file '+name)
   assert(links.has(name)||expectedExtra.has(name)||/^photos\/(?:orbit|deck|section|winghead|trailing|parked|world-orbit-rocky)-md\.webp$/.test(name),'Unused file '+name)
 }
@@ -266,3 +274,31 @@ for(const [photo,choices] of [
   await f.window.happyDOM.close()
 }
 console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, history and deep links.')
+
+// Read the same directory URLs and versioned GLB a visitor receives. Keep
+// ordinary local checks offline and report every stale file in one pass.
+if (process.argv.includes('--live')) {
+  const origin = 'https://gersham.github.io/intrepid/'
+  const pending = publicFiles.values()
+  const failures = []
+  async function verifyPublishedFiles() {
+    for (const file of pending) {
+      const hash = fingerprint(readFileSync(local(file)))
+      const url = new URL(file.replace(/(^|\/)index\.html$/, '$1'), origin)
+      if (file === 'viewer/payload/Intrepid.glb') url.searchParams.set('v', hash.slice(0,16))
+      try {
+        const response = await fetch(url, {signal: AbortSignal.timeout(90_000)})
+        if (!response.ok) throw Error('HTTP '+response.status)
+        const state = createHash('sha256')
+        for await (const block of response.body) state.update(block)
+        const actual = state.digest('hex')
+        if (actual !== hash) throw Error('received '+actual.slice(0,16)+', expected '+hash.slice(0,16))
+      } catch (error) {
+        failures.push(file+' — '+error.message)
+      }
+    }
+  }
+  await Promise.all(Array.from({length:4}, verifyPublishedFiles))
+  assert(!failures.length, failures.sort().join('\n'))
+  console.log('Matched all', publicFiles.length, 'published files at', origin)
+}

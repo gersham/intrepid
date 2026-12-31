@@ -25,9 +25,9 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 ## Relief watch
 
 - **Forward deck.** Check the [autodoctor](https://gersham.github.io/intrepid/viewer/#med) and set up the [guest office](https://gersham.github.io/intrepid/viewer/#guest?bunks=1). Both visitors use the shared head and shower beside the junction. Each of the three permanent cabins has its own wet room.
-- **Weather deck.** On a water landing, take the [roof lift](https://gersham.github.io/intrepid/viewer/#rescue) from the yellow ring at the bridge junction. Press **L**. The inner gate seals before the roof doors lift clear. Step back onto the ring and press **L** to return.
-- **Damage control.** Check both robot bays, [P1](https://gersham.github.io/intrepid/viewer/#store) and [S1](https://gersham.github.io/intrepid/viewer/#stores). Each has two humanoids, four spider bots, chargers and field spares. Enter the [starboard stores](https://gersham.github.io/intrepid/viewer/#supplys) for the ladders. **E** goes up and **Q** goes down. Follow the gratings to the [bow](https://gersham.github.io/intrepid/viewer/#bowtrunk) and [stern](https://gersham.github.io/intrepid/viewer/#tailtrunk). Interior doors close after 20 seconds clear of the sill.
-- **Freight detail.** Disembark the carrier before taking the [full 24 TEU load](https://gersham.github.io/intrepid/viewer/#stowage). Each side hold takes six containers. The centre bay takes twelve. Start the [transfer](https://gersham.github.io/intrepid/viewer/#hoists) and switch between Stern and Gantry to inspect both tiers.
+- **Weather deck.** Check the [keel seal](https://gersham.github.io/intrepid/viewer/#apronkeel) behind the boarding lift. On a water landing, take the [roof lift](https://gersham.github.io/intrepid/viewer/#rescue) from the yellow ring at the bridge junction. Press **L**. The inner gate seals before the roof doors lift clear. Step back onto the ring and press **L** to return.
+- **Damage control.** Check both robot bays, [P1](https://gersham.github.io/intrepid/viewer/#store) and [S1](https://gersham.github.io/intrepid/viewer/#stores). Patch and Tally take the port watch. Grease and Lefty take starboard. Each bay carries two H6 units and four [D8 crawlers](https://gersham.github.io/intrepid/viewer/#crawlers) with chargers and field spares. Enter the [starboard stores](https://gersham.github.io/intrepid/viewer/#supplys) for the ladders. **E** goes up and **Q** goes down. Follow the gratings to the [bow](https://gersham.github.io/intrepid/viewer/#bowtrunk) and [stern](https://gersham.github.io/intrepid/viewer/#tailtrunk). Interior doors close after 20 seconds clear of the sill.
+- **Freight detail.** Check the [ramp hydraulics](https://gersham.github.io/intrepid/viewer/#hydraulics) under the port stairs and the [air compressor](https://gersham.github.io/intrepid/viewer/#compressor) under the starboard stairs. Disembark the carrier before taking the [full 24 TEU load](https://gersham.github.io/intrepid/viewer/#stowage). Each side hold takes six containers. The centre bay takes twelve. Start the [transfer](https://gersham.github.io/intrepid/viewer/#hoists) and switch between Stern and Gantry to inspect both tiers.
 - **Engineering.** Keep the [carbon and water connections](https://gersham.github.io/intrepid/viewer/#refuel) separate from the [plant cartridges](https://gersham.github.io/intrepid/viewer/#canisters?open=reactS). Press **I** at a socket or use **O** to select its cover.
 - **Helm.** Turn on ship sound with **N**. Take a seat with **X**. Underway, pitch with **W/S**, turn with **A/D** and bank with **Q/E**. **Y** switches between the seat and the chase view.
 
@@ -53,6 +53,8 @@ node site/build.mjs
 node site/check.mjs
 ```
 
+After publication, run `node site/check.mjs --live` on the release checkout. It checks each 3D group and the two alternate payloads, then downloads every public file from GitHub Pages for a byte comparison. The normal check stays offline.
+
 The [liner schedule](model/tank_frames.py) and [propellant model](model/tankage.py) supply the [drawing](tankage.js), [inventory](docs/diagrams/tankage.csv) and [guide readings](site/tanks.mjs). The [layout exporter](viewer/tank_layout.py) generates the [selection table](viewer/tank-table.js) for the viewer. The build checks the code, volume and load of every tank against the table. Regenerate these together when changing the geometry.
 
 The [refuel](site/refuel.html) and [power](site/power.html) templates share a [page generator](site/guides.mjs), [vector figures](site/field-figures.mjs) and [styles](docs/field.css). The [calculation module](docs/field.mjs) supplies the worked examples at build time and updates the same figures in the browser. The briefing-only build includes both guides.
@@ -72,7 +74,7 @@ python studio.py geometry
 python studio.py check
 ```
 
-The model target reuses matching geometry on subsequent runs. It also produces an offline single-file viewer locally. For a separate native graphics check, run `node viewer/build.mjs --test orbit bridge hold section`. Run the regular web build first if starting from a fresh checkout.
+The model target reuses matching geometry on subsequent runs. It records the exporter’s source and output hashes in [the mesh record](site/mesh.json). The site check compares them with the current model sources, walk maps and public GLB, including in a fresh checkout. It also produces an offline single-file viewer locally. For a separate native graphics check, run `node viewer/build.mjs --test orbit bridge hold section`. Run the regular web build first if starting from a fresh checkout.
 
 ## Photography and native scenes
 
@@ -85,7 +87,7 @@ node site/build.mjs --briefing-only
 node site/check.mjs
 ```
 
-Run `python studio.py locations` for the ten environments and both display walls. The same pass records the roof airlock, docking collar, damage control teams, supply aisle, overhead runs, starboard cartridge and freight transfer under load.
+Run `python studio.py locations` for the ten environments and both display walls. The same pass records the keel seal, roof airlock, docking collar, H6 units, crawler rack, supply aisle, overhead runs, starboard cartridge and freight transfer under load.
 
 The still groups include flight, landed, living, inside, sections, mission, gear, tankage and trials. The [gear portraits](cinema/gear_portrait.py) show the treads on level and broken ground. The tankage group renders the matching jacket and section views of A23C. The sections group covers the five banks and the whole ship. The locations target captures the ten viewer environments with offscreen WebGL. For the large packed Blender scenes use `python studio.py native flight landed`. The camera groups and lighting are defined in [studio.py](studio.py). Lighting probes and material maps are retrieved and verified on demand by [the texture loader](model/assets/fetch.py). A new lighting or sampling pass can produce a different print.
 
