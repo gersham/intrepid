@@ -26,6 +26,7 @@ const wordmark = `<h1 class="drm-lockup">
 </h1>`
 
 const mast = `<header class="drm-mast">${insignia}Deep Survey Service <span>SC-07</span></header>`
+const signal = `<span class="drm-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`
 const icon = paths => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
   stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${paths}</svg>`
 const arrow = icon('<path d="M2 12H21M15 6L21 12L15 18"/>')
@@ -52,14 +53,17 @@ function choices(...items) {
   ).join('')}</div>`
 }
 
-const help = ['help', 'Help & controls']
+const help = ['help', 'Briefing & controls']
 const mainMenu = ['title', 'Main menu']
-const sandbox = ['sandbox', 'Sandbox']
-const newMission = ['start', 'New mission']
+const sandbox = ['sandbox', 'Free play']
+const newVoyage = ['start', 'New voyage']
 
 function title(saved) {
-  return `${mast}<div class="drm-center">${wordmark}
-    ${choices(saved && ['continue', 'Continue'], saved ? newMission : ['start', 'Start mission'], sandbox, help)}
+  return `${mast}<div class="drm-center">
+    <div class="drm-identity">${wordmark}
+      <p class="drm-hook">${signal}Five taps. Mara knows that knock.</p>
+    </div>
+    ${choices(saved && ['continue', 'Continue'], saved ? newVoyage : ['start', 'Start voyage'], sandbox, help)}
   </div><footer>${settings}${credits}</footer>`
 }
 
@@ -73,8 +77,9 @@ function elapsed(value) {
 function pause(s) {
   return `${mast}<div class="drm-center">
     <div>
-      <p class="drm-kicker">${s?.mode === 'sandbox' ? 'Sandbox' : 'Mission time'} <span>${elapsed(s?.time)}</span></p>
+      <p class="drm-kicker">${s?.mode === 'sandbox' ? 'Free play' : 'Voyage time'} <span>${elapsed(s?.time)}</span></p>
       <h1>Paused</h1>
+      <p class="drm-leg"></p>
       <p class="drm-objective"></p>
     </div>
     ${choices(['resume', 'Resume'], help, mainMenu)}
@@ -88,14 +93,18 @@ function debrief(won, s) {
   const jumps = Math.floor(nonnegative(stats?.jumps))
   const hull = Math.min(100, Math.round(nonnegative(s?.damage?.hull)))
   const tonnes = (nonnegative(s?.power?.propellant) / 1000).toFixed(1)
-  const outcome = won ? 'Mission complete' : free ? 'Flight ended' : 'Mission failed'
+  const credits = s?.trade?.credits
+  const balance = Number.isFinite(credits) ? `${credits.toLocaleString('en-US')} cr` : '—'
+  const clues = Object.values(s?.evidence?.found ?? {}).filter(Boolean).length
+  const outcome = won ? 'Voyage complete' : free ? 'Free play ended' : 'Voyage lost'
   const message = won
-    ? rescued ? 'Welcome home, Intrepid. Medical is waiting at the airlock.' : 'Earth has your signal. Welcome back, Intrepid.'
-    : s?.damage?.breach ? 'Hull breach. Dispatch the repair robot early to keep the drive online.'
-      : 'Transmission ended at hull failure. Your flight recorder survived.'
+    ? rescued ? 'At Meridian Station, Mara knocks five times. This time Kit opens the door.'
+      : 'Meridian Station has your signal. Welcome home, Intrepid.'
+    : free ? 'Hull lost. The flight recorder kept the last transmission.'
+      : 'The recorder runs for a few seconds after the hull goes quiet. Five taps.'
   const fields = [
     [won ? 'Rescued' : 'Recovered', two(rescued)],
-    ['Scans', two(nonnegative(stats?.scans))],
+    ['Clues', two(clues)],
     ['Hull', `${hull}<small>%</small>`]
   ]
   return `${mast}<div class="drm-center">
@@ -108,59 +117,89 @@ function debrief(won, s) {
       <dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
       <dl>
         <div><dt>Flight time</dt><dd>${elapsed(s?.time)}</dd></div>
+        <div><dt>Exchange balance</dt><dd>${balance}</dd></div>
         <div><dt>Propellant</dt><dd>${tonnes} t</dd></div>
-        <div><dt>Probes left</dt><dd>${two(nonnegative(s?.survey?.probes))}</dd></div>
+        <div><dt>Scans / probes left</dt><dd>${two(nonnegative(stats?.scans))} / ${two(nonnegative(s?.survey?.probes))}</dd></div>
       </dl>
     </section>
-    ${won ? choices(mainMenu, newMission, sandbox)
-      : choices(free ? ['sandbox', 'Restart sandbox'] : ['retry', 'Retry mission'], mainMenu)}
+    ${won ? choices(mainMenu, newVoyage, sandbox)
+      : choices(free ? ['sandbox', 'Restart free play'] : ['retry', 'Retry voyage'], mainMenu)}
   </div>`
 }
 
+const briefing = `<figure class="drm-voice">
+  <blockquote>“Kit always knocked five times. Even when the door was open.”</blockquote>
+  <figcaption>${signal}Mara Vale · Caldera 09</figcaption>
+</figure>
+<p>Mara’s sister Kit Vale is missing. Her knock is coming through on an empty channel. Take Intrepid out with Mara and Orr. Trace the signal.</p>
+<ol class="drm-route">
+  <li><h2>Caldera Exchange</h2>
+    Launch with Enter. Press T to select the station, then G for a guided approach.
+    Dock and open Exchange to buy a survey cell.</li>
+  <li><h2>Pelagos</h2>
+    Undock and approach the exit buoy. Press J within 650 m at less than 45 m/s.
+    Start a scoop in the stream. G guides the skim. You can trade at Pelagos Anchorage.</li>
+  <li><h2>Vesper and Nacre</h2>
+    Land and go outside. Inspect each lead with I or Enter.
+    Check the log with L. Return to the lift to board Intrepid.</li>
+</ol>`
+
 const controls = [
   ['Flight', [
-    ['W S', 'Thrust / reverse'], ['A D', 'Yaw'], ['↑ ↓', 'Pitch'], ['← →', 'Yaw'],
-    ['Q E', 'Roll'], ['Shift', 'Boost']
+    ['W S', 'Thrust / reverse'], ['A D', 'Yaw'], ['↑ ↓ ← →', 'Pitch / yaw'],
+    ['Q E', 'Roll'], ['U O', 'Slide'], ['Shift', 'Boost'], ['X', 'Full brake']
   ]],
   ['Navigation', [
-    ['T', 'Target objective'], ['Tab', 'Cycle contacts'], ['G', 'Flight assist'],
-    ['X', 'Full brake'], ['N', 'Nav chart'], ['J', 'Jump']
+    ['T', 'Target objective'], ['Tab', 'Cycle contacts'], ['G', 'Guidance'],
+    ['N', 'Nav chart'], ['J', 'Jump'], ['F', 'Hold to scan · 1.5 km'], ['B', 'Probe · 6 km']
   ]],
-  ['Operations', [
-    ['F', 'Scan · hold'], ['B', 'Launch probe'], ['I', 'Interact / rescue'],
-    ['Space', 'Fire guns'], ['R', 'Fire missile']
+  ['View & movement', [
+    ['V', 'Chase / cockpit'], ['Right-drag', 'Orbit in chase'], ['C', 'Walk / take seat'],
+    ['W A S D', 'Move on foot'], ['Mouse', 'Look around'], ['I Enter', 'Inspect / board']
   ]],
-  ['Ship', [
-    ['V', 'Change view'], ['C', 'Leave / take seat'], ['P', 'Engineering'],
-    ['H', 'Repair robot'], ['Esc', 'Pause']
+  ['Ship systems', [
+    ['Enter', 'Context action'], ['L', 'Ship’s log'], ['P', 'Power'],
+    ['H', 'Repair robot'], ['M', 'Mute'], ['Esc', 'Pause']
   ]]
 ]
 
-function guide(back) {
-  return `<header class="drm-guide-head">${insignia}<h1>Flight controls</h1>
-    <button type="button" data-action="${back}">${arrow}${back === 'resume' ? 'Resume' : 'Back'}</button>
-  </header>
-  <div class="drm-keys">${controls.map(([name, rows]) => `<section>
+const reference = `<div class="drm-keys">${controls.map(([name, rows]) => `<section>
     <h2>${name}</h2><dl>${rows.map(([keys, label]) => `<div>
       <dt>${keys.split(' ').map(key => `<kbd>${key}</kbd>`).join('')}</dt><dd>${label}</dd>
     </div>`).join('')}</dl></section>`).join('')}
   </div>
   <div class="drm-notes">
-    <p><b>Approach</b> Press T to select the objective, then G to match speed. Manual flight cancels assist.</p>
-    <p><b>Rescue</b> Hold F to scan within 1,500 m. Press I within 400 m of the pod at less than 25 m/s.</p>
-    <p><b>Jump</b> Press J within 650 m of the exit buoy at less than 45 m/s.</p>
+    <p><b>Enter</b> Use the highlighted action. Dock to trade at the Exchange.
+      On foot, press I or Enter to inspect a point of interest.</p>
+    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight.</p>
+    <p class="drm-optional">Free play only · <kbd>K</kbd> starts a skirmish. <kbd>Space</kbd> fires guns. <kbd>R</kbd> launches a missile.</p>
   </div>`
+
+let guideId = 0
+function guide(back, id) {
+  return `<div class="drm-guide-top">
+    <header class="drm-guide-head">${insignia}<h1>Flight manual</h1>
+      <button type="button" data-action="${back}">${arrow}${back === 'resume' ? 'Resume' : 'Back'}</button>
+    </header>
+    <div class="drm-tabs" role="tablist" aria-label="Flight manual">
+      <button type="button" role="tab" id="${id}-brief" aria-controls="${id}-story">Mission briefing</button>
+      <button type="button" role="tab" id="${id}-keys" aria-controls="${id}-reference">Controls</button>
+    </div>
+  </div>
+  <section class="drm-brief" role="tabpanel" tabindex="0" id="${id}-story" aria-labelledby="${id}-brief">${briefing}</section>
+  <section class="drm-reference" role="tabpanel" tabindex="0" id="${id}-reference" aria-labelledby="${id}-keys">${reference}</section>`
 }
 
 const labels = {
-  title: 'Intrepid · Dead Reckoning', pause: 'Flight paused', help: 'Flight controls',
-  won: 'Mission complete', lost: 'Signal lost'
+  title: 'Intrepid · Dead Reckoning', pause: 'Flight paused', help: 'Flight manual',
+  won: 'Voyage complete', lost: 'Signal lost'
 }
 
 // Optional third argument routes selection cues to the shell's existing audio graph.
 // The shell owns gameplay input, audio contexts and storage.
 export function createMenus(root, dispatch, onSelect = null) {
   const doc = root.ownerDocument
+  const manual = `drm-guide-${++guideId}`
   const layer = doc.createElement('section')
   const style = doc.createElement('style')
   const frame = doc.createElement('div')
@@ -177,6 +216,7 @@ export function createMenus(root, dispatch, onSelect = null) {
   let items = [], lastCue = -Infinity, rendering = false
 
   function highlight(item) {
+    if (page === 'help') return
     const next = item?.closest('.drm-choices') ? item : items[0]
     if (next === current) return
     current?.removeAttribute('data-current')
@@ -192,18 +232,35 @@ export function createMenus(root, dispatch, onSelect = null) {
     onSelect({type: 'select'})
   }
 
+  // The manual stays on the shell's Help page. Only its selected tab and
+  // visible chapter belong in the keyboard loop alongside the Back button.
+  function chapter(index) {
+    const tabs = frame.querySelectorAll('[role="tab"]')
+    const panels = frame.querySelectorAll('[role="tabpanel"]')
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index))
+      tab.tabIndex = i === index ? 0 : -1
+      panels[i].hidden = i !== index
+    })
+    items = [frame.querySelector('[data-action]'), tabs[index], panels[index]]
+    layer.scrollTop = 0
+    tabs[index].focus({preventScroll: true})
+  }
+
   function show(next, s, info = {}) {
     if (disposed || !Object.hasOwn(labels, next)) return
     if (layer.hidden) previousFocus = doc.activeElement
+    const changed = next !== page
     if (next === 'help') {
       // A second 'help' toggles back into Pause without putting the ship in motion.
-      const from = info.returnTo ?? page
-      if (from !== 'help') back = from === 'pause' ? 'help' : from === 'resume' ? 'resume' : 'title'
-    } else back = next === 'pause' ? 'resume' : null
+      if (changed || info.returnTo) {
+        const from = info.returnTo ?? page
+        back = from === 'pause' ? 'help' : from === 'resume' ? 'resume' : 'title'
+      }
+    } else back = next === 'pause' ? 'resume' : next === 'title' ? null : 'title'
     muted = !!info.muted
     const html = next === 'title' ? title(info.saved) : next === 'pause' ? pause(s)
-      : next === 'help' ? guide(back) : debrief(next === 'won', s)
-    const changed = next !== page
+      : next === 'help' ? guide(back, manual) : debrief(next === 'won', s)
     if (changed || markup !== html) {
       const focus = changed ? (page === 'help' ? 'help' : null) : doc.activeElement?.dataset?.action
       rendering = true
@@ -211,15 +268,20 @@ export function createMenus(root, dispatch, onSelect = null) {
       layer.setAttribute('aria-label', labels[next])
       layer.hidden = false
       frame.innerHTML = markup = html
-      items = [...frame.querySelectorAll('button, a[href]')]
-      const selected = items.find(item => focus && item.dataset.action === focus) ?? items[0]
-      highlight(selected)
-      layer.scrollTop = 0
-      selected.focus({preventScroll: true})
+      if (page === 'help') chapter(back === 'title' ? 0 : 1)
+      else {
+        items = [...frame.querySelectorAll('button, a[href]')]
+        const selected = items.find(item => focus && item.dataset.action === focus) ?? items[0]
+        highlight(selected)
+        layer.scrollTop = 0
+        selected.focus({preventScroll: true})
+      }
       rendering = false
     }
     if (page === 'pause') {
-      frame.querySelector('.drm-objective').textContent = s?.mission?.objective || s?.mission?.title || ''
+      const {title, objective} = s?.mission ?? {}
+      frame.querySelector('.drm-leg').textContent = title && objective && title !== objective ? title : ''
+      frame.querySelector('.drm-objective').textContent = objective || title || ''
     }
     if (page === 'title' || page === 'pause') {
       const sound = frame.querySelector('[data-action="mute"]')
@@ -246,10 +308,14 @@ export function createMenus(root, dispatch, onSelect = null) {
   function keydown(e) {
     if (layer.hidden || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return
     e.stopPropagation()
-    const key = e.key
-    if (key === 'Escape' && back) {
+    const key = e.key || e.code
+    let shortcut
+    if (key === 'Escape') shortcut = back
+    else if (key === 'm' || key === 'M' || key === 'KeyM') shortcut = 'mute'
+    else if (key === 'F1' && ['title', 'pause', 'help'].includes(page)) shortcut = 'help'
+    if (shortcut) {
       e.preventDefault()
-      if (!e.repeat) dispatch({type: back})
+      if (!e.repeat) dispatch({type: shortcut})
       return
     }
     // Native buttons and links handle Enter/Space, including assistive input.
@@ -257,7 +323,14 @@ export function createMenus(root, dispatch, onSelect = null) {
       if (e.repeat) e.preventDefault()
       return
     }
-    if (page === 'help' && key !== 'Tab') return // Keep native scrolling on short screens.
+    if (page === 'help' && key !== 'Tab') {
+      if (e.target.matches('[role="tab"]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
+        e.preventDefault()
+        const first = frame.querySelector('[role="tab"]')
+        chapter(key === 'Home' ? 0 : key === 'End' || e.target === first ? 1 : 0)
+      }
+      return // Native scrolling on short screens.
+    }
     const index = items.indexOf(doc.activeElement)
     let to
     if (key === 'Tab') to = index + (e.shiftKey ? -1 : 1)
@@ -279,7 +352,13 @@ export function createMenus(root, dispatch, onSelect = null) {
     },
     click(e) {
       if (layer.hidden || e.defaultPrevented) return
-      const type = itemAt(e.target)?.dataset.action
+      const item = itemAt(e.target)
+      if (item?.matches('[role="tab"]')) {
+        cue()
+        chapter(item === frame.querySelector('[role="tab"]') ? 0 : 1)
+        return
+      }
+      const type = item?.dataset.action
       if (type) {
         cue()
         dispatch({type})
@@ -324,7 +403,7 @@ const styles = `
   --drm-accent: var(--drm-ice);
   --drm-left: max(env(safe-area-inset-left, 0px), clamp(24px, 5.8vw, 160px));
   --drm-column: clamp(285px, min(32.5vw, 74vh), 670px);
-  --drm-rail: min(100%, clamp(270px, 25.5vw, 450px));
+  --drm-rail: min(100%, clamp(282px, 26vw, 460px));
   --drm-fade: max(40%, 370px);
   --drm-step: clamp(45px, 7.25vh, 70px);
   --drm-mono: var(--game-mono, monospace);
@@ -345,8 +424,8 @@ const styles = `
     left top / var(--drm-fade) 100% no-repeat;
 }
 .drm, .drm *, .drm *::before, .drm *::after { box-sizing: border-box }
-.drm[hidden] { display: none !important }
-.drm :is(h1, h2, p, dl, dd) { margin: 0 }
+.drm[hidden], .drm [hidden] { display: none !important }
+.drm :is(h1, h2, p, dl, dd, figure, blockquote, ol) { margin: 0 }
 .drm :is(button, a) {
   min-height: 36px;
   margin: 0;
@@ -395,7 +474,7 @@ const styles = `
 .drm-center {
   display: flex;
   flex-direction: column;
-  gap: clamp(30px, 7.5vh, 100px);
+  gap: clamp(30px, 5.8vh, 86px);
   margin-block: auto;
   animation: drm-arrive .45s cubic-bezier(.2,.68,.2,1) both;
 }
@@ -416,6 +495,30 @@ const styles = `
 }
 .drm-sub span { margin-right: -.42em }
 .drm-sub::before, .drm-sub::after { content: ''; flex: 1; height: 1px; background: currentColor }
+.drm .drm-hook, .drm-voice figcaption {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-top: 1.35em;
+  color: #d2dfe3;
+  font-size: clamp(13px, 1.2vw, 20px);
+  line-height: 1.3;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 5px #030810;
+}
+.drm-signal { display: inline-flex; flex: none; align-items: center; gap: .38em; color: var(--drm-ice) }
+.drm-signal i {
+  display: block;
+  width: 2px;
+  height: .72em;
+  background: currentColor;
+  transform: skewX(-14deg);
+  animation: drm-tap .58s ease-out .65s both;
+}
+.drm-signal i:nth-child(2) { animation-delay: .91s }
+.drm-signal i:nth-child(3) { animation-delay: 1.17s }
+.drm-signal i:nth-child(4) { animation-delay: 1.72s }
+.drm-signal i:nth-child(5) { animation-delay: 1.98s }
 .drm-choices { display: grid; gap: 4px; width: var(--drm-rail) }
 .drm .drm-choices button {
   position: relative;
@@ -432,6 +535,7 @@ const styles = `
   text-transform: uppercase;
   letter-spacing: .14em;
 }
+.drm-choices button[data-action="help"] span { letter-spacing: .09em }
 .drm-choices button::before, .drm-choices button::after {
   content: '';
   position: absolute;
@@ -531,7 +635,16 @@ const styles = `
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-.drm-objective:empty { display: none }
+.drm .drm-leg {
+  margin-top: 1.5em;
+  color: var(--drm-gold);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-size: .92em;
+  overflow-wrap: anywhere;
+}
+.drm .drm-leg:not(:empty) + .drm-objective { margin-top: .35em }
+.drm-objective:empty, .drm-leg:empty { display: none }
 .drm:is([data-page="won"], [data-page="lost"]) .drm-center { gap: clamp(20px, 4vh, 60px) }
 .drm-log dl:first-child {
   display: grid;
@@ -553,11 +666,19 @@ const styles = `
 .drm-log dl:first-child div:first-child dd { color: var(--drm-accent) }
 .drm-log small { font-size: .6em; padding-left: .08em }
 .drm-log dl + dl { display: grid; gap: .2em; padding-top: .85em }
-.drm-log dl + dl > div { display: flex; justify-content: space-between; align-items: baseline }
-.drm-log dl + dl dd { font: 500 .98em/1.5 var(--drm-mono) }
+.drm-log dl + dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: .6em }
+.drm-log dl + dl dd { font: 500 .98em/1.5 var(--drm-mono); text-align: right; overflow-wrap: anywhere }
 
-.drm[data-page="help"] { --drm-column: clamp(460px, 34vw, 670px) }
-.drm[data-page="help"] .drm-frame { justify-content: safe center; gap: clamp(17px, 3vh, 38px); padding-block: 4vh }
+.drm[data-page="help"] {
+  --drm-column: clamp(460px, 34vw, 670px);
+  font-size: clamp(14px, min(1.1vw, 2vh), 18px);
+}
+.drm[data-page="help"] .drm-frame {
+  gap: clamp(16px, 2.55vh, 38px);
+  padding-block: max(env(safe-area-inset-top, 0px), clamp(16px, 12vh - 60px, 96px))
+    max(env(safe-area-inset-bottom, 0px), 2.5vh);
+}
+.drm-guide-top { position: sticky; top: 0; z-index: 1 }
 .drm-guide-head h1 { font-size: clamp(24px, 2.15vw, 37px); letter-spacing: .015em }
 .drm .drm-guide-head button {
   margin-left: auto;
@@ -567,15 +688,85 @@ const styles = `
   letter-spacing: .05em;
 }
 .drm-guide-head button svg { width: 1.25em; transform: rotate(180deg) }
-.drm-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 2vw, 38px) }
-.drm-keys h2 { color: var(--drm-ice); padding-bottom: .55em; border-bottom: 1px solid var(--drm-line) }
-.drm-keys dl { margin-top: .5em }
+.drm-tabs {
+  display: flex;
+  margin-top: .65em;
+  border-bottom: 1px solid var(--drm-line);
+  color: var(--drm-fog);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.drm .drm-tabs button {
+  position: relative;
+  flex: 1;
+  font-size: clamp(12px, .99vw, 16px);
+  font-weight: 700;
+  min-height: clamp(38px, 5.2vh, 52px);
+}
+.drm-tabs button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform .2s ease-out;
+}
+.drm-tabs button:hover { color: var(--drm-paper) }
+.drm .drm-tabs [aria-selected="true"] { color: var(--drm-gold); outline: none }
+.drm .drm-tabs [aria-selected="true"]:focus-visible { background: rgb(255 192 104 / 9%) }
+.drm-tabs [aria-selected="true"]::after { transform: scaleX(1) }
+.drm [role="tabpanel"] { animation: drm-arrive .24s ease-out both }
+.drm [role="tabpanel"]:focus-visible { outline: 1px solid var(--drm-ice); outline-offset: 6px }
+.drm-brief { color: #cddbe0; font-size: clamp(15px, min(1.16vw, 2.1vh), 19px); text-wrap: pretty }
+.drm .drm-voice { margin-block: 1.1em 1.35em }
+.drm-voice blockquote {
+  color: var(--drm-paper);
+  font-weight: 700;
+  font-size: clamp(26px, min(2.25vw, 4.2vh), 41px);
+  line-height: 1.12;
+  text-wrap: balance;
+  letter-spacing: -.015em;
+}
+.drm-voice figcaption {
+  font: 600 clamp(11px, .86vw, 15px)/1.4 var(--drm-mono);
+  color: var(--drm-ice);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.drm .drm-route {
+  list-style: none;
+  padding: 0;
+  margin-top: 1.6em;
+  counter-reset: drm-leg;
+  display: grid;
+  gap: 1.1em;
+}
+.drm-route li { position: relative; padding-left: 2.45em; counter-increment: drm-leg }
+.drm-route li::before {
+  content: counter(drm-leg, decimal-leading-zero);
+  position: absolute;
+  inset: .1em auto auto 0;
+  color: var(--drm-gold);
+  font: 500 .92em/1.4 var(--drm-mono);
+}
+.drm-route li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 1.7em auto -.8em .54em;
+  width: 1px;
+  background: var(--drm-line);
+}
+.drm-route h2 { color: var(--drm-paper); font-size: 1.12em; line-height: 1.45; letter-spacing: .02em }
+.drm-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.2vh clamp(18px, 2vw, 38px) }
+.drm-keys h2 { color: var(--drm-ice); padding-bottom: .5em; border-bottom: 1px solid var(--drm-line) }
+.drm-keys dl { margin-top: .45em }
 .drm-keys dl > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .6em;
-  min-height: clamp(25px, 4vh, 42px);
+  min-height: clamp(24px, 3.65vh, 40px);
 }
 .drm-keys dt { order: 1; display: flex; gap: 4px }
 .drm-keys kbd {
@@ -589,8 +780,10 @@ const styles = `
   background: #162538;
   border-radius: 3px;
 }
-.drm-notes { display: grid; gap: .45em; color: var(--drm-fog); font-size: .98em; text-wrap: pretty }
+.drm-notes { display: grid; margin-top: 1.8vh; gap: .45em; color: var(--drm-fog); font-size: .96em; text-wrap: pretty }
 .drm-notes b { margin-right: .35em; color: var(--drm-gold) }
+.drm-optional { padding-top: .5em; border-top: 1px solid var(--drm-line); font-size: .95em }
+.drm-optional kbd { color: var(--drm-paper); font: bold .96em var(--drm-mono) }
 
 @media (max-width: 980px) {
   .drm { --drm-left: max(env(safe-area-inset-left, 0px), 4.5vw) }
@@ -598,30 +791,30 @@ const styles = `
   .drm-settings, .drm-links { gap: 16px }
   .drm .drm-choices button { padding-right: 2.2em; letter-spacing: .115em }
 }
-@media (max-width: 660px) and (orientation: portrait) {
-  .drm { --drm-left: max(env(safe-area-inset-left, 0px), 6vw); --drm-column: min(80vw, 370px) }
+/* The narrow camera places the hull high in the middle of the frame. */
+@media (max-aspect-ratio: 29/25) {
+  .drm { --drm-left: max(env(safe-area-inset-left, 0px), 6vw); --drm-column: min(80vw, 410px) }
   .drm[data-page="title"] {
-    background: linear-gradient(180deg, #030b15e6 0%, #030b1570 21%, transparent 39%,
+    background: linear-gradient(180deg, #030b15e6 0%, #030b1570 21%, transparent 36%,
       transparent 45%, #030b15b8 69%, #030b15eb 100%);
   }
   .drm-frame { padding-block: max(env(safe-area-inset-top, 0px), 4vh) max(env(safe-area-inset-bottom, 0px), 3vh) }
+  .drm[data-page="title"] .drm-frame { gap: 2.2vh }
   .drm[data-page="title"] .drm-center { flex: 1; justify-content: space-between }
-  .drm[data-page="title"] .drm-lockup { margin-top: 3vh }
+  .drm[data-page="title"] .drm-identity { margin-top: 1.3vh; max-width: max(270px, 44vh) }
+  .drm .drm-hook { margin-top: .95em }
   .drm-sub { font-size: 5.5cqw; letter-spacing: .34em }
-  .drm[data-page="help"] .drm-frame { padding-top: max(env(safe-area-inset-top, 0px), 12px) }
 }
-@media (max-width: 510px), (max-height: 640px) {
-  .drm-guide-head {
-    position: sticky;
-    top: 0;
-    padding-block: .6em;
-    background: #050e19;
-    gap: .5em;
-  }
+@media (max-width: 510px), (max-height: 700px), (min-aspect-ratio: 2/1) {
+  .drm[data-page="help"] .drm-frame { padding-top: 0 }
+  .drm-guide-top { padding-top: max(.7em, env(safe-area-inset-top, 0px)); background: #050e19 }
+  .drm-guide-head { gap: .5em }
 }
 @media (max-width: 510px) {
   .drm[data-page="help"] { background: #030b15ec }
   .drm-guide-head h1 { font-size: clamp(18px, 5vw, 24px) }
+  .drm-tabs { letter-spacing: .06em }
+  .drm .drm-voice { margin-block: .4em 1em }
   .drm-keys { grid-template-columns: 1fr }
   .drm-keys dl > div { min-height: 32px }
   .drm-kicker span { letter-spacing: normal }
@@ -633,26 +826,61 @@ const styles = `
   .drm .drm-center { gap: clamp(20px, 5vh, 34px) }
   .drm-crest { width: 32px }
   .drm .drm-choices button { font-size: 14px }
+  .drm .drm-hook { margin-top: .85em; font-size: 13px }
   .drm .drm-objective { margin-top: .5em }
   .drm:is([data-page="won"], [data-page="lost"]) .drm-center { gap: 14px }
   .drm-log dl:first-child { padding-block: 8px }
   .drm-keys { row-gap: 12px }
+}
+@media (max-height: 620px) and (min-width: 700px) {
+  .drm[data-page="help"] { --drm-column: min(560px, 70vw) }
+  .drm-guide-top { padding-top: max(.35em, env(safe-area-inset-top, 0px)) }
+  .drm-tabs { margin-top: 0 }
+  .drm-keys dl { margin-top: .25em }
+  .drm-keys dl > div { min-height: 23px }
+  .drm-keys h2 { padding-bottom: .3em }
+  .drm-notes { margin-top: .8vh; gap: .28em }
+  .drm .drm-voice { margin-block: .4em 1em }
+  .drm .drm-route { margin-top: 1.1em; gap: .9em }
+}
+@media (max-height: 560px) and (min-width: 590px) {
+  .drm:is([data-page="won"], [data-page="lost"]) { --drm-column: clamp(530px, 65vw, 820px) }
+  .drm:is([data-page="won"], [data-page="lost"]) .drm-center {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3vw;
+  }
+  .drm-log { grid-area: 1 / 2 / span 2; align-self: center }
 }
 @media (max-height: 460px) {
   .drm { --drm-column: 254px }
   .drm .drm-mast { font-size: 10px; letter-spacing: .08em; gap: .7em }
   .drm .drm-frame { gap: 8px; padding-block: 8px }
   .drm .drm-center { gap: 14px }
+  .drm .drm-hook { margin-top: .5em; font-size: 12px }
   .drm-choices { gap: 1px }
+  .drm .drm-tabs button { min-height: 36px }
+  .drm-tabs { margin-top: 0 }
   .drm-crest { width: 28px }
   .drm h1 { font-size: 36px }
   .drm-guide-head h1 { font-size: 21px }
+}
+@media (max-height: 390px) {
+  .drm[data-page="title"] .drm-frame { padding-block: 6px; gap: 4px }
+  .drm[data-page="title"] .drm-center { gap: 8px }
+  .drm-choices { gap: 0 }
+}
+@media (min-width: 520px) and (max-height: 350px) {
+  .drm[data-page="title"] .drm-frame { padding-block: 4px }
+  .drm[data-page="title"] footer { display: flex; align-items: center; gap: 22px; width: max-content }
+  .drm-settings, .drm-links { font-size: 11px; gap: 12px }
 }
 @media (max-width: 355px) {
   .drm { --drm-column: 88vw }
   .drm .drm-mast { font-size: 10px; gap: .65em; letter-spacing: .06em }
   .drm-settings, .drm-links { font-size: 11px; gap: 12px }
   .drm .drm-choices button { font-size: 13px }
+  .drm .drm-hook { gap: .7em; font-size: 12px; letter-spacing: .01em }
   .drm-guide-head .drm-crest { display: none }
   .drm .drm-kicker { letter-spacing: .05em; gap: .55em }
   .drm h1 { font-size: 34px }
@@ -661,6 +889,11 @@ const styles = `
 @keyframes drm-arrive {
   from { opacity: 0; transform: translateY(7px) }
   to { opacity: 1; transform: translateY(0) }
+}
+@keyframes drm-tap {
+  from { opacity: .4; transform: skewX(-14deg) scaleY(.5) }
+  20% { opacity: 1; transform: skewX(-14deg) scaleY(1.6); box-shadow: 0 0 8px currentColor }
+  to { opacity: .9; transform: skewX(-14deg) }
 }
 @media (prefers-reduced-motion: reduce) {
   .drm *, .drm *::before, .drm *::after { animation: none !important; transition: none !important }
