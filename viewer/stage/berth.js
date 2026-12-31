@@ -2,6 +2,7 @@ import {
   Group, Mesh, BufferGeometry, Float32BufferAttribute, PlaneGeometry, MeshStandardMaterial, Texture, SRGBColorSpace,
   RepeatWrapping, SpotLight, FogExp2, MathUtils
 } from 'three'
+import { lightBands, workLights } from './worklights.js'
 import { exteriorLayer } from './worlds.js'
 import apronJpg from '../payload/concrete.jpg'
 import { metres, rampStation, rampToe, design } from './stations.js'
@@ -119,6 +120,7 @@ export function makeBerth(scene, grain, apron, field) {
     if(!field || trays.visible===enabled)return
     if(enabled&&!trays.children.length){
       const mat=new MeshStandardMaterial({color:0x766e68,roughness:.873,vertexColors:true,bumpMap:grain,bumpScale:.034})
+      mat.onBeforeCompile=workLights
       materials.push(mat)
       for(let i=0;i<field.centres.length;i++){
         const patch=terrainPatch(field,i)
@@ -134,6 +136,7 @@ export function makeBerth(scene, grain, apron, field) {
     bedding.value[1]=enabled?field.step*field.depth*.5:0
   }
   soil.onBeforeCompile = p=>{
+    workLights(p)
     p.uniforms.bedding=bedding
     p.uniforms.berthDetail={value:grain}
     p.uniforms.airlockDrop=drop
@@ -180,6 +183,7 @@ export function makeBerth(scene, grain, apron, field) {
         materials.push(mat)
         if(mat.emissiveIntensity>1)mat.emissiveIntensity*=.52
         used.add(mat)
+        if(mat.isMeshStandardMaterial)mat.onBeforeCompile=workLights
       }
       geometry.push(o.geometry)
       o.castShadow=o.receiveShadow=!!mat.vertexColors
@@ -195,6 +199,7 @@ export function makeBerth(scene, grain, apron, field) {
   scene.add(group)
   const fog=new FogExp2(0x17283c,.0057)
   return {
+    bands:lightBands(lights),
     update(visible,height=0,ramp=0,rough=false) {
       rocks(!!(visible&&rough))
       group.visible=visible

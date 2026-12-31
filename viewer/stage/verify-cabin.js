@@ -1,6 +1,7 @@
 // Run from stage/ with the viewer's NODE_PATH:
 // esbuild verify-cabin.js --bundle --platform=node --format=cjs | node
 import assert from 'node:assert/strict';
+import './verify-walk.js';
 import { BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Scene, Vector3 } from 'three';
 import { makeDepthPass } from './depth.js';
 import { cabinLength, cabinWidth, cabinHeight, cabinRuns } from './cabin.js';
@@ -160,7 +161,14 @@ assert.equal(scene.children.filter(n => n.isMesh).length, 1, 'No stale depth for
 const proxy = scene.children.find(n => n.isMesh);
 assert(proxy.visible && !proxy.material.colorWrite && proxy.material.depthWrite);
 assert(proxy.matrix.equals(room.children[0].matrixWorld));
+scene.matrixAutoUpdate = false;
+scene.updateMatrixWorld();
+assert(proxy.matrixWorld.equals(room.children[0].matrixWorld));
 assert.equal(proxy.geometry.attributes.position.count, 36, 'Only the solid box contributes to depth');
+room.position.y = -1.7;
+depth.update(true);
+assert(proxy.matrix.equals(room.children[0].matrixWorld));
+assert(Math.abs(proxy.matrix.elements[13] + .6) < 1e-6, 'The early pass must follow the moving section');
 room.visible = false;
 depth.update(true);
 assert(!proxy.visible);
