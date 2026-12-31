@@ -14,7 +14,7 @@ DECK='Airframe / Overhaul deck'
 TRAY='Airframe / Atmospheric rack'
 ACCESS=SHIP['overhauls']
 # One plane climbs from the seam ahead of the jump drive hatch, under all
-# three access lids, to the level deck that carries both mission packs.
+# three access lids, to the level deck that carries the mission packs.
 (FOOT,LOW),(HEAD,LEVEL)=SHIP['overhaulDeck']
 GRADE=(LEVEL-LOW)/(HEAD-FOOT)
 RAKE=Matrix.Identity(4);RAKE[2][1]=GRADE
@@ -79,39 +79,42 @@ def machinery():
     box((0,HEAD,LEVEL-.2),(8.,.24,.09),'iron',.006)
 
 def shoulders():
-    """One flat deck from rail to rail, with both cartridges let in flush."""
+    """One flat deck from rail to rail, with the cartridges let in flush."""
     part('Airframe / Mission sills')
     m=SHIP['magazine']
-    a,b=(slot['station'] for slot in SHIP['missionBays'])
     fore,stern=55.4,SHIP['stations'][-1]
     # The small trial cassette uses one shorter hole and an aft blank.
-    centres=[m['station']] if m['perDoor']==4 else [a,b]
+    centres=[m['station']] if m['perDoor']==4 else [slot['station'] for slot in SHIP['missionBays']]
     # The coaming bears on a hidden bed. The upper reveal clears the barrels
     # as the covers tip past vertical.
-    width,bed=2.794,5.512+SHIP['missionBays'][0]['rise']
+    width,bed=3.05,5.512+SHIP['missionBays'][0]['rise']
     sheet([(-width,fore),(width,fore),(width,stern),(-width,stern)],
           [contour(0,y,m['width']+.09,m['length']+.09,0) for y in centres],bed,bed-.221,'iron')
-    w,d=m['width']+.20,m['length']+.07
+    # Adjacent openings leave exactly one metre of deck between them.
+    w,d=m['width']+.20,m['length']+.08
     # The edges tuck under the inboard face of each side rail.
     edge=4.05
     sheet([(-edge,HEAD),(edge,HEAD),(edge,stern),(-edge,stern)],
           [contour(0,y,w,d,.082) for y in centres],LEVEL,LEVEL-.067)
     for y in centres:
         with frame((0,y,LEVEL)):traced(w+.069,d+.069,.104,.001,'iron',.028)
-    # Two edge lines and one shut line are the only marks on the deck.
+    # Two edge lines are the only other marks on the deck.
     for s in (-1,1):
         for x,breadth,mat in ((3.694,.045,'mustard'),(3.83,.016,'iron')):
             box((s*x,(HEAD+stern)*.5,LEVEL+.001),(breadth,stern-HEAD,.002),mat)
-    box((0,(a+b)*.5,LEVEL+.001),(7.3,.018,.002),'iron')
-    for y,code in zip(centres,'AB'):
-        label(code,(0,y-m['length']*.5-.29,LEVEL+.002),.24,'stencil',X,-Y,1)
+    for y,code in zip(centres,'ABC'):
+        label(code,(0,y-m['length']*.5-.24,LEVEL+.002),.2,'stencil',X,-Y,1)
     # Box girders carry the sockets without moving the workshop ceiling.
     hold=SHIP['stations'][-2]
-    for x in (-2.083,2.083):
+    for x in (-m['width']*.5-.093,m['width']*.5+.093):
         for lo,hi,bottom in ((fore,hold,2.956),(hold,stern,4.35)):
             box((x,(lo+hi)*.5,(bottom+LEVEL-.16)*.5),(.082,hi-lo,LEVEL-.16-bottom),'steel',.011)
-    for y in (fore+.102,a+2.434,b-2.434,stern-.124):
-        box((0,y,LEVEL-1.376),(5.471,.092,2.471),'iron',.016)
+    for y in (fore+.102,stern-.124):
+        box((0,y,LEVEL-1.376),(m['width']+.27,.092,2.471),'iron',.016)
+    # Shallow headers bridge the gaps. Tanks A23 and A24 lie across the ship
+    # beneath them, between the socket tubs.
+    for p,q in zip(centres,centres[1:]):
+        box((0,(p+q)*.5,LEVEL-.412),(m['width']+.27,.092,.543),'iron',.016)
 
 def photograph(name):
     pose={'podHatch':float(name=='rescueopen'),'separate':float(name in ('eject','capsule'))}

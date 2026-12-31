@@ -1002,10 +1002,10 @@ test('vessel selector follows the bank and links the 3D outline to the plan', t 
     assert.equal(find('.iv-category b').textContent,'Tankage')
   }
   update({id:'attictanks',mode:'cutaway',tank:'A23C'})
-  assert.equal(find('.iv-category span').textContent,'11.62 m³')
-  assert.equal(find('.iv-title').textContent,'5,927 kg C · 5,694 L')
+  assert.equal(find('.iv-category span').textContent,'5.98 m³')
+  assert.equal(find('.iv-title').textContent,'3,052 kg C · 2,932 L')
   click('.iv-help')
-  assert.match(find('.iv-intro p').textContent,/5,927 kg graphite and 5,694 L of torch water/)
+  assert.match(find('.iv-intro p').textContent,/3,052 kg graphite and 2,932 L of torch water/)
   update({id:'orbit',mode:'orbit',tank:''})
   assert.ok(picker.parentElement.hidden)
   assert.ok(!find('[data-tool="doors"]').parentElement.hidden)
@@ -1503,8 +1503,8 @@ test('Mission works by keyboard and touch and keeps shared door controls in sync
     const panel=f.find('#iv-mission')
     assert.equal(panel.hidden,false)
     const status=()=>f.find('[data-capacity]').textContent
-    assert.equal(status(),'72 cells · 0 survey')
-    for(const bay of ['A','B']){
+    assert.equal(status(),'72 cells · 1 survey')
+    for(const bay of ['A','C']){
       const control='[data-pack="'+bay+' survey"]'
       f.click(control)
       assert.deepEqual(f.events.at(-1),['pack',[bay,'survey']])
@@ -1512,8 +1512,8 @@ test('Mission works by keyboard and touch and keeps shared door controls in sync
       refreshGates(f.state)
       f.update({})
       assert.equal(f.find(control).getAttribute('aria-pressed'),'true')
-      assert.equal(status(),bay==='A'?'36 cells · 1 survey':'0 cells · 2 survey')
-      assert.equal(f.find('[data-shot="magazine"]').disabled,bay==='B')
+      assert.equal(status(),bay==='A'?'36 cells · 2 survey':'0 cells · 3 survey')
+      assert.equal(f.find('[data-shot="magazine"]').disabled,bay==='C')
     }
     const cycle=ids=>'[data-run="'+ids.join(' ')+'"]'
     for(const ids of [orbits,portProbes,starboardProbes,services,['quad'],['separate'],['podHatch']]){

@@ -16,7 +16,7 @@ function fixture(extra={}) {
 
 test('all pressure and privacy openings have two-way walking clearance and stop a sprint during closure',()=>{
   const s=fixture()
-  assert.equal(new Set(s.gates.map(g=>g.id)).size,85)
+  assert.equal(new Set(s.gates.map(g=>g.id)).size,89)
   assert.equal(s.gates.filter(g=>g.kind==='pressure').length,35)
   for(const g of s.gates.filter(g=>g.passage)){
     const axis=g.axis==='x'?'z':'x'
@@ -265,6 +265,7 @@ test('each interior door gets 20 full seconds at the open stop, even on a slow d
   for(const g of s.gates){
     if(['pressure','interior'].includes(g.kind))assert(!g.open&&g.progress===0,g.id)
     else if(g.kind==='fuel'||g.kind==='mission')assert(!g.open&&!g.progress,g.id)
+    else if(g.kind==='cover')assert.equal(g.open,s.packs[g.bay]==='missiles',g.id)
     else if(g.kind!=='external'&&g.id!=='lower')assert(g.open,g.id)
   }
   assert(commandGate(s,'outerP',true))
@@ -451,17 +452,21 @@ test('each bank launches only its own probes above the sealed deck, including sh
 test('each mission bay can exchange its own four covers for a sensor cartridge, including on shared links',()=>{
   const s=fixture({doors:true,lift:false})
   const lids=bay=>s.gates.filter(g=>g.bay===bay)
-  assert.deepEqual(s.packs,{A:'missiles',B:'missiles'})
-  for(const bay of ['A','B']){
+  assert.deepEqual(s.packs,{A:'missiles',B:'survey',C:'missiles'})
+  assert(lids('B').every(g=>!g.open&&g.blocked))
+  assert(fitPack(s,'B','missiles'))
+  setBank(s,'doors',true)
+  advanceGates(s,4)
+  for(const bay of ['A','B','C']){
     assert.equal(lids(bay).length,4)
     assert(lids(bay).every(g=>g.open&&g.progress===1))
   }
-  assert(!fitPack(s,'C','survey'))
+  assert(!fitPack(s,'D','survey'))
   assert(!fitPack(s,'A','unknown'))
-  assert(!fitPack(s,'B','missiles'))
-  assert(fitPack(s,'B','survey'))
+  assert(!fitPack(s,'C','missiles'))
+  assert(fitPack(s,'C','survey'))
   assert(s.doors&&lids('A').every(g=>g.open))
-  for(const g of lids('B')){
+  for(const g of lids('C')){
     assert(!commandGate(s,g.id,true))
     assert(!g.open&&!g.progress&&!g.time)
   }
@@ -478,12 +483,13 @@ test('each mission bay can exchange its own four covers for a sensor cartridge, 
   advanceGates(copy,0,true)
   for(const g of s.gates)assert.equal(copy.gateIndex[g.id].open,g.open,g.id)
   assert(fitPack(s,'A','survey'))
+  assert(fitPack(s,'B','survey'))
   setBank(s,'doors',true)
   assert(!s.doors)
   assert(fitPack(s,'B','missiles'))
   setBank(s,'doors',true)
   assert(lids('A').every(g=>!g.open)&&lids('B').every(g=>g.open))
-  assert.equal(viewRoute('#bays?bayA=bad&bayC=survey').pose.packs,undefined)
+  assert.equal(viewRoute('#bays?bayA=bad&bayD=survey').pose.packs,undefined)
 })
 
 test('bridge hatch, separation, return and the landed mounts keep their interlocks through reversal',()=>{

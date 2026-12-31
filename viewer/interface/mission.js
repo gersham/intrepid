@@ -14,7 +14,7 @@ const pack=(id,title)=>`<div class="iv-pack" role="group" aria-label="Bay ${id}"
   </div>`
 const rows=`
   <h3>Mission bays <span data-capacity></span></h3>
-  ${pack('A','Fore')}${pack('B','Aft')}
+  ${pack('A','Fore')}${pack('B','Mid')}${pack('C','Aft')}
   ${cameras(['bays','Mission deck'],['magazine','Open covers'])}
   <h3>Freight deck <span>24 TEU</span></h3>
   <div class="iv-shot-list" role="group" aria-label="Hold loadout">
@@ -75,7 +75,7 @@ export function missionPanel({panel,on,select,action}){
     const fit=state.packs??defaultPacks
     const count=Object.values(fit).filter(p=>p==='missiles').length
     const cells=count*ship.magazine.doors*ship.magazine.perDoor
-    const info=cells+' cells · '+(2-count)+' survey'
+    const info=cells+' cells · '+(Object.keys(fit).length-count)+' survey'
     if(capacity.textContent!==info)capacity.textContent=info
     for(const b of packs){
       const [id,type]=b.dataset.pack.split(' ')

@@ -20,6 +20,14 @@ function packProfile(m){
  const l=m.station-m.length/2
  const fill=(d,c,a='#ffd090',w=.034)=>'<path d="'+d+'" fill="'+c+'" stroke="'+a+'" stroke-width="'+w+'"/>'
  let p=fill(box(l,-m.roof,m.length,m.roof-m.base),'#1f2431','#ffbd68',.063)
+ if(m.type==='survey'){
+  // One cold telescope barrel beneath the flush pressure lid.
+  const y=m.station-.33
+  p+=fill(box(l+.03,-m.roof-.403,m.length-.06,.3),'#37677a','#9fe0ea')
+  p+=fill(box(y-.95,-m.roof+.03,1.9,1.5),'#29485a','#9fe0ea')+fill(box(y-.5,-m.base-.72,1,.6),'#1a3040','#9fe0ea')
+  p+=fill(box(m.station+1.2,-m.roof+.12,.95,.9),'#29485a','#9fe0ea')
+  return '<g data-id="'+m.key+'" class="room">'+p+'</g>'
+ }
  for(const j of [-1,1]){
   const y=m.station+j*m.doorSpan[1]*.5
   if(detail!=='arms'||!lidsOpen)p+=fill(box(y-m.doorSpan[1]/2+.022,-m.roof-.403,m.doorSpan[1]-.044,.274),'#b77146')
@@ -35,15 +43,24 @@ function packProfile(m){
  }
  return '<g data-id="'+m.key+'" class="room">'+p+'</g>'
 }
+// Main shutter, spectrometer and guide windows on the sensor lid, bow up.
+function surveyPlan(cx,cy,k){
+ const g=1.27*k,m=selectedMagazine()
+ return roundBox(cx-m.width*k/2+4,cy-m.length*k/2+3,m.width*k-8,m.length*k-6,6,'#254355','#9fe0ea',1.5)
+  +dot(cx-.335*g,cy-.26*g,.98*g,'#0a171f','#9fe0ea',2)+dot(cx-.335*g,cy-.26*g,.74*g,'#18394b','#66a9bd',1.2)
+  +dot(cx-.335*g,cy-.26*g,.24*g,'#0a171f','#9fe0ea',1)
+  +dot(cx+1.337*g,cy-.296*g,.3*g,'#0a171f','#9fe0ea',1.4)+dot(cx+1.278*g,cy+1.41*g,.25*g,'#0a171f','#9fe0ea',1.4)
+}
 function armament(){
- const m=selectedMagazine(),packs=missionPacks(),total=packs.length*m.doors
+ const m=selectedMagazine(),packs=missionPacks(),total=packs.filter(u=>u.type==='missiles').length*m.doors
  let out=subTitle(360,30,total*m.perDoor+' CELLS     /     '+total+' INDEPENDENT COVERS     /     '+m.missileLength+' m ROUNDS')
  for(const [i,unit] of packs.entries()){
-  const k=233/m.length,cx=compact?360:i?521:199,cy=207
+  const k=compact?233/m.length:37,cx=compact?360:135+225*i,cy=207
   out+=subTitle(cx,68,'BAY '+unit.id+'    /    STA '+unit.station.toFixed(2),'middle',paper)
   const col=active(unit.key)?amber:'#7797aa'
   let body=roundBox(cx-m.width*k/2-5,cy-m.length*k/2-4,m.width*k+10,m.length*k+8,7,'#19303f',col,1.7)
-  for(const row of [-1,1])for(const side of [-1,1]){
+  if(unit.type==='survey')body+=surveyPlan(cx,cy,k)
+  else for(const row of [-1,1])for(const side of [-1,1]){
    const n=1+4*i+(side>0?1:0)+(row>0?2:0),w=m.doorSpan[0]*k,d=m.doorSpan[1]*k
    const x=cx+side*w/2,y=cy+row*d/2
    let bay=roundBox(-w/2+3,-d/2+2,w-6,d-4,4,'#091723','#6f8594',1)
@@ -56,18 +73,18 @@ function armament(){
    if(!lidsOpen){
     bay+=roundBox(-w/2+3,-d/2+2,w-6,d-4,4,'#254355','#8ea9bb',1.5)
     bay+=roundBox(-w/2+9,-d/2+10,w-18,d-20,4,'#1a3445','#547388',1)
-    bay+=font(0,4,'0'+n,26,paper)+font(0,23,m.perDoor+' CELLS',10,amber)
+    bay+=font(0,4,String(n).padStart(2,'0'),26,paper)+font(0,23,m.perDoor+' CELLS',10,amber)
    }
    const hinge=side*(w*.5+1)
    bay+=line('M'+hinge+' -35v18M'+hinge+' 17v18',amber,4.6)
    if(lidsOpen){
     bay+=roundBox(hinge+(side>0?6:-16),-d/2+5,10,d-10,2,'#5f4937',amber,1.4)
-    out+=font(x+side*(w/2+30),y+4,'0'+n,11,amber)
+    out+=font(x,cy+row*(m.length*k/2+13)+4,String(n).padStart(2,'0'),11,amber)
    }
    body+=groupAt(x,y,1,bay)
   }
   out+=roomGroup(unit.key,body)
-  out+=font(cx,355,unit.host==='eng'?'Above engineering':'Above the vehicle bay',13,paper)
+  out+=font(cx,355,(unit.type==='survey'?'Sensors · ':'')+(unit.host==='eng'?'Above engineering':'Above the vehicle bay'),13,paper)
  }
  out+=font(360,385,(lidsOpen?'Covers open':'Covers closed')+'    /    '+m.width.toFixed(2)+' × '+m.length.toFixed(2)+' m per pack',13,muted)
  const end=s.stations.at(-1),start=54
@@ -127,7 +144,7 @@ function missionPlate(){
  for(const [v,dx,dy,title,sgn,col] of [
   [q.station,0,0,'Quadcopters',-1,sea],[s.crossroads.rescue,0,0,'Roof lift',1,blue],
   [ports[0].station,0,-12,'Jump drive',-1,blue],[ports[2].station,ports[2].x,-11,'Reactors',1,blue],
-  [s.missionBays[0].station,-2,-12,'Bay A',-1,amber],[s.missionBays[1].station,-2,-8,'Bay B',-1,amber],
+  ...s.missionBays.map((b,i)=>[b.station,-2,[-55,93,88][i],'Bay '+b.id,-1,amber]),
   [o.stations[1],probePlan(1).center[0],-13,'Bow hatches',1,sea],[u.upper,u.offset,-67,'Wing posts',1,amber]
  ]){
   const a=X+dx*k,b=Y(v),c=X+sgn*133,end=c+sgn*31

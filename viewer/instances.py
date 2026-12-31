@@ -46,14 +46,16 @@ def expand(path):
                    SCALE=accessor(np.tile(scale,(n,1)).astype('<f4')))
    node.setdefault('extensions',{})[EXT]=dict(attributes=attributes)
    total+=n
- # Keep the two optional cartridges available as a second scene so the
- # default scene imports cleanly with the paired missile loadout.
+ # The main scene carries the default pack in every bay. The exchange packs
+ # go in a second scene, so the main scene imports cleanly by itself.
  main=doc['scenes'][doc.get('scene',0)]
- alternatives=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('payload')=='survey']
+ alternatives=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('fitted') is False]
  if alternatives:
-  assert len(alternatives)==2,alternatives
+  bays={nodes[i]['extras']['missionBay'] for i in alternatives}
+  fitted={nodes[i]['extras']['missionBay'] for i in main['nodes'] if nodes[i].get('extras',{}).get('fitted')}
+  assert bays==fitted,(bays,fitted)
   main['nodes']=[i for i in main['nodes'] if i not in alternatives]
-  doc['scenes'].append(dict(name='Survey cartridges',nodes=alternatives))
+  doc['scenes'].append(dict(name='Exchange packs',nodes=alternatives))
  cargo=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('payload')=='freight']
  if cargo:
   # Importers without the switching rig see the APC and its four double

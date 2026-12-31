@@ -109,44 +109,33 @@ def voids():
      # The starboard tray is routed along the accessible tube wall.
      if up==1 and s>0 and a in (16,22,25,27,34):continue
      if up==1 and a==50.8:
-      # Run the full cable tray outside both tubs to the aft pressure
-      # frame. The old inboard turn at the back of the hold crossed bay B.
+      # Run the full cable tray outside the three tubs to the aft pressure
+      # frame. Past station 55 every fitting stays outboard of the coamings.
       hinge=SPEC['stations'][-1];rise=SPEC['freight']['crownRise']
       for k in range(4):
        x=1.261+.198*k;z=z0+.326+k%2*.079
        hose([(x,a,z),(x,50.966,z),(x+1.027,51.412,z),(x+1.182,52.276,z),
-             (x+1.182,53.22,z),(x+1.182,55.77,z+rise),(x+1.182,hinge-.238,z+rise),(x+1.182,hinge-.143,z+rise)],.091,'cu' if k==2 else 'metal',12,6)
-       ring((x+1.182,hinge-.178,z+rise),.098,.089,.094,'brass',Y,16,.004)
-      box((2.747,hinge-.088,2.935+rise),(.904,.141,.5),'iron',.018)
+             (x+1.182,53.22,z),(x+1.682,55.5,z+rise),(x+1.682,hinge-.238,z+rise),(x+1.682,hinge-.143,z+rise)],.091,'cu' if k==2 else 'metal',12,6)
+       ring((x+1.682,hinge-.178,z+rise),.098,.089,.094,'brass',Y,16,.004)
+      box((3.247,hinge-.088,2.935+rise),(.904,.141,.5),'iron',.018)
       for y in (51.376,53.92,56.536,59.066,61.85,64.325,66.765,68.985,hinge-.256):
        r=rise if y>55 else 0
-       box((2.935,y,3.105+r),(1.462,.165,.128),'metal',.02)
+       wide=y>52
+       box((3.37 if wide else 2.935,y,3.105+r),(.95 if wide else 1.462,.165,.128),'metal',.02)
        # The first high-bay brace sits ahead of the sloping deck. Its
        # foot is high enough for the hoist, its head below the socket bed.
        short=55<y<57
        head=5.79 if short else 5.0505+r
        start=3.0295+r
-       box((3.527,y,(start+head)/2),(.161,.162,head-start),'iron',.012)
-       bar((3.491,y,3.177+r),(2.237,y,5.345 if short else 4.988+r),.151,.122,'steel',.017)
+       box((3.86 if wide else 3.527,y,(start+head)/2),(.1 if wide else .161,.162,head-start),'iron',.012)
+       bar((3.82 if wide else 3.491,y,3.177+r),(3.02 if wide else 2.237,y,5.345 if short else 4.988+r),.151,.122,'steel',.017)
       for k in range(14):
        # Step the cabinets up *after* the socket, allowing for the front
        # edge of each cabinet rather than just its centre.
        centre,height=4.354+(rise if k>4 else 0),.745
        if k==3:centre,height=5.061,.614
        if k==4:centre=5.58
-       box((2.705,52.056+1.37*k,centre),(.873,1.293,height),'iron',.041,.068)
-      # Power distribution cabinets move to the gap between sockets.
-      first,last=[module_station(v['station']) for v in SHIP['missionBays']]
-      centre=(first+last)*.5
-      for bay in (-1,1):
-       y=centre+bay*1.818+.673
-       box((1.589,y,4.293+rise),(.765,3.26,1.517),'metal',.066,.115)
-       box((1.217,y,4.284+rise),(.135,3.19,1.218),'iron',.025,.082)
-       for k in range(5):
-        v=y+.61*(k-2)
-        box((1.191,v,4.282+rise),(.092,.578,1.132),'steel',.018,.053)
-        box((1.143,v,4.66+rise),(.013,.264,.043),'safety' if k==0 else 'rim',.004)
-        bar((1.314,v,3.548+rise),(1.879,v,2.677+rise),.134,.129,'iron',.013)
+       box((3.36,52.056+1.37*k,centre),(.82,1.293,height),'iron',.041,.068)
       continue
      if up==1 and a==57:continue
      if up<0:

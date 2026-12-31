@@ -62,14 +62,16 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
   }
 })
 
-test('plan, interchangeable cartridges and hinge axes agree at both dorsal stations', () => {
+test('plan, interchangeable cartridges and hinge axes agree at every dorsal station', () => {
   const {missionBays, magazine} = ship
   assert.deepEqual(plan.missionBays, missionBays)
   assert.deepEqual(plan.overhaulDeck,ship.overhaulDeck)
-  // Both packs finish flush with the level deck at the head of the slope.
+  // Every pack finishes flush with the level deck at the head of the slope.
   const deck=ship.overhaulDeck[1][1]
   for (const [i, {id, station, rise}] of missionBays.entries()) {
-    const slot = plan.areas.find(a => a.id === (i ? 'magazineB' : 'magazine'))
+    // Each deck opening runs 40 mm past both ends of its cartridge.
+    if (i) assert.ok(Math.abs(station-missionBays[i-1].station-magazine.length-.08-1)<1e-9, 'one metre between packs')
+    const slot = plan.areas.find(a => a.id === (i ? 'magazine'+id : 'magazine'))
     assert.equal(slot.y, station)
     const modules = names.filter(n => meta.modules[n]?.bay === id)
     const lids = meta.doors.filter(d => modules.includes(d.name))

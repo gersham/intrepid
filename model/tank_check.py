@@ -74,7 +74,7 @@ def inventory():
             bound=contents(volume, fraction=1/(1+PACKING))
             assert bound['massKg']>totals['massKg']
             assert math.isclose(bound['margin'], bound['bed']*(1-WATER_FILL))
-            assert math.isclose(totals['massKg'],1125390.661,abs_tol=.001)
+            assert math.isclose(totals['massKg'],1115140.015,abs_tol=.001)
     print('Both volume calculations agree for',len(cells),'installed tanks, each liner and jacket.')
 
 
@@ -84,17 +84,17 @@ def performance():
     from propulsion import G, DRY, JET_POWER, LIMIT, MAX_FORCE, TORCH, Load, loads
     assert TORCH['units']==2 and MAX_FORCE==200.e6 and abs(LIMIT/G-10)<1e-12
     ref,crew,upper=loads()
-    assert round(ref.acceleration(),2)==9.60
-    assert round(crew.acceleration(),2)==9.47
-    assert round(upper.acceleration(),2)==8.47
+    assert round(ref.acceleration(),2)==9.64
+    assert round(crew.acceleration(),2)==9.52
+    assert round(upper.acceleration(),2)==8.52
     from propulsion import JET_INPUT, TORCH_DRAW, BUS, JUMP, POWER, jump, reactant_kg, leg
     assert POWER['plants']==2 and POWER['maxGWEach']==450 and BUS==.9e12
     assert JUMP['drawGW']==100 and JUMP['ratingC']==450
     assert TORCH_DRAW==360.e9 and JET_INPUT==288.e9 and JET_POWER==28.8e12 and TORCH["reference"]["thrustGain"]==100
     assert math.isclose(MAX_FORCE**2/(2*JET_POWER),694.44444444)
-    assert 123.77 < ref.burn(10)[0] < 123.79
-    assert abs(sum(ref.burn(10))-3176.36702)<1.e-4
-    assert abs(sum(ref.burn(1,.2))/3600-57.526688)<.0001
+    assert 109.01 < ref.burn(10)[0] < 109.03
+    assert abs(sum(ref.burn(10))-3161.606088)<1.e-4
+    assert abs(sum(ref.burn(1,.2))/3600-57.374973)<.0001
     assert abs(jump()[0]-36.9609856263)<1.e-6
     assert abs(jump()[1]-1.441994487)<1.e-9
     assert math.isclose(jump(reserve=.2)[1]*.8,jump()[1])
@@ -111,14 +111,14 @@ def performance():
     assert ref.endurance(1,.2,used_kg=used)==(0.,0.)
     assert math.isclose(reactant_kg(3600., TORCH_DRAW)*1000,7.209972436)
     assert math.isclose(ref.endurance(.5,services_gw=540)[0]/3600,288.489313746)
-    assert round(ref.endurance(.5)[0]/3600,2)==352.37
-    assert round(ref.endurance(1,used_kg=used)[0]/3600,2)==88.09
+    assert round(ref.endurance(.5)[0]/3600,2)==350.86
+    assert round(ref.endurance(1,used_kg=used)[0]/3600,2)==87.71
     duration,watts=ref.endurance(.5,used_kg=used,services_gw=15,balance=True)
     assert math.isclose(duration,watts/TORCH_DRAW*sum(ref.burn(.5)))
     assert math.isclose(reactant_kg(duration,watts+15e9),CAPACITY-used)
     assert watts<TORCH_DRAW and duration>ref.endurance(.5,used_kg=used,services_gw=15)[0]
-    assert round(ref.endurance(.5,.2)[0]/3600,2)==230.11
-    assert round(ref.endurance(.75)[0]/3600,2)==156.61
+    assert round(ref.endurance(.5,.2)[0]/3600,2)==229.50
+    assert round(ref.endurance(.75)[0]/3600,2)==155.94
     for command in (.5,.75,1,2,10):
         assert math.isclose(ref.endurance(command,.2)[0],sum(ref.burn(command,.2)))
     a,time=leg(384400.,9000.,120.)

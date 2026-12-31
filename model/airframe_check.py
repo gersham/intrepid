@@ -80,7 +80,7 @@ def check_topside():
  rack='Machinery / Deck services'
  start,end=physical(51.4),physical(69.4)
  low,high=[-15.,14.5,2.3],[15.,end+.1,10.]
- parts=boxes(lambda p:p.startswith('Airframe /') or p==rack,low,high)
+ parts=boxes(lambda p:p.startswith(('Airframe /','Machinery / Magazine / Containment')) or p==rack,low,high)
  skin=bvh(parts)
  labels=parts[2]
  def strike(origin,ray):
@@ -99,10 +99,15 @@ def check_topside():
    for x,_,z in section:
     top=strike((side*x,y,12.),(0,0,-1))
     assert top>z-.178,('Unlined coolant channel',side*x,y,z,top)
-  # Inspect each cabinet across the change in height aft of Bay A.
-  for x in np.arange(2.16,3.69,.035):
-   for y in np.arange(59.22,61.56,.035):
-    assert strike((x*side,y,12.),(0,0,-1))>5.78,('Low sill',x*side,y)
+  # The deck runs unbroken beside the mission sockets and across the
+  # bridges between them.
+  m=SHIP['magazine'];bays=[b['station'] for b in SHIP['missionBays']]
+  edge=m['width']/2+.12
+  spans=[(edge,3.69,59.22,61.56)]+[(.01,edge,a+m['length']/2+.05,b-m['length']/2-.05) for a,b in zip(bays,bays[1:])]
+  for lo,hi,fore,aft in spans:
+   for x in np.arange(lo,hi,.035):
+    for y in np.arange(fore,aft,.035):
+     assert strike((x*side,y,12.),(0,0,-1))>SHIP['overhaulDeck'][1][1]-.02,('Low sill',x*side,y)
   # Shallow lines of sight across the rack end, drive lip and rail foot.
   for target,view in [((4.704,15.865,2.617),(2.6,.77,1.)),
                       ((2.831,44.042,5.104),(-1.05,-1.33,1.)),

@@ -488,9 +488,10 @@ test('the alternating module scenes and both halves of the detached pod keep the
  const model=bindShip(shipFixture(),state)
  const tick=dt=>model.update(dt,state)
  tick(0)
- assert.equal(model.doors.length,8)
- for(const bay of ['A','B'])for(const type of ['survey','missiles']){
-   assert(fitPack(state,bay,type))
+ assert.equal(model.doors.length,12)
+ for(const bay of ['A','B','C'])for(const type of ['survey','missiles']){
+   fitPack(state,bay,type)
+   assert.equal(state.packs[bay],type)
    tick(.1)
    assert(model.packs.filter(e=>e.bay===bay&&e.pack===type).length>0)
    for(const e of model.packs)assert.equal(e.node.visible,state.packs[e.bay]===e.pack)

@@ -57,8 +57,8 @@ def group(part):
   last=part.split()[-1]
   if last.isdigit():
    span=36 if '/ Round ' in part else 4
-   last='AB'[(int(last)-1)//span]
-  assert last in ('A','B'),part
+   last=SHIP['missionBays'][(int(last)-1)//span]['id']
+  assert last in [b['id'] for b in SHIP['missionBays']],part
   return 'Machinery / Magazine '+last
  if part.startswith('Machinery / Power plant'):return 'Machinery / Power plants'
  if part.startswith('Machinery / ') and ('reserves' in part or 'air separation' in part):return 'Machinery / Wing systems'
@@ -289,11 +289,13 @@ def export(style,berth=False):
    meta['mechanisms'].append(dict(name=slug,**rule))
    node['extras']['mechanism']=rule['gate']
   if area.startswith(('Airframe / Survey ','Machinery / Magazine ')) or area in outfitting.HINGES:
-   slot='AB'[(int(area[-2:])-1)//4] if area in outfitting.HINGES else area[-1]
+   slot=SHIP['missionBays'][(int(area[-2:])-1)//4]['id'] if area in outfitting.HINGES else area[-1]
    pack='survey' if area.startswith('Airframe / Survey ') else 'missiles'
    meta['modules'][slug]=dict(bay=slot,pack=pack)
    node['extras']['missionBay']=slot
    node['extras']['payload']=pack
+   # viewer/instances.py leaves the default fit in the main scene.
+   node['extras']['fitted']=pack==next(b['default'] for b in SHIP['missionBays'] if b['id']==slot)
   if area in atelier_desk.DESKS:meta['consoles'].append(dict(name=slug,**atelier_desk.DESKS[area]))
   if area in fuel_hatches.MOTION:meta['fuel'].append(dict(name=slug,release=fuel_hatches.CONFIG['release'],**fuel_hatches.MOTION[area]))
   if area in scoops.MOTION:meta['scoops'].append(dict(name=slug,**scoops.MOTION[area]))
@@ -355,7 +357,7 @@ def export(style,berth=False):
   for key in gates.GATES:
    leaves=5 if key.startswith(('shaft','storeP4','storeS4')) else 2
    assert sum(item['gate']==key for item in meta['gates'])==leaves,key
-  assert len(meta['mechanisms'])==len(mechanisms.MOTION) and len(meta['modules'])==12
+  assert len(meta['mechanisms'])==len(mechanisms.MOTION) and len(meta['modules'])==6*len(SHIP['missionBays'])
   assert len(meta['doors'])==8 and len(meta['landing'])==len(ARMS) and len(meta['lock'])==len(drop.MOTION)
   glb(WORK/'Intrepid-raw.glb',data,bin)
   (DIR/'manifest.json').write_text(json.dumps(meta,separators=(',',':'),allow_nan=False))

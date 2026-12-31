@@ -82,7 +82,7 @@ for(const state of [true,false])for(const small of [false,true]){
 }
 chart.sheet('main')
 assert(arm.longitudinal().includes('data-id="magazine"'))
-assert(arm.longitudinal().includes('data-id="magazineB"'))
+for(const id of ['magazineB','magazineC'])assert(arm.longitudinal().includes('data-id="'+id+'"'))
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} ≠ ${b}`)
 const {bridge:B,accommodation:Q,crew:people}=s
 assert.deepEqual(crew.bridgeStations,[[-1.64,33.1,'HELM'],[1.64,33.1,'OPERATIONS'],[0,37.05,'COMMAND']])
@@ -335,7 +335,7 @@ for(const passage of [1.4,1.6,1.8]){
  assert.equal(tip.front+Math.max(...tip.outline.map(p=>p[1])),tip.base)
  assert(tip.offset+Math.max(...tip.outline.map(p=>p[0]))<beam(65))
  const cfg=s.magazine,mag=main.find(r=>r.id==='magazine')
- // The covers of both packs finish flush with one level deck.
+ // The covers of every pack finish flush with one level deck.
  for(const bay of s.missionBays)close(cfg.roof+bay.rise+.403,s.overhaulDeck[1][1])
  close(s.overhaulDeck[1][1],5.512+s.freight.crownRise)
  for(const port of s.overhauls)assert(port.station-port.length/2>s.overhaulDeck[0][0]&&port.station+port.length/2<s.overhaulDeck[1][0])
@@ -346,7 +346,10 @@ for(const passage of [1.4,1.6,1.8]){
  assert.equal(cfg.doors*cfg.perDoor,36)
  assert.equal(s.compactMagazine.perDoor*s.compactMagazine.doors,16)
  assert.equal(cfg.doors,4)
- assert(cfg.station-cfg.length/2>54&&cfg.station+cfg.length/2<s.bayStairs.aft)
+ // Pack A is centred over engineering. Its aft end passes above the
+ // bulkhead and the bay stairs, clear of the hold ceiling.
+ assert(cfg.station-cfg.length/2>54.8&&cfg.station<59.6)
+ assert(cfg.base+s.missionBays[0].rise>s.bayHeight+s.bayElevation)
  assert(cfg.width>=cfg.doorSpan[0]*2&&cfg.length>=cfg.doorSpan[1]*2)
  assert(cfg.width/2<3.8)
  close(main.find(r=>r.id==='eng').area,7.6*(59.6-54.8))
@@ -399,9 +402,15 @@ const plan=modelPlan()
 const magazineArea=plan.areas.find(a=>a.id==='magazine')
 close(magazineArea.y,ship.magazine.station)
 close(magazineArea.area,ship.magazine.width*ship.magazine.length)
-const aftPack=plan.areas.find(a=>a.id==='magazineB')
-close(aftPack.y,ship.missionBays[1].station)
-close(aftPack.area,magazineArea.area)
+// Every opening is 80 mm longer than its cartridge. Exactly one metre of
+// deck separates neighbours.
+for(const [i,bay] of ship.missionBays.entries()){
+ const area=plan.areas.find(a=>a.id===(i?'magazine'+bay.id:'magazine'))
+ close(area.y,bay.station)
+ close(area.area,magazineArea.area)
+ if(i)close(bay.station-ship.missionBays[i-1].station-ship.magazine.length-.08,1)
+}
+const aftPack=plan.areas.find(a=>a.id==='magazine'+ship.missionBays.at(-1).id)
 assert(aftPack.y-magazineArea.y>ship.magazine.length)
 assert(aftPack.y-ship.magazine.length/2>ship.bayStairs.aft)
 // The removable tub stops at 74.62 m. Its longest side rails extend
@@ -622,21 +631,21 @@ assert.equal(s.stations.at(-1)-F.aft,14)
  const both=cells.filter(c=>c.kind==='combined'),crew=cells.filter(c=>c.kind==='fresh')
  assert.equal(both.length,137)
  assert.equal(crew.length,6)
- const expected={volume:1126.384132,solid:337.915239,pores:225.276826,freeWater:326.651398,water:551.928224,margin:236.540668}
+ const expected={volume:1116.124437,solid:334.837331,pores:223.224887,freeWater:323.676087,water:546.900974,margin:234.386132}
  for(const [field,value] of Object.entries(expected))assert.equal(+sum(both,field).toFixed(6),value,field)
- for(const [field,tonnes] of [['carbonKg',574.455907],['waterKg',550.934754],['massKg',1125.390661]]){
+ for(const [field,tonnes] of [['carbonKg',569.223463],['waterKg',545.916552],['massKg',1115.140015]]){
   assert.equal(+(sum(both,field)/1000).toFixed(6),tonnes,field)
  }
  assert.equal(+sum(crew,'volume').toFixed(6),27.684251)
  assert.equal(+sum(crew,'water').toFixed(6),27.130566)
- assert.equal(Math.round(sum(cells,'water')*1000),579059)
+ assert.equal(Math.round(sum(cells,'water')*1000),574032)
  const flight=chart.tankPerformance()
  assert.equal(flight.thrust,200)
  assert.equal(flight.dryTonnes,1000)
- assert.equal(+flight.g.toFixed(6),9.595565)
- assert.equal(+flight.gWithWater.toFixed(6),9.474837)
+ assert.equal(+flight.g.toFixed(6),9.642068)
+ assert.equal(+flight.gWithWater.toFixed(6),9.520174)
  for(const value of ['Fixed tail','60% packing','98% fill','30% GRAPHITE','20% PORE WATER','29% FREE WATER','21% MARGIN',
-  '1,700 kg/m³','998.2 kg/m³','574.456','550.935','1,126.384','1,125.391','27,131 L','579,059 L','2,125.391 t','2,152.472 t','9.596 g','9.475 g']){
+  '1,700 kg/m³','998.2 kg/m³','569.223','545.917','1,116.124','1,115.140','27,131 L','574,032 L','2,115.140 t','2,142.222 t','9.642 g','9.520 g']){
   assert(sheets.tankage.includes(value),value+' missing from tankage plate')
  }
  for(const tank of ['F01P','A01S','T12C','K01C','W01C']){

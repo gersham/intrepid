@@ -194,7 +194,7 @@ function longitudinal(){
  const stop=liftPose(liftProgress),mode=stop.car===1?'Lowered':stop.car===0?'Stowed':'In transit'
  let body=strip('all',188,-2.65,86.65,[
   [2,'Lift',99,-3.59],[10.89,'Mess',99,-4.54],[17.93,'Turret',99,-6.02,0,amber],[24.9,'Office',99,-4.61],[34,'Bridge',99,-5.03],[45.4,'Jump',99,-5.5],
-  [51.4,'Plant',99,-5.5],[m.station,missionPacks().length*m.doors*m.perDoor+' cells',99,-5.88,-1,amber],[68.1,'Fins  '+s.stabilizers.cant+'°',99,-8.44,-6,aqua],[85,'Tail',99,-5.1],
+  [51.4,'Plant',99,-5.5],[m.station,missionPacks().filter(u=>u.type==='missiles').length*m.doors*m.perDoor+' cells',99,-5.88,-1,amber],[68.1,'Fins  '+s.stabilizers.cant+'°',99,-8.44,-6,aqua],[85,'Tail',99,-5.1],
   [s.orbital.stations[1],'Probe trays',242,-s.orbital.height,19,aqua],[s.landingGear[0][1],'Nose gear',242,5],[s.landingGear[1][1],'Main gear × 2',242,5],[75.3,'Hinge  75.00',242,2.6,0,amber]])
  body+=rule('M22 251H698M22 531H698')
  body+=subTitle(24,274,'01    /    HABITATION & COMMAND','start')
@@ -207,8 +207,7 @@ function longitudinal(){
  body+=subTitle(24,555,'02    /    PROPULSION & VEHICLE DECK','start')
  body+=micro(696,555,'RAMP    /    '+(closed?'RAISED':'LOWERED'),aqua,'end')
  body+=strip('aft',696,41.55,86.95,[
-  [45.4,'Jump drive',580,-5.5],[51.4,'Plant 01',580,-5.5],[m.station,compact?'Compact fit':'Bay A',580,-5.81,0,amber],
-  [72.4,compact?'Aft blank':'Bay B',572,-7.08,0,aqua],[84,'Fixed stern',580,-5.13],[47.6,'Service',777,2.98],
+  [45.4,'Jump drive',580,-5.5],[51.4,'Plant 01',580,-5.5],...s.missionBays.map((u,i)=>[i||!compact?u.station:m.station,compact?i?'Blank '+u.id:'Compact':'Bay '+u.id,i?572:580,i?-7.08:-5.81,0,i===1?aqua:amber]),[84,'Fixed stern',580,-5.13],[47.6,'Service',777,2.98],
   [s.landingGear[1][1],'Main gear',777,5,-18],[60.3,'Landing',777,2.5,20,aqua],[68,'Floor  −2.50 m',777,2.5],
   [77.5,closed?'Ramp raised':'Ramp lowered',777,closed?.6:3.72,0,amber]])
  return body
