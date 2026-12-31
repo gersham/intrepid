@@ -87,7 +87,7 @@ check('the low parts of the actual meshes fit the collision footprints, includin
 })
 
 check('the landmarks are visible from the ship and their survey positions', t => {
-  const { group,sites } = field(t)
+  const { group,sites,update } = field(t)
   const ray = new T.Raycaster()
   const landmarks = {
     mast: [-10.45,1.39,-69.55], fossil: [-19.5,1.25,-110.76], resonator: [29,2.91,-124.78],
@@ -121,6 +121,23 @@ check('the landmarks are visible from the ship and their survey positions', t =>
     const hit = ray.intersectObject(group,true)[0]
     assert.ok(hit?.object === lights && hit.point.distanceTo(target) < .02)
   }
+  // Kit's destination is revealed when the player fits the cell. Trace the
+  // actual strokes, including the ends of the stencil, from standing height.
+  update({ evidence:{found:{resonator:true}} },0)
+  const index = lights.geometry.index.array
+  let strokes = 0
+  for (let i = 0; i < index.length; i += 3) {
+    const a = new T.Vector3().fromBufferAttribute(p,index[i])
+    if (Math.abs(a.z+123.316) > .001 || a.y < 1.24 || Math.abs(a.x-29.45) > .36) continue
+    const b = new T.Vector3().fromBufferAttribute(p,index[i+1])
+    const c = new T.Vector3().fromBufferAttribute(p,index[i+2])
+    const target = a.add(b).add(c).divideScalar(3)
+    ray.set(eye,target.clone().sub(eye).normalize())
+    const hit = ray.intersectObject(group,true)[0]
+    assert.ok(hit?.object === lights && hit.point.distanceTo(target)<.01)
+    strokes++
+  }
+  assert.ok(strokes>20)
 })
 
 check('map selection reverses the illuminated trail back to the lift', t => {
@@ -186,6 +203,67 @@ check('three short and two long taps move the cable, the cell seats and pause fr
   assert.equal(cell.visible,true)
 })
 
+check('only fresh readings send a wave through the glass, then the field settles', t => {
+  const live = field(t), saved = field(t)
+  const state = {evidence:{found:{mast:true}}}
+  live.update({evidence:{found:{}}},0)
+  live.update(state,0)
+  saved.update(state,0)
+  const lights = site => site.group.getObjectByName('Survey lamps and inclusions').geometry.attributes
+  const crystal = site => site.group.getObjectByName('Suspended resonator')
+  function peak(site,side) {
+    const {position,color} = lights(site)
+    let blue = 0
+    for (let i=0; i<position.count; i++) {
+      // The lower limbs of the coil, clear of the crest and the sounding stones.
+      const x = position.getX(i), y = position.getY(i)
+      if (position.getZ(i)<-113 && y>4 && y<30 && side*x>12 && x<23)
+        blue = Math.max(blue,color.getZ(i))
+    }
+    return blue
+  }
+  for (const site of [live,saved]) site.update(state,.5)
+  assert.ok(peak(live,-1)>3 && peak(live,1)<1)
+  assert.ok(peak(saved,-1)<1 && peak(saved,1)<1)
+  for (const site of [live,saved]) site.update(state,1.5)
+  assert.ok(peak(live,-1)<1 && peak(live,1)>3)
+  assert.ok(crystal(live).position.y<crystal(saved).position.y-.1)
+  const pause = lights(live).color.array.slice()
+  live.update({...state,paused:true},1)
+  assert.deepEqual(lights(live).color.array,pause)
+  for (const site of [live,saved]) site.update(state,6)
+  assert.deepEqual(lights(live).color.array,lights(saved).color.array)
+  state.evidence.found.resonator = true
+  live.update(state,0)
+  live.update(state,.8)
+  assert.ok(peak(live,1)>2 && peak(live,-1)<1)
+})
+
+check('projected sunlight follows the stage sun and tight contact shadows anchor the kit', t => {
+  const { group } = field(t)
+  const shade = group.getObjectByName('Contact shadows')
+  const ray = new T.Raycaster()
+  const { data,width,height } = shade.material.alphaMap.image
+  assert.equal(shade.material.alphaMap.format,T.RGFormat)
+  function darkness(x,z) {
+    ray.set(new T.Vector3(x,1,z),new T.Vector3(0,-1,0))
+    let alpha = 0
+    for (const {face,uv} of ray.intersectObject(shade)) {
+      const i = Math.floor(uv.x*width)+width*Math.floor(uv.y*height)
+      alpha = Math.max(alpha,shade.geometry.attributes.color.getW(face.a)*data[2*i+1]/255)
+    }
+    return alpha
+  }
+  assert.equal(shade.material.depthWrite,false)
+  for (const [x,y,z] of [[-12.31,8.17,-69.38],[-15.94,1.27,-111.01],[0,43,-125]]) {
+    assert.ok(darkness(x-y*80/48,z+y*55/48)>.4)
+  }
+  for (const [x,z] of [[-11.33,-67.93],[29.45,-123.1],[31.88,-123.53]]) {
+    assert.ok(darkness(x,z)>.85)
+  }
+  assert.equal(darkness(0,-48),0)
+})
+
 check('seeded geometry is batched and disposing the field leaves sibling layers intact', t => {
   const a = field(t), b = field(t,'atmosphere')
   const sibling = new T.Group()
@@ -204,9 +282,19 @@ check('seeded geometry is batched and disposing the field leaves sibling layers 
     assert.deepEqual(node.geometry.attributes.position.array,peer.geometry.attributes.position.array)
     resources.add(node.geometry)
     resources.add(node.material)
-    if (node.material.map) resources.add(node.material.map)
+    for (const [key,value] of Object.entries(node.material)) {
+      if (!value?.isTexture || resources.has(value)) continue
+      resources.add(value)
+      assert.deepEqual(value.image.data,peer.material[key].image.data)
+    }
+    if (node.material.map || node.material.alphaMap) {
+      const {position,uv} = node.geometry.attributes
+      assert.equal(uv.count,position.count)
+    }
   })
   assert.ok(draws <= 10 && triangles < 35000)
+  const bytes = [...resources].reduce((n,r) => n+(r.isTexture ? r.image.data.byteLength : 0),0)
+  assert.ok(bytes<2*1024*1024)
   let releases = 0
   for (const resource of resources) resource.addEventListener('dispose', () => releases++)
   a.dispose()
