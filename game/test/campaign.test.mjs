@@ -1,64 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initCampaign, tickCampaign } from '../campaign.mjs'
-import { initDamage, tickDamage } from '../damage.mjs'
-import { initNavigation, tickNavigation } from '../navigation.mjs'
-import { initSurvey, tickSurvey } from '../survey.mjs'
-import { byId } from '../math.mjs'
+import { stageOf, tickCampaign } from '../campaign.mjs'
+import { createGame, loadGame, saveGame, step } from '../core.mjs'
+import { byId, dist } from '../math.mjs'
 
 const dt = 1 / 60
 const recover = { type: 'interact', id: 'pod' }
-const reload = s => JSON.parse(JSON.stringify({ ...s, events: [] }))
+const reload = s => loadGame(saveGame(s))
 const count = (s, type) => s.events.filter(e => e.type === type).length
 
-function start(mode = 'campaign') {
-  const s = {
-    mode, seed: 7, time: 0, place: 'berth', landed: true, view: 'cockpit', target: '',
-    entities: [], events: [], paused: false,
-    flight: { p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0, 1], speed: 0, assist: false },
-    power: { drive: 360, shields: 250, services: 40, diamond: 10.4, propellant: 800000 },
-    stats: { kills: 0, rescued: 0, scans: 0, jumps: 0, missiles: 0, damage: 0, repairs: 0, distance: 0 },
-    voyage: { docked: false, landedAt: '', outside: false },
-    approach: { active: false, hint: 'Match the docking lights.' },
-    trade: { credits: 140, cell: false },
-    scoop: { active: false, complete: false, hint: 'Stay in the stream.' },
-    evidence: { vesper: false, nacre: false, found: {}, next: '' },
-  }
-  initDamage(s)
-  initNavigation(s)
-  initSurvey(s)
-  initCampaign(s)
-  return s
-}
-
-// Keep the navigation, instruments and hull live. Supply the sector contacts
-// and completed docking, transaction and ground results at their API boundary.
-function load(s, place) {
-  const ids = {
-    orbit: ['station', 'buoy'], jovian: ['stream', 'station'], rocky: ['site'], moon: ['site'],
-    rings: ['relay', 'wreck', 'pod', 'cache'], earth: ['station'],
-  }
-  s.place = place
-  s.landed = false
-  s.view = 'chase'
-  s.target = ''
-  s.entities = [...ids[place], 'gate'].map((id, i) => ({
-    id, name: id, kind: id, p: [0, 0, -4000 - i * 2000], v: [0, 0, 0],
-    r: id === 'station' ? 220 : 15, hostile: false, scanned: false, dead: false,
-  }))
-  Object.assign(s.flight, { p: [0, 0, 0], v: [0, 0, 0], speed: 0, assist: false })
-}
-
-function tick(s, actions = [], scan = false) {
+// Keep only the last frame's events for assertions, as the shell consumes them.
+function tick(s, actions = [], scan = false, brake = false) {
   s.events = []
-  s.time += dt
-  const place = s.place
-  const input = { actions, scan }
-  tickNavigation(s, dt, input)
-  if (place !== s.place) load(s, s.place)
-  tickDamage(s, dt, input)
-  tickSurvey(s, dt, input)
-  tickCampaign(s, dt, input)
+  s.events = step(s, dt, { actions, scan, brake })
+  if (s.mode === 'campaign') assert.equal(stageOf(s.mission.phase), s.mission.stage)
   for (const line of [s.mission.objective, s.mission.hint]) {
     assert.ok(line && line.length <= 85, line)
   }
@@ -69,24 +24,43 @@ function until(s, done, seconds, scan = false) {
   assert.ok(done(), `${s.place} · ${s.mission.phase} · ${s.mission.hint}`)
 }
 
-function near(s, id, range = 300, speed = 0) {
-  const [x, y, z] = byId(s, id).p
+// Fly the route using the pilot's own controls. T resumes the plotted course
+// after exploring an optional contact. The ship must brake before interacting.
+function fly(s, id) {
+  if (s.target !== id) {
+    tick(s, [s.mission.targetId === id ? { type: 'objectiveTarget' } : { type: 'select', id }])
+  }
+  assert.equal(s.target, id)
+  if (!s.flight.assist) tick(s, [{ type: 'assist' }])
+  const target = byId(s, id)
+  until(s, () => dist(s.flight.p, target.p) < target.r + 270 && s.flight.speed < 20, 100)
+}
+
+// Set up exact edge cases for the recovery interlocks.
+function nearPod(s, range, speed = 0) {
+  const [x, y, z] = byId(s, 'pod').p
   s.flight.p = [x, y, z + range]
+  s.flight.assist = false
+  s.flight.omega = [0, 0, 0]
+  s.flight.q = [0, 0, 0, 1]
   s.flight.speed = speed
   s.flight.v = [0, 0, -speed]
 }
 
 function observe(s, id, probe = false) {
-  s.target = id
-  near(s, id, probe ? 4800 : 1000)
-  if (probe) tick(s, [{ type: 'probe' }])
+  if (probe) {
+    if (s.target !== id) tick(s, [{ type: 'select', id }])
+    if (!s.flight.assist) tick(s, [{ type: 'assist' }])
+    until(s, () => s.survey.canProbe, 45)
+    tick(s, [{ type: 'probe' }])
+  } else fly(s, id)
   until(s, () => byId(s, id).scanned, 12, !probe)
 }
 
 function jump(s, destination) {
   assert.equal(s.mission.jumpTo, destination)
   assert.equal(s.mission.targetId, 'gate')
-  near(s, 'gate')
+  fly(s, 'gate')
   tick(s, [{ type: 'jump' }])
   assert.equal(s.nav.jumping, true)
   until(s, () => !s.nav.jumping, 8)
@@ -95,138 +69,139 @@ function jump(s, destination) {
 }
 
 function orbit(s) {
-  load(s, 'orbit')
   tick(s, [{ type: 'takeoff' }])
+  assert.equal(s.place, 'orbit')
   assert.equal(s.mission.phase, 'exchange')
   assert.equal(s.target, 'station')
 }
 
-function pelagos(s) {
-  s.voyage.docked = true
-  tick(s)
+function beginApproach(s, type) {
+  if (type === 'dock') fly(s, 'station')
+  if (type === 'land') fly(s, 'site')
+  tick(s, [{ type }])
+  assert.ok(s.approach.active, s.approach.hint)
+  assert.equal(s.mission.jumpTo, '')
+}
+
+function finishApproach(s) {
+  if (!s.approach.guided) tick(s, [{ type: 'assist' }])
+  until(s, () => !s.approach.active, 45)
+}
+
+function approach(s, type) {
+  beginApproach(s, type)
+  finishApproach(s)
+}
+
+function pelagos(s, freight = false) {
+  approach(s, 'dock')
   assert.equal(s.mission.phase, 'cell')
-  s.trade.cell = true
-  tick(s)
+  tick(s, [{ type: 'buy', id: 'cell' }])
+  if (freight) tick(s, [{ type: 'haul' }])
   assert.equal(s.mission.phase, 'undock')
   assert.equal(s.mission.jumpTo, '')
-  s.voyage.docked = false
-  tick(s)
+  approach(s, 'undock')
   assert.equal(s.mission.phase, 'outbound')
   jump(s, 'jovian')
   assert.equal(s.mission.stage, 1)
   assert.equal(s.target, 'stream')
 }
 
-function land(s) {
-  s.landed = true
-  s.voyage.landedAt = s.place
-  tick(s)
-}
-
-function launch(s) {
-  s.landed = false
-  s.voyage.landedAt = ''
-  tick(s)
+function collect(s) {
+  fly(s, 'stream')
+  tick(s, [{ type: 'scoop' }])
+  assert.ok(s.scoop.active)
+  tick(s, [{ type: 'assist' }])
+  until(s, () => !s.scoop.active, 45)
+  assert.ok(s.scoop.complete)
+  assert.equal(s.target, 'gate')
+  assert.equal(s.mission.jumpTo, 'rocky')
 }
 
 function surface(s, world, ids) {
   assert.equal(s.target, 'site')
   assert.equal(s.mission.phase, world)
-  land(s)
+  approach(s, 'land')
   assert.equal(s.mission.phase, world + 'Field')
-  s.voyage.outside = true
-  s.view = 'walk'
+  tick(s, [{ type: 'disembark' }])
+  assert.ok(s.voyage.outside)
   for (const id of ids) {
-    s.evidence.next = id
-    tick(s)
-    assert.match(s.mission.objective, /Inspect/)
+    s.shore = { near: id }
+    assert.match(s.mission.objective, /inspect/i)
     assert.equal(s.mission.jumpTo, '')
-    s.evidence.found[id] = true
+    tick(s, [{ type: 'inspect', id }])
+    assert.ok(s.evidence.found[id])
   }
-  s.evidence[world] = true
-  s.evidence.next = 'lift'
-  tick(s)
+  assert.ok(s.evidence[world])
+  assert.equal(s.evidence.next, 'lift')
   assert.equal(s.mission.phase, world + 'Return')
   assert.equal(s.mission.jumpTo, '')
-  s.voyage.outside = false
-  s.view = 'cockpit'
-  tick(s)
+  tick(s, [{ type: 'board' }])
   assert.equal(s.mission.phase, world + 'Launch')
   assert.equal(s.mission.jumpTo, '')
-  launch(s)
+  approach(s, 'launch')
 }
 
 function followKit(s, extra = false) {
-  s.scoop.complete = true
-  tick(s)
+  collect(s)
   jump(s, 'rocky')
   assert.equal(s.mission.stage, 2)
-  surface(s, 'vesper', extra ? ['mast', 'fossil', 'resonator'] : ['resonator'])
+  surface(s, 'vesper', extra ? ['fossil', 'resonator', 'mast'] : ['mast', 'resonator'])
   jump(s, 'moon')
   assert.equal(s.mission.stage, 3)
-  surface(s, 'nacre', extra ? ['airlock', 'quarters', 'lab', 'recorder'] : ['recorder'])
+  surface(s, 'nacre', extra ? ['airlock', 'lab', 'recorder', 'quarters'] : ['airlock', 'quarters', 'recorder'])
   jump(s, 'rings')
   assert.equal(s.mission.stage, 4)
   assert.equal(s.target, 'relay')
 }
 
 test('takeoff, docking, a cell purchase and a completed scoop each require their real outcome', () => {
-  const s = start()
+  let s = createGame()
   assert.equal(s.mission.stage, 0)
-  tick(s, [{ type: 'takeoff' }])
+  assert.match(s.events.find(e => e.type === 'log').text, /Kit Vale.*Five taps/)
+  assert.equal(stageOf('unknown'), undefined)
+  tick(s, [{ type: 'jump', place: 'earth' }])
   assert.equal(s.mission.phase, 'launch')
   orbit(s)
   tick(s, [{ type: 'dock' }, { type: 'buy', id: 'cell' }])
   assert.equal(s.mission.phase, 'exchange')
   assert.equal(s.mission.jumpTo, '')
-  s.approach.active = true
-  s.voyage.docked = true
-  tick(s)
+  beginApproach(s, 'dock')
   assert.equal(s.mission.hint, s.approach.hint)
   assert.equal(s.mission.phase, 'exchange')
-  s.approach.active = false
-  tick(s)
+  finishApproach(s)
   assert.equal(s.mission.phase, 'cell')
-  s.voyage.docked = false
-  tick(s)
+  approach(s, 'undock')
   assert.equal(s.mission.phase, 'exchange')
   pelagos(s)
-  s.scoop.active = true
-  s.scoop.complete = true
-  tick(s)
+  fly(s, 'stream')
+  tick(s, [{ type: 'scoop' }])
+  assert.ok(s.scoop.active)
   assert.equal(s.mission.hint, s.scoop.hint)
   assert.equal(s.mission.jumpTo, '')
-  s.scoop.active = s.scoop.complete = false
-  tick(s)
+  s = reload(s)
+  for (let i = 0; i < 90 && s.scoop.active; i++) tick(s, [], false, true)
+  assert.ok(!s.scoop.active && !s.scoop.complete)
   assert.equal(s.mission.phase, 'scoop')
-  s.scoop.complete = true
-  tick(s)
-  assert.equal(s.target, 'gate')
-  assert.equal(s.mission.jumpTo, 'rocky')
+  assert.equal(s.mission.jumpTo, '')
+  collect(s)
 })
 
 test('leaving a field site early is recoverable, and a second landing never erases the evidence', () => {
-  let s = start()
+  let s = createGame()
   orbit(s)
   pelagos(s)
-  s.scoop.complete = true
-  tick(s)
+  collect(s)
   jump(s, 'rocky')
-  land(s)
-  launch(s)
+  approach(s, 'land')
+  approach(s, 'launch')
   assert.equal(s.target, 'site')
   assert.equal(s.mission.jumpTo, '')
-  surface(s, 'vesper', ['resonator'])
+  surface(s, 'vesper', ['resonator', 'fossil'])
   assert.equal(s.mission.jumpTo, 'moon')
-  s.approach.active = true
-  tick(s)
-  assert.equal(s.mission.jumpTo, '')
-  s.approach.active = false
-  land(s)
+  approach(s, 'land')
   assert.equal(s.mission.phase, 'vesperLaunch')
-  s.voyage.outside = true
-  s.view = 'walk'
-  tick(s)
+  tick(s, [{ type: 'disembark' }])
   s = reload(s)
   tick(s)
   assert.equal(s.mission.phase, 'vesperReturn')
@@ -234,39 +209,56 @@ test('leaving a field site early is recoverable, and a second landing never eras
   assert.equal(s.mission.jumpTo, '')
 })
 
+test('buying a cell on the concourse sends the crew back to the lift before undocking', () => {
+  const s = createGame()
+  orbit(s)
+  approach(s, 'dock')
+  s.trade.credits = 0
+  tick(s, [{ type: 'disembark' }])
+  s.shore = { near: 'exchange' }
+  tick(s)
+  assert.equal(s.mission.phase, 'cell')
+  assert.match(s.mission.hint, /terminal/)
+  tick(s, [{ type: 'buy', id: 'cell' }])
+  assert.ok(s.trade.cell)
+  assert.equal(s.trade.credits, 0)
+  s.shore.near = 'lift'
+  tick(s)
+  assert.match(s.mission.objective, /transfer lift/)
+  assert.match(s.mission.hint, /board Intrepid/)
+  assert.equal(s.mission.jumpTo, '')
+  tick(s, [{ type: 'board' }])
+  assert.equal(s.mission.phase, 'undock')
+  assert.match(s.mission.objective, /Undock/)
+  approach(s, 'undock')
+  assert.equal(s.mission.jumpTo, 'jovian')
+})
+
 test('an optional port call suspends the outbound course and restores it on undocking', () => {
-  let s = start()
+  let s = createGame()
   orbit(s)
   pelagos(s)
-  s.scoop.complete = true
-  tick(s)
+  collect(s)
   assert.equal(s.mission.jumpTo, 'rocky')
-  s.target = 'station'
-  s.flight.assist = true
-  tick(s)
+  tick(s, [{ type: 'select', id: 'station' }, { type: 'assist' }])
   assert.equal(s.target, 'station')
   assert.match(s.mission.hint, /trade/)
-  s.approach.active = true
-  s.approach.hint = 'A long instruction from the approach overlay. '.repeat(3)
-  tick(s)
-  assert.equal(s.mission.jumpTo, '')
-  s.approach.active = false
-  s.voyage.docked = true
-  tick(s)
+  beginApproach(s, 'dock')
+  s = reload(s)
+  finishApproach(s)
   assert.equal(s.mission.targetId, '')
   assert.equal(s.mission.jumpTo, '')
   s = reload(s)
   tick(s)
   assert.equal(s.events.length, 0)
-  s.voyage.docked = false
-  tick(s)
+  approach(s, 'undock')
   assert.equal(s.target, 'gate')
   assert.equal(s.mission.jumpTo, 'rocky')
   assert.equal(s.stats.jumps, 1)
 })
 
 test('five jumps, no side tasks or combat, one breach, a rescue and a real Meridian docking', () => {
-  let s = start()
+  let s = createGame()
   orbit(s)
   pelagos(s)
   followKit(s)
@@ -275,6 +267,7 @@ test('five jumps, no side tasks or combat, one breach, a rescue and a real Merid
   assert.equal(count(s, 'checkpoint'), 1)
   observe(s, 'wreck', true)
   assert.equal(s.mission.phase, 'repair')
+  assert.match(s.mission.hint, /isolate.*Patch/)
   assert.equal(count(s, 'checkpoint'), 0)
   assert.ok(s.damage.breach)
   assert.ok(!s.entities.some(e => e.hostile))
@@ -288,21 +281,18 @@ test('five jumps, no side tasks or combat, one breach, a rescue and a real Merid
   assert.equal(s.stats.repairs, 1)
   assert.equal(s.target, 'pod')
   assert.equal(count(s, 'checkpoint'), 1)
-  near(s, 'pod', 400)
+  nearPod(s, 401)
   tick(s, [recover])
-  near(s, 'pod', 399, 25)
+  nearPod(s, 399, 26)
   tick(s, [recover])
   assert.match(s.mission.hint, /brake/)
-  near(s, 'pod', 399, 24.99)
-  s.target = 'wreck'
-  tick(s, [recover])
-  s.target = 'pod'
-  tick(s, [{ type: 'interact', id: 'wreck' }])
-  s.view = 'walk'
-  tick(s, [recover])
+  nearPod(s, 399, 24.99)
+  tick(s, [{ type: 'select', id: 'wreck' }, recover])
+  tick(s, [{ type: 'objectiveTarget' }, { type: 'interact', id: 'wreck' }])
+  tick(s, [{ type: 'view', view: 'walk' }, recover])
   assert.equal(s.stats.rescued, 0)
   assert.equal(s.mission.jumpTo, '')
-  s.view = 'cockpit'
+  tick(s, [{ type: 'view', view: 'cockpit' }])
   tick(s, [recover, recover])
   assert.ok(byId(s, 'pod').dead)
   assert.equal(s.target, 'gate')
@@ -313,43 +303,55 @@ test('five jumps, no side tasks or combat, one breach, a rescue and a real Merid
   assert.equal(s.stats.jumps, 5)
   assert.equal(s.mission.stage, 5)
   assert.equal(s.target, 'station')
-  near(s, 'station')
-  tick(s, [{ type: 'dock' }])
+  fly(s, 'station')
   assert.equal(s.mission.result, 'playing')
-  s.approach.active = s.voyage.docked = true
-  tick(s)
+  beginApproach(s, 'dock')
   assert.equal(s.mission.result, 'playing')
-  s.approach.active = false
-  tick(s)
+  finishApproach(s)
   assert.equal(s.mission.phase, 'complete')
   assert.equal(s.mission.result, 'won')
   assert.match(s.mission.hint, /Mara/)
   assert.equal(count(s, 'win'), 1)
-  assert.equal(count(s, 'dock'), 0)
+  assert.equal(s.events.find(e => e.type === 'win').text, s.mission.hint)
+  assert.equal(count(s, 'dock'), 1)
   assert.equal(s.stats.kills, 0)
+  assert.deepEqual(reload(s).mission, s.mission)
   tick(s)
   assert.equal(s.events.length, 0)
 })
 
 test('optional records, trade, free exploration and the decision to listen alter the ending', () => {
-  for (const listen of [true, false]) {
-    let s = start()
+  for (const [record, listen, ending] of [
+    ['', false, /First contact/],
+    ['', true, /Pelagos/],
+    ['scope', true, /two ships/],
+    ['notice', true, /Thank you for the berth/],
+  ]) {
+    let s = createGame()
     orbit(s)
     observe(s, 'buoy', true)
     assert.ok(s.mission.buoy)
     assert.equal(s.target, 'buoy')
     assert.equal(s.mission.targetId, 'station')
-    pelagos(s)
-    s.target = 'station'
-    tick(s)
+    pelagos(s, true)
+    assert.equal(s.trade.contract.to, 'jovian')
+    assert.match(s.mission.hint, /delivery/)
+    tick(s, [{ type: 'select', id: 'station' }])
     assert.equal(s.target, 'station')
     assert.equal(s.mission.targetId, 'stream')
-    s.voyage.docked = true
-    tick(s)
+    approach(s, 'dock')
     assert.ok(s.mission.anchorage)
-    s.trade.credits += 57
-    s.voyage.docked = false
-    tick(s)
+    assert.equal(s.trade.deliveries, 1)
+    if (record) {
+      tick(s, [{ type: 'disembark' }])
+      s.shore = { near: record }
+      tick(s, [{ type: 'inspect', id: record }])
+      assert.ok(s.voyage.records['jovian-' + record])
+      tick(s, [{ type: 'board' }])
+    }
+    tick(s, [{ type: 'haul' }, { type: 'buy', id: 'helium' }, { type: 'sellAtHome', enabled: true }])
+    assert.equal(s.trade.contract.to, 'earth')
+    approach(s, 'undock')
     assert.equal(s.target, 'stream')
     followKit(s, true)
     observe(s, 'cache')
@@ -360,50 +362,54 @@ test('optional records, trade, free exploration and the decision to listen alter
     observe(s, 'wreck')
     assert.equal(s.mission.phase, 'relay')
     assert.equal(s.damage.breach, false)
-    tick(s, [{ type: 'breach' }])
+    if (record === 'scope') tick(s, [{ type: 'breach' }])
     const hull = s.damage.hull
     observe(s, 'relay')
     assert.equal(count(s, 'checkpoint'), 0)
     tick(s)
     assert.equal(s.mission.phase, 'repair')
-    assert.equal(s.damage.hull, hull)
-    s.view = 'walk'
-    tick(s, [{ type: 'manualRepair' }])
+    assert.ok(s.damage.breach)
+    if (record === 'scope') assert.equal(s.damage.hull, hull)
+    else assert.equal(count(s, 'alarm'), 1)
+    tick(s, [{ type: 'view', view: 'walk' }, { type: 'manualRepair' }])
     until(s, () => !s.damage.breach, 12)
     assert.equal(s.target, 'pod')
     assert.match(s.mission.hint, /Press C/)
-    s.view = 'cockpit'
-    near(s, 'pod')
+    tick(s, [{ type: 'view', view: 'cockpit' }])
+    fly(s, 'pod')
     tick(s, [recover])
     jump(s, 'earth')
-    if (listen) {
-      near(s, 'station', 4800)
+    if (record) observe(s, 'station')
+    else if (listen) {
       tick(s, [{ type: 'probe' }])
       assert.match(s.mission.hint, /listening/)
       until(s, () => s.mission.reply, 12)
     }
     assert.equal(s.mission.reply, listen)
-    s.voyage.docked = true
-    tick(s)
+    approach(s, 'dock')
     assert.equal(s.mission.result, 'won')
-    assert.match(s.mission.hint, listen ? /Pelagos/ : /First contact/)
-    assert.match(s.mission.debrief, /7\/7 .*197 cr/)
+    assert.match(s.mission.hint, ending)
+    assert.equal(s.trade.deliveries, 2)
+    assert.equal(s.trade.sold, 1)
+    assert.match(s.mission.debrief, /7\/7 .*2 hauls/)
+    if (record) assert.match(s.mission.debrief, /1 port log/)
+    assert.ok(s.mission.debrief.endsWith(s.trade.credits + ' cr'))
   }
 })
 
 test('sandbox, pause and hull loss never advance the story', () => {
-  const free = start('sandbox')
+  const free = createGame('sandbox')
   const original = structuredClone(free.mission)
   assert.equal(free.events.length, 0)
-  load(free, 'rings')
+  tick(free, [{ type: 'travel', place: 'rings' }])
   for (const e of free.entities) e.scanned = true
-  tick(free, [recover])
+  free.events = []
+  tickCampaign(free, dt, { actions: [recover] })
   assert.deepEqual(free.mission, original)
   assert.equal(free.events.length, 0)
-  const s = start()
+  const s = createGame()
   s.paused = true
-  load(s, 'orbit')
-  tick(s)
+  tick(s, [{ type: 'takeoff' }])
   assert.equal(s.mission.phase, 'launch')
   s.paused = false
   s.damage.hits.push({ amount: 500, p: s.flight.p, source: 'collision' })
