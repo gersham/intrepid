@@ -71,8 +71,8 @@ def bottle(x,y,z,mat='teal',h=.238,r=.043):
 def plant(x,y,z,scale=1):
  r=Random(785+round(y*100))
  with frame((x,y,z),m=Matrix.Scale(scale,4)):
-  cyl((0,0,.018),.095,.031,'black',Z,16,.006)
-  tube((0,0,.036),(0,0,.17),.086,'porcelain',16,.126,.009)
+  cyl((0,0,.018),.095,.036,'black',Z,16,.006)
+  tube((0,0,.033),(0,0,.17),.086,'porcelain',16,.126,.009)
   cyl((0,0,.172),.12,.01,'leather')
   ring((0,0,.165),.126,.118,.03,'brass',n=20)
   for i in range(19):
@@ -84,17 +84,38 @@ def plant(x,y,z,scale=1):
      dy=.043*sin(j*pi/4)**.55+.0006
      strip.extend([v-Y*dy,v+Z*dy*.38,v+Y*dy])
     geom(strip,[(j,j+3,j+4,j+1) for j in range(12) if j%3!=2],'leaf' if i%4 else 'olive2',smooth=True)
-def sink(x,y,z,w=.79,d=.43):
- # Flush stainless undermount and gooseneck.
+def sink(x,y,z,w=.79,d=.43,depth=0):
+ """Rolled stainless lip and a pressed bowl. The wet cells have
+ shallow vessel sinks above the vanity and shorter taps below the mirror."""
+ from atelier import shell,corners
  with frame((x,y,z)):
-  box((0,0,.009),(w+.049,d+.041,.026),'rim',.008,.087)
-  box((0,0,.023),(w,d,.02),'steel',.008,.084)
-  box((0,0,.033),(w-.047,d-.052,.014),'black',.004,.073)
-  cyl((.13,0,.043),.041,.005,'metal')
-  cyl((0,-d*.5+.013,.078),.044,.156,'nickel',Z,20,.007)
-  hose([(0,-d*.5,.102),(0,-d*.5,.277),(0,-d*.5+.071,.337),(0,-.03,.316),(0,-.03,.255)],.017,'nickel',12)
-  cyl((0,-.03,.25),.023,.044,'iron')
-  bar((.012,-d*.5,.106),(.108,-d*.5,.164),.016,.022,'metal',.005)
+  # Leave a dry landing for the bottles at the end of the shared vanity.
+  if not depth and w>.7:
+   fillet((-w/2+.071,0,.004),.179,d+.012,.008,.023,'steel',.002,3)
+   cx=.088;w-=.176
+  else:cx=0
+  lip=.009 if depth else .052
+  bottom=-depth if depth else .006
+  def loop(h,s,r):return [(cx+u,v,h) for u,v in corners(w-2*s,d-2*s,r,5)]
+  shell([loop(*row) for row in [(-.001,-.013,.082),(lip-.005,-.018,.087),
+        (lip,-.014,.083),(lip,-.003,.072),(lip-.005,.004,.065)]],'rim',False)
+  bowl=[loop(*row) for row in [(lip-.005,.004,.065),(lip-.012,.007,.062),
+        (bottom+.017,.021,.054),(bottom+.004,.031,.044),(bottom,.046,.03)]]
+  shell(bowl,'steel',False)
+  geom(bowl[-1],[tuple(range(len(bowl[-1])))],'steel')
+  drain=(cx+w*.17,0,bottom+.002)
+  ring(drain,.031,.023,.005,'metal',Z,20)
+  cyl(drain,.023,.003,'black',Z,20)
+  # The full-size tap mounts behind the lip. A corner pedestal keeps the
+  # shallow basin usable without projecting through the mirror.
+  tx,ty,tz=(cx,-d/2-.061,0) if depth else (cx-w*.27,-d/2+.006,lip-.014)
+  with frame((tx,ty,tz)):
+   lathe((0,0,0),[(0,.036),(.008,.036),(.015,.028),(.089,.026),(.1,.019)],'nickel',n=18)
+   h=.31 if depth else .215
+   reach=-ty-.02
+   hose([(0,0,.088),(0,0,h-.053),(0,reach*.34,h),(0,reach*.89,h-.005),(0,reach,h-.058)],.014,'nickel',12)
+   cyl((0,reach,h-.061),.019,.034,'iron',Z,16,.003)
+   bar((.012,0,.067),(.085,0,.108),.014,.018,'metal',.004)
 def tablet(p,w=.393,screen=6,turn=8):
  with frame(p,turn):
   box((0,0,.013),(w,w*.65,.031),'black',.009,.023)
@@ -136,6 +157,7 @@ def mess():
   cabinet(0,0,2.91,'',4,top='wood')
   with fit.facing((0,.05,0)):
    fit.skin(fit.cham(-1.42,1.42,.90,2.22,.09,.02),fit.flat,.05,-.2,'joinery',.01,[fit.rect(-.36,1.55,1.32,.78,.045,5)],.8)
+   fit.spun((-.36,1.55,0),1.36,.82,[(-.04,0,.061),(.004,0,.061),(.01,.006,.055)],'black',4)
    with frame((-.36,1.55,.012)):fit.screen(1.24,.6975,1)
    fit.light('Lounge aft display',(-.36,1.55,.09),(-.36,1.4,2),3.4,COOL,1.1,.6)
    with frame((.93,1.55,.044)):fit.cold_store()
@@ -145,8 +167,7 @@ def mess():
   bottle(.627,.16,.84,'iron');mug(.42,.2,.84,'iron')
  wardroom.dining()
  part('Crew deck / Accommodation / Galley')
- cabinet(2.52,10.566,2.724,'GL',5,.878)
- sink(1.76,10.551,.878,.70,.40)
+ cabinet(2.52,10.566,2.724,'GL',5,.878,basin=(-.76,-.015,.70,.40))
  # Flush induction field with etched zones, one pan in use.
  fit.fillet((3.08,10.55,.8795),.86,.46,.005,.03,'panelglass',.0015,5)
  for x,q in ((2.87,.105),(3.31,.082)):
@@ -156,8 +177,8 @@ def mess():
  messfit.galleywall()
  light('Galley preparation',(2.539,10.55,1.535),(2.541,10.62,.87),11,(1,.80,.58),2.4,.03)
  for j in range(5):
-  bottle(2.17+j*.085,10.30,.879,['olive2','milk','iron'][j%3],.16+(j%3)*.035,.031)
- fit.fillet((2.33,10.52,.888),.34,.22,.017,.012,'wood',.004,4)
+  bottle(2.17+j*.085,10.30,.878,['olive2','milk','iron'][j%3],.16+(j%3)*.035,.031)
+ fit.fillet((2.33,10.52,.8865),.34,.22,.017,.012,'wood',.004,4)
  fit.dispenser()
  part('Crew deck / Accommodation / Lounge')
  # Planting, a breakfast bar and two chairs draw the sitting area in around the settee.

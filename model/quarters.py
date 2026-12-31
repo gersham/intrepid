@@ -2,15 +2,34 @@
 from living import *
 import numpy as np
 import atelier_cabins as fit
-from atelier import limb,spun,skin,flat,facing,rounded,rect,cap,slot,aperture,knob
+from atelier import limb,spun,skin,flat,facing,rounded,rect,cap,slot,aperture,knob,shell
+
+def coverlet(width,mat):
+ # Four lofted folds, tucked down at the edges. Sample the stitch lines
+ # directly so a long, flat duvet doesn't need a dense upholstery grid.
+ rows=[]
+ for y in [-.426,-.416,-.39,-.33,*[v+off for v in (-.139,.147,.433,.719)
+                                 for off in (-.097,-.037,-.012,0,.012,.037,.097)],.946,1.012,1.048,1.06]:
+  end=max(0,1-min(y+.426,1.06-y)/.059)
+  half=width*.5-.026*end**2
+  fold=min(abs(y-v) for v in (-.139,.147,.433,.719))
+  loft=.254+.014*min(1,fold/.098)-.012*max(0,1-fold/.019)-.058*end**2
+  row=[]
+  for u in (-1,-.986,-.954,-.891,-.776,-.58,-.33,0,.33,.58,.776,.891,.954,.986,1):
+   ripple=.004*sin(u*8+5*y)+.005*sin(17*y+u*13)*u**4
+   row.append((u*half,y+.006*sin(5*u+3*y),loft-(.068-.021*end)*u**14+ripple))
+  row.extend([(half*.99,y,.123),(half*.93,y,.112),(-half*.93,y,.112),(-half*.99,y,.123)])
+  rows.append(row)
+ shell(rows,mat)
+
 def mattress(x,y,z,w,capt=False,n=0):
  with frame((x,y,z)):
-  box((0,0,-.07),(w,2.20,.12),'joinery',.02,.05)
+  box((0,0,-.064),(w,2.20,.132),'joinery',.02,.05)
   w-=.139
   pad((0,0,.093),w,2.115,.188,'cloth',.28,.004)
-  pad((0,.321,.198),w+.038,1.481,.135,'bedding' if capt else 'cushion',.215,.013,52,22)
-  pad((0,-.307,.264),w+.034,.259,.085,'bedding',.265,.011,44,14)
-  pad((0,.816,.275),w+.047,.398,.066,'strapwelt' if n%2==0 else 'aniline',.29,.008,48,14)
+  coverlet(w+.038,'bedding' if capt else 'cushion')
+  pad((0,-.314,.265),w+.034,.242,.068,'bedding',.36,.009,44,14)
+  pad((0,.816,.273),w+.047,.398,.066,'strapwelt' if n%2==0 else 'aniline',.36,.008,48,14)
   pillows=2 if capt else 1
   for k in range(pillows):
    with frame(((k-.5*(pillows-1))*.63,-.729,.247),turn=(-1)**(k+n)*5,pitch=-9):
@@ -26,7 +45,7 @@ def berth(x,y,j):
  # A low single bed cantilevered from the hull, with a lined back,
  # recessed storage behind the kickboard and light tucked below the eave.
  with frame((x,y,0)):
-  fillet((0,0,.101),.951,2.124,.193,.057,'aniline',.012)
+  fillet((0,0,.098),.951,2.124,.196,.057,'aniline',.012)
   fillet((0,0,.31),1.048,2.245,.403,.059,'joinery',.014)
   fillet((0,0,.478),1.095,2.276,.064,.064,'wood',.012)
   with frame((-.519,0,0),turn=90):
@@ -39,17 +58,17 @@ def berth(x,y,j):
    fillet((0,0,0),1.122,1.978,.056,.058,'wood',.012)
    paths=[[(k*.138,-.571),(k*.138,.584)] for k in range(-3,4)]
    cushion(rect(0,.082,1.058,1.104,.074,5),flat,.073,'cushion' if j==1 else 'moss',.038,.016,paths,.021,.011,.035,welt='strapwelt')
-   with frame((-.317,.329,.092)):
+   with frame((-.317,.329,.070)):
     lathe((0,0,0),[(0,.047),(.024,.047),(.03,.022)],'brass',n=18)
     limb([((0,0,.016),.017,.018),((0,0,.18),.011,.013),((.033,-.055,.261),.017,.016)],'brass',X)
     lathe((.034,-.05,.225),[(0,.019),(.043,.052),(.076,.054),(.076,.046),(.05,.039)],'aniline',(.2,-.68,.76),24)
     light('Berth spot',(.038,-.112,.293),(.322,-.54,.943),8.3,(1,.65,.38),.049,kind='SPOT',spot=65)
   with frame((.519,0,0),turn=90):
    with facing((0,0,1.344)):
-    fillet((0,0,-.078),2.249,1.98,.143,.079,'joinery',.017)
-    skin(cham(-1.109,1.109,-.627,.731,.113,.026),flat,.036,-.016,'linen',.011,[rect(.177,.058,1.508,.817,.096,6)],.55)
+    fillet((0,0,-.074),2.249,1.98,.143,.079,'joinery',.017)
+    skin(cham(-1.109,1.109,-.627,.731,.113,.026),flat,.036,-.016,'linen',.011,[rect(.177,.058,1.508,.876,.096,6)],.55)
     with frame((.177,.058,-.001)):screen(1.426,.802,'feed',.002)
-    aperture((.177,.058,0),1.501,.827,[(.032,.0,.096),(.04,.006,.09),(.032,.019,.078),(.003,.044,.051)],'aniline',6)
+    aperture((.177,.058,0),1.508,.876,[(.032,-.006,.102),(.04,.002,.094),(.032,.014,.082),(.0055,.031,.044)],'aniline',6)
     with frame((-.837,-.007,.034)):screen(.281,.158,2 if j==1 else 5,.004)
     for k in range(5):box((-.837,-.246-k*.022,.037),(.228,.01,.003),'black')
    fillet((0,.196,2.184),2.286,.66,.141,.062,'wood',.012)
@@ -60,7 +79,7 @@ def berth(x,y,j):
    fillet((0,0,.406),.844,.211,.811,.05,'joinery',.015)
    fillet((0,0,.821),.885,.248,.036,.046,'wood',.006)
    with frame((.157,0,.839),turn=180):fit.books(.249,.18,.112,j*11)
-   fit.lamp((-.283,0,.84),.301)
+   fit.lamp((-.283,0,.839),.301)
   with frame((-.049,-.799,.937),turn=7+j*5,pitch=-48):
    pad((0,.054,.01),.486,.295,.142,'tan' if j==1 else 'moss',.52,.008,32,14)
 
@@ -84,8 +103,8 @@ def single(room,j):
   strip(0,-.021,2.18,1.281,'silkL',False,.016)
  fit.armchair((x-.117,a+3.448,0),-61 if j==1 else -72,'moss' if j==1 else 'aniline','slate')
  table((x-.88,a+3.164,0),.439,.526,.492)
- mug(x-.936,a+3.281,.506,'chalk')
- tablet((x-.809,a+3.072,.505),.234,3+j,72)
+ mug(x-.936,a+3.281,.505,'chalk')
+ tablet((x-.809,a+3.072,.5075),.234,3+j,72)
  light('Quarters desk pool',(2.251,b-1.14,2.337),(2.239,b-.894,.65),105,(1,.735,.492),.069,kind='SPOT',spot=72)
  light('Quarters bedside pool',(x-.857,a+2.874,2.337),(x-.44,a+3.449,.38),123,(1,.704,.459),.074,kind='SPOT',spot=68)
 
@@ -153,6 +172,9 @@ def guest(room):
      light('Guest berth glow',(0,.146,.291),(0,.857,-.21),5.7,WW,1.721,.023)
  # Fixed ladder outside the end plate, clear of the moving berth.
  with frame((x+.19,y+1.307,0),turn=-90):
+  # The outboard stile also returns to the cabinet end cheek. Both
+  # bridges stay aft of the moving pans throughout the fold.
+  for z in (.163,1.78):fillet((.005,-.16,z),.318,.054,.068,.015,'iron',.006,3)
   for i in (-1,1):
    y0=.134*i
    hose([(y0,-.166,.163),(y0,0,.189),(y0,.016,.385),(y0,.016,1.556),(y0,.0,1.74),(y0,-.154,1.78)],.019,'titanium',12,6)
@@ -172,10 +194,11 @@ def guest(room):
  # unobstructed floor beside it leaves space to unfold either berth.
  with frame((-1.962,a+.472,0)):
   cabinet(0,0,1.674,'CHARTS',4,.857,'wood','joinery')
-  with frame((-.267,-.066,.862)):fit.books(.744,.209,.231,28)
-  tablet((.422,.058,.885),.382,6,-12)
+  with frame((-.267,-.066,.857)):fit.books(.744,.209,.231,28)
+  tablet((.422,.058,.8595),.382,6,-12)
+  sbox((0,-.353,1.558),1.544,1.106,.106,'joinery',.058,.008)
   monitor((0,-.268,1.514),1.42,6)
-  strip(0,-.195,2.048,1.497,'silkL',False,.019)
+  strip(0,-.276,2.048,1.497,'silkL',False,.019)
   light('Archive wash',(0,.046,2.19),(0,-.172,.84),22,WW,1.203,.118)
  fit.work_desk((-2.681,b-.45,0),180,True,2.827)
  fit.armchair((-2.734,b-1.21,0),187,'aniline')
@@ -185,20 +208,25 @@ def guest(room):
   cabinet(0,0,1.258,'LOG',3,.793,'wood','joinery')
   with facing((0,-.24,0)):
    with frame((0,.869,.019)):fit.niche_wall(1.249,1.402,3,4,37,'slate')
-  tablet((-.23,.159,.81),.374,3,-6)
-  plant(.384,.114,.804,.61)
+  tablet((-.23,.159,.7955),.374,3,-6)
+  plant(.384,.114,.793,.61)
  with frame((-1.227,27.223,0),turn=90):
   cabinet(0,0,1.272,'FOLIO',3,.79,'wood','joinery')
-  with frame((.03,0,.797)):fit.books(.644,.237,.174,91)
+  with frame((.03,0,.79)):fit.books(.644,.237,.174,91)
+  sbox((0,-.258,1.431),1.222,.884,.170,'joinery',.047,.008)
   strip(0,-.178,1.826,1.032,'silkL',False,.019)
   monitor((0,-.132,1.431),1.116,5)
  with frame((-5.766,27.149,0),turn=-82.525):
   bench((0,0,0),1.686,.709,2,0,'moss',True)
-  with frame((-.447,.094,.714),turn=12,pitch=-16):pad((0,0,0),.429,.162,.411,'tan',.44,.008,34,16)
-  with frame((0,-.231,1.614)):monitor((0,0,0),1.416,6)
+  with frame((-.447,-.047,.656),turn=12,pitch=16):pad((0,0,0),.429,.162,.411,'tan',.44,.008,34,16)
+  # A tapered back reaches the stepped hull without narrowing the nook.
+  with facing((0,0,1.614)):
+   spun((0,0,0),1.53,.91,[(-.63,.122,.072),(-.35,.097,.072),(-.321,.012,.062),
+        (-.31,0,.06),(-.268,0,.06),(-.26,.008,.052)],'joinery',4)
+  monitor((0,-.231,1.614),1.416,6)
   table((-.237,.815,0),.635,.445,.588)
-  mug(-.076,.833,.598,'chalk')
-  fit.lamp((-.432,.815,.596),.264)
+  mug(-.076,.833,.601,'chalk')
+  fit.lamp((-.432,.815,.601),.264)
  for x0,y0,t,c in [(-3.711,26.424,21,'aniline'),(-2.384,26.41,-24,'moss')]:
   fit.armchair((x0,y0,0),t+180,c,'slate')
  light('Worktop spot',(-2.51,b-1.478,2.336),(-2.759,b-.779,.697),147,(1,.724,.45),.069,kind='SPOT',spot=73)

@@ -63,8 +63,7 @@ def upholstery(main,flank,accent,cmd):
  # The neck bridge carries the belt guides.
  skin(rounded([(-.112,z(1.18)),(.112,z(1.18)),(.104,z(1.25)),(-.104,z(1.25))],.012),seat,.008,-.006,accent,.003)
  for s in (-1,1):
-  a=spot(s*.061,z(1.213),.01);b=spot(s*.061,z(1.213),.0125)
-  tube(spot(s*.03,z(1.213),.016),spot(s*.095,z(1.213),.016),.0045,'rim',10)
+  tube(spot(s*.03,z(1.213),.011),spot(s*.095,z(1.213),.011),.0045,'rim',10)
 def belts(cmd):
  z=at
  for s in (-1,1):
@@ -175,7 +174,7 @@ def undercarriage(cmd):
  # Pan tray: hides the join between casting and shell.
  spun((0,.02,.438),.43,.46,[(-.026,.05,.09),(-.02,.014,.1),(-.004,.002,.105),(.018,0,.105),(.03,.004,.1)],'slate',8)
  for s in (-1,1):
-  limb([((s*.13,-.25,.43),.032,.03),((s*.128,-.37,.37),.026,.024),((s*.12,-.43,.24),.026,.024),((s*.115,-.475,.17),.03,.028)],'steel',X)
+  limb([((s*.13,-.16,.448),.036,.032),((s*.13,-.25,.43),.032,.03),((s*.128,-.37,.37),.026,.024),((s*.12,-.43,.24),.026,.024),((s*.115,-.475,.17),.03,.028)],'steel',X,steps=4)
  limb([((-.18,-.49,.158),.026,.075,.45),((.18,-.49,.158),.026,.075,.45)],'iron',Z)
  for s in (-1,1):
   with frame((s*.1,-.49,.176),pitch=-14):
@@ -194,13 +193,14 @@ def exoframe(cmd):
   limb(rows,'steel',X,steps=4,ends=.5)
   for q,h in ((.985,.76),(.93,1.02)):
    v=z(h);p=V(outer(np.array(s*q*float(WIDTH(v))),np.array(v)))
-   lathe(p+V((s*.008,.03,0)),[(0,.02),(.012,.02),(.015,.017),(.0155,.009)],'steel',V((s*.25,1,.1)),20)
+   lathe(p+V((s*.008,.03,0)),[(-.014,.02),(.012,.02),(.015,.017),(.0155,.009)],'steel',V((s*.25,1,.1)),20)
    cap(p+V((s*.008,.03,0))+V((s*.25,1,.1)).normalized()*.0155,.005,V((s*.25,1,.1)),'titanium')
   # Yoke tying the arm hinge into the pan.
   limb([((s*.15,.09,.432),.05,.13),((s*.235,.16,.47),.046,.12),((s*.262,.225,.57),.04,.1),((s*.264,.247,.66),.034,.09)],'iron',Y,steps=6,ends=.5)
  # Shoulder yoke with load cell and a recovery handle.
- a=V(outer(np.array(0.),np.array(z(1.13))))
- limb([(a+V((-.168,-.022,.0)),.022,.02),(a+V((-.13,.012,.003)),.03,.03),(a+V((-.07,.022,.005)),.032,.034),(a+V((.07,.022,.005)),.032,.034),(a+V((.13,.012,.003)),.03,.03),(a+V((.168,-.022,0)),.022,.02)],'steel',Z,steps=5)
+ def shoulder(u):return V(outer(np.array(u),np.array(z(1.13))))
+ a=shoulder(0.)
+ limb([(shoulder(-.168)-Y*.008,.022,.02),(a+V((-.13,.012,.003)),.03,.03),(a+V((-.07,.022,.005)),.032,.034),(a+V((.07,.022,.005)),.032,.034),(a+V((.13,.012,.003)),.03,.03),(shoulder(.168)-Y*.008,.022,.02)],'steel',Z,steps=5)
 def couch(role,num,tag=None):
  cmd=num==4
  def common():undercarriage(cmd);shell_form('ceramic2');exoframe(cmd);belts(cmd)

@@ -82,7 +82,8 @@ def rear(n,cmd,tag,title):
   with on(REAR,s*(a+.085),.265,.0045,True):
    fillet((0,0,.001),.07,.034,.005,.008,'black',.0015,4)
    for k in (-1,1):lathe((k*.016,0,.003),[(0,.0105),(.006,.0105),(.0075,.009),(.0075,.006),(.002,.006)],'titanium',n=18)
-  p=[at(REAR,s*(a+.069),.265,.012,True),at(REAR,s*(a+.066),.285,.032,True),at(REAR,s*(a+.02),.36,.028,True),V((s*.12,-1.18,.79)),V((s*.07,-1.215,.66))]
+  # Return to the moving casting above the piston seal.
+  p=[at(REAR,s*(a+.069),.265,.012,True),at(REAR,s*(a+.066),.285,.032,True),at(REAR,s*(a+.02),.36,.028,True),V((s*.12,-1.208,.79)),V((s*.064,-1.149,.66))]
   hose(p,.0062,'rubber',8,6)
  # Lower service skins carry the harness exits; captive fixings sit in countersinks.
  low=REAR.length-.012
@@ -101,7 +102,7 @@ def rear(n,cmd,tag,title):
  with on(REAR,0,.092,.0047,True):
   bar((-.075,.0,0),(.075,.0,0),.0032,.0014,'amberL' if cmd else 'led',0,Z)
  for tx,v,h,w in [(tag,.143,.046,.2),(title,.187,.011,.16)]:
-  with on(REAR,0,v,.0049,True):label(tx,(0,0,0),h,'paint',-X,-Y,1,.14,w)
+  with on(REAR,0,v,.006,True):label(tx,(0,0,0),h,'paint',-X,-Y,1,.14,w)
 def tray(cmd,n):
  """Shallow crescent worktop. Everything on it is flush, recessed, or fingertip high."""
  slope=lambda u,v:.868-(v+.70)*.155
@@ -124,15 +125,17 @@ def tray(cmd,n):
  def deck(x,y,turn=0):
   c=cos(radians(turn));t=sin(radians(turn));r=(X*c+up*t).normalized();u=(up*c-X*t).normalized()
   return frame((x,y,float(slope(x,y))+.0027),m=basis(r,u,out))
- with deck(-.158,-.874):
+ with deck(-.162,-.874):
   keyboard(0,-.028,15,5,.0232,.0232,{(2,0):'amberL',(8,0):'led',(14,0):'tealL',(3,4):'dim',(10,2):'amberL'},0,n,wide={(4,4),(6,4),(8,4),(13,3),(0,3)})
   for k in range(8):guarded(-.147+k*.042,.075,0,k%3==1,'led' if k%2 else 'amberL')
- with deck(.186,-.878):
-  with frame((0,.0,.0)):screen(.312,.2,[4,1,6,5,2][n],0,glass=.005,uv=(0,0,1,1))
+ with deck(.19,-.878):
+  screen(.312,.2,[4,1,6,5,2][n],0,glass=.005)
  for s in (-1,1):
   o=[(s*a,b) for a,b in rounded([(.43,-.963),(.618,-.83),(.655,-.70),(.53,-.688),(.42,-.735),(.392,-.80)],.014)]
   skin(o,base,.0025,-.006,'black',.0016,step=.4)
-  with deck(s*.522,-.79,-s*24):
+  # Align each bank with the straight return of the brow. The deeper
+  # five-row pad needs a little more space behind the switch guards.
+  with deck(s*.5,-.791 if s<0 else -.814,-s*36):
    if s<0:
     keyboard(-.03,.032,5,4,.0215,.0215,{(1,0):'amberL',(4,3):'tealL'},0,n+9)
     for k in range(3):
@@ -141,12 +144,13 @@ def tray(cmd,n):
       limb([((0,0,0),.005,.007),((0,0,.013),.005,.006)],'steel',X);limb([((0,-.008,.017),.017,.009),((0,.008,.017),.017,.009)],['black','black','ember'][k] if n!=4 else 'black',X)
     for k in range(4):knob((-.066+k*.032,-.04,0),.0095,.013,turn=k*2+n)
    else:
-    ring((-.027,.012,.001),.034,.0265,.004,'steel',Z,32)
-    orb((-.027,.012,.0),(.0258,.0258,.0175),'blueblk',28,14)
-    for k in range(4):
-     with frame((-.027,.012,0),turn=90*k+45):fillet((.046,0,.001),.015,.034,.004,.004,'iron',.0015,3)
-    keyboard(.055,.02,3,5,.0215,.0215,{(0,0):'led',(2,4):'amberL'},0,n+20)
-    for k in range(5):guarded(-.064+k*.03,-.052,0,k%2==0,'dim')
+    with frame((-.034,.02,0)):
+     ring((0,0,.001),.034,.0265,.004,'steel',Z,32)
+     orb((0,0,0),(.0258,.0258,.0175),'blueblk',24,12)
+     for k in range(4):
+      with frame(turn=90*k+45):fillet((.044,0,.001),.015,.034,.004,.004,'iron',.0015,3)
+    keyboard(.054,.02,3,5,.019,.019,{(0,0):'led',(2,4):'amberL'},0,n+20)
+    for k in range(5):guarded(-.053+k*.029,-.057,0,k%2==0,'dim')
 def pylon(cmd):
  # Isolated foot, waisted casting and pedals. Conduits run in the dark rear reveal.
  spun((0,-1.085,.0),.5,.4,[(0,.0,.09),(.012,0,.09),(.018,.004,.088),(.02,.012,.08),(.021,.05,.06)],'iron',7)

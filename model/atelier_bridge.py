@@ -158,7 +158,7 @@ def well(s):
   # Etched nosing on the edge that the crew use, toward the centre aisle.
   x=-s*(w/2+.040)
   for k in range(23):box((x,(k-11)*.047,.0062),(.036,.006,.0014),'black')
-  label('STEP  180',(x,l/2-.20,.0060),.013,'ink',Y*(-s),X*(s),1)
+  label('STEP  180',(x,l/2-.20,.007),.013,'ink',Y*(-s),X*(s),1)
   for y in (-l/2-.04,l/2+.04):
    for k in (-1,0,1):cap((k*.45,y,.0055),.006)
   # Service trunk to the desk, let into the forward wall of the well.
@@ -184,9 +184,9 @@ def servicebay(a,b,side,aft):
     fillet((0,.06,.006),.214,.30,.010,.014,'slate',.003,4)
     fillet((0,.165,.0115),.075,.020,.004,.008,'steel',.0015,3)
     for k in range(4):fillet((0,-.125-.022*k,.0065),.17,.009,.004,.004,'black',.001,2)
-    label('O2' if oxygen else 'MED',(0,.085,.0113),.032,'paint',X,Y,1)
-    label('MASK  /  4 H' if oxygen else 'TRAUMA  KIT',(0,.04,.0113),.011,'paint',X,Y,0,.14)
-    plane((0,-.005,.0115),X,Y,.034,.004,'tealL' if oxygen else 'ember')
+    label('O2' if oxygen else 'MED',(0,.085,.0125),.032,'paint',X,Y,1)
+    label('MASK  /  4 H' if oxygen else 'TRAUMA  KIT',(0,.04,.0125),.011,'paint',X,Y,0,.14)
+    plane((0,-.005,.0125),X,Y,.034,.004,'tealL' if oxygen else 'ember')
  else:
   with onwall(x,1.42):
    fillet((0,0,0),.97,.58,.044,.03,'iron',.008,5)
@@ -233,9 +233,13 @@ def pod(x,y,turn=0):
    o=rounded([(s*.04,-.095),(s*.42,-.085),(s*.46,.0),(s*.41,.1),(s*.04,.11)],.014)
    if not sh.Polygon(o).exterior.is_ccw:o=o[::-1]
    skin(o,rearface,.005,-.01,'slate',.002,[slot(s*.24,-.04+.02*k,.24,.008) for k in range(5)],.06)
- for s in (-1,1):
-  limb([((x+s*.36,y-.05,2.31),.07,.05),((x+s*.36,y-.09,2.38),.06,.045),((x+s*.36,y-.1,2.46),.11,.09)],'steel',X)
-  hose([(x+s*.16,y-.12,2.24),(x+s*.17,y-.2,2.3),(x+s*.2,y-.19,2.41)],.011,'rubber',9,5)
+ # The support pair turns with the display. Terminate the feeds inside
+ # the overhead liner, with a short strain relief against its underside.
+ with frame((x,y,0),turn=turn):
+  for s in (-1,1):
+   limb([((s*.36,-.05,2.31),.07,.05),((s*.36,-.09,2.38),.06,.045),((s*.36,-.1,2.46),.11,.09)],'steel',X,steps=5)
+   hose([(s*.16,-.078,2.26),(s*.17,-.2,2.314),(s*.2,-.19,2.446)],.011,'rubber',9,5)
+   cyl((s*.2,-.19,2.43),.021,.017,'steel',Z,12,.002)
 def downlight(x,y,z,power,target,color=WW,spread=62):
  """Recessed optic. The lamp sits just below a black anti-glare throat."""
  z-=.0145
@@ -282,7 +286,11 @@ def dais():
   fillet((0,-1.302,.2035),1.05,.055,.007,.012,'steel',.002,4)
   for k in range(21):box(((k-10)*.047,-1.302,.2075),(.006,.036,.0018),'black')
   label('STEP  200',(.62,-1.302,.2035),.014,'paint',-X,Y,1)
- light('Bridge command desk wash',(0,30.75,2.28),(0,31.80,1.12),11,(1,.72,.48),1.3,.08)
+ # Recess the diffuser under the transverse rib. A short, near-vertical
+ # throw keeps the wash off the adjoining service hatch.
+ box((0,32.03,2.270),(1.046,.031,.02),'black',.003,.009)
+ bar((-.482,32.03,2.260),(.482,32.03,2.260),.011,.004,'coveL')
+ light('Bridge command desk wash',(0,32.03,2.248),(0,31.80,1.12),6,(1,.72,.48),.964,.02)
  light('Bridge dais toe line',(0,31.42,.085),(0,31.0,0),.8,(1,.55,.25),1.3,.03)
 def track(x,a,b):
  """Flush floor route marker."""
@@ -300,7 +308,7 @@ def jump_panel():
   fillet((0,1.12,-.015),.644,1.336,.030,.07,'silt',.006)
   fillet((0,1.906,-.022),.644,.132,.012,.02,'navy',.004)
   for s in (-1,1):
-   plane((s*.266,1.906,-.0155),X,Y,.034,.006,'tealL')
+   plane((s*.266,1.906,-.014),X,Y,.034,.006,'tealL')
    for z in (.587,1.79,1.90):cap((s*.407,z,-.024),.008)
    for z in (.52,1.72):cap((s*.26,z,0),.007)
    fillet((s*.407,1.506,-.044),.118,.158,.01,.012,'void',.002)
@@ -327,7 +335,7 @@ def aftwall(y,offsets):
    for serial,dx in enumerate(offsets,first):
     with frame((side*dx,0,0)):
      shared('Jump seat mount',jump_panel)
-     label('JUMP   /   %02d'%serial,(0,-.0155,1.906),.055,'paint',X,Z,1,.18)
+     label('JUMP   /   %02d'%serial,(0,-.014,1.906),.055,'paint',X,Z,1,.18)
      crashseat(serial)
 def plot():
  """Keep the four-to-one orbital chart above the command couch, between the banks."""
