@@ -289,7 +289,7 @@ def export(style,berth=False):
    meta['mechanisms'].append(dict(name=slug,**rule))
    node['extras']['mechanism']=rule['gate']
   if area.startswith(('Airframe / Survey ','Machinery / Magazine ')) or area in outfitting.HINGES:
-   slot=SHIP['missionBays'][(int(area[-2:])-1)//4]['id'] if area in outfitting.HINGES else area[-1]
+   slot=SHIP['missionBays'][(int(area[-2:])-1)//SHIP['magazine']['doors']]['id'] if area in outfitting.HINGES else area[-1]
    pack='survey' if area.startswith('Airframe / Survey ') else 'missiles'
    meta['modules'][slug]=dict(bay=slot,pack=pack)
    node['extras']['missionBay']=slot
@@ -357,8 +357,16 @@ def export(style,berth=False):
   for key in gates.GATES:
    leaves=5 if key.startswith(('shaft','storeP4','storeS4')) else 2
    assert sum(item['gate']==key for item in meta['gates'])==leaves,key
-  assert len(meta['mechanisms'])==len(mechanisms.MOTION) and len(meta['modules'])==6*len(SHIP['missionBays'])
-  assert len(meta['doors'])==8 and len(meta['landing'])==len(ARMS) and len(meta['lock'])==len(drop.MOTION)
+  # The web ship carries both cartridge options for every bay. Only eight
+  # lids show in patrol trim, but fitting all three magazines needs twelve.
+  per_bay=SHIP['magazine']['doors']
+  bays=SHIP['missionBays']
+  assert len(meta['mechanisms'])==len(mechanisms.MOTION)
+  assert len(meta['modules'])==(per_bay+2)*len(bays)
+  assert len(meta['doors'])==len(outfitting.HINGES)==per_bay*len(bays)
+  for bay in bays:
+   assert sum(meta['modules'][d['name']]['bay']==bay['id'] for d in meta['doors'])==per_bay
+  assert len(meta['landing'])==len(ARMS) and len(meta['lock'])==len(drop.MOTION)
   glb(WORK/'Intrepid-raw.glb',data,bin)
   (DIR/'manifest.json').write_text(json.dumps(meta,separators=(',',':'),allow_nan=False))
  print('Exported',count,'triangles',vertcount,'vertices',len(data['nodes']),'nodes',len(data['materials']),'materials in',round(time.monotonic()-t,2),'s')

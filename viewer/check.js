@@ -16,6 +16,7 @@ import {inside} from './control/deck.js'
 import {tubeContains, shafts} from './control/tubes.js'
 import {refreshGates} from './control/gates.js'
 import {meta} from './model.js'
+import design from '../ship.json' with {type:'json'}
 import {survey} from './survey.mjs'
 import {pilotTest} from './pilot.test.js'
 import {bayBenchmark} from './bay.test.mjs'
@@ -118,7 +119,8 @@ function verifyTables(lounge) {
 }
 
 async function test(){
- assert.equal(meta.doors.length,8)
+ assert.equal(meta.doors.length,design.missionBays.length*design.magazine.doors)
+ assert.equal(meta.doors.filter(d=>design.missionBays.some(b=>b.default==='missiles'&&b.id===meta.modules[d.name].bay)).length,8)
  assert.equal(presets.length,byId.size)
  assert.deepEqual(presets.filter(p=>p.mode==='walk'&&!p.pod&&!(p.tube?tubeContains:inside)(p.eye[0],p.eye[2])).map(p=>p.id),[])
  console.log('Preset starts',presets.length,'clear')
