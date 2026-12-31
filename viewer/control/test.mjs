@@ -206,6 +206,22 @@ test('furniture, glazing, stores, pressure hull and stair rails block crossing',
   assert.ok(corridor.z > 50.9);
 });
 
+test('the bay floor stops at both under-stair machines with every load', () => {
+  for (const load of ['apc', 'empty', 'freight']) {
+    for (const side of [-1, 1]) {
+      // Approach each motor and its fittings from the working aisle below.
+      // The projected surface over this footprint belongs to the stairs.
+      for (let i = 0; i <= 60; i++) {
+        const p = { x: side * (2.45 + i * .025), z: stairs.aft + .60 };
+        assert.ok(inside(p.x, p.z, load));
+        move(p, 0, -2.65, [], load);
+        assert.ok(p.z >= stairs.aft && p.z < stairs.aft + .60);
+        near(floor(p.x, p.z), lower);
+      }
+    }
+  }
+});
+
 test('projection and swept movement stay on deck from arbitrary arrivals', () => {
   let seed = 16607;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;

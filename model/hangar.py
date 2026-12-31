@@ -1,6 +1,6 @@
 """A walkable, 6.60 m high vehicle deck, flanked by two long freight holds."""
 from bayfit import *
-import rover, freight, share
+import rover, freight, share, machinery
 
 def warning(p,n=9,pitch=.139,w=.106,axis=0):
  with frame(p,turn=axis):
@@ -142,6 +142,7 @@ def transverse():
     box((x,y,2.414),(1.624,1.206,.158),'resin',.018,.071)
     ceilinglight(x,y,2.307,.812,.096,'warmL' if x>4 else 'whiteL',21,WW if x>4 else DAY)
    stairs(s)
+   with frame((0,a,Z0)):machinery.machinery(side)
  part('Vehicle deck / Hold')
 
 def stair_reveal(s):
