@@ -87,7 +87,7 @@ def performance():
     assert round(ref.acceleration(),2)==9.60
     assert round(crew.acceleration(),2)==9.47
     assert round(upper.acceleration(),2)==8.47
-    from propulsion import JET_INPUT, TORCH_DRAW, BUS, JUMP, POWER, jump, reactant_kg, leg
+    from propulsion import JET_INPUT, TORCH_DRAW, BUS, JUMP, POWER, jump, diamond_kg, leg
     assert POWER['plants']==2 and POWER['maxGWEach']==450 and BUS==.9e12
     assert JUMP['drawGW']==100 and JUMP['ratingC']==450
     assert TORCH_DRAW==360.e9 and JET_INPUT==288.e9 and JET_POWER==28.8e12 and TORCH["reference"]["thrustGain"]==100
@@ -96,26 +96,28 @@ def performance():
     assert abs(sum(ref.burn(10))-3176.36702)<1.e-4
     assert abs(sum(ref.burn(1,.2))/3600-57.526688)<.0001
     assert abs(jump()[0]-36.9609856263)<1.e-6
-    assert abs(jump()[1]-1.441994487)<1.e-9
+    assert abs(jump()[1]-2.883988974)<1.e-9
     assert math.isclose(jump(reserve=.2)[1]*.8,jump()[1])
     assert math.isclose(jump(15.,services_gw=100.)[1],jump()[1])
-    assert math.isclose(reactant_kg(3600., BUS)*1000,18.02493109)
+    assert math.isclose(diamond_kg(3600., BUS)*1000,36.04986218)
     from propulsion import jump_range,CAPACITY
-    assert CAPACITY==POWER['matterKg']==POWER['antimatterKg']==5.2
+    assert POWER['fuel']=='Synthetic diamond' and CAPACITY==2*POWER['rodKgEach']==10.4
+    assert math.isclose(diamond_kg(1.,BUS/2)*1.e6,5.0069253,rel_tol=1.e-8)
+    assert math.isclose(diamond_kg(1.,BUS)*POWER['conversion']*299792458**2,BUS)
     assert JUMP['nominalDays']==90
     distance,used=jump(JUMP['nominalDays'])
-    assert round(distance,2)==110.88 and round(CAPACITY-used,6)==.874017
+    assert round(distance,2)==110.88 and round(CAPACITY-used,6)==1.748033
     assert math.isclose(jump_range()[0],108.183492655)
     assert math.isclose(jump_range(.2)[0],86.546794124)
     assert math.isclose(jump_range(.2,100)[0]*2,jump_range(.2)[0])
     assert ref.endurance(1,.2,used_kg=used)==(0.,0.)
-    assert math.isclose(reactant_kg(3600., TORCH_DRAW)*1000,7.209972436)
+    assert math.isclose(diamond_kg(3600., TORCH_DRAW)*1000,14.419944872)
     assert math.isclose(ref.endurance(.5,services_gw=540)[0]/3600,288.489313746)
     assert round(ref.endurance(.5)[0]/3600,2)==352.37
     assert round(ref.endurance(1,used_kg=used)[0]/3600,2)==88.09
     duration,watts=ref.endurance(.5,used_kg=used,services_gw=15,balance=True)
     assert math.isclose(duration,watts/TORCH_DRAW*sum(ref.burn(.5)))
-    assert math.isclose(reactant_kg(duration,watts+15e9),CAPACITY-used)
+    assert math.isclose(diamond_kg(duration,watts+15e9),CAPACITY-used)
     assert watts<TORCH_DRAW and duration>ref.endurance(.5,used_kg=used,services_gw=15)[0]
     assert round(ref.endurance(.5,.2)[0]/3600,2)==230.11
     assert round(ref.endurance(.75)[0]/3600,2)==156.61

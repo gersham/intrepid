@@ -1,4 +1,4 @@
-"""Data processing, jump coil and two vertical plasma torch power plants."""
+"""Data processing, jump coil and two vertical field-induced matter converters."""
 from eva import partition
 from interior import *
 from command import switches
@@ -85,7 +85,7 @@ def coil(jump):
  floor=SPEC['machinerySpan']['bottom'];top=SPEC['machinerySpan']['top']
  # Keep the full-depth end bells inside the pressure skin. The central
  # contact is the deepest piece, 246 mm either side of its mounting plane.
- # Leave a clear transfer pocket beneath both plants for the M-AM couplings.
+ # Leave a clear transfer pocket beneath both plants for the diamond cartridges.
  for z in [floor+.461,top-.257]:
   cyl((0,0,z),r*.989,.243,'metal',Z,32,.025)
   ring((0,0,z),r*.92,r*.727,.329,'steel',n=32,bv=.019)

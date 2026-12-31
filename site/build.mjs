@@ -175,7 +175,7 @@ const data = {
     ['Reaction mass',torch.propellant+' · Direct hydrogen feed','intake?env=jovian'],
     ['Power plants',torch.powerPlantType+' · '+ship.systems.power.plants+' × '+ship.systems.power.maxGWEach+' GW · '+(ship.systems.power.plants*ship.systems.power.maxGWEach)+' GW total','plant'],
     ['Peak allocation',ship.systems.peakAllocation.defenceGW+' GW shields and weapons · '+ship.systems.peakAllocation.servicesGW+' GW services','plantstatus'],
-    ['Plant fuel',ship.systems.power.antimatterKg+' kg antimatter + '+ship.systems.power.matterKg+' kg elemental matter · Two ventral canister ports','canisters'],
+    ['Plant fuel',ship.systems.power.plants+' × '+ship.systems.power.rodKgEach+' kg synthetic diamond rods · Two ventral cartridge ports','canisters'],
     ['Jump endurance',ship.systems.jump.nominalDays+' days nominal · '+(ship.systems.jump.nominalDays*ship.systems.jump.ratingC/365.25).toFixed(2)+' ly at '+jumpRating+' c','jump'],
     ['Gravity control','Deck gravity, inertial compensation and null-g hover'],
     ['Exhaust geometry',engine.louvres+' vanes per nozzle · Twin fins at '+ship.stabilizers.cant+'°','stern'],

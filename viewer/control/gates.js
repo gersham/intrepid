@@ -21,7 +21,7 @@ const fuel = [-1,1].flatMap(side=>{
     x:side*d.offset,y:d.height,z:d.station,width:d.length,span:d.width,
     axis:'z',closed:true,duration:d.duration
   })
-  return [cover('fuel','fuel cover',ship.fuelPorts),cover('react','M–AM canister',ship.reactantPorts)]
+  return [cover('fuel','fuel cover',ship.fuelPorts),cover('react','diamond rod cover',ship.reactantPorts)]
 })
 const schedule = [...plan.gates,
   {id:'lower',title:'Lift · ground exit',kind:'lift',group:'Forward deck',

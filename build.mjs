@@ -13,7 +13,6 @@ const tablePath='viewer/tank-table.js'
 const ship=JSON.parse(fs.readFileSync('ship.json'))
 assert.deepEqual(ship.fuel.collection,['Water','Methane','Hydrogen'])
 assert.equal(ship.systems.torch.directFeed,'Hydrogen')
-assert.equal(ship.systems.torch.powerPlantType,'Matter–antimatter')
 assert.equal(ship.systems.gravity.inertialCompensation.source,"gravPlates")
 const files={PLAN_CONTROLS:'web/plan-controls',CREW_DETAIL:'crew',TORCH_MODEL:'torches',TORCH_DETAIL:'torch-detail',
  GEAR_MODEL:'gear',GEAR_VIEW:'gear-view',ARMAMENT:'armament',LONGITUDINAL:'longitudinal',
@@ -659,7 +658,7 @@ assert(sheets.refuel.includes('data-gate="fuelP"')&&sheets.refuel.includes('data
 for(const ports of [s.fuelPorts,s.reactantPorts])assert(ports.slide>ports.length/2&&ports.setback>.017)
 for(const id of ['reactS','reactP']){
  const open=chart.sheet('refuel',{ports:[id]})
- checkSheet(open,'M–AM '+id)
+ checkSheet(open,'Diamond rod '+id)
  assert(open.includes('data-gate="'+id+'" data-open="1"'))
  assert(sheets.refuel.includes('data-gate="'+id+'" data-open="0"'))
 }

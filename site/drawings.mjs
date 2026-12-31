@@ -28,7 +28,7 @@ export const drawings = {
     ['engines', 'Plasma torches', 'Two engine casings taper aft into rectangular, four-vane exhausts.'],
     ['scoops', 'Atmospheric intakes', 'Each set of six shutters draws inward before opening into two banks of three.'],
     ['tankage', 'Carbon, water and crew reserve', 'Two plans locate 143 tanks by code. Thirty-four wing tanks appear on both levels. The register counts each once, with separate totals for propulsion and crew water.'],
-    ['refuel', 'Ground refuelling', 'Port takes carbon pellets. Starboard takes torch water. Two smaller ports farther aft accept the sealed matter–antimatter cartridges.'],
+    ['refuel', 'Ground refuelling', 'Port takes carbon pellets. Starboard takes torch water. Two smaller ports farther aft accept one synthetic diamond rod per plant.'],
     ['tubes', 'Service runs', 'Four ladders in the stores reach the lower runs and both overhead branches. The bow trunk turns onto the centreline beneath the mess deckhead.'],
     ['workshop', 'Workshop and stairs', 'The workshop faces the bay. A flight of stairs descends from each pressure lock to the shared landing.'],
     ['workshop-seats', 'Workshop · seats down', 'Two folding seats occupy the spaces beside the observation windows.'],

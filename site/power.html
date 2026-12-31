@@ -4,8 +4,8 @@
       <div class="story">
         <h2 id="plant-title">Taking <br>the watch</h2>
         <p class="standfirst">Face aft from the cross passage. Plant 01 is on your right, to port. Plant 02 is to starboard. The jump drive is directly behind you.</p>
-        <p>At handover, check the containment fields and coolant returns on both panels. Read the electrical output of each plant and compare the combined figure with the bridge log.</p>
-        <p>Enter the <strong>antimatter draw</strong> in the plant log. Record <strong>torch consumption</strong> separately. The wing scoops can top up the graphite stores and feed hydrogen to the torches. Only a depot can refill the antimatter traps.</p>
+        <p>At handover, check the conversion fields, rod travel and coolant returns on both panels. Read the electrical output of each plant and compare the combined figure with the bridge log.</p>
+        <p>Log <strong>diamond consumption</strong> in kilograms and <strong>torch propellant</strong> in tonnes. The wing scoops can recover carbon and water for the torches. They cannot replace a spent rod.</p>
         <div class="actions">
           <a class="link" href="../viewer/#plant">{{ICON:cube}} Machinery section {{ICON:upRight}}</a>
           <a class="link" href="../plans.html#machinery">Deck plan {{ICON:upRight}}</a>
@@ -21,17 +21,17 @@
     </div>
     <div class="split lower">
       <div class="story">
-        <h3>From the traps to the main bus</h3>
-        <p>Each plant holds antimatter in electromagnetic traps. The feed meters release it in small packets. In the chamber, each packet meets an equal mass of elemental matter and the two annihilate.</p>
-        <p>The converters recover the energy of the annihilation products and feed it to the main bus. The coolant loop carries away the small amount of heat left in each converter.</p>
-        <p id="canisters">At station {{CANISTER_STATION}}, a flush port beneath each plant takes one sealed M–AM canister. Each canister holds {{CANISTER}} of each reactant. The ship carries <strong>{{ANTIMATTER}} of antimatter</strong> and <strong>{{ELEMENTAL}} of elemental matter</strong> in all.</p>
-        <div class="actions"><a class="link" href="../viewer/#canisters">{{ICON:cube}} Canister ports {{ICON:upRight}}</a><a class="link" href="../refuel/#couplings">Dock connections {{ICON:upRight}}</a></div>
+        <h3>From diamond to the main bus</h3>
+        <p>Each plant advances a synthetic diamond rod into a narrow conversion field. Only the tip inside the field releases energy. The feed motor adjusts the advance rate to match demand on the main bus.</p>
+        <p>The polished crystal gives the drive rollers a precise surface to grip. Check the indexed collar against the mass shown on the plant panel before accepting a replacement.</p>
+        <p id="canisters">At station {{CANISTER_STATION}}, a flush port under each plant takes one <strong>{{ROD}} diamond rod</strong> in a keyed cartridge. The two rods supply <strong>{{DIAMOND}}</strong> of fuel in all.</p>
+        <div class="actions"><a class="link" href="../viewer/#canisters">{{ICON:cube}} Diamond rod ports {{ICON:upRight}}</a><a class="link" href="../refuel/#couplings">Dock connections {{ICON:upRight}}</a></div>
       </div>
       <div class="story">
         <h3>On a plant trip</h3>
-        <p>Confirm that both feeds to the affected chamber have closed. Open the bus tie, inhibit jump and shut down the refinery. Check reserve power at the traps, coolant pumps and monitors before transferring essential loads to the other plant.</p>
-        <p>Report the surviving plant’s output and thermal margin to the bridge. Agree on a new thrust limit before the next burn.</p>
-        <div class="annotation"><b>Containment</b> The storage traps stay energised after shutdown. Closing the feed isolates the chamber. It leaves the full remaining inventory in the traps.</div>
+        <p>Loss of the conversion field stops the reaction. The feed brake holds the rod. Open the bus tie and check for damage from stored electrical energy and hot coolant. Independent batteries keep the controls alive for restart.</p>
+        <p>One {{PLANT}} plant can run both torches at {{TORCH_DRAW}}, leaving {{ONE_MARGIN}} for all other loads. Count only the rod in the working plant. Select <strong>One</strong> under <a href="#diamond">Plants online</a> to recalculate the passage.</p>
+        <div class="annotation"><b>Cold storage</b> With the field off, the remaining fuel is solid diamond. A cracked cartridge cannot start conversion. Isolate damaged equipment before replacing a rod.</div>
       </div>
     </div>
   </section>
@@ -41,34 +41,34 @@
       <div class="kicker"><span>02</span> Energy budget <i></i><small>Engineering &nbsp; / &nbsp; Passage orders</small></div>
       <div class="split">
         <div class="story">
-          <h2 id="power-title">Antimatter <br>draw</h2>
-          <p class="standfirst">Allow <strong>{{read:jumpPerLy}} of antimatter per light-year</strong> in jump. The field draws {{JUMP_DRAW}} at {{JUMP_RATING}}. In 24 hours it uses {{read:jumpDay}}.</p>
-          <p>Each plant can put {{PLANT}} on the bus. With both at full output, the feed meters deliver {{read:perHour}} of antimatter and the same mass of elemental matter. The torch pair alone uses {{read:torchPerHour}} per feed, or {{read:quarterHour}} for a quarter-hour burn.</p>
+          <h2 id="power-title">Diamond <br>draw</h2>
+          <p class="standfirst">Allow <strong>{{read:jumpPerLy}} of diamond per light-year</strong> in jump. The field draws {{JUMP_DRAW}} at {{JUMP_RATING}}. In 24 hours it uses {{read:jumpDay}}.</p>
+          <p>Each plant can put {{PLANT}} on the bus. Together they consume {{read:perHour}} at full output. The torch pair alone uses {{read:torchPerHour}}, or {{read:quarterHour}} for a quarter-hour burn.</p>
           <p>Both plants convert <strong>{{read:efficiency}}</strong> of the energy released in the chambers into electricity. At full output the two converters shed {{read:lost}} of heat between them.</p>
         </div>
         <div class="instrument">
-          <div class="label">Antimatter feed &nbsp; / &nbsp; Full power</div>
+          <div class="label">Both rods &nbsp; / &nbsp; Full power</div>
           <div class="big-reading">{{read:feed}}</div>
-          <p>The matter feed runs at the same rate.</p>
+          <p>Each rod supplies {{read:perPlant}} at {{PLANT}}.</p>
           <dl class="values">
             <div><dt>Bus output</dt><dd>{{read:electric}}</dd></div>
             <div><dt>Electrical conversion</dt><dd>{{read:efficiency}}</dd></div>
             <div><dt>Converter loss</dt><dd>{{read:lost}}</dd></div>
-            <div><dt>Antimatter draw</dt><dd>{{read:perHour}}</dd></div>
+            <div><dt>Diamond used</dt><dd>{{read:perHour}}</dd></div>
           </dl>
-          <div class="equation"><strong>ṁ<sub>anti</sub> = P<sub>bus</sub> / (2ηc²)</strong>
-            <p>For kg/s, use bus power in watts, η = 0.99999999 and c = 299,792,458 m/s. Each feed supplies half the reacting mass.</p></div>
+          <div class="equation"><strong>ṁ = P<sub>bus</sub> / (ηc²)</strong>
+            <p>For kg/s, use bus power in watts, η = 0.99999999 and c = 299,792,458 m/s. This gives the total draw across all active rods.</p></div>
         </div>
       </div>
-      <section class="lower" id="antimatter" aria-labelledby="passage-title">
-        <div class="split range-brief">
+      <section class="lower" id="diamond" aria-labelledby="passage-title">
+        <div class="split range-brief" id="antimatter">
           <div class="story">
             <h3 id="passage-title">Three months in jump</h3>
-            <p class="standfirst">On a clear track at {{JUMP_RATING}}, Intrepid covers <strong>{{read:nominalRange}}</strong> in {{NOMINAL}} days. The field consumes {{read:nominalUse}} from each store.</p>
-            <p>Out of a full charge, that leaves {{read:nominalLeft}} of each reactant, or {{read:nominalPercent}}. Allow for ship’s services and the departure and braking burns before fixing the arrival reserve.</p>
+            <p class="standfirst">On a clear track at {{JUMP_RATING}}, Intrepid covers <strong>{{read:nominalRange}}</strong> in {{NOMINAL}} days. The field consumes {{read:nominalUse}} of diamond.</p>
+            <p>Two fresh rods leave {{read:nominalLeft}} aboard, or {{read:nominalPercent}}. Allow for ship’s services and the departure and braking burns before fixing the arrival reserve.</p>
           </div>
           <div class="instrument">
-            <div class="label">Full stores &nbsp; / &nbsp; {{ANTIMATTER}} per feed</div>
+            <div class="label">Full stores &nbsp; / &nbsp; {{DIAMOND}} total</div>
             <dl class="values">
               <div><dt>Nominal passage</dt><dd>{{NOMINAL}} days</dd></div>
               <div><dt>With 20% held back</dt><dd>{{read:reserveDays}}</dd></div>
@@ -79,8 +79,8 @@
         </div>
         <div class="story wide">
           <h3>Passage orders</h3>
-          <p>For <strong>30 days in jump</strong> over {{read:monthRange}}, the field consumes {{read:monthUse}} from each feed. With a fifth held back, round the depot order up to <strong>{{read:monthOrder}} of each</strong>.</p>
-          <p>Enter the average watch load for life support, instruments and other services throughout the passage. Each gigawatt over 30 days costs {{read:watchMonth}} per feed. Add the time under thrust separately. The torches draw {{TORCH_DRAW}} in addition to the watch load.</p>
+          <p>For <strong>30 days in jump</strong> over {{read:monthRange}}, the field consumes {{read:monthUse}} of diamond. With a fifth held back, round the total up to <strong>{{read:monthOrder}}</strong>.</p>
+          <p>Enter the average watch load for life support, instruments and other services throughout the passage. Each gigawatt over 30 days costs {{read:watchMonth}} of diamond. Add the time under thrust separately. The torches draw {{TORCH_DRAW}} in addition to the watch load.</p>
         </div>
         <div class="console passage">
           <form id="passage-form" class="controls" data-interactive hidden aria-label="Passage power and reserve">
@@ -107,7 +107,8 @@
               </div>
             </div>
             <label>Reserve (%)<input type="number" name="reserve" min="0" max="99" step="1" required value="{{patrol:reserve}}"></label>
-            <p class="fine">Enter jump time or distance in light-years. A 100% watch load takes the full bus. Set the reserve to zero to remove the arrival minimum.</p>
+            <label>Plants online<select name="online"><option value="2" selected>Both</option><option value="1">One</option></select></label>
+            <p class="fine">Each plant adds {{PLANT}} and one {{ROD}} rod. Watch percentages use the available output. Changing plants preserves the requested watts.</p>
             <div class="passage-presets">
               <button type="button" id="apply-nominal" class="link">{{NOMINAL}} days · No minimum {{ICON:right}}</button>
               <button type="button" id="restore-patrol" class="link">Reset to 30 days · 20% {{ICON:left}}</button>
@@ -117,36 +118,37 @@
             <p id="passage-note" role="alert" hidden></p>
             <div id="passage-result" role="status" aria-atomic="true" tabindex="-1" data-state="clear">
               <div class="totals">
-                <div><span class="label">Minimum load per feed</span><strong>{{read:required}}</strong></div>
+                <div><span class="label">Minimum diamond load</span><strong>{{read:required}}</strong></div>
                 <p>{{read:jumpRange}} in jump<br>{{read:patrolTime}} total<br>{{read:averagePower}} average</p>
               </div>
               <dl class="values">
                 <div><dt>Jump field</dt><dd>{{read:jumpFuel}}</dd></div>
                 <div><dt>Watch loads</dt><dd>{{read:watchFuel}}</dd></div>
                 <div><dt>Torch burns</dt><dd>{{read:burnFuel}}</dd></div>
-                <div><dt>Consumed per feed</dt><dd>{{read:expended}}</dd></div>
+                <div><dt>Diamond used</dt><dd>{{read:expended}}</dd></div>
                 <div><dt>Reserve ({{read:reserveTarget}})</dt><dd>{{read:remaining}}</dd></div>
+                <div><dt>Minimum per rod</dt><dd>{{read:perRod}}</dd></div>
               </dl>
               <div class="capacity-check">
-                <div class="label">From full stores &nbsp; / &nbsp; {{ANTIMATTER}} each</div>
+                <div class="label">Full rods online &nbsp; / &nbsp; {{read:onlineMass}}</div>
                 <b>{{read:fuelStatus}}</b>
                 <div id="fuel-gauge" aria-hidden="true" style="--balance:{{BALANCE}}%;--reserve:{{patrol:reserve}}%"></div>
                 <p>{{read:fullBalance}}</p>
                 <p>Jump time available &nbsp; {{read:availableTime}}</p>
               </div>
-              <p class="fine">Load equal masses of antimatter and elemental matter. The mark on the gauge shows the selected reserve. Check <a href="#endurance">torch endurance</a> separately.</p>
+              <p class="fine">The order assumes equal loads on the active plants. The mark shows the selected reserve. Check <a href="#endurance">torch endurance</a> separately.</p>
             </div>
           </div>
         </div>
         <div class="split flight-orders">
           <div class="annotation patrol-order">
-            <b>Patrol &nbsp; / &nbsp; 2 kg per feed</b>
-            <p>Allow 10 GW for the watch throughout the 30-day crossing. Split 15 minutes of torch time between departure and braking. With 2 kg of each reactant at departure, expect {{read:patrolBalance}} of each on arrival.</p>
+            <b>Patrol &nbsp; / &nbsp; 4 kg aboard</b>
+            <p>Allow 10 GW for the watch throughout the 30-day crossing. Split 15 minutes of torch time between departure and braking. With 2 kg on each rod at departure, expect {{read:patrolBalance}} total on arrival.</p>
             <button type="button" id="apply-patrol" class="link" data-interactive hidden>Enter patrol orders {{ICON:up}}</button>
           </div>
           <div class="annotation patrol-order">
             <b>Peak demand &nbsp; / &nbsp; 15 minutes</b>
-            <p>During a burn, the bridge can assign {{DEFENCE}} to shields and weapons together and {{SERVICES}} to ship’s services. With the torch pair at {{TORCH_DRAW}}, all {{read:electric}} is committed. Fifteen minutes costs {{read:peakUse}} per feed. Log only the time at peak.</p>
+            <p>During a burn, the bridge can assign {{DEFENCE}} to shields and weapons together and {{SERVICES}} to ship’s services. With the torch pair at {{TORCH_DRAW}}, all {{read:electric}} is committed. Fifteen minutes costs {{read:peakUse}} of diamond. Log only the time at peak.</p>
             <button type="button" id="apply-peak" class="link" data-interactive hidden>Enter peak demand {{ICON:up}}</button>
           </div>
         </div>
@@ -200,13 +202,13 @@
             <p>At maximum command the torch tanks reach the 20% mark in {{read:maxMinutes}}. At 0.5 g they last more than nine days before reaching the same mark. The two torches draw {{TORCH_DRAW}} at either setting. At lower thrust they expel less mass at higher speed.</p>
           </div>
           <table class="endurance" aria-labelledby="endurance-title" aria-describedby="endurance-note">
-            <thead><tr><th scope="col">Order</th><th scope="col">To 20%</th><th scope="col">No reserve</th><th scope="col">AM to 20%</th></tr></thead>
+            <thead><tr><th scope="col">Order</th><th scope="col">To 20%</th><th scope="col">No reserve</th><th scope="col">Rod use</th></tr></thead>
             <tbody>{{ENDURANCE}}</tbody>
           </table>
-          <p id="endurance-note" class="fine">Start with full plant stores and the reference torch load. These times cover the torches alone. Stop when either supply reaches the selected limit. The last column gives antimatter used to reach 20% remaining. Max holds 200 MN until the governor takes over.</p>
+          <p id="endurance-note" class="fine">Start with full plant stores and the reference torch load. These times cover the torches alone. Stop when either supply reaches the selected limit. Rod use gives the total diamond consumed to reach the 20% limit. Max holds 200 MN until the governor takes over.</p>
           <div class="annotation patrol-order">
             <b>Survey order &nbsp; / &nbsp; 0.5 g</b>
-            <p>On the survey burn the graphite and water run out first, after <strong>{{read:tankHours}}</strong>. By then the plants have used {{read:surveyMass}} from each feed. With a full electrical load of {{read:electric}}, the plant feeds run dry at <strong>{{read:fullBusHours}}</strong>. Enter the other loads on the <a href="#antimatter">passage orders</a> before committing to the burn.</p>
+            <p>On the survey burn the graphite and water run out first, after <strong>{{read:tankHours}}</strong>. By then the plants have used {{read:surveyMass}} of diamond. With a full electrical load of {{read:electric}}, the rods run out at <strong>{{read:fullBusHours}}</strong>. Enter the other loads on the <a href="#diamond">passage orders</a> before committing to the burn.</p>
           </div>
         </div>
       </section>
@@ -250,7 +252,7 @@
         <p>On the eastbound track, the ship drifts two centimetres north between pulses. After four pulses she has covered {{read:fourSteps}} east and eight centimetres north.</p>
         <p>Carry the entry velocity forward to the time of arrival. Subtract the station’s velocity in the same frame. The difference is the velocity the torches must cancel before docking.</p>
         <p>If the station is at rest in that frame, Intrepid will pass it at 20 km/s. Plot the exit far enough south to brake.</p>
-        <div class="annotation"><b>Passage time</b> A clear track of 4.25 light-years takes <strong>{{DURATION}} hours</strong> in jump. Enter {{read:crossingFuel}} of antimatter for the field. Add watch loads and the torch legs at both ends to the <a href="#antimatter">passage orders</a>.</div>
+        <div class="annotation"><b>Passage time</b> A clear track of 4.25 light-years takes <strong>{{DURATION}} hours</strong> in jump. Enter {{read:crossingFuel}} of diamond for the field. Add watch loads and the torch legs at both ends to the <a href="#diamond">passage orders</a>.</div>
       </div>
     </div>
   </section>

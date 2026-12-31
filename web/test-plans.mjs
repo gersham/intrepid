@@ -236,6 +236,7 @@ assert.match(socket('fuelS'),/FUEL\s+\/\s+S 02 TORCH WATER/)
 assert.equal(checkLink('refuel'),'#refuel?open=fuelP,fuelS')
 const plantCovers=byID('canisterState')
 assert(!plantCovers.hidden)
+assert.equal(plantCovers.textContent,'Open rod covers')
 assert.equal(testDoor('reactP'),'0')
 plantCovers.click()
 assert.equal(testDoor('reactP'),'1')
@@ -249,10 +250,12 @@ assert.equal(fromPlant,'#refuel?view=canisters&released=reactP')
 evaluate('readHash('+JSON.stringify(fromPlant.slice(1))+')')
 assert.equal(testDoor('reactP'),'1')
 assert.equal(testDoor('reactS'),'0')
-assert.equal(checkLink('reactant port'),'#canisters?open=reactP')
+assert.match(socket('reactP'),/ROD/)
+assert.match(document.querySelector('#plan [data-gate="reactP"] title').textContent,/Diamond rod P 01/)
+assert.equal(checkLink('rod port'),'#canisters?open=reactP')
 evaluate("planGate('reactP');writeView();draw()")
 assert.equal(location.hash,'#refuel?view=canisters')
-assert.equal(checkLink('reactant sealed'),'#canisters')
+assert.equal(checkLink('rod sealed'),'#canisters')
 const known=new Set([...views,...sheets])
 for(const preset of presets) {
   for (const down of [false,true]) {
@@ -273,9 +276,9 @@ assert.match(evaluate("systemNote('magazineB')"),/vehicle bay/)
 assert.match(byID('spec').textContent,/450 c jump.*10 g limit/)
 assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
 assert.match(byID('ratings').textContent,/days at cruise/)
-assert.match(byID('ratings').textContent,/90 days.*5\.2 kg of antimatter.*100× thrust.*360 GW.*450 GW apiece/)
+assert.match(byID('ratings').textContent,/90 days.*10\.4 kg of synthetic diamond.*100× thrust.*360 GW.*450 GW apiece/)
 assert.match(byID('ratings').textContent,/2 × 100 MN.*200 MN.*9\.596 g.*9\.475 g/)
-assert.match(byID('ratings').textContent,/matter–antimatter.*graphite pellets.*methane.*hydrogen/i)
+assert.match(byID('ratings').textContent,/field-induced matter conversion.*5\.2 kg diamond rod.*graphite pellets.*methane.*hydrogen/i)
 assert.match(evaluate("systemNote('scoopP')"),/No hydrogen is stored/)
 assert.match(evaluate("systemNote('tankP1')"),/flooded graphite bed/)
 assert.match(evaluate("systemNote('jump')"),/Velocity retained/)
@@ -372,6 +375,24 @@ saved.name='Wayfarer'
 saved.rooms.mess='Crew lounge'
 saved.passage=1.7
 saved.bayWidth=11.2
+const paired=structuredClone(saved)
+paired.systems.power={plants:2,maxGWEach:450,conversion:.99999999,antimatterKg:5.2,matterKg:5.2}
+paired.systems.torch.powerPlantType='Matter–antimatter'
+await loadPlan(paired)
+assert.deepEqual(currentPlan(),saved)
+const partial=structuredClone(paired)
+delete partial.systems.power.antimatterKg
+delete partial.systems.power.matterKg
+await loadPlan(partial)
+assert.deepEqual(currentPlan(),saved)
+for(const [source,updates] of [[paired,{matterKg:7}],[saved,{rodKgEach:6}],
+                              [saved,{fuel:'Graphite'}],[paired,{rodKgEach:5.2}]]){
+ const changed=structuredClone(source)
+ changed.name='Invalid power plant'
+ Object.assign(changed.systems.power,updates)
+ await loadPlan(changed)
+ assert.deepEqual(currentPlan(),saved)
+}
 const preRefit=structuredClone(saved)
 delete preRefit.overhaulDeck
 delete preRefit.missionBays[0].rise
