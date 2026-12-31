@@ -57,6 +57,44 @@ function checkScree(mesh, place) {
   assert(near > 5 && grounded > 350)
 }
 
+function checkMarsh(sedge, basin, seaLevel) {
+  const { marsh, soundings } = basin.material.uniforms
+  const { data, width } = marsh.value.image
+  const sample = (x,z,c) => data[4*(Math.floor((x+56)*width/128) + width*Math.floor((z+152)*width/128))+c]
+  let wet = 0
+  for (let i = 1; i < data.length; i += 4) if (data[i] > 0) ++wet
+  assert(wet > 0 && wet < .03 * width*width, 'only isolated hollows retain water')
+  for (const [x,z] of [[0,-48],[-5.3,-61.5],[7.35,-92.5],[33.1,-124.8]]) {
+    assert(sample(x,z,0) > 235, 'wear follows the service lead')
+  }
+  // Intersect the ray to the mirrored landmark with the level ground.
+  for (const [x,z,a,h,b] of [[0,-48,-2.86,23.23,-95.73], [-5.3,-61.5,-2.86,23.23,-95.73],
+    [7.35,-92.5,34,17.01,-118.3]]) {
+    const t = 1.68/(1.68+h)
+    assert(sample(x+t*(a-x),z+t*(b-z),1) > 200, 'a wet spot catches the relay or glass ribs')
+  }
+  const { data: depth } = soundings.value.image
+  const i = depth.findIndex(d => d > 80 && d < 210)
+  assert(i >= 0)
+  const start = new THREE.Vector3(((i%256)-127.5)*3, 1000, (Math.floor(i/256)-127.5)*3 - 37.5)
+  const ray = new THREE.Raycaster(start, new THREE.Vector3(0,-1,0))
+  const [hit] = ray.intersectObject(basin,false)
+  assert(Math.abs((seaLevel-hit.point.y)/6 - depth[i]/255) <= 1/255, 'shallow band follows the seabed')
+
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), size = new THREE.Vector3(), spin = new THREE.Quaternion()
+  const sites = [[-16,-74,-5,-62],[-45,-99,-14,-81],[-5,-101,7.5,-93],[21,-143,47,-119]]
+  assert(sedge.count > 1000 && sedge.count <= 2048)
+  for (let j = 0; j < sedge.count; ++j) {
+    sedge.getMatrixAt(j,m)
+    m.decompose(p,spin,size)
+    const { x, y, z } = p
+    const r = .54*size.x + .24*size.y
+    assert(y === 0 && z+r < -48 && size.y < .14, 'low growth beyond the lift')
+    assert(sample(x,z,0) < 108 && sample(x,z,1) < 81 && sample(x,z,3) > 0, 'roots clear the treads and pools')
+    for (const [l,b,h,t] of sites) assert(x+r < l || x-r > h || z+r < b || z-r > t, 'clear station')
+  }
+}
+
 for (const place of worlds) {
   test(place + ' has a level landing plain, unobstructed paths and a bounded scene', options, () => {
     const group = new THREE.Group()
@@ -88,8 +126,10 @@ for (const place of worlds) {
     // itself is excluded from gameplay picking.
     const basin = new THREE.Mesh(part('Basin').geometry, part('Basin').material)
     const ray = new THREE.Raycaster()
-    for (const [x, z] of [[-115, -175], [115, -175], [115, 100], [-115, 100],
-      [0, -48], [0, 0], [0, 44], [-75, -155], [75, -65]]) {
+    const probes = [[-115, -175], [115, -175], [115, 100], [-115, 100],
+      [0, -48], [0, 0], [0, 44], [-75, -155], [75, -65]]
+    if (place === 'atmosphere') probes.push([-.19,-51.2], [-5.3,-61.5], [7.35,-92.5], [33.1,-124.8])
+    for (const [x, z] of probes) {
       ray.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0))
       const [hit] = ray.intersectObject(basin, false)
       assert(hit && Math.abs(hit.point.y) < .00001, 'ground at ' + [x, z])
@@ -98,7 +138,7 @@ for (const place of worlds) {
     const free = new THREE.Box3(new THREE.Vector3(-115, -5, -175), new THREE.Vector3(115, 50, 100))
     if (place !== 'atmosphere') checkScree(part('Scree'), place)
     for (const mesh of group.children.filter(o => o.isInstancedMesh)) {
-      if (mesh === part('Scree')) continue
+      if (mesh === part('Scree') || mesh === part('Sedge')) continue
       const transform = new THREE.Matrix4(), bounds = new THREE.Box3()
       assert(mesh.count > 0)
       mesh.geometry.computeBoundingBox()
@@ -131,6 +171,7 @@ for (const place of worlds) {
       const seaLevel = part('Lagoon').geometry.boundingBox.max.y
       assert(seaLevel < 0 && basin.geometry.boundingBox.min.y < seaLevel)
       assert(part('Shore pine').count > 30)
+      checkMarsh(part('Sedge'), basin, seaLevel)
     }
 
     const uniforms = part('Basin').material.uniforms
@@ -139,10 +180,12 @@ for (const place of worlds) {
     assert.equal(uniforms.settled.value, 0)
     if (part('Wind')) assert(!part('Wind').visible)
     if (part('Scree')) assert(!part('Scree').visible)
+    if (part('Sedge')) assert(!part('Sedge').visible)
     api.update({ paused: true }, 1, { position: { y: 1.68 } })
     assert.equal(uniforms.settled.value, 1)
     if (part('Wind')) assert(part('Wind').visible)
     if (part('Scree')) assert(part('Scree').visible)
+    if (part('Sedge')) assert(part('Sedge').visible)
     assert.equal(uniforms.seconds.value, .25)
 
     const otherLayer = new THREE.Group()
