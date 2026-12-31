@@ -9,6 +9,7 @@ import {PNG} from 'pngjs'
 import * as THREE from 'three'
 import {PerspectiveCamera,Group} from 'three'
 import {initializeGates,advanceGates,refreshGates,isolate} from '../../viewer/control/gates.js'
+import {createHash} from 'node:crypto'
 import {createRequire} from 'node:module'
 import {playSurvey} from './play-survey.mjs'
 import {start} from '../runtime.mjs'
@@ -150,6 +151,37 @@ function sample(id,graphics){
   console.log('Timing',id,ms.toFixed(2),triangles,calls)
   writeFileSync(dir+'/'+prefix+id+'-draws.json',JSON.stringify({ms,triangles,calls,items}))
 }
+function compass(id,graphics,s){
+  // Human-height views in every direction, independent of the HUD.
+  const {camera}=graphics
+  const at=camera.position.clone(),q=camera.quaternion.clone()
+  const file=dir+'/'+prefix+id+'-directions.json'
+  const hashes=[]
+  const px=new Uint8Array(W*H*4)
+  try{
+    const locations=id==='interior-lab'?[[at.x,at.y,at.z],[0,1.54,6.4],[-1.65,1.54,8],[0,1.54,13],[2.4,1.54,14],[0,1.54,17],[-2.23,1.54,17.6]]:[[at.x,at.y,at.z]]
+    for(const [x,y,z] of locations){
+      camera.position.set(x,y,z)
+      for(let j=0;j<6;j++){
+        camera.quaternion.copy(q)
+        if(j<4)camera.rotateY(Math.PI*.5*j)
+        else camera.rotateX(j===4?1.3:-1.3)
+        camera.updateMatrixWorld()
+        graphics.render(s,0)
+        graphics.render(s,0)
+        gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px)
+        hashes.push(createHash('sha256').update(px).digest('hex'))
+      }
+    }
+    writeFileSync(file,JSON.stringify(hashes))
+    console.log('Compass',id,hashes.length)
+  }finally{
+    camera.position.copy(at)
+    camera.quaternion.copy(q)
+    camera.updateMatrixWorld()
+    graphics.render(s,0)
+  }
+}
 function checkFrame(id) {
   const {s,page,markers,graphics}=app.read()
   assert.notEqual(page,'fault')
@@ -157,6 +189,7 @@ function checkFrame(id) {
   assert.ok(markers.every(m=>[m.x,m.y,m.angle,m.range].every(Number.isFinite)))
   assert.equal(loadGame(saveGame(s)).place,s.place)
   if(!shouldCapture(id)||!gl)return
+  if(process.env.COMPASS)compass(id,graphics,s)
   sample(id,graphics)
   const data=new Uint8Array(W*H*4)
   gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data)

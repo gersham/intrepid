@@ -2,6 +2,8 @@
 // the ship's nose all see different subsets of the same GLB. A viewer
 // cutaway could expose these spaces, but the flight camera never cuts
 // through the shell. Never change transforms or drop a controller node.
+import {BufferAttribute,BufferGeometry,Vector3} from 'three'
+import {cellAt,inCell,sectionBit} from '../viewer/stage/sight.js'
 import {exteriorLayer} from '../viewer/stage/worlds.js'
 
 const bridge=/^Crew deck \/ (Command(?: \/|$)|Transit \/ Command threshold|Doors \/ bridge[PS] |Pressure frames)/
@@ -9,8 +11,37 @@ const enclosed=/^(?:Vehicle deck|Load) \/ /
 const rare=/^(Machinery \/ (?:Magazine|Escape pod|Tanks)|Airframe \/ (?:Orbital|Atmospheric) drone)/
 const isJoined=name=>name.startsWith('Joined / ')
 
+// The lab and lounge see small areas of exterior plating at joints, so
+// hiding the hull outright would expose the sky. Keep the forward shell
+// through the full breadth of the junction, plus straddling triangles.
+// The compact index shares the model's quantized positions and normals.
+function forwardShell(mesh){
+  const g=mesh.geometry,src=g.index?.array
+  if(!src||src.length<3000||g.groups.length||g.drawRange.start||Number.isFinite(g.drawRange.count))return
+  const pos=g.getAttribute('position'),past=new Uint8Array(pos.count)
+  const v=new Vector3()
+  for(let i=0;i<pos.count;i++)past[i]=v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).z>39?1:0
+  const kept=new src.constructor(src.length)
+  let n=0
+  for(let i=0;i<src.length;i+=3){
+    const a=src[i],b=src[i+1],c=src[i+2]
+    if(past[a]&&past[b]&&past[c])continue
+    kept[n++]=a
+    kept[n++]=b
+    kept[n++]=c
+  }
+  if(n>.85*src.length)return
+  const close=new BufferGeometry()
+  for(const [name,attribute] of Object.entries(g.attributes))close.setAttribute(name,attribute)
+  close.setIndex(new BufferAttribute(kept.slice(0,n),1))
+  if(!g.boundingSphere)g.computeBoundingSphere()
+  close.boundingSphere=g.boundingSphere
+  return {mesh,g,close}
+}
+
 export function sightlines(ship,meta,state,world,apron){
   const concealed=[],behindPanel=[],inside=[],magazine=[],airborne=[],survey=[],hidden=[]
+  const shell=[],restored=[],service=[]
   const doorIDs={orb:[],lid:[]}
   for(const gate of state.gates){
     if(gate.id.startsWith('orb'))doorIDs.orb.push(gate.id)
@@ -20,6 +51,12 @@ export function sightlines(ship,meta,state,world,apron){
     if(isJoined(o.name)){behindPanel.push(o);return}
     const area=meta.groups[o.name]
     if(!area)return
+    if(area==='Airframe / Hull')o.traverse(mesh=>{
+      if(!mesh.isMesh||mesh.isSkinnedMesh)return
+      const part=forwardShell(mesh)
+      if(part)shell.push(part)
+    })
+    if(area==='Crew deck / Jeffries tubes')service.push({node:o,bit:sectionBit(o.name)})
     if(!bridge.test(area))behindPanel.push(o)
     if(enclosed.test(area))inside.push(o)
     if(rare.test(area)){
@@ -44,6 +81,18 @@ export function sightlines(ship,meta,state,world,apron){
       hide(world)
       return
     }
+    if(!feed&&state.mode==='walk'&&state.zone==='deck'&&!state.ghost){
+      const eye=camera.position
+      const cell=cellAt(state,eye)
+      if(cell&&eye.z<19&&Math.abs(eye.x)<5&&eye.y>.8&&eye.y<2){
+        for(const part of shell)if(part.mesh.visible&&part.mesh.geometry===part.g){
+          part.mesh.geometry=part.close
+          restored.push(part)
+        }
+        for(const {node,bit} of service)if(bit>=0&&!inCell(cell,bit))hide(node)
+        hide(world)
+      }
+    }
     if(state.mode==='orbit'||state.zone==='apron'||feed){
       if(!state.rampProgress&&!state.pose?.cargo&&!state.handling)omit(inside)
       if(closed('separate')&&closed('podHatch')&&!state.roofUp)omit(concealed)
@@ -53,8 +102,10 @@ export function sightlines(ship,meta,state,world,apron){
     if(closed('quad'))omit(airborne)
   }
   function after(){
+    for(const part of restored)part.mesh.geometry=part.g
+    restored.length=0
     for(const o of hidden)o.visible=true
     hidden.length=0
   }
-  return {before,after}
+  return {before,after,dispose(){after();for(const part of shell)part.close.dispose()}}
 }

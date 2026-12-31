@@ -330,6 +330,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     for(const {api} of layers)api.dispose?.()
     landscape.dispose()
     current?.dispose()
+    sight.dispose()
     stage.scene.remove(world,stream)
     stage.dispose()
     const resources=new Set()
