@@ -1,4 +1,5 @@
 import {clamp} from './math.mjs'
+import {wreckOrder} from './dead-letter.mjs'
 import {watchLead} from './shipboard.mjs'
 import {bindCasebook} from './casebook.mjs'
 import {controls,helmHint} from './helm.mjs'
@@ -140,10 +141,10 @@ export function instruments(doc){
       nav.firstChild.textContent=outside?'Site map ':'Chart '
       el('utility').querySelector('[data-do="engineering"]').hidden=outside
     }
-    const label=foot?title(s.room):free&&m.title!=='Low Water'?'Free flight':m.title
+    const label=foot?title(s.room):free&&!['Low Water','Dead Letter'].includes(m.title)?'Free flight':m.title
     text(el('mission-code'),label)
     text(el('stage-index'),foot?'SC–07':free?(s.place==='atmosphere'?'Estuary':title(s.place)):pad(m.stage+1)+'  /  06')
-    text(el('directive'),m.objective)
+    text(el('directive'),s.voyage.wreck?wreckOrder(s.voyage.records):m.objective)
     text(el('instruction'),helmHint(s))
     const caution=d.breach?(d.manual||d.bot?(d.manual?'Workshop':'Patch')+'  /  Repair '+Math.floor(d.repair*100)+'%':d.isolated?'Hull breach · Section isolated':'Pressure loss · Isolate section'):
       s.combat.overheated&&s.entities.some(e=>e.hostile&&!e.dead)?'Cooling barrels':d.hull<30?'Hull critical':''

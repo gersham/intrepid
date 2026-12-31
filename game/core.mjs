@@ -12,6 +12,7 @@ import {initScoop,tickScoop} from './scoop.mjs'
 import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
 import {initEvidence,tickEvidence} from './evidence.mjs'
 import {ESTUARY,readPort,fileSurvey,sounding} from './low-water.mjs'
+import {boardSable,inspectSable,validMail,mailOrders,mailNext} from './dead-letter.mjs'
 import {fileAboard} from './shipboard.mjs'
 import {initCampaign,tickCampaign,stageOf} from './campaign.mjs'
 
@@ -23,9 +24,9 @@ const kinds=['beacon','rock','derelict','pod','drone','station','buoy','cache']
 const axes=['pitch','yaw','roll','throttle','strafe','lift']
 const buttons=['boost','brake','fire','scan','focus']
 const surface=['rocky','moon','atmosphere']
-const pilots=new Set(['jump','probe','assist','skirmish','interact','scoop','dock','undock','land','launch','takeoff','select','cycle','objectiveTarget'])
+const pilots=new Set(['tether','jump','probe','assist','skirmish','interact','scoop','dock','undock','land','launch','takeoff','select','cycle','objectiveTarget'])
 const weapons=new Set(['skirmish','missile','defence'])
-const ashore=new Set(['inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
+const ashore=new Set(['trackRoute','inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
 const sites={rocky:['mast','fossil','resonator'],moon:['airlock','quarters','lab','recorder']}
 const portSites=['notice','scope']
 const record=x=>x!==null && typeof x==='object' && !Array.isArray(x)
@@ -109,8 +110,12 @@ function cycle(s){
 
 function crossHatch(s,out){
   const v=s.voyage
-  if(v.outside===out||!(v.docked||v.landedAt)||s.approach.active||s.scoop.active||s.nav.jumping)return
+  if(v.outside===out||!(v.wreck||v.docked||v.landedAt)||s.approach.active||s.scoop.active||s.nav.jumping)return
   v.outside=out
+  if(v.wreck&&!out){
+    delete v.wreck
+    s.events.push({type:'log',speaker:'Mara · Helm',text:'Tether in. You’re clear to resume the search.'})
+  }
   setView(s,out?'walk':'chase')
   s.room=out?(v.docked?'concourse':'surface'):''
   s.shore=null
@@ -119,11 +124,13 @@ function crossHatch(s,out){
 
 // Only the shore controller can get a reading from a nearby instrument.
 // Replaying a solved station entry must never write a second transmission.
-function inspect(s,id,frame){
+function inspect(s,id,frame,answer){
   if(!s.voyage.outside||!text(id))return
-  if(s.voyage.docked){
+  if(s.voyage.wreck){
+    if(!inspectSable(s,id,answer))return
+  }else if(s.voyage.docked){
     if(!portSites.includes(id))return
-    readPort(s,id)
+    if(readPort(s,id)===false)return
   }else if(s.place==='atmosphere'&&s.voyage.landedAt==='atmosphere'&&ESTUARY.includes(id)){
     fileSurvey(s,id)
   }else if(sites[s.place]?.includes(id))frame.actions.push({type:'inspect',id})
@@ -156,7 +163,16 @@ function controls(s,input){
     switch(action.type){
       case 'disembark': crossHatch(s,true); break
       case 'board': crossHatch(s,false); break
-      case 'inspect': inspect(s,action.id,frame); break
+      case 'inspect': inspect(s,action.id,frame,action.answer); break
+      case 'tether': boardSable(s); break
+      case 'trackRoute': {
+        const r=s.voyage.records
+        if(s.mode==='sandbox'&&mailNext(r)&&r.lowWater&&!r.refuge&&!r.archive){
+          r.followMail=!r.followMail
+          if(!s.nav.jumping&&!s.voyage.outside&&!s.approach.active&&!s.scoop.active)s.target=''
+        }
+        break
+      }
       case 'fileAboard': fileAboard(s,action.id,action.answer); break
       case 'select': select(s,byId(s,action.id)); break
       case 'cycle': cycle(s); break
@@ -221,6 +237,7 @@ export function step(s,dt=TICK,input){
       if(s.mode==='sandbox')sounding(s)
       const place=s.place
       tickCampaign(s,dt,frame)
+      mailOrders(s)
       if(s.place!==place)loadSector(s,s.place)
     }
     if(s.target && !targetOf(s))s.target=''
@@ -256,7 +273,10 @@ function checkVoyage(s){
   check(record(v)&&flags(v,'docked','outside')&&record(v.records)&&
     (!v.docked||(validPort(s.place)&&!s.landed))&&
     (v.landedAt===''?(!s.landed||s.place==='berth'):s.landed&&v.landedAt===s.place&&surface.includes(s.place))&&
-    (!v.outside||((v.docked||v.landedAt)&&s.view==='walk')),'voyage')
+    (!v.outside||((v.docked||v.landedAt||v.wreck)&&s.view==='walk')),'voyage')
+  check((v.wreck===undefined||flag(v.wreck))&&(!v.wreck||v.outside&&v.records.sable&&s.place==='rings'&&
+    !s.nav.jumping&&!s.landed&&!v.docked&&s.entities.some(e=>e.id==='wreck'&&e.scanned&&!e.dead)),'transfer')
+  check(validMail(v.records),'postal circuit')
   check((!v.records.locker||v.records.ticket)&&(!v.records.ceramic||v.records.locker),'shipboard record')
   check(Object.values(v.records).every(flag)&&!(v.records.archive&&v.records.refuge)&&
     (!(v.records.archive||v.records.refuge)||v.records.sounding&&ESTUARY.every(id=>v.records[id])),'survey record')

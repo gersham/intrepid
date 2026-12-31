@@ -23,6 +23,7 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
   function reset(){
     keys.clear();stick=inspect=null;touch.clear();stickyScan='';quickFire=0;stopping=false
     orbit.yaw=0;orbit.pitch=0
+    canvas.style.cursor=''
   }
   function keydown(e){
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented)return
@@ -84,7 +85,14 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
     else return
     canvas.setPointerCapture?.(e.pointerId)
   }
+  function panel(e){
+    const {s,page,graphics}=read()
+    if(page||s.view!=='cockpit'||!graphics?.deck)return
+    const box=canvas.getBoundingClientRect()
+    return graphics.deck.pick(graphics.camera,2*(e.clientX-box.left)/box.width-1,1-2*(e.clientY-box.top)/box.height)
+  }
   function move(e){
+    if(!inspect&&!stick)canvas.style.cursor=panel(e)?'pointer':''
     if(inspect&&inspect.id===e.pointerId){
       orbit.yaw=inspect.yaw+(e.clientX-inspect.x)*.007
       orbit.pitch=clamp(inspect.pitch+(e.clientY-inspect.y)*.005,read().s.landed?-.26:-1.4,1.08)
@@ -98,8 +106,12 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
     touch.delete(e.pointerId)
     if(stick&&stick.id===e.pointerId){
       if(e.type==='pointerup'&&Math.hypot(stick.dx,stick.dy)<6&&!read().page){
-        const closest=pick(e.clientX,e.clientY)
-        if(closest)dispatch({type:'select',id:closest})
+        const action=panel(e)
+        if(action)dispatch({type:action})
+        else{
+          const closest=pick(e.clientX,e.clientY)
+          if(closest)dispatch({type:'select',id:closest})
+        }
       }
       stick=null
     }
@@ -118,6 +130,7 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
   on(doc,'pointerdown',hold)
   on(canvas,'pointerdown',pointer)
   on(canvas,'pointermove',move)
+  on(canvas,'pointerleave',()=>{canvas.style.cursor=''})
   on(canvas,'wheel',wheel,{passive:false})
   on(canvas,'contextmenu',e=>e.preventDefault())
   on(win,'pointerup',release,true)

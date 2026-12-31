@@ -89,6 +89,7 @@ def run(options, browser):
     def check():
         assert not errors, errors[:4]
         assert set(requests) == {item[0] for item in FILES.values()}, requests
+        assert requests.count("game/index.html") == requests.count("viewer/payload/Intrepid.glb"), requests
         assert not page.locator("#fault").inner_text()
         assert page.evaluate("!document.querySelector('#scene').getContext('webgl2').isContextLost()")
 
@@ -96,6 +97,10 @@ def run(options, browser):
         page.wait_for_function("document.querySelector('#loader').hidden || document.querySelector('#fault').textContent.length", timeout=65000)
         check()
         shown("#menus button[data-action=start]")
+        print("Flight deck ready", page.evaluate("""() => {
+          const model = performance.getEntriesByType("resource").find(r => r.name.includes("Intrepid.glb"))
+          return {elapsed: Math.round(performance.now()), hullReceived: Math.round(model?.responseEnd || 0)}
+        }"""))
 
     def resume_slot():
         record = page.evaluate("localStorage.getItem('intrepid.dead-reckoning.v1.resume')")
@@ -244,7 +249,7 @@ def run(options, browser):
                         raise AssertionError((site, name, hint, prompt))
                     m = re.search(r"(\d+)° (left|right)", hint)
                     turn = int(m[1]) * (-1 if m[2] == "left" else 1) if m else 110 if "turn around" in hint else 0
-                    if abs(turn) >= 15:
+                    if abs(turn) >= (9 if site in ("wire", "post", "switchboard", "darkroom", "lift", "notice") else 15):
                         if walking:
                             page.keyboard.up("w")
                             walking = False
@@ -274,10 +279,23 @@ def run(options, browser):
             if site in ("resonator", "orchard"):
                 for key in ("11122" if site == "resonator" else "22111"):
                     press(key)
+            elif site == "switchboard":
+                press("1")
+                press("Enter")
+                shown("#reader [data-reader=accept]:disabled")
+                press("3")
+            elif site == "wire":
+                press("g")
+                shown("#reader [data-reader=accept]:disabled")
+                press("2")
+            elif site == "darkroom":
+                shot("exposure")
+                for _ in range(11):
+                    press("ArrowRight")
             elif page.locator("#reader [data-reader=guide]").is_visible():
                 press("g")
             shown("#reader [data-reader=accept]:enabled")
-            if site in ("resonator", "lab", "hydrophone", "scope"):
+            if site in ("resonator", "lab", "hydrophone", "scope", "post", "switchboard", "wire", "darkroom"):
                 shot("console-" + site)
             press("Enter")
             gone("#reader")
@@ -363,6 +381,30 @@ def run(options, browser):
             field("nacre", ("airlock", "quarters", "lab", "recorder"))
             jump()
 
+        def visit_sable():
+            tether = bar + "[data-do=tether]"
+            plot = bar + "[data-do=selectWreck]"
+            if page.locator(plot).count():
+                click(plot)
+            elif not page.locator(tether).count() and not page.locator(assist + "[aria-pressed=true]").count():
+                press("g")
+            shown(tether, 110000)
+            shot("tether")
+            click(tether)
+            shown(bar + "[data-do=torch]")
+            shot("sable")
+            audible()
+            for site in ("switchboard", "post", "darkroom", "wire"):
+                inspect(site)
+                if site == "switchboard":
+                    shot("energised")
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            v = resume_slot()["voyage"]
+            assert v["wreck"] and v["outside"] and v["records"]["courier"]
+            press("Escape")
+            board()
+
         def ring():
             scan()
             shot("relay")
@@ -379,6 +421,8 @@ def run(options, browser):
             press("c")
             shown(ordinary)
             press("v")
+            if options.post:
+                visit_sable()
             course()
             shown(main.format("interact"), 120000)
             shot("rescue")
@@ -447,8 +491,74 @@ def run(options, browser):
             press("l")
             click("#logbook [data-file='1']")
             shot("sanctuary")
+            press("Escape")
+
+        def postal(port, good, pay, next_good):
+            release("undock")
+            jump()
+            course()
+            go("dock")
+            guide()
+            shown(main.format("market"), 65000)
+            if port == "orbit":
+                press("Enter")
+                click("#market [data-cmd=buy][data-id=optics]")
+                press("Escape")
+            step_out()
+            walk("notice")
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            before = resume_slot()
+            assert before["place"] == port and before["trade"]["cargo"][good] == 1
+            press("Escape")
+            shot("quay-" + port)
+            press("i")
+            shown("#reader [data-reader=accept]:enabled")
+            shot("postal-" + port)
+            press("Enter")
+            gone("#reader")
+            board()
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            record = resume_slot()
+            assert record["voyage"]["records"]["mail-" + port] and record["voyage"]["records"]["refuge"]
+            assert not record["trade"]["cargo"][good]
+            if next_good:
+                assert record["trade"]["cargo"][next_good] == 1
+            assert record["trade"]["credits"] == before["trade"]["credits"] + pay
+            assert record["stats"]["kills"] == 0 and record["stats"]["rescued"] == 1
+            print(port, "paid", pay, "cr, balance", record["trade"]["credits"], "cr")
+            press("Escape")
+
+        def mail_orbit():
+            postal("orbit", "optics", 180, "filters")
+
+        def mail_jovian():
+            postal("jovian", "filters", 240, "helium")
+
+        def mail_earth():
+            postal("earth", "helium", 280, "tea")
+
+        def mail_deep():
+            postal("deep", "tea", 740, "")
+            press("l")
+            click("#logbook [data-file='1']")
+            shot("letter-return")
+            click("#logbook [data-do=station-lounge]")
+            shown(bar + "[data-do=station-bay]")
+            press("i")
+            shown("#reader [data-reader=accept]:enabled")
+            shot("brass-key")
+            press("Enter")
+            gone("#reader")
+            press("Escape")
+            shown("#menus [data-action=resume]")
+            assert resume_slot()["voyage"]["records"]["galleyKey"]
+            print("Route 17 complete.")
 
         legs = [leave_caldera, pelagos, vesper, nacre, ring, meridian, belt, estuary, lantern]
+        if options.post:
+            legs.extend([mail_orbit, mail_jovian, mail_earth, mail_deep])
         start = [leg.__name__ for leg in legs].index(first)
         for leg in legs[start:]:
             shown(ordinary)
@@ -480,6 +590,12 @@ def run(options, browser):
         click("#menus [data-action=start]")
         shown("#actions [data-do=takeoff]")
         shot("bridge")
+        width, height = page.viewport_size["width"], page.viewport_size["height"]
+        for column, panel in [(.28, "#nav .dr-chart"), (.72, "#engineering:not([hidden])")]:
+            page.mouse.click(width * column, height * .76)
+            shown(panel)
+            press("Escape")
+            shown("#actions [data-do=takeoff]")
         press("Enter")
         shown("#actions [data-do=assist]")
         press("g")
@@ -555,8 +671,11 @@ if __name__ == "__main__":
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--capture", help="Save inspection frames with this prefix")
     parser.add_argument("--voyage", action="store_true", help="Play both expeditions at normal speed")
+    parser.add_argument("--post", action="store_true", help="Board Sable and carry Route 17 after Low Water")
     parser.add_argument("--resume", nargs=2, metavar=("CAPTURE", "LEG"), help="Start at a previously recorded leg")
     args = parser.parse_args()
+    if args.post:
+        args.voyage = True
     with sync_playwright() as p:
         chromium = p.chromium.launch(headless=True, chromium_sandbox=True, args=["--num-raster-threads=1"])
         try:

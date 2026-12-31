@@ -18,7 +18,7 @@ const ports={
   earth:{name:'MERIDIAN',suffix:'STATION',code:'M01',cargo:'NURSERY',bar:'ORCHARD',paint:0x36856a,
     post:'SEED VAULT',stock:'GRAFTS',club:'SEED SWAP',
     cloth:0x28564d,light:[.69,2.2,1.33],globe:0x257ab4,band:0xa7d4b5},
-  deep:{name:'DEEP SPACE',suffix:'TRANSIT',code:'D05',cargo:'SALVAGE',bar:'NIGHT SHIFT',paint:0x745586,
+  deep:{name:'LANTERN',suffix:'DEPOT',code:'D05',cargo:'SALVAGE',bar:'NIGHT SHIFT',paint:0x745586,
     post:'DEAD LETTERS',stock:'ARCHIVE',club:'NIGHT NET',
     cloth:0x473655,light:[1.5,.85,2.4],globe:0x58456c,band:0xa285b9},
 }

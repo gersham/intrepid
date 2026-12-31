@@ -47,7 +47,7 @@ async function testRig(canvas,{builders}){
   return {
     camera:new PerspectiveCamera(),viewerState:v,
     landscape:{camera:new PerspectiveCamera(),load(s){
-      const factory=s.voyage.docked?builders.concourse:s.place==='moon'?builders.outpost:s.place==='atmosphere'?builders.estuary:builders.fieldsite
+      const factory=s.voyage.wreck?builders.mailroom:s.voyage.docked?builders.concourse:s.place==='moon'?builders.outpost:s.place==='atmosphere'?builders.estuary:builders.fieldsite
       const layout=factory(THREE,new Group(),s.place,s.seed)
       const {sites,colliders}=layout
       layout.dispose()
@@ -83,7 +83,12 @@ wrapHandles('Texture',{bindTexture:1,deleteTexture:0,isTexture:0,framebufferText
 for(const fn of ['texImage2D','texSubImage2D']){
  const orig=gl[fn].bind(gl)
  Object.defineProperty(gl,fn,{value:function(...a) {
-  const p=a.at(-1)
+  let p=a.at(-1)
+  if(planes.has(p)){
+    const {width,height}=p
+    const bytes=planes.get(p).getContext('2d').getImageData(0,0,width,height).data
+    p={width,height,data:new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength)}
+  }
   if(p && p.data instanceof Uint8Array){
    if(fn==='texImage2D'&&a.length===6)return orig(...a.slice(0,3),p.width,p.height,0,...a.slice(3,5),p.data)
    if(fn==='texSubImage2D'&&a.length===7)return orig(...a.slice(0,4),p.width,p.height,...a.slice(4,6),p.data)
@@ -261,6 +266,13 @@ async function test(){
   assert.equal(app.read().page,'')
   assert.equal(get().place,'berth')
   checkFrame('bridge')
+  if(gl&&shouldCapture('bridge')&&Math.abs(W/H-16/9)<.01){
+    const {deck,camera}=app.read().graphics
+    assert.equal(deck.pick(camera,-.44,-.52),'nav')
+    assert.equal(deck.pick(camera,.44,-.52),'engineering')
+    assert.equal(deck.pick(camera,0,-.38),undefined)
+    assert.equal(deck.pick(camera,0,.62),undefined)
+  }
   tap('Enter')
   frame()
   assert.equal(get().place,'orbit')
@@ -268,7 +280,10 @@ async function test(){
   tap('KeyG')
   frame()
   assert.ok(get().flight.assist)
-  flyFor(35)
+  checkFrame('burn')
+  flyFor(1.75)
+  checkFrame('torch')
+  flyFor(33.25)
   assert.ok(get().flight.speed<2)
   checkFrame('arrive')
   tap('KeyV')

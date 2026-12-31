@@ -173,6 +173,115 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     board()
     approach('launch')
   }
+  function visitSable(){
+    const tether='#actions [data-do=tether]'
+    if(!doc.querySelector(tether)){
+      if(s().target!=='wreck')click('#actions [data-do=selectWreck]')
+      rendezvous('wreck')
+    }
+    shot('tether')
+    click(tether)
+    assert.ok(s().voyage.wreck&&s().voyage.outside,diagnostic()+' / '+s().flight.speed+' / '+dist(s().flight.p,byId(s(),'wreck').p))
+    frame()
+    shot('rings-entry')
+    press('KeyN')
+    shot('rings-map')
+    press('Escape')
+    const record=s().voyage.records
+    walkTo('switchboard')
+    shot('rings-bus')
+    press('KeyI')
+    shot('bus-before')
+    press('Digit1')
+    press()
+    assert.equal(page(),'reader','A broken fuse must not energise the circuit')
+    press('Digit3')
+    shot('bus-after')
+    press()
+    assert.ok(record.switchboard)
+    shot('rings-powered')
+    read('post')
+    reload()
+    assert.ok(s().voyage.wreck)
+    walkTo('darkroom')
+    shot('rings-darkroom')
+    press('KeyI')
+    shot('negative')
+    for(let i=0;i<11;i++)press('ArrowRight')
+    shot('registered')
+    press()
+    assert.ok(s().voyage.records.darkroom)
+    walkTo('wire')
+    shot('rings-wire')
+    press('KeyI')
+    press('KeyG')
+    press()
+    assert.equal(page(),'reader','Guidance cannot choose a route')
+    click('#reader [data-reader=courier]')
+    shot('post-route')
+    press()
+    assert.ok(s().voyage.records.courier)
+    reload()
+    board()
+    assert.ok(!s().voyage.wreck&&s().mission.phase==='pod')
+  }
+  function finishPost(){
+    let paid=0,cost=0
+    const funds=s().trade.credits
+    // This pilot still has her original Pelagos consignment and one
+    // private filter. The next visit must release only the bonded freight.
+    const prior={...s().trade.cargo}
+    const haul=s().trade.contract
+    assert.equal(haul?.to,'jovian')
+    for(const [port,good] of [['orbit','optics'],['jovian','filters'],['earth','helium'],['deep','tea']]){
+      assert.equal(s().mission.title,'Dead Letter')
+      approach('undock')
+      jump(port)
+      rendezvous('station')
+      approach('dock')
+      if(port==='orbit'){
+        mainPress('market')
+        click('#market [data-cmd=buy][data-id=optics]')
+        cost=funds-s().trade.credits
+        press('Escape')
+      }
+      assert.equal(s().trade.cargo[good],prior[good]+1,port)
+      away()
+      walkTo('notice')
+      shot('desk-'+port)
+      press('KeyI')
+      shot('order-'+port)
+      const before=s().trade.credits
+      press()
+      assert.ok(s().voyage.records['mail-'+port],port)
+      assert.equal(s().trade.cargo[good],prior[good],port)
+      paid+=s().trade.credits-before
+      board()
+      reload()
+      assert.ok(s().voyage.records['mail-'+port])
+    }
+    assert.deepEqual(s().trade.cargo,prior)
+    assert.equal(paid,1440)
+    assert.equal(s().trade.credits,funds+paid+haul.reward-cost)
+    assert.equal(s().trade.deliveries,1)
+    assert.equal(s().trade.contract,null)
+    assert.equal(s().stats.kills,0)
+    assert.equal(s().stats.rescued,1)
+    assert.ok(s().voyage.records.refuge)
+    assert.equal(s().mission.title,'Independent charter')
+    press('KeyL')
+    click('#logbook [data-file="1"]')
+    shot('letter-return')
+    click('#logbook [data-do=station-lounge]')
+    press('KeyI')
+    shot('brass-key')
+    press()
+    assert.ok(s().voyage.records.galleyKey)
+    reload()
+    assert.ok(s().voyage.records.galleyKey)
+    press('KeyC')
+    console.log('Dead Letter complete',s().time.toFixed(1),'s · four ports',s().trade.credits,'cr')
+  }
   function scan(id){
     rendezvous(id)
     shot(id)
@@ -273,6 +382,7 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   wait(()=>!s().damage.breach)
   press('KeyC')
   press('KeyV')
+  if(process.env.SABLE)visitSable()
   rendezvous('pod')
   shot('kit')
   mainPress('interact')
@@ -340,6 +450,7 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   shot('resolved')
   press('Escape')
   console.log('Low Water complete',s().time.toFixed(1),'s · sanctuary',s().trade.credits,'cr')
+  if(process.env.SABLE)finishPost()
   press('Escape')
   click('#menus [data-action=title]')
   click('#menus [data-action=start]')

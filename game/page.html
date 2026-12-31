@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#050c13">
 <meta name="description" content="Take command of Intrepid. Trade at orbital stations, skim a gas giant and follow a missing survey crew into the dark on Nacre.">
 <meta name="ship-revision" content="@REV@">
+<link rel="preload" as="fetch" href="../viewer/payload/Intrepid.glb?v=@REV@" crossorigin="anonymous">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%2308111b'/%3E%3Cpath fill='%23ffc068' d='M22 3 41 37 25 32 22 15 19 32 3 37Z'/%3E%3C/svg%3E">
 <title>@TITLE@</title>
 <style>@CSS@</style>
@@ -68,7 +69,12 @@
       <div class="kicker">Deep Survey Service &nbsp; / &nbsp; SC–07</div>
       <h1>Intrepid</h1>
       <div class="bar"><i></i></div>
-      <div id="progress" aria-live="polite"><span>Establishing flight link</span><b>00</b></div>
+      <div id="progress"><span role="status">Establishing flight link</span><b>00%</b></div>
+      <div class="intercept">
+        <div class="burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <small>03:17 &nbsp; / &nbsp; Pelagos relay</small>
+        <p>“Three short, two long. That’s my sister’s call.”</p>
+      </div>
       <p id="fault" hidden></p>
       <div id="retry" class="glass-controls" hidden><button data-do="reload">Retry</button><a href="../viewer/">Ship viewer</a></div>
       <noscript>Enable JavaScript and WebGL 2 for flight.</noscript>

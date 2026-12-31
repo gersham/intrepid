@@ -10,9 +10,11 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos. Take command at [Caldera 09](https://gersham.github.io/intrepid/game/), pick up a survey cell at the Exchange, skim the upper atmosphere and follow her trail on foot. The ship carries the APC and space for eight TEU of trade goods.
 
-Press **Enter** for the highlighted action. **N** opens the chart, **G** engages flight guidance, **V** changes cameras and **C** leaves the chair. Use **I** to inspect a find and **L** to review transmissions. The flight recorder keeps a local checkpoint. Free flight leaves that record intact.
+Press **Enter** for the highlighted action. From the chair, touch the left side of the console for the chart or the right side for ship systems. **N** opens the chart, **G** engages flight guidance, **V** changes cameras and **C** leaves the chair. Use **I** to inspect a find and **L** to review transmissions. The flight recorder keeps a local checkpoint. Free flight leaves that record intact.
 
 Press **F2** for the survey camera at any point in a flight or ground excursion. **Enter** saves a clean photograph. There is something else to look for aboard Intrepid. Check the galley orders in the lounge once you have a survey cell.
+
+The wreck in the rings has a working postal address. Scan her, repair your hull and choose **Board Sable** to investigate *Dead Letter*. The sorting deck can put you on a four-port trading run.
 
 After debriefing, **Keep flying** carries your ship, cargo and crew into *Low Water*. A missing skiff is still filing tide reports from a dry riverbed. See the [captain’s field guide](game/VOYAGE.md) for flight controls and charter procedures.
 

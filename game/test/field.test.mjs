@@ -22,6 +22,78 @@ function setup(t){
   return {s,root,reader,actions,dispatch,find,click,press}
 }
 
+test('the emergency bus restores only three intact feeds and powers the mailroom',t=>{
+  const {s,reader,actions,find,click,press}=setup(t)
+  s.voyage.wreck=true
+  s.voyage.records={sable:true}
+  reader.open(s,'post')
+  assert.match(find('.tablet').textContent,/emergency bus/)
+  press('Enter')
+  assert.deepEqual(actions.pop(),{type:'close'})
+  assert.ok(reader.open(s,'switchboard'))
+  const ready=()=>!find('[data-reader=accept]').disabled
+  assert.ok(!ready())
+  press('Digit1')
+  press('Enter')
+  assert.ok(!ready())
+  click('3')
+  assert.ok(ready())
+  click('2')
+  assert.ok(!ready())
+  press('Numpad2')
+  press('Enter')
+  assert.equal(actions.at(-1).id,'switchboard')
+  s.voyage.records.switchboard=true
+  reader.open(s,'post')
+  assert.ok(find('.mail-envelope'))
+  click('accept')
+  assert.equal(actions.at(-1).id,'post')
+  reader.open(s,'switchboard')
+  assert.ok(find('[data-reader="2"]').disabled)
+  press('Enter')
+  assert.deepEqual(actions.at(-1),{type:'close'})
+})
+
+test('the enlarger needs registration, and the mail route requires a deliberate choice without assist',t=>{
+  const {s,reader,actions,find,click,press}=setup(t)
+  s.voyage.wreck=true
+  s.voyage.records={sable:true,switchboard:true}
+  reader.open(s,'darkroom')
+  assert.ok(find('.enlarger img'))
+  for(let i=0;i<10;i++)press('ArrowRight')
+  press('Enter')
+  assert.ok(!actions.length)
+  click('right')
+  assert.match(find('.match').textContent,/Registered/)
+  press('Enter')
+  assert.equal(actions.pop().id,'darkroom')
+  s.voyage.records.darkroom=true
+  reader.open(s,'wire')
+  press('Enter')
+  assert.deepEqual(actions.pop(),{type:'close'})
+  s.voyage.records.post=true
+  reader.open(s,'wire')
+  press('KeyG')
+  press('Enter')
+  assert.ok(!actions.length)
+  assert.ok(!find('[data-reader=guide]'))
+  press('Digit1')
+  assert.match(find('.match').textContent,/420 cr/)
+  click('courier')
+  assert.equal(find('[data-reader=courier]').getAttribute('aria-pressed'),'true')
+  assert.match(find('.match').textContent,/Caldera/)
+  click('accept')
+  assert.deepEqual(actions.pop(),{type:'record',id:'wire',answer:'courier'})
+  reader.hide()
+  press('Enter')
+  assert.ok(!actions.length)
+  s.voyage.wreck=false
+  reader.open(s,'airlock')
+  press('KeyG')
+  click('accept')
+  assert.deepEqual(actions.pop(),{type:'record',id:'airlock'})
+})
+
 test('suit recorder matches the time of pressure loss with keyboard trim',t=>{
   const {s,reader,actions,find,press}=setup(t)
   assert.ok(reader.open(s,'airlock'))

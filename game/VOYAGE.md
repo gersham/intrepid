@@ -13,6 +13,12 @@ Captain, the signal came in at 03:17. I had to turn down the receiver to be sure
 3. Buy a **survey cell** at Caldera Exchange. You can trade from the ship or visit the counter on foot. Before you depart, look at the notices and take a look through the signal telescope.
 4. **Undock** and wait until the clamps clear. Use **T** and **G** to close on the jump beacon. **J** engages the drive once the ship is slow enough and inside the beacon envelope.
 
+## The command console
+
+Touch the left wing of the console for the chart and the right for ship systems. The centre plot looks ahead. The amber diamond marks your selected contact. As the clamps take over, keep the diamond in the green ring. Over Pelagos it follows the densest part of the stream.
+
+The eight spaces on the cargo board each hold one TEU. Cyan marks our own goods. Amber marks a sealed consignment. The overhead gauges repeat hull integrity, propellant and reactor draw while the ship’s clock counts the seconds since we first took the chair.
+
 ## Pilot’s card
 
 | Manoeuvre | Controls |
@@ -49,9 +55,21 @@ Over a surface beacon, choose **Land**. Line up the descent or call for guidance
 - Cross-check the evidence in the **Case file** under **L**. Board at the forward lift and choose **Lift off**.
 - If a compartment loses pressure, **Y** isolates it. **H** sends Patch. To handle the repair yourself, choose the workshop and press **I** at the bench.
 
+## Undelivered post
+
+Sable lost her research crew and most of her port radiator in the rings. The postal service still lists her sorting room as open.
+
+You can leave the wreck alone and stay with the rescue. To investigate, finish the scan and seal any breach aboard Intrepid. Choose **Approach wreck** or select Sable on the local plot. **G** brings the two hulls together. Within 310 m of her hull, hold below 25 m/s and choose **Board Sable**. Mara handles the tether.
+
+Use the site map to find the emergency bus. Every switch feeds one of two tracks. Look for the blown fuse on each pair. Once the machine is running, check the post and the glass plates before you answer the wire. **G** can help with the equipment. Only you can take the call.
+
+If you accept **Route 17**, reserve one TEU. A handover at a station notice board frees the same lock for the return crate. Each stop has a different address and a different cargo. The exchange can replace a consignment if you sold it. The case file lists the next address, and **T** keeps the rescue ahead of any private business.
+
 ## After the return
 
 Choose **Keep flying** at debriefing to retain the ship’s log, crew, cargo and credit balance. The new charter is called *Low Water*. Start with the prospector cache in the belt. When two stations bid on the same survey, the signal telescope is where you give your answer. Coming alongside only opens negotiations.
+
+If you have both a charter and a postal run, choose which one to follow in **L → Case file**. Your cargo and findings stay with you when you switch. Check the key pouch after your last delivery.
 
 **Free play** has its own recording. To pick up the charter there, check a port notice or visit Estuary. Only **K** requests a weapons exercise in open flight. Flight order 42 and the survey charter require no combat.
 

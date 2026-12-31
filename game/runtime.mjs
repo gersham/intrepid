@@ -21,13 +21,15 @@ import {createWalk} from './walk.mjs'
 import {loadStage} from './graphics.mjs'
 import {instruments} from './instruments.mjs'
 import {findAboard} from './shipboard.mjs'
+import exposure from '../docs/photos/05-ring-plane-sm.webp'
+import {createMailroom} from './mailroom.mjs'
 import {surveyCamera} from './photo.mjs'
 import {makeInput} from './input.mjs'
 import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
 const PANELS=['nav','engineering','logbook','reader','market','fieldmap','photo']
-const builders={terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
+const builders={mailroom:createMailroom,terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
 const stations=new Set(['bridge','engineering','lounge','bay','lab'])
@@ -52,10 +54,15 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   let accum=0,queued=[],markers=[],pendingStation='',controller=null
   let lastSave=0,pausedDraw=true,warning=false,dirty=true,blink,bootTimer
   const read=()=>({s,page,markers,graphics})
+  let percent=-1
   const progress=value=>{
     const n=Math.round(value*100)
+    if(n===percent||disposed||page==='fault')return
+    percent=n
     el('loader').querySelector('.bar i').style.width=n+'%'
-    el('progress').firstElementChild.textContent=n<55?'Receiving hull telemetry':n<78?'Pressure and power checks':n<93?'Aligning flight displays':'Standing by'
+    const line=el('progress').firstElementChild
+    const status=n<55?'Receiving hull telemetry':n<78?'Pressure and power checks':n<93?'Aligning flight displays':'Standing by'
+    if(line.textContent!==status)line.textContent=status
     el('progress').lastElementChild.textContent=String(n).padStart(2,'0')+'%'
   }
   function fail(e){
@@ -68,6 +75,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     console.error(e)
     el('loader').hidden=false
     el('loader').removeAttribute('data-finished')
+    el('loader').querySelector('.intercept').hidden=true
     el('fault').hidden=false
     el('fault').textContent=e?.message||'Flight controls offline.'
     el('progress').firstElementChild.textContent='Flight link suspended'
@@ -147,7 +155,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       graphics.camera.up.set(0,1,0)
       graphics.camera.updateProjectionMatrix()
       if(next===shore){
-        s.room=s.voyage.docked?'concourse':'surface'
+        s.room=s.voyage.wreck?'DSS Sable':s.voyage.docked?'concourse':'surface'
         shore.enter(s,graphics.landscape.load(s))
       }else if(next===walk)walk.enter(s,pendingStation||undefined)
       pendingStation=''
@@ -184,7 +192,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     hud.say(e,s)
     audioEvent(e)
     graphics.event(e,s)
-    if(['takeoff','arrival','dock'].includes(e.type)&&!reduced){
+    if(['takeoff','arrival','dock','board','disembark'].includes(e.type)&&!reduced){
       const curtain=el('curtain')
       curtain.classList.add('blackout')
       win.clearTimeout(blink)
@@ -323,6 +331,21 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       }
       return
     }
+    if(type==='trackRoute'){
+      if(page==='logbook'){
+        command({type:'trackRoute'})
+        hud.log(s,1)
+        save()
+      }
+      return
+    }
+    if(type==='selectWreck'){
+      if(!page){
+        command({type:'select',id:'wreck'})
+        if(!s.flight.assist)command({type:'assist'})
+      }
+      return
+    }
     if(type==='mark'){
       if(s.shore&&page==='fieldmap'){
         s.shore.mark=action.id
@@ -449,7 +472,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       graphics.add(createEffects)
       walk=createWalk({...graphics,canvas,dispatch})
       shore=createShore({camera:graphics.landscape.camera,canvas,dispatch})
-      reader=createReader(el('reader'),dispatch)
+      reader=createReader(el('reader'),dispatch,exposure)
       market=createMarket(el('market'),dispatch)
       chart=createChart(el('nav'),dispatch)
       engineering=createEngineering(el('engineering'),dispatch)

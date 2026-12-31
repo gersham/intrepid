@@ -57,7 +57,7 @@ function population(place, seed) {
       break
     case 'rings':
       put('relay', 'beacon', 'Survey relay', [300,160,-4300], 64)
-      put('wreck', 'derelict', 'Research vessel', [-2900,400,-9400], 144)
+      put('wreck', 'derelict', 'DSS Sable · Research vessel', [-2900,400,-9400], 144)
       put('pod', 'pod', 'Escape pod', [2200,-480,-15700], 11, [.03,-.21,-.12])
       gate('Homeward beacon', [3100,-150,-21100])
       put('cache', 'cache', 'Survey recorder', [-5230,1220,-8440], 14, [-.23,.08,.11])

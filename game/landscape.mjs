@@ -10,6 +10,9 @@ const {Vector3,Group,PerspectiveCamera}=THREE
 const places=new Set(['rocky','moon','atmosphere'])
 const collar=plan.gates.find(g=>g.id==='outerS')
 const anchor=new Vector3(49,collar.y,collar.z+92)
+// Sable's interior is a local survey frame. Her distant exterior model
+// stays in the inertial contact field, out of the suit camera's pass.
+const transfer=new Vector3(208,4,80)
 const landing=new Vector3(0,design.groundElevation,hullCentre)
 const sunVector=new Vector3(80,48,-55).normalize()
 const unit=n=>clamp(n,0,1)
@@ -69,7 +72,7 @@ export function createLandscape(stage,apron,builders){
   torch.visible=false
   scene.add(torch,torch.target)
   let terrain,site,layout,place='',seed,port=false,active=false,aboard=false
-  let track=null,docked=false,last=false
+  let wreck=false,track=null,docked=false,last=false
   const scratch={
     key:new THREE.Color(),rim:new THREE.Color(),sky:new THREE.Color(),soil:new THREE.Color(),
     sun:new Vector3(),bounce:new Vector3()
@@ -91,14 +94,15 @@ export function createLandscape(stage,apron,builders){
     return api
   }
   function load(s) {
-    const visiting=!!s.voyage.docked
+    const visiting=!!(s.voyage.docked||s.voyage.wreck)
     if(site&&(visiting!==port||s.place!==place||seed!==s.seed))close()
     if(!site){
       port=visiting
+      wreck=!!s.voyage.wreck
       place=s.place
       seed=s.seed
       if(!port)terrain=layer(builders.terrain,s)
-      site=layer(port?builders.concourse:place==='moon'?builders.outpost:place==='atmosphere'?builders.estuary:builders.fieldsite,s)
+      site=layer(wreck?builders.mailroom:port?builders.concourse:place==='moon'?builders.outpost:place==='atmosphere'?builders.estuary:builders.fieldsite,s)
       layout=excursion(site,port)
       renderer.shadowMap.needsUpdate=true
     }
@@ -106,7 +110,7 @@ export function createLandscape(stage,apron,builders){
   }
   function sync(s,title){
     track=title?null:groundTrack(s)
-    docked=!title&&!!s.voyage?.docked
+    docked=!title&&!!(s.voyage?.docked||s.voyage?.wreck)
     active=!!(track?.active||(docked&&s.voyage.outside))
     aboard=active&&!s.voyage.outside&&s.view!=='chase'
     if(active!==last)renderer.shadowMap.needsUpdate=true
@@ -119,7 +123,7 @@ export function createLandscape(stage,apron,builders){
     load(s)
     // Replacing a site tears down the previous root, which is shared.
     base.visible=true
-    if(port)base.position.copy(anchor)
+    if(port)base.position.copy(wreck?transfer:anchor)
     else{
       base.position.copy(landing)
       base.position.y-=track.height

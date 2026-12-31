@@ -1,5 +1,6 @@
 // Enter always invokes the same command as the gold button. Keep the
 // current order reachable even when the pilot inspects a side contact.
+import {canCross,wreckKnown,dropAt} from './dead-letter.mjs'
 import {fieldDone,reception} from './low-water.mjs'
 import {dist,targetOf} from './math.mjs'
 const common=[['view','V','Camera'],['walk','C','Leave seat'],['logbook','L','Log']]
@@ -16,6 +17,8 @@ const gate=['jump','J','Jump']
 const pickup=['interact','I','Recover']
 const probe=['probe','B','Probe']
 const cycle=['cycle','Tab','Target']
+const tether=['tether','','Board Sable']
+const plot=['selectWreck','','Approach wreck']
 const engage=['skirmish','K','Skirmish']
 const market=['market','','Exchange']
 const depart=['undock','','Undock']
@@ -66,9 +69,11 @@ export function controls(s){
   }
   if(hostiles)return [e?.hostile?fire:cycle,tracking,['missile','R','Missile'],e?.hostile?cycle:fire,...common]
   const actions=[]
+  const wreck=wreckKnown(s)
   if(!e){
     if(m.targetId)actions.push(next)
-    return [...actions,map,cycle,...(free?[engage]:[]),...common]
+    if(wreck)actions.push(canCross(s)?tether:plot)
+    return [...actions,map,cycle,...(free&&!wreck?[engage]:[]),...common]
   }
   const range=dist(f.p,e.p)
   const selected=!!m.targetId&&e.id!==m.targetId
@@ -80,6 +85,9 @@ export function controls(s){
   if(e.id==='gate'){
     if(free&&!m.jumpTo)actions.push(map,tracking)
     else approach(gate,650)
+  }else if(e.id==='wreck'&&wreck){
+    if(canCross(s))actions.push(tether)
+    actions.push(tracking)
   }else if(e.id==='pod'&&m.phase==='pod'){
     approach(pickup,399.9,25)
   }else if(e.id==='site'){
@@ -96,8 +104,11 @@ export function controls(s){
   }else if(selected)actions.push(next)
   else actions.push(tracking)
   if(selected&&!actions.includes(next))actions.push(next)
+  // A course away from Sable can briefly pass through the transfer
+  // envelope. Keep the secondary button stable as the pilot accelerates.
+  if(wreck&&e.id!=='wreck'&&!v.records?.wire)actions.push(!f.assist&&canCross(s)?tether:plot)
   actions.push(cycle)
-  if(free)actions.push(engage)
+  if(free&&!v.records?.lowWater)actions.push(engage)
   return [...actions,...common]
 }
 
@@ -107,7 +118,16 @@ export function helmHint(s){
   if(s.view==='walk')return 'WASD to move · Drag to look · I to interact'
   if(s.nav.jumping)return 'Transit under way. Hold present course.'
   if(a?.active||q?.active)return (a?.active?a:q).hint
+  if(wreckKnown(s)&&s.target==='wreck')return canCross(s)
+    ?'Enter crosses to Sable by tether. T returns to your orders.'
+    :'G takes you within tether range of the wreck. Hold below 25 m/s.'
   if(s.mode!=='sandbox')return m.hint
+  if(m.title==='Dead Letter'){
+    if(dropAt(s))return m.hint
+    if(v?.docked)return 'Undock. T selects the departure beacon. L shows the next delivery.'
+    if(s.target==='gate'&&m.jumpTo)return 'Approach the jump beacon with G. J engages the drive.'
+    if(s.target==='station'&&m.targetId==='station')return 'Dock here and visit the notice board. L shows the requested freight.'
+  }
   if(m.title==='Low Water'){
     if(v?.docked){
       if(reception(s))return s.place==='deep'&&!s.trade.cargo.seeds

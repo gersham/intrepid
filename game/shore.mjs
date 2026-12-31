@@ -1,3 +1,4 @@
+import {activeMail,dropAt} from './dead-letter.mjs'
 import {heard,readingsAt,reception} from './low-water.mjs'
 import {clamp} from './math.mjs'
 
@@ -161,9 +162,11 @@ function wayfinder(walls, sites) {
         const done = s.place === 'orbit' && s.mode === 'campaign' ? s.trade?.cell : a.visitedExchange
         const delivery = reception(s)
         goal = delivery ? sites.find(point=>point.id===(s.place==='deep'&&!s.trade.cargo.seeds?'exchange':'scope')) : done ? lift : exchange ?? lift
+        const mail=dropAt(s)
+        if(mail&&activeMail(s.voyage.records))goal=s.trade.cargo[mail.take]?sites.find(p=>p.id==='notice'):exchange
         goal ??= lift
       } else {
-        goal = sites.find(site => site.id === evidence?.next) ??
+        goal = (!s.voyage.wreck ? sites.find(site => site.id === evidence?.next) : undefined) ??
           sites.find(site => site.id !== 'lift' && !heard(s,site.id)) ?? lift
       }
     }

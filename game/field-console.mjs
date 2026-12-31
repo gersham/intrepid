@@ -1,3 +1,4 @@
+import {openPost} from './mail-reader.mjs'
 import {portFile,readingsAt} from './low-water.mjs'
 import {specimen,keys} from './shipboard.mjs'
 import {clamp} from './math.mjs'
@@ -153,7 +154,8 @@ function marks(sequence,typed){
     `<i class="${mark==='.'?'short':'long'}${typed.length>i?typed[i]===mark?' lit':' error':''}"></i>`).join('')
 }
 
-export function createReader(root,dispatch){
+export function createReader(root,dispatch,exposure){
+  let packet
   const doc=root.ownerDocument
   const win=doc.defaultView
   let id,p,n,typed,review,folded=true
@@ -187,6 +189,7 @@ export function createReader(root,dispatch){
   }
   function use(action){
     if(folded||root.hidden)return
+    if(packet)return packet.use(action)
     if(action==='close'){dispatch({type:'close'});return}
     if(action==='accept'){
       if(matched()){
@@ -221,6 +224,7 @@ export function createReader(root,dispatch){
   }
   function keyboard(e){
     if(folded||root.hidden||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return
+    if(packet)return packet.keyboard(e)
     if(p.kind==='keypad'&&e.key==='Enter'&&e.target?.closest?.('summary,button'))return
     const digit=p.kind==='keypad'&&e.code.match(/^(?:Digit|Numpad)(\d)$/)
     const op=digit?digit[1]:p.kind==='keypad'&&e.code==='Backspace'?'back':({Escape:'close',KeyG:'guide',Enter:'accept',NumpadEnter:'accept',
@@ -231,8 +235,15 @@ export function createReader(root,dispatch){
     if(!e.repeat||op==='left'||op==='right')use(op)
   }
   const click=e=>{const name=e.target.closest('[data-reader]')?.dataset.reader;if(name)use(name)}
-  const input=e=>{if(e.target.matches('input')){n=+e.target.value;draw()}}
+  const input=e=>{
+    if(!e.target.matches('input'))return
+    if(packet)return packet.use('input',+e.target.value)
+    n=+e.target.value
+    draw()
+  }
   function open(s,site){
+    packet=openPost(root,s,site,dispatch,exposure)
+    if(packet){folded=false;return true}
     const onboard=specimen(s,site)
     if(!onboard&&!Object.hasOwn(readings,site))return false
     id=site

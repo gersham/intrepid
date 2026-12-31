@@ -80,6 +80,18 @@ button,a{color:inherit;font:inherit}button{cursor:pointer}button:disabled{cursor
 .process .bar i{display:block;background:var(--cyan);width:1%;height:100%;transition:width .25s;box-shadow:0 0 10px #8dfbff66}
 #progress{display:flex;justify-content:space-between;color:#bbd3e2;margin-top:13px}
 #progress b{color:var(--cyan);font-weight:500}
+#loader{overflow:auto;padding:24px 0}
+.intercept{margin-top:clamp(30px,7vh,90px)}
+.intercept small{color:var(--gilt);text-transform:uppercase;font:11px/1.5 var(--game-mono);letter-spacing:.17em}
+.intercept p{margin:5px auto 0;font:15px/1.4 Arial,sans-serif;color:#dae4ef}
+.burst{display:flex;gap:9px;align-items:center;justify-content:center;height:24px;margin-bottom:8px}
+.burst i{height:18px;width:4px;background:var(--gilt);animation:tap-call 5s ease-in-out infinite;transform:scaleY(.63);opacity:.48}
+.burst i:nth-child(2){animation-delay:.23s}
+.burst i:nth-child(3){animation-delay:.46s}
+.burst i:nth-child(n+4){width:14px;animation-delay:.79s}
+.burst i:last-child{animation-delay:1.18s}
+@keyframes tap-call{0%,10%,100%{opacity:.44;transform:scaleY(.6)}4%{opacity:1;transform:scaleY(1.15);box-shadow:0 0 19px #ffb86498}}
+@media(max-height:540px){.service-mark{width:56px;margin-bottom:9px}.intercept{display:none}.process h1{font-size:55px;margin-bottom:22px}}
 #fault{font-size:16px;color:#ffd6ad;line-height:1.5}
 #retry{justify-content:center}
 #touch{display:flex;position:absolute;inset:auto 16px 88px;pointer-events:none;justify-content:space-between}
@@ -178,6 +190,51 @@ button,a{color:inherit;font:inherit}button{cursor:pointer}button:disabled{cursor
 .custody .playback svg{display:block;margin:0 auto 10px;width:min(345px,95%)}
 .custody .playback b{display:block;color:#fff4dc;font:italic 21px/1.35 Georgia,serif}
 .custody .playback span{display:block;margin-top:9px;font:12px var(--game-mono)}
+
+/* DSS Sable. The switch bank and glass plate can be operated in gloves. */
+.postal{border-top-color:#f1a860}
+.postal .kicker{color:var(--gilt)}
+.postal .scope{padding:12px;overflow:hidden}
+.mail-relays,.mail-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.postal .scope :is(.mail-relays,.mail-options) button{display:block;text-align:left;color:#d9e6ee;background:linear-gradient(157deg,#162839,#0d1823);border:1px solid #7e9db066;border-radius:3px;padding:12px 14px;min-width:0}
+.postal .scope :is(.mail-relays,.mail-options) button:enabled:hover{background:#193248;border-color:#ffbb76}
+.mail-relays :is(b,span){display:block;letter-spacing:.08em;font:600 clamp(10px,1.3vw,13px) var(--game-mono);text-transform:uppercase}
+.mail-relays b{color:#ff9375}
+.mail-relays button[data-ready=true] b{color:var(--cyan)}
+.mail-relays svg{display:block;width:100%;max-height:20vh;margin:6px 0}
+.mail-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mail-options b{display:block;color:var(--gilt);font:600 clamp(16px,1.7vw,21px)/1.2 Deck;letter-spacing:.04em;text-transform:uppercase;margin-bottom:7px}
+.mail-options span{font:14px/1.42 Arial;color:#cddeed}
+.postal .scope .mail-options button[aria-pressed=true]{border-color:var(--cyan);box-shadow:inset 3px 0 0 var(--cyan);background:#103035}
+.mail-options [aria-pressed=true] b{color:var(--cyan)}
+.mail-envelope{position:relative;padding:clamp(15px,2.5vw,28px);color:#373027;transform:rotate(-1deg);width:min(455px,96%);margin:6px auto;font:600 12px var(--game-mono);background:linear-gradient(156deg,#ffefca33 31%,#84643638 31.4%,transparent 32%),linear-gradient(40deg,#795d4033 32.8%,#fff4ce44 33.4%,transparent 33.8%),repeating-linear-gradient(86deg,#9d775714 1px,transparent 2px 5px),#e3d7bb;box-shadow:2px 8px 17px #000b,inset 0 0 25px #95754359}
+.mail-envelope>div:nth-of-type(2){font:italic clamp(15px,2.1vw,22px)/1.42 Georgia,serif;padding:24px 0;width:82%;rotate:-3deg}
+.mail-envelope small{font-size:clamp(8px,1.2vw,11px);letter-spacing:.09em}
+.mail-envelope .mail-stamp,.mail-envelope .mail-cancel{position:absolute;right:3%;top:8%;padding:5px 7px;font:700 13px/1.1 var(--game-mono);letter-spacing:.08em;text-align:center;rotate:3deg;background:#22535c;color:#e2dbc3;border:2px dashed #e2dbc3}
+.mail-envelope .mail-cancel{right:5%;top:auto;bottom:12%;border:3px double #963120bf;background:none;rotate:-11deg;color:#963120bf}
+.enlarger{position:relative;height:clamp(120px,30vh,290px);overflow:hidden;margin:0;background:radial-gradient(ellipse,#453434,#160e10)}
+.enlarger:before,.enlarger:after{position:absolute;content:"";top:6%;height:88%;width:10px;z-index:1;background:repeating-linear-gradient(#f4d2a680 0 8px,#1c121774 8px 18px)}
+.enlarger:before{left:10px}
+.enlarger:after{right:10px}
+.tablet .glass-controls button:disabled{color:#96a9ba9c;border-color:#61768866;box-shadow:none;background:#091420}
+.tablet .glass-controls button:disabled kbd{color:inherit;border-color:#849ba444}
+.enlarger img,.enlarger .negative-mask{position:absolute;display:block;width:100%;height:100%;inset:0}
+.enlarger img{object-fit:contain;filter:blur(var(--softness)) grayscale(1) sepia(.3);transform:scale(1.04)}
+.enlarger .negative-mask{pointer-events:none;background:repeating-linear-gradient(180deg,#ffa9530b 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,#170a0f94);border:6px solid #28191952}
+.enlarger i{position:absolute;top:33%;height:17%;left:50%;width:2px;background:#65fff2;box-shadow:0 0 4px #132420}
+.enlarger i+i{top:50%;left:calc(50% + var(--offset));background:#ffb55f}
+.enlarger figcaption{position:absolute;bottom:9px;left:28px;letter-spacing:.09em;font:11px/1.3 var(--game-mono);background:#120703aa;color:#ffe5b7;padding:3px 7px}
+.postal .enlarger+.dial{padding-bottom:0}
+.postal .scope .mail-closed{font:13px/2 var(--game-mono);text-transform:uppercase;letter-spacing:.12em;color:#d69370;text-align:center;margin:0}
+@media(max-width:540px){
+ .postal .scope :is(.mail-options,.mail-relays) button{padding:10px 6px}
+ .postal .scope{padding:8px}
+ .mail-relays{gap:5px}
+ .mail-options{grid-template-columns:1fr}
+ .mail-envelope .mail-cancel{bottom:15%;font-size:10px}
+ .mail-envelope small{letter-spacing:0}
+ .mail-envelope>div:nth-of-type(2){width:75%}
+}
 .tablet.map{width:min(875px,100%)}
 .map-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin-bottom:12px}
 .site-chart{min-width:0;background:#06131f;border:1px solid var(--line)}

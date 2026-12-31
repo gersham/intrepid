@@ -1,5 +1,5 @@
 import {readingsAt} from './low-water.mjs'
-const destinations={orbit:'Caldera Exchange',jovian:'Pelagos Anchorage',rocky:'Vesper field station',moon:'Nacre outpost',atmosphere:'Estuary · tide station',earth:'Meridian Station',deep:'Lantern Depot'}
+const destinations={rings:'DSS Sable · postal deck',orbit:'Caldera Exchange',jovian:'Pelagos Anchorage',rocky:'Vesper field station',moon:'Nacre outpost',atmosphere:'Estuary · tide station',earth:'Meridian Station',deep:'Lantern Depot'}
 const ns='http://www.w3.org/2000/svg'
 
 function svg(owner,name,props) {

@@ -1,15 +1,18 @@
 // Keep the hull fixed in deck coordinates. The flight simulation, contact
 // field and curved bridge camera all use the very same inertial transform.
 import * as THREE from 'three'
+import {orbitalLight} from './lighting.mjs'
 import {sightlines} from './visibility.mjs'
 import {createCurrent} from './current.mjs'
 import {createLandscape} from './landscape.mjs'
 import {parseShip,bindShip,meta} from '../viewer/model.js'
 import {createStage} from '../viewer/stage/index.js'
 import {exteriorLayer} from '../viewer/stage/worlds.js'
-import {hullCentre} from '../viewer/stage/stations.js'
+import {createTorchWake} from './torch-wake.mjs'
+import {hullCentre,nozzleStation,nozzleOffset,nozzleWidth} from '../viewer/stage/stations.js'
 import {planet} from '../viewer/planet.js'
-import {displaySurfaces} from '../viewer/feeds.js'
+import {createCommandDeck} from './command-deck.mjs'
+import {displaySampler,displaySurfaces} from '../viewer/feeds.js'
 import {seatById} from '../viewer/control/seats.js'
 import {commandGate,isolate,initializeGates,refreshGates} from '../viewer/control/gates.js'
 import apronBytes from '../viewer/payload/Berth.glb'
@@ -34,14 +37,17 @@ const newState=quality=>({
 export async function readModel(progress){
   const response=await fetch('../viewer/payload/Intrepid.glb?v='+__INTREPID_REV__)
   if(!response.ok)throw Error('Flight model unavailable ('+response.status+'). Please retry.')
-  const size=Number(response.headers.get('content-length'))
-  if(!response.body||!size||response.headers.has('content-encoding'))return response.arrayBuffer()
+  // The wire length can be missing or include transfer compression. This
+  // reader receives decoded bytes of the same model the build fingerprinted.
+  const size=__INTREPID_BYTES__
+  if(!response.body)return response.arrayBuffer()
   const bytes=new Uint8Array(size)
   const reader=response.body.getReader()
   let pos=0
   for(;;){
     const {value,done}=await reader.read()
     if(done)break
+    if(pos+value.length>size)throw Error('Hull revision mismatch. Please reload.')
     bytes.set(value,pos)
     pos+=value.length
     progress(.04+.51*pos/size)
@@ -101,6 +107,11 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   const model=bindShip(ship,state)
   const screenPoint=screenMap(ship)
   stage.mount(ship,meta,ground)
+  const deck=createCommandDeck(THREE,ship,canvas.ownerDocument,displaySampler)
+  const exhaust=new Group()
+  exhaust.name='Port and starboard torches'
+  stage.scene.add(exhaust)
+  const jets=createTorchWake(THREE,exhaust,{nozzleStation,nozzleOffset,nozzleWidth})
   const landscape=createLandscape(stage,ground.parent,builders)
   const skimRotation=new THREE.Euler(0,0,0,'YXZ')
   const world=new Group(),origin=new Group()
@@ -118,10 +129,12 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   const layers=[]
   const cached=new WeakSet()
   const sight=sightlines(ship,meta,state,world,ground.parent)
-  let display=null,berthLens=0
+  const light=orbitalLight(stage.scene)
+  let display=null,berthLens=0,lit=false
   // The ship's two feeds normally only see things a few ship lengths away.
   // Extend those two frusta for this scene without altering the viewer.
   stage.scene.onBeforeRender=(_renderer,_scene,cam)=>{
+    if(cam===camera)light.before(state,lit,berthLens)
     landscape.before(cam)
     sight.before(cam)
     if(cam.layers.mask===(1<<exteriorLayer)){
@@ -139,6 +152,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   stage.scene.onAfterRender=()=>{
     sight.after()
     landscape.after()
+    light.after()
   }
   function add(factory) {
     const g=new Group()
@@ -261,9 +275,15 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     shake*=Math.exp(-5*dt)
     const track=landscape.sync(s,title)
     pose(dt,s,title,orbit,reduce,track)
+    deck.update(s,!title&&(s.view==='cockpit'||s.view==='walk'&&!s.voyage.outside&&s.room==='bridge'))
     landscape.update(s,dt,camera)
+    // Sable's only open apertures face starboard. Intrepid is behind
+    // the sealed port bulkhead, including when facing the darkroom bench.
+    ship.visible=title||!s.voyage.wreck
     if(s.voyage?.outside)state.position=camera.position.toArray()
     world.visible=!title&&!s.landed&&!s.nav.jumping&&!landscape.active&&!s.scoop?.active
+    lit=title||world.visible
+    jets.update(title?null:s,dt,reduce)
     stream.visible=!title&&!!s.scoop?.active
     if(stream.visible){
       current??=createCurrent(THREE,stream)
@@ -352,6 +372,9 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     current?.dispose()
     sight.dispose()
     stage.scene.remove(world,stream)
+    jets.dispose()
+    exhaust.removeFromParent()
+    deck.dispose()
     stage.dispose()
     const resources=new Set()
     for(const obj of [ship,ground])obj.traverse(node=>{
@@ -364,5 +387,5 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     resources.forEach(x=>x.dispose())
   }
   progress(.9)
-  return {stage,camera,ship,model,landscape,viewerState:state,resize,render,project,event,add,reset,dispose,openDoors:secure=>isolate(state,secure)}
+  return {stage,camera,ship,model,landscape,deck,viewerState:state,resize,render,project,event,add,reset,dispose,openDoors:secure=>isolate(state,secure)}
 }

@@ -1,3 +1,4 @@
+import {activeMail,mailNext,mailBrief,mailNotes} from './dead-letter.mjs'
 import {watchLead,watchNotes} from './shipboard.mjs'
 import {fieldWork} from './low-water.mjs'
 import {hold,GOODS,PORTS,CAPACITY} from './trade.mjs'
@@ -31,6 +32,7 @@ export function chapters(s){
     filed:!!flags[id],name,detail:flags[id]?detail:'Awaiting reading'
   }))})
   const all=[]
+  if(r.sable||r.tetherOffer)all.push(chapter('Dead Letter',mailNotes(r),r))
   if(r.lowWater)all.push(chapter('Low Water',tides,r))
   if(s.mode!=='sandbox'||s.charter||Object.keys(f).length){
     all.push(chapter('Vesper',fieldNotes.slice(0,3),f),chapter('Nacre',fieldNotes.slice(3),f))
@@ -54,12 +56,26 @@ export function bindCasebook(root,s,radio,make,file=0){
   const jobs=make('section','scroll journal')
   const label=(el,t)=>el.append(make('h4','',t))
   const task=fieldWork(s)
+  const r=s.voyage.records
+  if(r.sable||r.tetherOffer||s.place==='rings'){
+    const labelText=r.wire&&!mailNext(r)&&(r.seal||r.galleyKey)?'Closed file':activeMail(r)&&s.mode==='sandbox'?'Tracking route':'Side investigation'
+    label(observations,labelText+'  /  Dead Letter')
+    observations.append(make('strong','','DSS Sable'),make('p','',mailBrief(r)))
+    if(task&&!task.done&&mailNext(r)&&s.mode==='sandbox'){
+      const control=make('div','glass-controls')
+      const change=make('button','main',activeMail(r)?'Track Low Water':'Track postal route')
+      change.type='button'
+      change.dataset.do='trackRoute'
+      control.append(change)
+      observations.append(control)
+    }
+  }
   if(task){
     label(observations,task.done?'Closed file  /  Low Water':'Open file  /  Low Water')
     observations.append(make('strong','',task.title),make('p','',task.detail))
   }
   const aboard=watchLead(s)
-  if(aboard){
+  if(aboard&&aboard.id!=='galleyKey'){
     label(observations,'Aboard Intrepid   /   Optional')
     observations.append(make('strong','','The fourth cup'),make('p','',aboard.hint))
   }
@@ -92,6 +108,10 @@ export function bindCasebook(root,s,radio,make,file=0){
     const c=t.contract
     label(jobs,'Sealed consignment   ·   '+c.qty+' TEU')
     jobs.append(make('strong','',c.name),make('p','','Due at '+PORTS[c.to].name+'. The port pays '+c.reward+' cr on delivery.'))
+  }
+  if(mailNext(r)){
+    label(jobs,'Route 17   ·   Dead Letter')
+    jobs.append(make('p','',mailBrief(r)))
   }
   label(jobs,'Ledger')
   jobs.append(make('p','',t.deliveries+' hauls delivered   ·   '+t.sold+' TEU sold   ·   '+t.profit+' cr net trade'))

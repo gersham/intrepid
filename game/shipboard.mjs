@@ -9,8 +9,10 @@ function numbers(s){
 }
 
 export function watchLead(s){
-  if(!s.trade?.cell||!s.voyage?.records)return
-  const r=s.voyage.records
+  const r=s.voyage?.records
+  if(!r)return
+  if(r['mail-deep']&&!r.galleyKey)return {room:'lounge',id:'galleyKey',label:'Turn the brass key',hint:'The key from Lantern fits a drawer under the galley printer. Visit the lounge.'}
+  if(!s.trade?.cell)return
   if(!r.ticket)return {room:'lounge',id:'ticket',label:'Read galley ticket',hint:'A fourth order is waiting at the lounge table.'}
   if(!r.locker)return {room:'bay',id:'locker',label:'Check locker seal',hint:'Find the bonded locker in the vehicle bay.'}
   if(!r.ceramic)return {room:'lab',id:'ceramic',label:'Examine the cup',hint:'Take both numbers to the survey lab.'}
@@ -37,6 +39,7 @@ export function fileAboard(s,id,answer){
   if(id==='ceramic'&&answer!==order+seal)return
   s.voyage.records[id]=true
   const [speaker,text]={
+    galleyKey:['Orr · Ops','Captain, that printer has been out of paper since Caldera.'],
     ticket:['Mara · Helm','That’s my sister’s order. No sugar. Look in the bonded locker down on the vehicle deck.'],
     locker:['Orr · Ops','I’ve sent it up to the lab. The reader wants the order number first, then the locker seal. Both are in your case file.'],
     ceramic:['Mara · Helm','Put it back in the box, Captain. I can hear her in mine now.']
@@ -73,10 +76,39 @@ function plate(id,number){
     </g></svg>`
 }
 
+function brassKey(order){
+  // The same ticket number appears on the tooth of a much older key.
+  return `<svg class="sample-plate" viewBox="0 0 520 162" role="img" aria-label="Two matching brass keys stamped with galley order ${order}">
+    <defs>
+      <linearGradient id="alloy" x2="0" y2="1"><stop stop-color="#fff2c6"/><stop offset=".22" stop-color="#be7d32"/><stop offset=".42" stop-color="#e8bf78"/><stop offset=".72" stop-color="#9e6735"/><stop offset="1" stop-color="#ffe2a6"/></linearGradient>
+      <g id="cut-key">
+        <path fill="url(#alloy)" stroke="#ffce86" stroke-width="1" fill-rule="evenodd" d="M27 -8H39V-13H50V-8H260L270 -4V4L264 8H260L254 18H238L234 8H223V14H213V8H204L198 19H181V8H50V13H39V8H27A28 28 0 1 1 27 -8Z M-8 -5a5 5 0 1 0 0 10a5 5 0 1 0 0 -10Z"/>
+        <path d="M53 -4H261 M53 4H259 M12 -21Q30 0 12 21" stroke="#503523" fill="none"/>
+        <path d="M55 -3H261M55 5H259" stroke="#f9e5bf" opacity=".9"/>
+        <text x="157" y="3" font-size="9" font-family="monospace" fill="#191f23">${order}</text>
+      </g>
+    </defs>
+    <path d="M0 81H520" stroke="#55717a" stroke-dasharray="1 5"/>
+    <use href="#cut-key" x="66" y="41"/>
+    <use href="#cut-key" x="66" y="120" opacity=".69"/>
+    <g fill="#d9c9a8" font-family="monospace" font-size="12">
+      <text x="376" y="39">LANTERN</text><text x="376" y="56" fill="#9db1b7">17 /${order}</text>
+      <text x="376" y="118">INTREPID</text><text x="376" y="135" fill="#9db1b7">17 /${order}</text>
+    </g>
+  </svg>`
+}
+
 export function specimen(s,id){
   if(findAboard(s)?.id!==id||!id)return
   const {order,seal}=numbers(s)
   const instrument='The fourth cup'
+  if(id==='galleyKey')return {
+    kind:'read',instrument:'Dead Letter · Lounge',title:'A spare for the next watch',
+    text:'The key turns. In the drawer lies the very same key, worn smooth. There is a note in your handwriting folded around it.',
+    illustration:brassKey(order),
+    instruction:'“When she calls, go and get her. Every time.” The galley printer starts to feed. Four cups of tea. Order '+order+'.',
+    submit:'Leave the spare'
+  }
   if(id==='ticket')return {
     kind:'read',instrument:instrument+' · Lounge',title:'One too many',
     text:'Three cups on the table. Under the fourth saucer, a ticket in the old printer’s curling script. The name is still wet.',

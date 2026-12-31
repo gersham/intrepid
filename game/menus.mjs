@@ -152,6 +152,9 @@ const briefing = `<figure class="drm-voice">
   <li><h2>Vesper and Nacre</h2>
     Land and go outside. Inspect each lead with I or Enter.
     Check the log with L. Return to the lift to board Intrepid.</li>
+  <li><h2>The rings</h2>
+    Scan the wreck and repair any breach. T keeps you on the rescue course.
+    If the mail lift answers, you can take the tether across to Sable.</li>
 </ol>`
 
 const controls = [
@@ -180,8 +183,8 @@ const reference = `<div class="drm-keys">${controls.map(([name, rows]) => `<sect
   </div>
   <div class="drm-notes">
     <p><b>Enter</b> Use the highlighted action. Dock to trade at the Exchange.
-      On foot, press I or Enter to inspect a point of interest.</p>
-    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight.</p>
+      On foot, press I or Enter to inspect. Outside, N opens the site map and F switches your light.</p>
+    <p><b>G</b> Guide flight, approaches and skimming. Use X to brake in flight. Y seals a breach.</p>
     <p class="drm-optional">Free play only · <kbd>K</kbd> starts a skirmish. <kbd>Space</kbd> fires guns. <kbd>R</kbd> launches a missile.</p>
   </div>`
 

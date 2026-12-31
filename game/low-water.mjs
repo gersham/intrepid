@@ -1,3 +1,5 @@
+import {activeMail,dropAt,handOver,windowSlip} from './dead-letter.mjs'
+
 // Low Water is an optional expedition after the rescue or in open flight.
 // All permanent findings live in voyage.records, which also makes old
 // flight-recorder saves useful. The cargo tally remains the market's.
@@ -47,6 +49,7 @@ export function reception(s){
 }
 
 export function readPort(s,id){
+  if(id==='notice'&&dropAt(s))return handOver(s)
   const key=s.place+'-'+id, r=s.voyage.records
   if(id==='scope'&&offer(s)){
     const t=s.trade,paid=prizes[s.place],seal=s.place==='deep'
@@ -91,7 +94,7 @@ export function sounding(s){
   const r=s.voyage.records
   if(!r.sounding&&s.place==='belt'&&s.entities.some(o=>o.id==='cache'&&o.scanned))fileSurvey(s,'sounding')
   if(!r.lowWater&&(s.charter||s.place==='atmosphere'))r.lowWater=true
-  if(!r.lowWater)return
+  if(!r.lowWater||activeMail(r))return
   const m=s.mission
   if(resolved(r)){
     if(m.title==='Low Water'){
@@ -175,10 +178,11 @@ const portFiles={
   }
 }
 export function portFile(s,id,base){
+  if(id==='notice'&&dropAt(s))return windowSlip(s)
   if(id==='scope'&&offer(s))return reception(s)
   if(id==='notice'&&s.mode==='sandbox'&&!s.voyage.records?.lowWater)return {...base,...portFiles['earth-notice']}
   return {...base,...portFiles[s.place+'-'+id]}
 }
 export function readingsAt(s,id){
-  return heard(s,id)&&!(id==='scope'&&offer(s))
+  return heard(s,id)&&!(id==='scope'&&offer(s))&&!(id==='notice'&&dropAt(s))
 }
