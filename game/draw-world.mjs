@@ -10,7 +10,7 @@ const carbon = 0x111c28, navy = 0x19384a, glass = 0x102137, cell = 0x234272
 const brass = 0xbd8952, orange = 0xe65c25, gold = 0xffad36, teal = 0x237683
 // Lamp colours are linear radiance. The stage handles exposure and bloom.
 const aqua = [.47,3.6,4.1], warm = [3.1,1.77,.85], red = [4,.19,.05]
-const glow = [4.8,1.16,.12], pulse = [1,1,1]
+const glow = [4.8,1.16,.12], pulse = [1,1,1], mint = [.26,4.2,1.96]
 
 function tile(T, size, pixel) {
   const bytes = new Uint8Array(size * size * 4)
@@ -65,6 +65,9 @@ function materials(T) {
     hull:new T.MeshStandardMaterial({ vertexColors:true, metalness:.36, roughness:.55, map:grain }),
     stone:new T.MeshStandardMaterial({ vertexColors:true, roughness:.94, map:rock, bumpMap:rock, bumpScale:.76 }),
     steady:lamp(), ping:lamp(), reply:lamp(), fault:lamp(),
+    runway:new T.MeshBasicMaterial(),
+    gas:new T.MeshBasicMaterial({ vertexColors:true, side:T.DoubleSide, forceSinglePass:true,
+      transparent:true, depthWrite:false, blending:T.AdditiveBlending }),
     flecks:new T.LineBasicMaterial({ vertexColors:true, transparent:true, depthWrite:false, blending:T.AdditiveBlending }),
   }
 }
@@ -135,7 +138,7 @@ function assembly(T, paint, parent, name) {
     }
     if (arc < tau) quad(c,...a)
   }
-  function finish() {
+  function finish(copies=0) {
     for (const [material,{ xyz,rgb,index }] of batches) {
       const geo = new T.BufferGeometry()
       geo.setAttribute('position', new T.Float32BufferAttribute(xyz,3))
@@ -151,7 +154,8 @@ function assembly(T, paint, parent, name) {
         }
         geo.setAttribute('uv', new T.BufferAttribute(uv,2))
       }
-      const mesh = new T.Mesh(geo, material)
+      const mesh = copies ? new T.InstancedMesh(geo,material,copies) : new T.Mesh(geo,material)
+      if (copies) mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       if (material === paint.ping) flasher = mesh
       node.add(mesh)
     }
@@ -168,8 +172,11 @@ function assembly(T, paint, parent, name) {
 
 // Painted stencil glyphs. Flat faces share the hull batch and its weathering.
 const glyph = {
-  S:[15,8,15,1,15], C:[15,8,8,8,15], '-':[0,0,7,0,0],
-  0:[15,9,9,9,15], 7:[15,1,2,4,4], D:[14,9,9,9,14],
+  A:[6,9,15,9,9], C:[15,8,8,8,15], D:[14,9,9,9,14], E:[15,8,14,8,15],
+  G:[15,8,11,9,15], I:[14,4,4,4,14], L:[8,8,8,8,15], M:[9,15,15,9,9],
+  N:[9,13,11,9,9], O:[6,9,9,9,6], P:[14,9,14,8,8], R:[14,9,14,10,9],
+  S:[15,8,15,1,15], T:[15,6,6,6,6], V:[9,9,9,9,6],
+  0:[15,9,9,9,15], 7:[15,1,2,4,4], '-':[0,0,7,0,0],
 }
 function stencil(b, c, text, x,y,z, unit) {
   for (let j = 0; j < text.length; j++) {
@@ -216,12 +223,13 @@ function array(b, x,y,z, w,h, columns) {
   for (const side of sides) b.box(tin,x,y+side*h*.5,z,w,.18,1.2)
 }
 
-function jumpBeacon(b) {
+function jumpBeacon(b, place) {
   const { box, band, tube } = b
   // A clear bore framed by three widely separated range-finding heads.
   band(steel,0,0,-3,72,79,8)
-  band(teal,0,0,1,68,72,6)
+  band(ports[place]?.trim ?? teal,0,0,1,68,72,6)
   band(aqua,0,0,4,68.2,69.2,1.2)
+  band(aqua,0,0,-2,68.2,69.2,1.2)
   for (let i = 0; i < 24; i++) {
     const t = i*tau/24, x = cos(t), y = sin(t)
     const at = (r,z) => [r*x,r*y,z]
@@ -240,7 +248,10 @@ function jumpBeacon(b) {
       box(glow,90*x-s*11*y,90*y+s*11*x,13,4,1.5,1.5,t)
     }
   }
-  b.node.rotation.set(.14,-.21,0)
+  // Split the angle between the inbound fix and the launch point, so the
+  // aperture reads clearly both on arrival and after leaving the port.
+  const yaw = {orbit:.7,jovian:.56,rocky:.49,moon:-.52,earth:-.53,belt:.42,deep:-.43,atmosphere:-.55}
+  b.node.rotation.set(.14,yaw[place] ?? -.21,0)
 }
 
 function relay(b) {
@@ -282,6 +293,114 @@ function buoy(b) {
   box(carbon,0,0,5.5,7,5,2)
   box(gold,0,0,6.6,5,2.6,.3)
   b.node.rotation.z = -.25
+}
+
+function landingFix(b, place) {
+  const { box, tube } = b
+  const moon = place === 'moon', rocky = place === 'rocky'
+  const trim = moon ? 0x446a91 : rocky ? orange : teal
+  // The descending chevrons are structural, with two recessed sets of
+  // lights. The code on the crossbar identifies the ground party.
+  box(steel,0,10,0,91,16,12)
+  box(trim,0,12,6,68,14,4)
+  box(navy,0,12,8,58,12,2)
+  stencil(b,warm,moon ? 'NACRE' : rocky ? 'VESPER' : 'AERO',0,12,9.4,1.72)
+  tube(tin,[0,16,0],[0,39,0],4.5,2.5)
+  if (moon) dish(b,0,36,2,16)
+  else {
+    tube(steel,[0,29,0],[0,39,0],10,6)
+    tube(aqua,[0,38,0],[0,40,0],7)
+    tube(tin,[0,40,0],[0,55,0],1.6,.55)
+    box(red,0,55,0,2,3,2)
+  }
+  for (const side of sides) {
+    tube(chalk,[side*42,-15,0],[side*42,24,0],4.6,6)
+    tube(trim,[side*42,16,0],[side*42,24,0],6.45)
+    tube(pulse,[side*42,24,0],[side*42,28,0],4)
+    if (moon) array(b,side*27,30,0,15,21,4)
+    else if (rocky) {
+      tube(slate,[side*34,14,0],[side*34,46,0],1)
+      box(aqua,side*34,46,0,1.8,3,2)
+    } else box(tin,side*49,6,-4,11,36,3,-side*.31)
+    for (const h of [0,-18]) {
+      tube(steel,[side*42,h+4,0],[0,h-31,0],4)
+      tube(tin,[side*42,h+4,2.5],[0,h-31,2.5],2.8)
+      tube(h ? glow : aqua,[side*37,h,5],[side*2,h-29,5],1.85)
+    }
+    tube(slate,[side*16,-17,-1],[side*16,-35,-1],2)
+  }
+  b.node.rotation.set(-.13,moon ? .23 : -.19,0)
+}
+
+function collectionPass(T, paint, b, seed) {
+  // Two samplers bracket a fast vein of gas. The forks and their running
+  // lights leave a clear flight path along the centre of the stream.
+  for (const side of sides) {
+    const mid = side > 0 ? 0 : Math.PI
+    b.band(steel,0,0,0,132,147,16,mid-.69,1.38,20)
+    b.band(chalk,0,0,8,135,144,7,mid-.66,1.32,20)
+    b.band(mint,0,0,11,132,135,3,mid-.68,1.36,20)
+    b.tube(slate,[side*154,-68,0],[side*154,68,0],6)
+    b.box(teal,side*150,0,0,28,52,28)
+    b.box(navy,side*150,0,15,19,39,4)
+    for (let i = -2; i <= 2; i++) b.box(i ? aqua : pulse,side*150,i*7,18,14,3.8,3)
+    for (const k of sides) {
+      b.tube(brass,[side*154,k*50,0],[side*128,k*50,0],4)
+      b.tube(chalk,[side*154,k*49,0],[side*154,k*70,0],10,7)
+      b.tube(pulse,[side*154,k*70,0],[side*154,k*73,0],5.5)
+      b.box(orange,side*110,88*k,0,15,18,22,side*k*.67)
+    }
+  }
+
+  // Soft, folded sheets in the same 3D volume as the fast-moving grains.
+  // Alpha falls off to zero on all four edges, including the wrap seam.
+  const veil = new T.BufferGeometry(), xyz = [], rgba = [], index = []
+  for (let layer = 0; layer < 4; layer++) {
+    for (let i = 0; i <= 40; i++) {
+      const v = i/40, z = (v-.5)*280, a = z*.024 + layer*1.55
+      for (let j = -2; j <= 2; j++) {
+        const k = xyz.length/3
+        xyz.push(.36*z+32*cos(a)+j*6*sin(a), 23*sin(a)+j*12, z)
+        rgba.push(.23,1.67,1.8, .16*sin(v*Math.PI)*(1-Math.abs(j)/2))
+        if (i && j > -2) index.push(k-6,k-5,k, k,k-1,k-6)
+      }
+    }
+  }
+  veil.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  veil.setAttribute('color',new T.Float32BufferAttribute(rgba,4))
+  veil.setIndex(index)
+  const gas = new T.Mesh(veil,paint.gas)
+  gas.name = 'Pelagos filaments'
+  b.node.add(gas)
+
+  const rng = seedRandom(seed ^ 0x5c00), count = 340
+  const grains = Float32Array.from({length:count*3},rng)
+  const geo = new T.BufferGeometry()
+  const pos = new T.BufferAttribute(new Float32Array(count*6),3).setUsage(T.DynamicDrawUsage)
+  const rgb = new T.BufferAttribute(new Float32Array(count*6),3).setUsage(T.DynamicDrawUsage)
+  geo.setAttribute('position',pos)
+  geo.setAttribute('color',rgb)
+  geo.boundingSphere = new T.Sphere(new T.Vector3(),190)
+  const flow = new T.LineSegments(geo,paint.flecks)
+  flow.name = 'Pelagos current'
+  b.node.add(flow)
+  return (time,s) => {
+    if (s.scoop?.complete) b.flash(paint.reply)
+    gas.rotation.z = .12*sin(time*.57)
+    for (let i = 0; i < count; i++) {
+      const r = 12+grains[i*3]*36
+      const v = (grains[i*3+1]+time*(.13+.097*grains[i*3]))%1
+      const z = 139-v*278, a = grains[i*3+2]*tau+z*.018
+      const intensity = Math.min(1,v*10,(1-v)*10) * (s.scoop?.active ? 2.5 : 1.4)
+      for (let j = 0; j < 2; j++) {
+        const h = z+j*6, angle = a+j*.108
+        pos.setXYZ(2*i+j,.36*h+r*cos(angle),r*sin(angle),h)
+        const light = intensity * (j ? .07 : 1)
+        rgb.setXYZ(2*i+j,light*.51,light,light*1.08)
+      }
+    }
+    pos.needsUpdate = rgb.needsUpdate = true
+  }
 }
 
 function recorder(b) {
@@ -455,8 +574,163 @@ function researchShip(b, debris) {
   b.node.rotation.set(.05,.31,.13)
 }
 
-function station(b, wheel) {
-  const { box, tube, band } = b
+// The yards share an axial docking standard. Their industrial superstructures
+// and skylines are specific to the work that happens at each port.
+const ports = {
+  orbit:  { sign:'CALDERA',  trim:0xd47222, yaw:-.48 },
+  jovian: { sign:'PELAGOS',  trim:0x148c8c, yaw:-.86 },
+  earth:  { sign:'MERIDIAN', trim:0x256096, yaw:.28 },
+  deep:   { sign:'LANTERN',  trim:0x785792, yaw:.44 },
+}
+
+function container(b, x,y,z, paint) {
+  const face = z < 0 ? -1 : 1
+  b.box(paint,x,y,z,16,6.4,7)
+  for (const s of sides) {
+    b.box(steel,x+s*7.4,y,z,.8,6.8,7.6)
+    b.box(tin,x+s*4.2,y,z+face*3.57,.3,5.8,.32)
+  }
+  b.box(chalk,x-4,y+.8,z+face*3.62,4.4,1.6,.3)
+  b.box(carbon,x+2,y-1,z+face*3.62,6,1,.3)
+}
+
+function exchange(b, crane, rng) {
+  const { box, tube } = b
+  const freight = [0xc95936,0xa7a696,teal,brass,0x3c618a,0xe19825]
+  // The open gantry leaves the moving spreader silhouetted against sky.
+  box(steel,0,-22,-29,357,29,42)
+  box(slate,0,-84,-27,328,26,48)
+  box(orange,0,-91,0,318,6,10)
+  box(steel,0,123,-8,276,20,49)
+  box(gold,0,127,17,270,10,6)
+  box(tin,0,114,21,256,5,9)
+  for (const s of sides) {
+    const x = s*137
+    box(slate,x,19,-28,48,189,32)
+    box(chalk,x,71,0,33,57,35)
+    box(orange,x,61,16,35,24,11)
+    box(navy,x,82,18,35,10,6)
+    box(steel,x,0,21,86,5,39)
+    box(gold,x,-2,41,84,4,3)
+    tube(brass,[s*151,-74,10],[s*100,128,10],5.6,4.1,8)
+    tube(slate,[s*183,-21,-21],[s*135,109,-23],4.5)
+    tube(tin,[s*113,131,-10],[s*113,165,-10],2.1,1)
+    box(pulse,s*113,165,-10,3,3,3)
+    box(navy,s*174,-15,-2,22,31,41)
+    for (let i = -2; i <= 2; i++) {
+      box(i ? warm : aqua,x+i*6,82,21.35,4,5,1)
+      box(i%2 ? gold : carbon,s*174+i*3,-15,19,2.6,18,3,-.27)
+    }
+    for (let i = 0; i < 4; i++) {
+      const tier = 2 + Math.floor(3*rng())
+      for (let j = 0; j < tier; j++)
+        container(b,s*(110+18*i),6+7*j,32,freight[Math.floor(rng()*freight.length)])
+    }
+    for (let i = 0; i < 6; i++) {
+      const u = 12+i*22
+      tube(tin,[s*u,-35,0],[s*(u+11),-70,0],1.7)
+      tube(tin,[s*(u+11),-70,0],[s*(u+22),-35,0],1.7)
+      box(i%3 ? warm : glass,s*(u+8),-80,-1,13,4,5)
+      box(slate,s*(u+6),117,20,10,4,3)
+    }
+    box(aqua,s*153,-81,3,8,10,4)
+    crane.box(steel,s*11,0,0,8,6,11)
+    crane.tube(slate,[s*9,0,0],[s*9,-19,0],.6)
+    crane.box(warm,s*11,-22,0,2,3,4)
+    container(crane,s*8.5,-25,0,s > 0 ? teal : orange)
+  }
+  crane.box(gold,0,-2,0,36,5,11)
+  crane.box(chalk,0,-20,0,36,3,9)
+  box(navy,0,129,21,118,21,6)
+  stencil(b,warm,'CALDERA',0,129,24.6,2.99)
+}
+
+function anchorage(b) {
+  const { box, tube } = b
+  // A refinery: flared atmospheric intakes, ribbed separation column,
+  // paired cryogenic farms and a copper return line to each manifold.
+  const column = (c, y0,y1, r,d=r) => tube(c,[0,y0,-41],[0,y1,-41],r,d,16)
+  column(slate,-186,178,21,26)
+  column(teal,127,168,27,48)
+  column(steel,168,177,50)
+  column(mint,177,181,48)
+  column(chalk,181,188,50,46)
+  column(brass,-194,-159,12,26)
+  for (let i = 0; i < 8; i++) {
+    const a = tau*i/8
+    tube(tin,[27*cos(a),113,-41+27*sin(a)],[48*cos(a),168,-41+48*sin(a)],1.6)
+    column(i%2 ? tin : steel,-153+11*i,-147+11*i,30)
+  }
+  for (const s of sides) {
+    const x = 115*s
+    const tank = (c,y0,y1,r,d=r) => tube(c,[x,y0,-19],[x,y1,-19],r,d,16)
+    tank(chalk,-95,93,29)
+    tank(tin,93,116,29,16)
+    tank(steel,-120,-95,14,29)
+    tank(teal,67,85,30)
+    tank(teal,-85,-67,30)
+    tank(mint,114,117,16)
+    tank(steel,117,124,14,7)
+    for (const y of [-94,-60,-43,44,60,94]) tank(slate,y-2,y+2,30.5)
+    for (const k of sides) {
+      const y = k*64
+      box(steel,s*54,y,-22,92,14,23)
+      tube(tin,[s*19,y+k*38,-27],[s*92,y,-27],3.1)
+      tube(brass,[s*24,y,-5],[s*99,y,14],3.4)
+      tube(brass,[s*99,y,14],[x,y*1.36,14],3.4)
+      tube(brass,[x,y*1.36,14],[x,y*1.36,-8],3.4)
+      box(chalk,s*51,y,-7,44,13,9)
+      box(aqua,s*51,y,-1,29,3.5,4)
+    }
+    tube(slate,[s*114,0,-24],[s*178,0,-24],11)
+    for (const offset of [151,174]) {
+      const a = offset*s
+      tube(brass,[a,-59,-20],[a,59,-20],10.4)
+      for (const y of [-52,-35,35,52]) tube(steel,[a,y-2,-20],[a,y+2,-20],11)
+    }
+    tube(brass,[x,119,-19],[x,142,-19],3.3)
+    tube(brass,[x,142,-19],[s*36,142,-38],3.3)
+    box(pulse,x,144,-19,3,4,4)
+    tube(chalk,[s*8,56,-15],[s*8,128,-15],3)
+    box(navy,s*8,96,-10,12,45,5)
+    for (let j = 0; j < 6; j++) box(mint,s*8,81+6*j,-6.5,7,3,3)
+  }
+}
+
+function lantern(b, sails) {
+  // Three folding, dichroic collectors form a slowly turning pinwheel.
+  // Tension rails and feeder traces follow the changing chord of each blade.
+  sails.node.position.z = -79
+  for (let k = 0; k < 3; k++) {
+    const a = k*tau/3 + tau/4, x = cos(a), y = sin(a)
+    const at = (r,w,z) => [x*r-y*w,y*r+x*w,z]
+    const profile = [[36,9],[69,32],[119,58],[150,63],[179,39],[198,4]]
+    for (let i = 1; i < profile.length; i++) {
+      const [p,u] = profile[i-1], [q,v] = profile[i]
+      for (const s of sides) {
+        const face = [at(p,-u,s*2),at(q,-v,s*2),at(q,v,s*2),at(p,u,s*2)]
+        sails.quad(i%2 ? 0x544675 : 0x363e70,...(s>0 ? face : face.reverse()))
+        sails.tube(tin,at(p,s*u,0),at(q,s*v,0),2.35)
+        for (let j = 1; j <= 4; j++)
+          sails.tube(j === 4 ? brass : slate,at(p,u*s*j/5,2.2),at(q,v*s*j/5,2.2),.47)
+      }
+      sails.tube(gold,at(q,-v,3),at(q,v,3),.92)
+    }
+    sails.tube(steel,at(20,0,0),at(201,0,0),5,3)
+    sails.tube(warm,at(58,0,5),at(197,0,5),1.35)
+    sails.box(glow,...at(198,0,0),9,9,10,a)
+  }
+  for (const s of sides) {
+    b.tube(slate,[s*60,10,25],[s*124,31,28],4)
+    b.tube(tin,[s*102,-4,22],[s*124,31,28],2)
+    dish(b,s*124,36,28,30)
+    b.tube(steel,[s*17,-28,0],[s*17,-106,0],4)
+    b.box(brass,s*17,-84,0,11,27,12)
+  }
+  b.box(warm,0,-101,0,30,6,5)
+}
+
+function meridian(wheel) {
   // A revolving segmented habitat behind a fixed axial reception dock.
   wheel.node.position.z = -33
   wheel.band(steel,0,0,0,159,184,23)
@@ -485,11 +759,34 @@ function station(b, wheel) {
     wheel.box(aqua,...at(154,19),11,15,2,t)
     wheel.box(red,...at(211,0),3,4,5,t)
   }
+}
+
+function terminal(b, port) {
+  const { box, tube, band } = b
   tube(steel,[0,0,-84],[0,0,22],49,54,20)
   band(tin,0,0,-63,49,58,12)
-  band(teal,0,0,-10,46,60,15)
+  band(port.trim,0,0,-10,46,60,15)
   band(chalk,0,0,11,44,63,17)
   band(warm,0,0,20,52,53,2)
+
+  // A recessed cargo lock and outward-facing transfer pallets keep the
+  // opposite elevation legible when coming back from a jump beacon.
+  tube(carbon,[0,0,-83],[0,0,-92],43,39,16)
+  band(slate,0,0,-101,31,43,20)
+  band(port.trim,0,0,-112,31,40,6)
+  band(aqua,0,0,-115,31,32.4,2)
+  for (let i = 0; i < 12; i++) {
+    const t = tau*i/12
+    box(i%3 ? chalk : glow,36*cos(t),36*sin(t),-116,5,10,3,t)
+  }
+  for (const side of sides) {
+    box(slate,side*56,0,-97,42,12,17)
+    box(steel,side*65,-4,-110,24,5,32)
+    box(orange,side*76,1,-110,3,16,33)
+    box(warm,side*76,7,-127,3,3,2)
+    for (let i = 0; i < 3; i++) container(b,side*64,2+7*i,-118,i ? port.trim : chalk)
+  }
+
   // Berthing arms, hazard stripes, inset running lights and service tanks.
   for (const s of sides) {
     box(slate,s*76,0,20,72,23,23)
@@ -503,15 +800,14 @@ function station(b, wheel) {
     }
     box(slate,s*46,0,54,12,58,76)
     box(chalk,s*48,0,61,12,51,54)
-    box(teal,s*49,0,90,13,50,5)
+    box(port.trim,s*49,0,90,13,50,5)
     box(chalk,s*46,-19,96,11,13,40)
     box(navy,s*46,-19,113,12,14,9)
     box(aqua,s*46,-19,118,7,8,2)
     tube(tin,[s*51,23,55],[s*48,-14,110],1.5)
-    for (let j = 0; j < 6; j++) {
+    box(steel,s*39.5,-14,73,2.7,3.6,82)
+    for (let j = 0; j < 6; j++)
       box(j%2 ? gold : carbon,s*47,-6+j*5,93,10,3.4,1.4,-s*.23)
-      box(aqua,s*38.8,-13,37+j*10,2,2,5)
-    }
     box(steel,0,s*27,52,87,9,58)
     box(tin,0,s*28,68,88,9,23)
   }
@@ -524,15 +820,124 @@ function station(b, wheel) {
   }
   box(navy,0,29,83,78,16,8)
   stencil(b,chalk,'SC-07',0,29,87.5,2.48)
-  box(teal,0,40,34,44,24,24)
+  box(port.trim,0,40,34,44,24,24)
   box(chalk,0,51,34,58,16,26)
   box(glass,0,51,48,53,9,4)
   for (let i = -5; i <= 5; i++) box(i%4 ? warm : slate,i*4.6,51,50.3,3.7,4,1)
-  tube(steel,[0,56,32],[0,95,32],3,1)
-  tube(tin,[-17,54,32],[0,77,32],1)
-  dish(b,0,75,33,15)
-  box(pulse,0,95,32,3,4,3)
-  b.node.rotation.set(.19,-.34,-.045)
+  box(navy,0,-28,82,86,15,8)
+  stencil(b,warm,port.sign,0,-28,86.5,1.94)
+  if (port === ports.earth || port === ports.deep) {
+    tube(steel,[0,56,32],[0,95,32],3,1)
+    tube(tin,[-17,54,32],[0,77,32],1)
+    dish(b,0,75,33,15)
+    box(pulse,0,95,32,3,4,3)
+  }
+  b.node.rotation.y = port.yaw
+}
+
+function landingLights(T, paint, parent) {
+  // The jambs repeat the approach sequence. At an oblique angle the near
+  // row of inset lights can be hidden by its own receiving arm.
+  const lamps = new T.InstancedMesh(new T.BoxGeometry(2,2.6,5),paint.runway,36)
+  lamps.name = 'Arrival lights'
+  parent.add(lamps)
+  const matrix = new T.Matrix4(), tint = new T.Color()
+  for (let i = 0; i < 18; i++) {
+    const side = i%2 ? 1 : -1, step = Math.floor(i/2)
+    lamps.setMatrixAt(i,matrix.makeTranslation(side*37.6,-13,37+9*step))
+    lamps.setMatrixAt(i+18,matrix.makeScale(1.18,1.06,.34).setPosition(side*53.6,5*step-20,93.2))
+  }
+  lamps.setColorAt(0,tint)
+  lamps.instanceColor.setUsage(T.DynamicDrawUsage)
+  return (time,s) => {
+    const rate = s.approach?.kind === 'undock' && s.approach.active ? -.65 : .65
+    for (let i = 0; i < 9; i++) {
+      const wave = (.5+.5*cos(tau*(i/9+time*rate)))**5
+      if (s.voyage?.docked) tint.setRGB(.26,3.4,1.23)
+      else tint.setRGB(.19+3*wave,1.24+5*wave,1.75+6*wave)
+      lamps.setColorAt(i*2,tint)
+      lamps.setColorAt(i*2+1,tint)
+      lamps.setColorAt(i*2+18,tint)
+      lamps.setColorAt(i*2+19,tint)
+    }
+    lamps.instanceColor.needsUpdate = true
+  }
+}
+
+// Civilian hulls use +X forward. Opposite circuits are vertically separated,
+// behind the port, well above and below all the inter-fix approach lines.
+// They are scenery, so neither the contact list nor the helm sees targets.
+function traffic(T, paint, parent, rng, freight) {
+  const count = freight ? 3 : 5
+  const b = assembly(T,paint,parent,freight ? 'Container feeders' : 'Passenger tenders')
+  const { box, tube } = b
+  if (freight) {
+    box(steel,0,-3,0,57,6,16)
+    box(chalk,21,2,0,11,14,17)
+    box(navy,22,6,0,11,4,18)
+    box(warm,27.8,6,0,1.1,2,14)
+    box(orange,-22,2,0,9,12,14)
+    for (const side of sides) {
+      container(b,-9,3,side*4,side > 0 ? teal : gold)
+      container(b,8,3,side*4,side > 0 ? orange : tin)
+      box(aqua,20,6,side*9,6,1,1)
+    }
+  } else {
+    tube(chalk,[-12,0,0],[10,0,0],4.1,3.3,8)
+    tube(navy,[10,0,0],[17,0,0],3.3,1.4,8)
+    box(warm,16,.3,0,2,1.4,3.8)
+    box(orange,-9,4,0,5,7,1.5,-.46)
+    for (const side of sides) {
+      box(tin,-3,-1,side*6,9,1.5,12,0,-side*.58)
+      box(teal,-6,0,side*10,11,2.4,2)
+      for (let j = -2; j <= 2; j++) box(warm,3*j,1,side*3.6,1.8,1.2,1)
+    }
+  }
+  for (const side of sides) {
+    const x = freight ? -27 : -12, z = side*(freight ? 5 : 3), r = freight ? 3.3 : 1.85
+    tube(carbon,[x+5,0,z],[x-2,0,z],r*.87,r)
+    tube(aqua,[x-2,0,z],[x-6,0,z],r*.8,r*.26)
+    box(side > 0 ? mint : red,x+6,1,side*(freight ? 8 : 11),1.7,1.7,1.7)
+  }
+  b.finish(count)
+  const pose = new T.Object3D(), phase = rng()*tau
+  for (const mesh of b.node.children) mesh.boundingSphere = new T.Sphere(new T.Vector3(),790)
+  return time => {
+    for (let i = 0; i < count; i++) {
+      const t = phase + i*tau/count + time*(freight ? .063 : -.108)
+      const side = freight ? 1 : -1
+      const dx = -side*465*sin(t), dz = side*133*cos(t)
+      pose.position.set(465*cos(t),side*198+10*sin(2*t),-405+133*sin(t))
+      pose.rotation.set(.17*sin(t),Math.atan2(-dz,dx),
+        Math.atan2(side*20*cos(2*t),Math.hypot(dx,dz)),'YZX')
+      pose.updateMatrix()
+      for (const mesh of b.node.children) mesh.setMatrixAt(i,pose.matrix)
+    }
+    for (const mesh of b.node.children) mesh.instanceMatrix.needsUpdate = true
+  }
+}
+
+function portArt(T, paint, b, { place,seed }) {
+  const port = ports[place]
+  const rng = seedRandom(seed ^ 0xc409)
+  terminal(b,port)
+  const moving = assembly(T,paint,b.node,'Port machinery')
+  if (place === 'orbit') exchange(b,moving,rng)
+  if (place === 'earth') meridian(moving)
+  if (place === 'deep') lantern(b,moving)
+  if (place === 'jovian') anchorage(b)
+  moving.finish()
+  const lights = landingLights(T,paint,b.node)
+  const cargo = traffic(T,paint,b.node,rng,true)
+  const ferry = traffic(T,paint,b.node,rng,false)
+  return (time,s) => {
+    if (place === 'orbit') moving.node.position.set(96*sin(time*.12),110,22)
+    if (place === 'earth') moving.node.rotation.z = time*.011
+    if (place === 'deep') moving.node.rotation.z = time*.022
+    lights(time,s)
+    cargo(time)
+    ferry(time)
+  }
 }
 
 // Broken ice, with cleavage planes, an impact bowl, a raised lip and pale
@@ -663,9 +1068,9 @@ function parallax(T, paint, parent) {
   }
 }
 
-function makeContact(T, paint, parent, e) {
+function makeContact(T, paint, parent, e, s) {
   const b = assembly(T,paint,parent,e.id)
-  let moving, radius
+  let moving, radius, animate
   switch (e.kind) {
     case 'derelict':
       moving = assembly(T,paint,b.node,'Free wreckage')
@@ -673,42 +1078,49 @@ function makeContact(T, paint, parent, e) {
       radius = 144
       break
     case 'station':
-      moving = assembly(T,paint,b.node,'Habitat wheel')
-      station(b,moving)
+      animate = portArt(T,paint,b,s)
       radius = 220
       break
     case 'beacon':
       if (e.id === 'relay') { relay(b); radius = 64 }
-      else { jumpBeacon(b); radius = 96 }
+      else { jumpBeacon(b,s.place); radius = 96 }
       break
     case 'pod': lifeboat(b); radius = 11; break
-    case 'buoy': buoy(b); radius = 24; break
+    case 'buoy':
+      if (e.id === 'site') { landingFix(b,s.place); radius = 64 }
+      else if (e.id === 'stream') { animate = collectionPass(T,paint,b,s.seed); radius = 190 }
+      else { buoy(b); radius = 24 }
+      break
     case 'cache': recorder(b); radius = 14; break
   }
   b.finish()
   moving?.finish()
   const node = b.node, rest = node.rotation.clone()
-  return { node, update(contact, time) {
+  return { node, update(contact, time, state) {
     node.visible = true
     node.position.fromArray(contact.p)
     node.scale.setScalar(contact.r / radius)
     b.flash(contact.scanned ? paint.reply : paint.ping)
+    animate?.(time,state)
     switch (contact.kind) {
-      case 'station': moving.node.rotation.z = time*.011; break
       case 'derelict':
         moving.node.rotation.x = time*.022
         node.rotation.z = rest.z + .054*sin(time*.034)
         b.flash(paint.fault)
         break
       case 'beacon':
-        if (contact.id !== 'relay') node.rotation.z = time*.028
+        if (contact.id === 'relay') {
+          if (!contact.scanned) b.flash(paint.fault)
+        } else node.rotation.z = time*.028
         break
       case 'pod':
         node.rotation.z = rest.z + .23*sin(time*.15)
         node.rotation.x = rest.x + .13*sin(time*.24)
         b.flash(paint.fault)
         break
-      case 'buoy': node.rotation.y = rest.y + time*.12; break
+      case 'buoy':
+        if (contact.id === 'buoy') node.rotation.y = rest.y + time*.12
+        break
       case 'cache': node.rotation.x = rest.x + time*.11; break
     }
   } }
@@ -749,15 +1161,17 @@ export function createWorld(THREE, group) {
     // agree. No simulation references are held by the visual assemblies.
     const t = s.time ?? 0
     const flash = (.5+.5*cos(t*3.9))**8
-    const distress = (.5+.5*cos(t*3.35))**4 * (.5+.5*cos(t*15.5))**2
+    // The same five taps recur on the relay, broken collar and lifeboat.
+    const beat = (t%6)/.6
+    const distress = beat < 5 ? sin(beat*Math.PI)**6 : 0
     paint.ping.color.setRGB(1.7+5*flash,.59+3.2*flash,.14+.85*flash)
     paint.fault.color.setRGB(1.6+6*distress,.09+1.2*distress,.04+.4*distress)
     paint.reply.color.setRGB(.21,2.8,2.55)
     for (const { node } of slots.values()) node.visible = false
     for (const e of s.entities) {
       if (e.dead || e.kind === 'rock' || e.kind === 'drone') continue
-      if (!slots.has(e.id)) slots.set(e.id,makeContact(THREE,paint,objects,e))
-      slots.get(e.id).update(e,t)
+      if (!slots.has(e.id)) slots.set(e.id,makeContact(THREE,paint,objects,e,s))
+      slots.get(e.id).update(e,t,s)
     }
     ice?.(s.entities,t)
     dust(s)
