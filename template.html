@@ -451,7 +451,7 @@ function systemNote(id){
  if(id.startsWith('probe'))return 'Three 2 m³ probes above the cabin ceiling · flush hatches slide aft for horizontal launch'
  if(id==='jump')return jumpRating+' c · '+s.systems.jump.drawGW+' GW · Tidal limit '+tidalLimit+' · Velocity retained'
  if(torch.powerSource.includes(id))return torch.powerPlantType+' plant · '+s.systems.power.maxGWEach+' GW maximum · '+torch.reference.plantsTW+' TW combined · '+(s.systems.power.antimatterKg/s.systems.power.plants).toFixed(1)+' kg per reactant here'
- if(id.startsWith('engine'))return '19 m torch · 5.6 m louvred exit · '+torch.thrustMNEach+' MN each · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g flight-control limit'
+ if(id.startsWith('engine'))return s.engine.length+' m torch · '+torchOutlet(1).width.toFixed(1)+' m louvred exit · '+torch.thrustMNEach+' MN each · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g flight-control limit'
  if(torch.collection.includes(id))return s.fuel.collection.join(' · ')+' · Hydrogen from the scoops or methane cracking feeds the torches directly during collection. No hydrogen is stored.'
  if(id.startsWith('tank'))return 'Each propulsion tank holds a flooded graphite bed. A screen keeps pellets out of the water feed. See Carbon & water for the reference load.'
 }
@@ -861,6 +861,7 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
  if(file.groundElevation===undefined){file.ramp=defaults.ramp;file.groundElevation=defaults.groundElevation;file.landingGear=defaults.landingGear}
  if(file.engine.nozzle==null||file.engine.nozzle===5.5)file.engine.nozzle=defaults.engine.nozzle
  if(!file.engine.exitWidth)file.engine=defaults.engine
+ file.engine.exitInset??=defaults.engine.exitInset
  file.systems??=structuredClone(defaults.systems)
  // The first plans reserved these two fields with null values.
  const {jump,torch}=file.systems

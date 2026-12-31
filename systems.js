@@ -83,9 +83,9 @@ function engineSheet(rooms){
  out+=`<clipPath id="torches"><rect x="32" y="${Y(52)-1}" width="656" height="${Y(81.85)-Y(52)+3}"/></clipPath><g clip-path="url(#torches)">`
   +groupAt(360,oy,k,planGeometry(rooms,ids))+'</g>'
  for(const i of [-1,1]){
-  const x=X(i*s.engine.offset)
-  out+=subTitle(x,103,i<0?'PORT  /  01':'STARBOARD  /  02')
-  out+=dimension(x-2.8*k,Y(exit)+24,5.6*k,'5.60 m',0,glass,16)
+  const {centre,width}=torchOutlet(i)
+  out+=subTitle(X(i*s.engine.offset),103,i<0?'PORT  /  01':'STARBOARD  /  02')
+  out+=dimension(X(centre-width/2),Y(exit)+24,width*k,width.toFixed(2)+' m',0,glass,16)
  }
  out+=subTitle(360,104,'INJECTORS')
  out+=dimension(33,Y(71),k*19,'19.00 m core',-90)

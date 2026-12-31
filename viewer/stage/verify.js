@@ -21,7 +21,7 @@ import { environmentFor, exteriorLayer } from './worlds.js';
 import { makeOptics } from './optics.js';
 import { makeExhaust } from './exhaust.js';
 import { makeBerth } from './berth.js';
-import { hullCentre, nozzleStation, rampStation, rampToe, design } from './stations.js';
+import { hullCentre, nozzleStation, nozzleWidth, rampStation, rampToe, design } from './stations.js';
 import { makeGrain, makeEnvironment } from './textures.js';
 import { makeLamps } from './lamps.js';
 import { finishShip } from './materials.js';
@@ -201,7 +201,11 @@ panelMap.dispose();
 const exhaust = makeExhaust(scene, grain, { value: 0 });
 assert.equal(scene.children.length, 2);
 for (const jet of scene.children) {
-  assert.equal(Math.abs(jet.position.x), design.engine.offset);
+  const { offset, exitWidth, exitInset } = design.engine;
+  const x = Math.abs(jet.position.x);
+  assert(Math.abs(x + nozzleWidth / 2 - (offset + exitWidth / 2)) < 1e-6);
+  assert(Math.abs(x - nozzleWidth / 2 - (offset - exitWidth / 2 + exitInset)) < 1e-6);
+  assert(Math.abs(jet.geometry.parameters.width - nozzleWidth - .88) < 1e-6);
   assert(Math.abs(jet.position.z - jet.geometry.parameters.depth / 2 - nozzleStation - .024) < 1e-6);
 }
 link(scene.children[0].material);

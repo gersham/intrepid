@@ -59,9 +59,13 @@ def check_sightlines():
     for h in np.linspace(-1.3,1.45,23):
      d=np.array([np.cos(a)*np.cos(h),np.sin(a)*np.cos(h),np.sin(h)])
      o=np.array([s*x,y,z])+d*40
+     # A shallow line can start within the length of the ship. Skip those.
+     if tree.ray_cast(o.tolist(),d.tolist())[0] is not None or tree.ray_cast(o.tolist(),[0,0,1])[0] is not None:continue
      hit,_,i,_=tree.ray_cast(o.tolist(),(-d).tolist())
      if hit is None:continue
      n+=1;k=mesh[2][i]
+     # The strips along the trailing edge are the outer surface there.
+     if k in (('Airframe / Pressure shell','metal'),('Airframe / Pressure shell','blueblk')) and hit[1]>74 and abs(hit[0])>15.4:continue
      if not inside(k[0]):continue
      hit=np.array(hit)
      # A strike far from the root entered the ship somewhere else. Report it only.

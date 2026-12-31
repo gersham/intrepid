@@ -375,6 +375,7 @@ saved.bayWidth=11.2
 const preRefit=structuredClone(saved)
 delete preRefit.overhaulDeck
 delete preRefit.missionBays[0].rise
+delete preRefit.engine.exitInset
 preRefit.engine.nozzle=5.5
 await loadPlan(preRefit)
 assert.deepEqual(currentPlan(),saved)

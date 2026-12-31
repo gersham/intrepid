@@ -2,7 +2,7 @@
 // Run like test.mjs (from viewer/control), substituting verify.mjs.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Matrix4, MeshBasicMaterial, PerspectiveCamera, Triangle, Vector3 } from 'three';
+import { DoubleSide, FrontSide, Matrix4, MeshBasicMaterial, PerspectiveCamera, Raycaster, Triangle, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { trunks, tubeEye } from './trunks.js';
@@ -16,13 +16,16 @@ import data from './deck.json' with { type: 'json' };
 import { presets, forAspect } from '../presets.js';
 import { bindShip, meta } from '../model.js';
 import spec from '../../ship.json' with { type: 'json' };
+import { nozzleStation, nozzleOffset, nozzleWidth } from '../stage/stations.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-// Skip material creation and texture decoding entirely. Only the actual
-// exported, quantized positions, indices and node transforms matter here.
-loader.register(() => ({
+// Skip texture decoding but retain surface names and sidedness for hull probes.
+loader.register(parser => ({
   name: 'GeometryOnly',
-  loadMaterial: async () => new MeshBasicMaterial()
+  loadMaterial: async i => {
+    const {name, doubleSided} = parser.json.materials[i];
+    return new MeshBasicMaterial({name, side: doubleSided ? DoubleSide : FrontSide});
+  }
 }));
 async function geometry(name) {
   const file = readFileSync('../payload/' + name + '.glb');
@@ -32,6 +35,27 @@ async function geometry(name) {
   return scene;
 }
 const scene = await geometry('Intrepid');
+
+// Check each throat separately. An overall bounding box would miss a false
+// inboard edge because the outside corners keep their original positions.
+function checkExhaust() {
+  const slots = [[], []], point = new Vector3();
+  scene.traverse(mesh => {
+    if (!mesh.isMesh || mesh.material.name !== 'arc') return;
+    const position = mesh.geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      slots[point.x < 0 ? 0 : 1].push(Math.abs(point.x));
+      assert(Math.abs(point.z - (nozzleStation - .227)) < .005, 'Discharge station');
+    }
+  });
+  for (const x of slots) {
+    const low = Math.min(...x), high = Math.max(...x);
+    assert(Math.abs((high + low) / 2 - nozzleOffset) < .005, 'Exhaust centre');
+    assert(Math.abs(high - low - (nozzleWidth - .554)) < .005, 'Exhaust opening');
+  }
+}
+checkExhaust();
 
 const floor = floorHeight();
 const all = new Map(), outsideAtBerth = new Map(), onFootAtBerth = new Map();
@@ -303,6 +327,40 @@ for (const { name, delta, setback, inboard } of meta.scoops) {
 const parked = { landed: true, ramp: false, lift: false, cargo: false };
 const model = bindShip(scene, parked);
 model.update(0, parked);
+// Inspect the compressed model too. Thin backing plates must survive the
+// simplifier and welds, especially where a shallow view crosses two skins.
+function checkTopside() {
+  scene.updateMatrixWorld(true);
+  const surfaces = [];
+  scene.traverseVisible(mesh => { if (mesh.isMesh) surfaces.push(mesh); });
+  const misses = [];
+  const ray = new Raycaster();
+  for (const side of [-1, 1]) {
+    function inspect(label, x, y, z, dx = 0, dz = 0) {
+      // Look from above the plating towards a point inside the service run.
+      const direction = new Vector3(-side * dx, -1, -dz);
+      ray.set(new Vector3(side * x, y, z).addScaledVector(direction, -5), direction.normalize());
+      const hit = ray.intersectObjects(surfaces, false)[0];
+      let part = hit?.object;
+      while (part && !meta.groups[part.name]) part = part.parent;
+      const group = meta.groups[part?.name], finish = hit?.object.material.name;
+      if (!group?.startsWith('Airframe /') || hit.point.y <= y || finish === 'hull.cu')
+        misses.push({ side, label, group, finish, height: hit?.point.y });
+    }
+    inspect('coolant entry', 8.65, 3.28, 55.47);
+    inspect('coolant cover', 9.18, 4.20, 64);
+    inspect('shoulder door', 6.07, 3.24, 37.25);
+    inspect('torch bonnet', 13.83, 3.24, 56.37);
+    inspect('aft coolant cover', 8.95, 4.20, 70.78);
+    inspect('Bay A cabinet', 2.53, 5.71, 60.1);
+    inspect('slope foot', 2.24, 5.46, 60.622);
+    inspect('jump drive shoulder', 2.831, 5.104, 44.042, -1.05, -1.33);
+    inspect('upper passage', 4.33, 5.771, 60.314, -1.05, -1.33);
+    inspect('upper tank', 6.554, 5.102, 58.819, -2.6, .77);
+  }
+  assert.deepEqual(misses, [], 'Exposed dorsal fittings in the compressed ship');
+}
+checkTopside();
 cells = outsideAtBerth;
 parked.lift = parked.ramp = parked.cargo = true;
 for (let k = 0; k <= 28; k++) {

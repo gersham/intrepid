@@ -173,6 +173,11 @@ def surround():
   zone=rect(0,S.v0,2,S.v1)
   Skin(S,zone,[],m,name='wing root',corner=0.,th=.09,lip=.016,gap=.018)
   film(S,zone,-.10,'black')
+  # Lap strip under the butt joint with the mantle and the belly.
+  p=S.p[0];q=p[2]*.8+p[1]*.2
+  for a,b in ((p[0],p[1]),(p[1],q)):
+   d=-.15*S.sign
+   plate([(a[0],S.v0-.07,a[1]+d),(b[0],S.v0-.07,b[1]+d),(b[0],S.v0+.07,b[1]+d),(a[0],S.v0+.07,a[1]+d)],'black',.02,.002,Z*S.sign)
  # Close the short return between the elevon spar and the casing.
  a,b=[S.f(S.v1) for S in roots()]
  y=SPEC['hullHalfWidths'][6][0]-.03

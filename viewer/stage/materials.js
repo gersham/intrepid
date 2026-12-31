@@ -2,7 +2,7 @@ import { DoubleSide, MeshBasicMaterial, Vector3, Vector4 } from 'three';
 import { lampPars, lampLighting } from './lamps.js';
 import { makeWear } from './wear.js';
 import { capturePars, captureLight } from './slipstream.js';
-import { metres, design } from './stations.js';
+import { metres, design, nozzleOffset, nozzleWidth } from './stations.js';
 
 const painted = new Set('mustard primer ochre oxide flake safety orange stencil'.split(' '));
 const textile = new Set('aniline bedding cloth cushion moss strap tan leather bolster strapwelt'.split(' '));
@@ -185,8 +185,8 @@ const coating = /* glsl */ `
 // Five blue discharge sheets behind four physical vanes. Reconstruct the
 // nozzle coordinates in metres so these also work on UV-less exports.
 const discharge = /* glsl */ `
-  vec2 throat = vec2(abs(vShipPoint.x) - ${metres(design.engine.offset)}, vShipPoint.y - 1.25);
-  vec2 q = throat / vec2(5.046, 1.646);
+  vec2 throat = vec2(abs(vShipPoint.x) - ${metres(nozzleOffset)}, vShipPoint.y - 1.25);
+  vec2 q = throat / vec2(${metres(nozzleWidth - .554)}, ${metres(design.engine.exitHeight - .604)});
   vec2 a = abs(q);
   float fade = saturate(3.048 - a.x * 6.46) * saturate(3.11 - a.y * 6.35);
   float ripple = texture2D(surfaceTile, q * vec2(1.1, 8.4) + vec2(thrust * 0.06, 0.0)).r;
