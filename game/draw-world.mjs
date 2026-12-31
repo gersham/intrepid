@@ -105,6 +105,36 @@ function yardLighting(shader) {
     #include <opaque_fragment>`)
 }
 
+// Heat damage follows the broken pressure hull, across otherwise separate
+// plates and fittings. The lamps and their spill share the same live colours.
+function sableLighting(shader, noise, fault, lock) {
+  shader.uniforms.sableNoise = { value:noise }
+  shader.uniforms.sableFault = { value:fault }
+  shader.uniforms.sableLock = { value:lock }
+  shader.vertexShader = 'varying vec3 vSable;\n' + shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\nvSable = position;')
+  shader.fragmentShader = `
+    varying vec3 vSable;
+    uniform sampler2D sableNoise;
+    uniform vec3 sableFault, sableLock;
+  ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+    vec2 plate = vSable.xy + vec2(.29,.66) * vSable.z;
+    float ash = texture2D(sableNoise, plate * vec2(.024,.065)).r;
+    float burn = abs(vSable.x+18.0) + 26.0 * (ash-.8);
+    float charred = 1.0 - smoothstep(23.0,43.0,burn);
+    float heat = 1.0 - smoothstep(1.0,10.0,abs(burn-37.0));
+    outgoingLight *= mix(vec3(.52,.46,.41), vec3(1.03), smoothstep(.44,.90,ash));
+    outgoingLight *= mix(vec3(1.0), vec3(.23,.18,.16), charred);
+    outgoingLight *= mix(vec3(1.0), vec3(.91,.56,.36), heat);
+    vec3 tear = vSable - vec3(-6.75,1.0,14.0);
+    vec3 hatch = vSable - vec3(37.0,-14.0,24.0);
+    vec2 ring = vec2(length(hatch.xy) - 8.8,hatch.z);
+    vec3 spill = sableFault * .86 / (1.0 + .054 * dot(tear,tear))
+      + sableLock * .59 / (1.0 + .14 * dot(ring,ring));
+    outgoingLight += (.02 + diffuseColor.rgb) * spill;
+    #include <opaque_fragment>`)
+}
+
 function materials(T) {
   const {grain,height} = plating(T)
   const hull = new T.MeshStandardMaterial({ vertexColors:true, metalness:.44, roughness:.76,
@@ -113,8 +143,14 @@ function materials(T) {
   yard.onBeforeCompile = yardLighting
   const rock = mineral(T)
   const lamp = () => new T.MeshBasicMaterial({ vertexColors:true })
+  const sable = hull.clone(), breach = lamp(), transfer = lamp()
+  sable.name = 'Sable plating'
+  breach.name = 'Emergency bus'
+  transfer.name = 'Transfer hatch'
+  sable.onBeforeCompile = shader => sableLighting(shader,rock,breach.color,transfer.color)
   return {
-    grain, height, rock, hull, yard,
+    grain, height, rock, hull, yard, sable, breach, transfer,
+    paper:new T.MeshStandardMaterial({ vertexColors:true, roughness:.92, side:T.DoubleSide }),
     stone:new T.MeshStandardMaterial({ vertexColors:true, roughness:.94, map:rock, bumpMap:rock, bumpScale:.76 }),
     steady:lamp(), ping:lamp(), reply:lamp(), fault:lamp(),
     runway:new T.MeshBasicMaterial(),
@@ -139,14 +175,14 @@ function assembly(T, paint, parent, name) {
 
   function batch(c) {
     const material = c === pulse ? paint.ping : Array.isArray(c) ? paint.steady : skin
-    if (!batches.has(material)) batches.set(material, { xyz:[], rgb:[], index:[], cylinders:[] })
+    if (!batches.has(material)) batches.set(material, { xyz:[], rgb:[], index:[], tubes:[] })
     if (!colors.has(c)) colors.set(c, Array.isArray(c) ? c : new T.Color(c).toArray())
     return batches.get(material)
   }
   function stamp(c, geo, x,y,z, sx,sy,sz) {
-    const { xyz, rgb, index, cylinders } = batch(c)
+    const { xyz, rgb, index, tubes } = batch(c)
     const color = colors.get(c), base = xyz.length / 3
-    if (geo !== cube && !Array.isArray(c)) cylinders.push({base,geo,sx,sy})
+    if (geo !== cube && !Array.isArray(c)) tubes.push({base,geo,sx,sy})
     matrix.makeRotationFromQuaternion(q).scale(v.set(sx,sy,sz)).setPosition(x,y,z)
     const position = geo.attributes.position
     for (let i = 0; i < position.count; i++) {
@@ -174,6 +210,14 @@ function assembly(T, paint, parent, name) {
     if (!shapes.has(key)) shapes.set(key, new T.CylinderGeometry(end/radius,1,1,facets))
     stamp(c, shapes.get(key), (a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2, radius,h,radius)
   }
+  function hose(c, a,p,d,end,r) {
+    const path = new T.CubicBezierCurve3(...[a,p,d,end].map(v => new T.Vector3(...v)))
+    const shell = new T.TubeGeometry(path,20,r,6)
+    shapes.set(path,shell)
+    q.identity()
+    stamp(c,shell,0,0,0,1,1,1)
+    tube(tin,path.getPointAt(1-3*r/path.getLength()).toArray(),end,1.1*r,1.4*r,8)
+  }
   function quad(c, a,b,d,e) {
     const { xyz, rgb, index } = batch(c), i = xyz.length / 3
     xyz.push(...a,...b,...d,...e)
@@ -199,7 +243,7 @@ function assembly(T, paint, parent, name) {
     if (arc < tau) quad(c,...a)
   }
   function finish(copies=0) {
-    for (const [material,{ xyz,rgb,index,cylinders }] of batches) {
+    for (const [material,{ xyz,rgb,index,tubes }] of batches) {
       const geo = new T.BufferGeometry()
       geo.setAttribute('position', new T.Float32BufferAttribute(xyz,3))
       geo.setAttribute('color', new T.Float32BufferAttribute(rgb,3))
@@ -213,10 +257,19 @@ function assembly(T, paint, parent, name) {
           uv[i*2] = (nx > ny && nx > nz ? z : x) / 16
           uv[i*2+1] = (ny >= nx && ny > nz ? z : y) / 16
         }
-        // A cylinder shares vertices around the barrel. Use arc length
-        // there so projected panels don't shear across its curved sides.
-        for (const {base,geo,sx,sy} of cylinders) {
-          const tex = geo.attributes.uv, barrel = 2*(geo.parameters.radialSegments+1)
+        // Use arc length on tubes so projected panels don't shear across
+        // vertices shared by the curved sides.
+        for (const {base,geo,sx,sy} of tubes) {
+          const tex = geo.attributes.uv
+          if (geo.parameters.path) {
+            const length = geo.parameters.path.getLength(), circumference = tau*geo.parameters.radius
+            for (let i = 0; i < tex.count; i++) {
+              uv[(i+base)*2] = tex.getX(i)*length/16
+              uv[(i+base)*2+1] = tex.getY(i)*circumference/16
+            }
+            continue
+          }
+          const barrel = 2*(geo.parameters.radialSegments+1)
           for (let i = 0; i < tex.count; i++) {
             uv[(i+base)*2] = tex.getX(i) * (i < barrel ? tau : 2) * sx/16
             uv[(i+base)*2+1] = tex.getY(i) * (i < barrel ? sy : sx*2)/16
@@ -235,7 +288,7 @@ function assembly(T, paint, parent, name) {
     shapes.clear()
     colors.clear()
   }
-  return { node, box, beam, tube, quad, band, finish, flash(material) {
+  return { node, box, beam, tube, hose, quad, band, finish, flash(material) {
     if (flasher) flasher.material = material
   } }
 }
@@ -243,7 +296,8 @@ function assembly(T, paint, parent, name) {
 // Narrow, chamfered registration strokes. Painted markings use the same
 // finish as their backing and have no independent draw or font dependency.
 const glyph = {
-  A:[[0,0,0,4,2,6,4,4,4,0],[0,2,4,2]], C:[[4,6,1,6,0,5,0,1,1,0,4,0]],
+  A:[[0,0,0,4,2,6,4,4,4,0],[0,2,4,2]], B:[[0,0,0,6,3,6,4,5,4,4,3,3,4,2,4,1,3,0,0,0],[0,3,3,3]],
+  C:[[4,6,1,6,0,5,0,1,1,0,4,0]],
   D:[[0,0,0,6,3,6,4,5,4,1,3,0,0,0]], E:[[4,6,0,6,0,0,4,0],[0,3,3,3]],
   G:[[4,6,1,6,0,5,0,1,1,0,4,0,4,3,2,3]], I:[[1,6,3,6],[2,6,2,0],[1,0,3,0]],
   L:[[0,6,0,0,4,0]], M:[[0,0,0,6,2,3,4,6,4,0]], N:[[0,0,0,6,4,0,4,6]],
@@ -252,7 +306,7 @@ const glyph = {
   S:[[4,6,1,6,0,5,0,4,1,3,3,3,4,2,4,1,3,0,0,0]],
   T:[[0,6,4,6],[2,6,2,0]], V:[[0,6,0,4,2,0,4,4,4,6]],
   0:[[0,1,0,5,1,6,3,6,4,5,4,1,3,0,1,0,0,1],[0,1,4,5]],
-  7:[[0,6,4,6,1,0]], '-':[[1,3,3,3]],
+  1:[[.5,4.5,2,6,2,0],[.5,0,3.5,0]], 7:[[0,6,4,6,1,0]], '-':[[1,3,3,3]],
 }
 function stencil(b, c, text, x,y,z, height) {
   const unit = height/6
@@ -538,8 +592,153 @@ function lifeboat(b) {
   b.node.rotation.set(.05,-.58,.16)
 }
 
-function researchShip(b, debris) {
+function tornHull(b) {
+  const { box, tube, beam, quad, hose } = b
+  const rng = seedRandom(0xd5512)
+  const scar = [0x54483e,slate,0x836f5f,steel,0x6c6862]
+  for (const s of sides) {
+    // The two pressure skins have buckled apart. Loft each ripped sheet
+    // from its intact weld through a crease to two independent torn edges.
+    const x = s > 0 ? 14 : -56
+    const point = (t,d,r) => [x-s*d,cos(t)*r,sin(t)*r]
+    const panel = (c,a,d,e,f) => {
+      quad(c,a,d,e,f)
+      quad(carbon,a,f,e,d)
+    }
+    for (let i = 0; i < 24; i++) {
+      const t = tau*i/24, next = t + tau/24 - .014
+      const bend = 19.4+rng()*3, length = 10+rng()*6
+      const split = 17+rng()*7, warp = (rng()-.5)*.17
+      const a = point(t,0,21.6), d = point(next,0,21.6)
+      const e = point(t,7,bend), f = point(next,7,bend)
+      const left = point(t+warp,length+rng()*8,split+rng()*4)
+      const right = point(next+warp,length,split)
+      const c = scar[i%scar.length]
+      if (s < 0) {
+        panel(c,a,d,f,e)
+        panel(i%4 ? c : brass,e,f,right,left)
+      } else {
+        panel(c,d,a,e,f)
+        panel(i%4 ? c : brass,f,e,left,right)
+      }
+      // A raw edge catches the sun beyond the soot-black undersurface.
+      beam(i%3 ? slate : tin,left,right,.35,.39)
+      if (i%3 === 0) {
+        const tip = point(t+warp,length+8,split+4)
+        beam(steel,a,e,1.6,1.9)
+        beam(tin,e,tip,1.04,1.36)
+        beam(carbon,point(t+.05,6,bend),tip,.71,.76)
+      }
+      if (i%7 < 5) beam(slate,point(t,2,22.2),point(next,2,22.2),1.5,1.1)
+    }
+
+    // Broken diagonal braces show daylight through the former sorting bay.
+    beam(steel,[-56,-12,s*10],[18,-12,s*10],3.6,4.2)
+    tube(brass,[-54,-9,s*11],[16,-9,s*11],.72)
+    beam(steel,[-53,11,s*10],[-28,14,s*10],3.5,3.1)
+    beam(tin,[-28,14,s*10],[-22,21,s*17],1.4,1.9)
+    beam(steel,[14,12,s*10],[-7,13,s*10],2.8,3.3)
+    tube(tin,[-7,13,s*10],[-13,9,s*12],1,.38)
+    for (const d of [-52,-40,-6,6]) {
+      beam(slate,[d,-12,s*10],[d+6,12,s*10],1.34,1.1)
+      beam(tin,[d+6,12,s*10],[d+12,-12,s*10],1.14,1.1)
+    }
+  }
+  box(carbon,-17,-15,0,72,5,19)
+  for (let j = 0; j < 9; j++) {
+    const x = -49+j*8
+    box(j%3 ? slate : steel,x,-14,10,7.4,7,3)
+    box(carbon,x,-14,11.6,5.6,3.7,.56)
+    box(j === 6 ? [1,.53,.32] : brass,x,-15,12,3.7,.51,.37)
+  }
+  // A single recessed bank of failing breaker lamps illuminates the split.
+  fairing(b,carbon,-5.75,1,14.2,10,13,7,2,.36)
+  for (let i = 0; i < 4; i++) {
+    box(slate,-5.75,-3.5+i*3,14.5,8,1.88,1)
+    box(i === 2 ? carbon : [1,.57,.26],-6.75,-3.5+i*3,15.1,4.6,.83,.32)
+  }
+  // Two lines still cross the gap, the rest end at torn couplings.
+  hose(brass,[-47,14,12],[-32,8,32],[-15,27,17],[6,10,11],.57)
+  hose(steel,[-48,14,11],[-34,1,30],[-11,21,22],[5,10,11],.77)
+  hose(tin,[-47,-9,15],[-28,9,30],[-37,-34,26],[-17,-28,8],.47)
+  hose(steel,[-44,-10,15],[-25,5,34],[-40,-40,28],[-14,-30,8],.78)
+  hose(0x884327,[8,-12,16],[-13,-1,35],[3,-49,20],[-21,-38,8],.62)
+  hose(slate,[10,8,-11],[-15,4,-6],[-12,47,-12],[-29,33,-3],.55)
+}
+
+function transferHatch(b) {
   const { box, tube, band } = b
+  const redLead = 0x9f442d, bone = 0xe3d6b4
+  const at = (t,r,z) => [37+cos(t)*r,-14+sin(t)*r,z]
+  // The mail lift sits in the old lifeboat cradle. Recess the two halves
+  // of the shutter behind a split coaming and an interrupted strip of light.
+  fairing(b,steel,37,-14,20.6,35,26,18,6,1.3)
+  fairing(b,slate,37,-14,21.7,27,25,4,7,.6)
+  tube(carbon,[37,-14,20],[37,-14,22.3],11.65,11.3,32)
+  tube(steel,[37,-14,22],[37,-14,22.7],6.8,6.6,24)
+  band(carbon,37,-14,23.15,6.3,8.3,2.7,0,tau,36)
+  band(tin,37,-14,24.43,6.4,7,.61,0,tau,36)
+  band(steel,37,-14,23.4,8.15,11.3,2.6,0,tau,36)
+  for (let i = 0; i < 12; i++) {
+    const t = i*tau/12
+    band(i%3 ? redLead : tin,37,-14,24.97,9.6,11.1,1.13,t-.235,.47,4)
+    band(i%3 ? pulse : steel,37,-14,24.88,8.18,9.28,.66,t-.217,.434,4)
+    box(carbon,...at(t,10.3,25.59),.68,.76,.34,t)
+    if (i%3 === 0) {
+      box(steel,...at(t,8.8,25),3.42,2.48,1.77,t)
+      box(brass,...at(t,8.8,25.94),1.6,1.51,.39,t)
+    }
+  }
+  box(carbon,37,-14,22.76,.35,12.8,.31)
+  for (const s of sides) {
+    fairing(b,slate,37+s*2.91,-14,23,4.8,8.6,.53,1.74,.15)
+    box(tin,37+s*1.6,-14,23.16,.32,3.9,.35)
+    box(redLead,37+s*3,-11.9,23.1,2.81,.76,.22)
+    const x = 37+s*14.2
+    tube(steel,[x,-21,21],[x,-7,21],1.45)
+    tube(brass,[x,-18,21],[x,-10,21],1.56)
+    tube(tin,[x,-18,22.68],[x,-6.7,22.68],.32)
+    for (const y of [-22,-6]) {
+      fairing(b,carbon,x,y,23.15,5.2,3.8,4,1,.28)
+      box(slate,x,y,23.41,3.66,2.64,.6)
+      box(pulse,x,y,23.76,2.6,.64,.29)
+    }
+  }
+
+  // Winged postmark above the hatch. The envelope flap and three
+  // cancellation lines still read when the number is only a few pixels high.
+  fairing(b,steel,37,7.25,21.9,37,15.4,8,4.2,.74)
+  fairing(b,navy,37,7.25,22.38,32,12.7,2,3.8,.48)
+  for (const s of sides) {
+    fairing(b,carbon,37+s*16.6,7.25,22.74,2.5,10.3,2,1,.21)
+    for (let j = 0; j < 3; j++) {
+      box(j === 0 ? redLead : tin,37+s*(10.4-j*.64),9.6-j*2.1,22.53,10-j*1.4,1.09,.37)
+    }
+    b.beam(bone,[37+s*4,5.3,22.53],[37,3.5,22.53],.49,.36)
+  }
+  band(redLead,37,7.25,22.78,5.22,6.3,.75,0,tau,32)
+  stencil(b,bone,'17',37,8.44,22.62,4.22)
+}
+
+function exhaustBell(b,y) {
+  // Hollow throat with overlapping, heat-stained cooling petals.
+  const at = (x,r,t) => [x,y+r*cos(t),r*sin(t)]
+  for (let i = 0; i < 16; i++) {
+    const t = i*tau/16, u = t+tau/16
+    const lip = at(-133,12,t), next = at(-133,12,u)
+    const inner = at(-133,10.6,t), inside = at(-133,10.6,u)
+    b.quad(steel,lip,next,at(-112,7,u),at(-112,7,t))
+    b.quad(tin,lip,inner,inside,next)
+    b.quad(carbon,inner,at(-112,5.7,t),at(-112,5.7,u),inside)
+    b.quad(i%3 ? slate : 0x605854,at(-130,11.79,t),at(-130,11.79,u-.024),
+      at(-116,8.78,u-.024),at(-116,8.78,t))
+    if (i%2 === 0) b.beam(tin,at(-126,11,t),at(-114,8,t),.57,.57)
+  }
+  b.tube(carbon,[-113,y,0],[-112,y,0],6.1,6.1,16)
+}
+
+function researchShip(b, debris) {
+  const { box, tube } = b
   // The port elevation faces the approach from the relay. Two pressure
   // hulls still hang together by the lower keel. The broken side is open.
   const barrel = (c,l,r,a,d=a) => tube(c,[l,0,0],[r,0,0],a,d,12)
@@ -560,8 +759,7 @@ function researchShip(b, debris) {
     barrel(x === 63 ? navy : slate,x-1,x+1,x > 110 ? 18.9 : x === 63 ? 23.3 : 21.6)
   for (const s of sides) {
     // Armoured bells, feed plumbing, and two outboard silos per engine.
-    tube(carbon,[-133,13*s,0],[-112,13*s,0],12,7,12)
-    tube(slate,[-129,13*s,0],[-116,13*s,0],11.4,8,12)
+    exhaustBell(b,13*s)
     tube(tin,[-116,13*s,0],[-88,13*s,0],8.8,9.5,12)
     tube(brass,[-109,s*14,14],[-64,s*14,14],5,5,12)
     tube(slate,[-111,s*14,14],[-108,s*14,14],2.8,5.3)
@@ -582,68 +780,45 @@ function researchShip(b, debris) {
       tube(tin,[-93,52,0],[-85,61,-4],.55)
       tube(tin,[-96,60,0],[-98,67,4],.72)
     }
+    fairing(b,steel,-88,s*4,21.2,48,7.6,4,2,.37)
     for (let j = 0; j < 6; j++) {
-      box(navy,-108+j*8,s*4,20,6.3,6,3.2)
-      box(j%3 ? slate : brass,-108+j*8,s*4,21.7,4,2.6,.6)
+      const x = -108+j*8
+      fairing(b,carbon,x,s*4,21.5,6.8,5.8,1,1.2,.32)
+      if (j === 4 && s === 1) {
+        box(slate,x+2,4,23,5,4.8,.41,.36,-.93)
+        tube(brass,[x-2,6,21.7],[x+.7,2,21.7],.43)
+      } else {
+        for (const dy of [-1.3,0,1.3])
+          box(j%3 ? slate : 0x806348,x,s*4+dy,21.8,5.4,.54,1,0,0,.36)
+      }
     }
   }
 
-  // A sheared truss, exposed service lines and jagged, charred sheet metal.
-  const rng = seedRandom(0xd5512)
-  for (const s of sides) {
-    tube(steel,[-56,-12,s*10],[18,-12,s*10],2.25)
-    tube(brass,[-54,-9,s*11],[16,-9,s*11],.72)
-    tube(steel,[-53,11,s*10],[-27,14,s*10],2)
-    tube(tin,[-27,14,s*10],[-20,22,s*17],1.5,.45)
-    tube(steel,[14,12,s*10],[-7,13,s*10],2)
-    tube(tin,[-7,13,s*10],[-13,9,s*12],1,.38)
-    for (let i = 0; i < 6; i++) {
-      const x = -54 + i*12
-      if (i === 2 || i === 3) continue
-      tube(slate,[x,-12,s*10],[x+6,12,s*10],.84)
-      tube(tin,[x+6,12,s*10],[x+12,-12,s*10],.76)
-    }
-    for (let j = 0; j < 10; j++) {
-      const t = j*tau/10, r = 17+rng()*3
-      const x = s > 0 ? 10 : -48
-      const edge = [x,r*cos(t),r*sin(t)]
-      const tip = [x-s*(5+rng()*16),(r+rng()*10)*cos(t),(r+rng()*10)*sin(t)]
-      tube(j%3 ? carbon : tin,edge,tip,1.8,.38,5)
-      box(j%3 ? steel : slate,x-s*3,edge[1],edge[2],7+rng()*10,4,2.5,s*rng()*.72,.3,t)
-      // Torn thermal blanket. The underside is blackened, and trailing
-      // edges taper into isolated strips instead of ending in a square cut.
-      const next = t+.48
-      const corner = [x,(r+1)*cos(next),(r+1)*sin(next)]
-      const torn = [x-s*(j%3 ? 3 : 9),(r+3)*cos(next),(r+3)*sin(next)]
-      b.quad(j%4 ? 0x322e2a : brass,edge,corner,torn,tip)
-      b.quad(carbon,tip,torn,corner,edge)
-    }
-  }
-  box(carbon,-17,-15,0,72,5,19)
-  for (let j = 0; j < 9; j++) box(j%3 ? slate : carbon,-49+j*8,-14,10,7.4,7,3)
-  for (let j = 0; j < 4; j++) {
-    const x = -7+j*4
-    tube(j%2 ? glow : pulse,[x,2,11],[x+3,8-j,12],.62)
-    tube(slate,[-48,6-j*3,0],[-31,-1-j*3,3+j],.8)
-  }
+  tornHull(b)
+  transferHatch(b)
 
-  // The working end: raised wheelhouse, sensor mast and an empty orange
-  // launch collar matching the lifeboat. Only part of the deck has power.
+  // The wheelhouse and registry plate face the approach from the relay.
   fairing(b,steel,82,17,14.5,41,15,29,4,.8)
   fairing(b,tin,86,24,15.5,38,7,31,2.5,.62)
   fairing(b,glass,86,21,16.5,33,4,3,1.7,.3)
-  for (let j = 0; j < 8; j++)
-    box(j === 2 || j === 6 ? warm : slate,72+j*4,21,16.6,3,1.9,.5)
+  for (let j = 0; j < 8; j++) {
+    box(j === 2 || j === 6 ? [.35,.49,.46] : navy,72+j*4,21,16.6,3,1.9,.5)
+    box(steel,73.84+j*4,21,16.76,.41,3.7,.55,-.18)
+  }
   box(teal,86,26,16,24,1.4,1)
-  fairing(b,steel,84,3,23,30,8,4,2,.41)
-  stencil(b,chalk,'DSS',84,3,23.12,3.7)
+  fairing(b,steel,84,3,23.2,39,11,5.3,3,.64)
+  fairing(b,navy,84,3,23.65,36,9,1.6,2,.25)
+  stencil(b,0xe7ddca,'SABLE',84,3,23.78,5.93)
+  fairing(b,teal,84,-4.1,22.86,32,4.1,5,1,.32)
+  stencil(b,chalk,'DSS',73,-4.1,23,2.26)
+  for (let j = 0; j < 8; j++) box(steel,81+j*2.3,-4.1,22.94,.76,2.6,.28,-.28)
   for (const s of sides) {
-    box(teal,84+s*10,3,23.07,6,.65,.18)
+    box(brass,84+s*16.2,3,23.74,.62,4.5,.29)
     tube(slate,[64,s*9,20],[108,s*9,18],.92)
     for (let j = 0; j < 5; j++) box(tin,69+j*8,s*9,19.5,1.4,3.5,2.2)
   }
   for (const s of sides) {
-    box(orange,84+s*15,-12,16,4,8,6,0,0,.42)
+    box(0x934429,84+s*15,-12,16,4,8,6,0,0,.42)
     tube(slate,[70,s*16,-8],[114,s*17,-8],2.8)
     tube(tin,[114,s*17,-8],[136,s*17,-8],.5)
   }
@@ -652,34 +827,122 @@ function researchShip(b, debris) {
   tube(tin,[23,15,0],[37,44,0],.75)
   tube(tin,[53,13,0],[37,44,0],.75)
   dish(b,37,42,1,11)
-  box(red,37,55,0,1.7,1.6,1.7)
-  fairing(b,steel,37,-14,19.5,34,24,15,5,1.2)
-  tube(carbon,[37,-14,19],[37,-14,20],10)
-  band(orange,37,-14,21,8.3,10,3.4)
-  band(slate,37,-14,20.5,6.8,8.2,1)
-  for (const s of sides) {
-    box(chalk,37+s*13,-14,20,2,19,2)
-    box(pulse,37+s*12,-23,22,2,1,1.3)
-  }
-  for (let j = 0; j < 7; j++) {
-    const x = 21+j*5.3
-    box(j < 2 ? carbon : slate,x,7,19,4.2,10,3)
-    box(j < 2 ? 0x493933 : tin,x,9,20.6,3.35,4,.51)
-    box(j === 2 ? sodium : glass,x,4,20.63,3,.73,.46)
-  }
+  box([.58,.13,.08],37,55.56,0,1.24,1.25,1.24)
 
-  // Coasting wreckage, with a piece of the missing blue radiator still
-  // recognisable amongst the shards. This turns independently of the hull.
+  // The missing radiator and a bent mail cage turn slowly around the
+  // breach. They give the smaller, independently tumbling pieces scale.
   debris.node.position.set(-16,2,2)
-  debris.box(cell,-8,45,14,19,11,1.3,-.6,.4,-.7)
-  debris.box(tin,-5,49,11,20,.72,1,-.6,.4,-.7)
-  const scrap = [tin,slate,chalk,steel,orange]
-  for (let j = 0; j < 48; j++) {
-    const t = rng()*tau, r = 24+rng()*65, size = .45+rng()**3*5
-    debris.box(scrap[j%5],(rng()-.5)*66,cos(t)*r,sin(t)*r,
-      size,size*(.2+rng()),size*.22,rng()*4,rng()*3,rng()*4)
+  const panel = (u,v) => [-8+.84*u+.28*v,45-.44*u+.84*v,14-.29*u-.43*v]
+  const extent = [-6,-5.3,-5.7,-3.4,.12,-2.4,-1.5]
+  for (let i = 0; i < extent.length-1; i++) {
+    const a = -9+i*3, d = a+3
+    const edge = panel(a,extent[i]), next = panel(d,extent[i+1])
+    debris.quad(cell,edge,next,panel(d,5),panel(a,5))
+    debris.quad(steel,edge,panel(a,5),panel(d,5),next)
+    debris.beam(i%2 ? brass : slate,edge,panel(a,5),.21)
   }
+  debris.beam(tin,panel(-10,5),panel(11,5),.66)
+  debris.beam(steel,panel(-9,-7),panel(-9,6),.68)
+  debris.beam(tin,panel(-9,-4),[-23,54,16],.58)
+  debris.box(slate,-11,-49,25,10,1,7,.19)
+  for (const s of sides) {
+    debris.beam(tin,[-11+4*s,-49,27],[-12+5*s,-44,27],.61)
+    debris.beam(steel,[-12+5*s,-44,27],[-11+4*s,-46,21],.71)
+  }
+  debris.beam(orange,[-17,-44,27],[-7,-44,27],.64)
+  debris.box(0x755c40,-14,-47,25,3.9,2.75,4.23,.19,.14,.13)
   b.node.rotation.set(.05,.31,.13)
+}
+
+// Envelopes and flakes of buckled aluminium share two instanced meshes.
+// Keep the spray aft of the transfer drum, inside the existing wreck radius.
+function flotsam(T, paint, parent, rng, paper) {
+  const count = paper ? 48 : 62
+  const b = assembly(T,paper ? {...paint,hull:paint.paper} : paint,parent,
+    paper ? 'Loose mail' : 'Torn metal')
+  if (paper) {
+    // Bent corner, folded flap, and a red postage stamp.
+    b.quad(0xfff7dc,[-.55,-.34,0],[.29,-.34,0],[.29,.34,0],[-.55,.34,0])
+    b.quad(0xe2d9bb,[.29,-.34,0],[.51,-.3,.19],[.51,.36,.19],[.29,.34,0])
+    b.quad(0xe3d4af,[-.55,.34,.013],[-.1,-.06,.063],[.02,-.06,.063],[.29,.34,.013])
+    b.quad(0xa3442b,[.06,.08,-.012],[.23,.08,-.012],[.23,.27,-.012],[.06,.27,-.012])
+  } else {
+    const sheet = [[-.58,-.19,0],[.34,-.24,.04],[.62,.09,0],[-.42,.25,-.03]]
+    b.quad(0xf3ebe1,...sheet)
+    b.quad(0x7d898e,sheet[0],sheet[3],sheet[2],sheet[1])
+    b.beam(0xb2bfc5,[-.58,-.19,0],[.34,-.24,.04],.067,.12)
+  }
+  b.finish(count)
+  const mesh = b.node.children[0], pose = new T.Object3D(), tint = new T.Color()
+  mesh.boundingSphere = new T.Sphere(new T.Vector3(),144)
+  const shades = paper ? [0xfffce8,0xd1c7af,0xe7decb] : [tin,brass,slate,steel,chalk,0x735447]
+  const pieces = Array.from({length:count},(_,i) => {
+    const reach = rng()**1.5, r = 30+reach*85
+    const a = i%3 ? 1.1+(i%2)*1.67+(rng()-.5)*1.71 : rng()*tau
+    const x = -22+(rng()-.71)*(22+28*reach)
+    const size = paper ? .46+.92*rng() : .48+4.5*rng()**3
+    const axis = new T.Vector3(rng()-.5,rng()-.5,rng()-.5).normalize()
+    const tilt = new T.Quaternion().setFromEuler(new T.Euler(rng()*tau,rng()*tau,rng()*tau))
+    const spin = (.072+.22*rng())/Math.sqrt(size)
+    mesh.setColorAt(i,tint.setHex(shades[i%shades.length]))
+    return {x,r,a,axis,tilt,spin,size,h:size*(.54+.91*rng()),drift:(rng()-.5)*.014}
+  })
+  let previous
+  return time => {
+    if (time === previous) return
+    previous = time
+    for (let i = 0; i < count; i++) {
+      const p = pieces[i], angle = p.a+p.drift*time
+      pose.position.set(p.x,p.r*cos(angle),p.r*sin(angle))
+      pose.quaternion.setFromAxisAngle(p.axis,p.spin*time).multiply(p.tilt)
+      pose.scale.set(p.size,p.h,p.size)
+      pose.updateMatrix()
+      mesh.setMatrixAt(i,pose.matrix)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+}
+
+function wreckSystems(T, paint, parent, seed) {
+  const rng = seedRandom(seed^0x5ab1e)
+  const mail = flotsam(T,paint,parent,rng,true)
+  const metal = flotsam(T,paint,parent,rng,false)
+  const feeds = new T.InstancedMesh(new T.BoxGeometry(1.26,2.04,.52),paint.runway,6)
+  feeds.name = 'Sorter feeds'
+  parent.add(feeds)
+  const matrix = new T.Matrix4(), tint = new T.Color()
+  for (let i = 0; i < 6; i++) {
+    feeds.setMatrixAt(i,matrix.makeTranslation(37+(i<3 ? -16.6 : 16.6),4.13+i%3*3.12,22.82))
+  }
+  feeds.setColorAt(0,tint)
+  feeds.instanceColor.setUsage(T.DynamicDrawUsage)
+  return (time,state,wreck) => {
+    mail(time)
+    metal(time)
+    // The five distress taps come from the broken deck. A scan wakes
+    // the lift. The three sorter feeds answer only after restoring power.
+    const records = state.voyage?.records
+    const live = records?.switchboard && !records.seal
+    const tap = distressTaps(time)
+    const reply = (.5+.5*cos((time-3.3)*tau/6))**6
+    const alarm = (.23+3.7*tap)*(live ? .38 : 1)
+    const lock = paint.transfer.color
+    paint.breach.color.setRGB(alarm,.24*alarm,.079*alarm)
+    if (records?.seal) {
+      lock.setRGB(0,0,0)
+      paint.breach.color.setRGB(0,0,0)
+    } else if (live) lock.setRGB(.64+reply,2.28+reply,1.91+.8*reply)
+    else if (wreck.scanned) lock.setRGB(.32+.5*reply,1.19+reply,1.66+1.4*reply)
+    else lock.setRGB(.62+1.3*tap,.23+.49*tap,.078+.1*tap)
+    for (let i = 0; i < 3; i++) {
+      const wave = live ? (.5+.5*cos((time-3.3-i*.42)*tau/3))**10 : 0
+      if (live) tint.setRGB(.72+3.3*wave,.35+1.7*wave,.1+.71*wave)
+      else tint.setRGB(0,0,0)
+      feeds.setColorAt(i,tint)
+      feeds.setColorAt(i+3,tint)
+    }
+    feeds.instanceColor.needsUpdate = true
+  }
 }
 
 // The yards share an axial docking standard. Their industrial superstructures
@@ -1488,13 +1751,22 @@ function parallax(T, paint, parent) {
   }
 }
 
+function distressTaps(time) {
+  const beat = (time%6)/.6
+  return beat < 5 ? sin(beat*Math.PI)**6 : 0
+}
+
 function makeContact(T, paint, parent, e, s) {
-  const b = assembly(T,paint,parent,e.id)
+  const finish = e.kind === 'derelict'
+    ? {...paint,hull:paint.sable,steady:paint.breach,ping:paint.transfer}
+    : paint
+  const b = assembly(T,finish,parent,e.id)
   let moving, radius, animate
   switch (e.kind) {
     case 'derelict':
       moving = assembly(T,paint,b.node,'Free wreckage')
       researchShip(b,moving)
+      animate = wreckSystems(T,paint,b.node,s.seed)
       radius = 144
       break
     case 'station':
@@ -1520,13 +1792,12 @@ function makeContact(T, paint, parent, e, s) {
     node.visible = true
     node.position.fromArray(contact.p)
     node.scale.setScalar(contact.r / radius)
-    b.flash(contact.scanned ? paint.reply : paint.ping)
-    animate?.(time,state)
+    if (contact.kind !== 'derelict') b.flash(contact.scanned ? paint.reply : paint.ping)
+    animate?.(time,state,contact)
     switch (contact.kind) {
       case 'derelict':
         moving.node.rotation.x = time*.022
         node.rotation.z = rest.z + .054*sin(time*.034)
-        b.flash(paint.fault)
         break
       case 'beacon':
         if (contact.id === 'relay') {
@@ -1582,8 +1853,7 @@ export function createWorld(THREE, group) {
     const t = s.time ?? 0
     const flash = (.5+.5*cos(t*3.9))**8
     // The same five taps recur on the relay, broken collar and lifeboat.
-    const beat = (t%6)/.6
-    const distress = beat < 5 ? sin(beat*Math.PI)**6 : 0
+    const distress = distressTaps(t)
     paint.ping.color.setRGB(1.7+5*flash,.59+3.2*flash,.14+.85*flash)
     paint.fault.color.setRGB(1.6+6*distress,.09+1.2*distress,.04+.4*distress)
     paint.reply.color.setRGB(.21,2.8,2.55)
