@@ -45,9 +45,9 @@ function weatherMap(THREE, noise) {
   return map(THREE, 'Jet streams and mineral grain', data, 256, 256)
 }
 
-// Centimetre-scale relief, entirely in the material within the walking area.
-// Stamp the raised lip and dark floor of each impact into the same height
-// field as the loose stones before taking gradients, including over seams.
+// Keep the walking plane level. Stamp the raised lip and dark floor of each
+// impact into the same relief map as the grit before taking gradients,
+// including over seams.
 function soilMap(THREE, place, noise, random) {
   const moon = place === 'moon', sand = place === 'rocky'
   const height = new Float32Array(65536), tone = new Float32Array(65536)
@@ -63,7 +63,7 @@ function soilMap(THREE, place, noise, random) {
   }
   for (let j = 0; j < (moon ? 860 : 490); ++j) {
     const pit = moon && j < 125
-    const x = random()*256, y = random()*256, r = 1.1 + random()**3 * (pit ? 18 : 3.7)
+    const x = random()*256, y = random()*256, r = 1.1 + random()**3 * (pit ? 14 : 3.7)
     const stretch = pit ? 1 : .46 + .54*random(), reach = Math.ceil(r*1.35)
     for (let dy = -reach; dy <= reach; ++dy) {
       for (let dx = -reach; dx <= reach; ++dx) {
@@ -72,10 +72,14 @@ function soilMap(THREE, place, noise, random) {
         const d = Math.hypot(u - x, (v - y)/stretch) / r + .08*(noise(u, v) - .5)
         if (d >= 1.3) continue
         if (pit) {
-          const wall = Math.max(0, 1 - Math.abs(d - .89)*3.6)
+          // Low sun reaches the far wall, leaving a crescent in the lee
+          // of the near rim. A broken apron of bright ejecta falls outside.
+          const wall = Math.max(0, 1 - Math.abs(d - .89)*4.9)
           const bowl = Math.max(0, 1 - 1.34*d*d)
-          height[i] += r*(.112*wall - .196*bowl)
-          tone[i] += 57*wall - 67*bowl
+          const lee = smooth(-.61, .48, (.83*(u-x) - .55*(v-y))/r)
+          const apron = Math.max(0, 1 - Math.abs(d - 1.08)*4.6) * noise(3*u, 3*v)
+          height[i] += r*(.102*wall - .167*bowl) + .36*apron
+          tone[i] += 68*wall + 56*apron - 37*bowl - 80*lee*(1 - smooth(.62, .87, d))
         } else {
           const mound = Math.max(0, 1 - d*d)
           height[i] += r*.49*mound
@@ -94,6 +98,42 @@ function soilMap(THREE, place, noise, random) {
     data[4*i+3] = 255 - 61*Math.max(0, l+r+a+b - 4*height[i])
   }
   const texture = map(THREE, 'Surface relief and cavity mask', new Uint8Array(data.buffer), 256, 256)
+  texture.anisotropy = 4
+  return texture
+}
+
+// A much finer scale than the crater map. Each shard has a tilted cleavage
+// plane and a dark contact edge. Alpha marks the reflective facets, so the
+// glints follow the viewer and filter out with distance without any animation.
+function gravelMap(THREE, random) {
+  const data = new Uint8ClampedArray(256 * 256 * 4)
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = 85 + 85*random()
+    data[i+1] = 85 + 85*random()
+    data[i+2] = 55 + 145*random()
+  }
+  for (let k = 0; k < 1160; ++k) {
+    const x = random()*256, y = random()*256, radius = .86 + 5.4*random()**4
+    const angle = random()*tau, c = Math.cos(angle), s = Math.sin(angle)
+    const aspect = 1 + random()*1.7, tilt = 119*random()
+    const tint = 55 + 193*random(), glint = random() < .27 ? 255 : 0
+    const reach = Math.ceil(radius*1.35)
+    for (let v = Math.floor(y)-reach; v <= y+reach; ++v) {
+      for (let u = Math.floor(x)-reach; u <= x+reach; ++u) {
+        const a = ((u-x)*c + (v-y)*s)/radius
+        const b = ((v-y)*c - (u-x)*s)*aspect/radius
+        const d = Math.max(Math.abs(a), Math.abs(b), .68*Math.abs(a+b), .79*Math.abs(a-b))
+        if (d > 1.19) continue
+        const i = ((u & 255) + ((v & 255) << 8))*4
+        const bevel = 108*smooth(.47, 1., d)
+        data[i] = 128 + c*tilt + (c*a - s*b)*bevel
+        data[i+1] = 128 + s*tilt + (s*a + c*b)*bevel
+        data[i+2] = d > .93 ? 34 : tint + 27*b
+        data[i+3] = d > .85 ? 0 : glint
+      }
+    }
+  }
+  const texture = map(THREE, 'Cleaved mineral flecks', new Uint8Array(data.buffer), 256, 256)
   texture.anisotropy = 4
   return texture
 }
@@ -336,7 +376,7 @@ const clearance = (x, z) => Math.max(Math.abs(x) - 115, Math.abs(z - centreZ) - 
 // then grow the spacing towards the watershed about six kilometres away.
 // The first ring circumscribes all four corners of the walkable rectangle.
 function landscape(THREE, place, noise) {
-  const sides = 320, rows = 73, angle = tau / sides
+  const sides = place === 'atmosphere' ? 320 : 384, rows = 73, angle = tau / sides
   const position = new Float32Array((1 + sides*(rows+1))*3)
   const index = new Uint16Array(sides*(2*rows + 1)*3)
   const extent = new Float32Array(sides), distance = new Float32Array(rows + 1)
@@ -449,17 +489,24 @@ const terrainVertex = /* glsl */ `
     attribute float sunAccess;
     varying float visibleSun;
   #endif
+  #ifdef STONE
+    varying float stoneGrade;
+  #endif
   varying vec3 surfacePoint, slope, toEye;
   void main() {
     vec3 p = position;
     vec3 n = normal;
-    #ifdef USE_INSTANCING
+    #ifdef STONE
+      stoneGrade = 1.;
+    #endif
+    #if defined(STONE) && defined(USE_INSTANCING)
       // Break the common silhouette with a different split and bevel on
       // each stone, while moving shared corners by exactly the same amount.
       float seed = dot(instanceMatrix[3].xz, vec2(7.31, 5.19));
       p *= .95 + .15 * sin(dot(p, vec3(7.2, 5.1, 4.7)) + seed);
       p.xz += vec2(.16, -.07) * p.y;
       p.y = min(.73 + .09 * sin(seed + 3. * p.z), p.y);
+      stoneGrade = (.97 + .32 * sin(3.41 * seed)) * (.43 + .57 * smoothstep(-.2, .41, p.y));
       mat3 m = mat3(instanceMatrix);
       n = m * (n / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])));
       p = (instanceMatrix * vec4(p, 1.)).xyz;
@@ -480,6 +527,7 @@ const terrainVertex = /* glsl */ `
 `
 
 const terrainFragment = /* glsl */ `
+  varying vec3 surfacePoint, slope, toEye;
   #ifdef LANDING_PLAIN
     #include <common>
     #include <bsdfs>
@@ -488,11 +536,64 @@ const terrainFragment = /* glsl */ `
     #include <shadowmask_pars_fragment>
     uniform float settled;
     varying float visibleSun;
+
+    float hullShadow() {
+      // The stage re-frames its orthographic shadow camera for the landing
+      // pass. Fade at all six limits, including the far end of reversed Z.
+      #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+        vec3 uvz = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w;
+        vec3 edge = min(uvz, 1. - uvz);
+        float coverage = smoothstep(.003, .071, min(edge.z, min(edge.x, edge.y)));
+        return mix(1., getShadowMask(), coverage);
+      #else
+        return getShadowMask();
+      #endif
+    }
+
+    vec3 landingLights(vec3 n, float range) {
+      vec3 lamps = vec3(0.);
+      #if NUM_SPOT_LIGHTS > 0
+        // Keep the existing helmet and ship cones local to their pools.
+        if (range < 26. || (abs(surfacePoint.x) < 35. && abs(surfacePoint.z) < 65.)) {
+          vec3 point = -(mat3(viewMatrix) * toEye);
+          vec3 normalVS = mat3(viewMatrix) * n;
+          for (int j = 0; j < NUM_SPOT_LIGHTS; ++j) {
+            SpotLight spot = spotLights[j];
+            vec3 delta = spot.position - point;
+            if (spot.distance > 0. && dot(delta, delta) > spot.distance * spot.distance) continue;
+            IncidentLight beam;
+            getSpotLightInfo(spot, point, beam);
+            lamps += beam.color * max(0., dot(normalVS, beam.direction));
+          }
+        }
+      #endif
+      return .27 * lamps;
+    }
+  #endif
+  #ifdef STONE
+    varying float stoneGrade;
+  #endif
+  #ifndef ESTUARY
+    uniform sampler2D gravel, contacts;
   #endif
   uniform sampler2D weather, regolith, shade;
   uniform float seconds;
-  varying vec3 surfacePoint, slope, toEye;
-  const vec3 key = vec3(.737, .442, -.507);
+  #ifdef NACRE
+    const vec3 key = vec3(.822, .242, -.515);
+  #else
+    const vec3 key = vec3(.737, .442, -.507);
+  #endif
+
+  // A single planar projection turns into long streaks on nearly vertical
+  // slopes. Blend the other two projections where the cliff leaves the plain.
+  vec3 mineralField(vec3 p, vec3 weight) {
+    vec3 bed = texture2D(weather, p.xz).rgb;
+    vec3 dx = dFdx(p), dy = dFdy(p);
+    if (weight.y > .999) return bed;
+    return weight.y * bed +
+           weight.x * textureGrad(weather, p.zy, dx.zy, dy.zy).rgb +
+           weight.z * textureGrad(weather, p.xy, dx.xy, dy.xy).rgb;
+  }
 
   #ifdef ESTUARY
   vec3 tide(vec2 p, vec3 eye, float depth) {
@@ -525,22 +626,62 @@ const terrainFragment = /* glsl */ `
       vec3 n = normalize(mix(slope, face, .31));
       float cliff = 1. - smoothstep(.46, .92, n.y);
     #endif
-    // Skewed coordinates keep the compressed beds visible on steep faces.
-    vec2 q = p.xz + p.y * vec2(.28, .72);
-    vec3 broad = texture2D(weather, q * .00139).rgb;
-    vec4 soil = texture2D(weather, .018 * q + .12 * broad.rg);
+    vec3 weight = n * n;
+    weight *= weight;
+    weight /= dot(weight, vec3(1.));
+    vec3 broad = mineralField(p * .00139, weight);
+    vec3 soil = mineralField(.018 * p + .12 * broad.rbg, weight);
+    vec2 q = p.xz;
     vec4 dust = texture2D(weather, .243 * q);
     mat2 turn = mat2(.8, .6, -.6, .8);
-    vec4 chips = texture2D(regolith, q * .109 + .058 * soil.rg);
-    vec4 crust = texture2D(regolith, turn * q * .039);
-    vec2 slopeXZ = (chips.rg - .5) + .72 * (crust.rg - .5) * turn;
-    n = normalize(n + vec3(slopeXZ.x, .019, slopeXZ.y) * (.84 + .47 * cliff));
-    float grain = (.59 + .42 * chips.b + .35 * crust.b) * (.58 + .42 * chips.a);
-    grain *= .85 + .17 * dust.g + .14 * dust.a;
+    vec4 chips = texture2D(regolith, q * .109 + .113 * soil.rg);
+    vec4 crust = texture2D(regolith, turn * q * .049 + .081 * soil.br);
+    float patchMix = smoothstep(.26, .73, soil.g);
+    vec2 slopeXZ = mix((crust.rg - .5) * turn, chips.rg - .5, .31 + .58 * patchMix);
+    float grain = (.49 + .58 * chips.b + .39 * crust.b) * (.5 + .5 * chips.a);
+    grain *= .74 + .24 * dust.g + .28 * dust.a;
+    float sparkle = 0.;
+    #ifndef ESTUARY
+      vec2 uv = turn * q * .647 + .13 * soil.gb;
+      vec2 dx = dFdx(uv), dy = dFdy(uv);
+      float detail = 1. - smoothstep(14., 42., range);
+      if (detail > 0.) {
+        vec4 grit = textureGrad(gravel, uv, dx, dy);
+        vec2 facet = (grit.rg - .5) * turn;
+        vec3 flake = normalize(n + vec3(facet.x, -.19, facet.y) * 2.3);
+        float glint = max(0., dot(reflect(-key, flake), eye));
+        sparkle = detail * weight.y * smoothstep(.19, .87, grit.a) * pow(glint, 21.);
+        grain *= 1. + detail * (1.16 * grit.b - .57);
+        slopeXZ += (.74 * detail) * facet;
+      }
+    #endif
+    #if defined(VESPER) && defined(LANDING_PLAIN)
+      // The ripples run across the wind. Longer, moving streaks of pale
+      // fines skim over their crests in the direction of the airborne dust.
+      vec2 flow = vec2(.017 * q.x, .134 * q.y + .19 * soil.r);
+      vec2 sandWave = texture2D(weather, flow).rg;
+      float phase = 17.3 * q.x + 3.7 * q.y + 8. * sandWave.r + 13. * soil.b;
+      float crests = (1. - smoothstep(.67, 2.87, fwidth(phase))) *
+                     smoothstep(.31, .71, sandWave.g + .32 * (soil.r - .5));
+      float ripple = sin(phase) + .39 * sin(2. * phase + 1.3);
+      slopeXZ += vec2(.18, .036) * crests * ripple;
+      float scour = texture2D(weather, flow * vec2(.51, 1.85) - vec2(.054 * seconds, 0.)).g;
+      float spindrift = smoothstep(.5, .81, scour) * smoothstep(.28, .69, sandWave.r);
+      grain *= 1. + weight.y * (.39 * (sandWave.g - .5) + .11 * crests * ripple + .23 * spindrift);
+    #endif
+    n = normalize(n + vec3(slopeXZ.x, .0, slopeXZ.y) * (1.27 * weight.y));
+    grain = mix(.69 + .58 * soil.b, grain, weight.y);
     float occlusion = 1.;
-    #ifndef STONE
+    #ifdef STONE
+      grain *= stoneGrade;
+    #else
       float fade = 1. - smoothstep(230., 255., max(abs(p.x), abs(p.z)));
       occlusion = mix(1., texture2D(shade, p.xz / 512. + .5).r, fade);
+      #ifndef ESTUARY
+        vec2 local = (q + vec2(0., 86.)) / 96.;
+        float closeShade = texture2D(contacts, local + .5).r;
+        occlusion *= mix(closeShade, 1., smoothstep(.46, .5, max(abs(local.x), abs(local.y))));
+      #endif
     #endif
     float mineral = .55 * broad.r + .35 * soil.r + .26 * soil.g;
     float light = max(0., dot(n, key));
@@ -551,27 +692,32 @@ const terrainFragment = /* glsl */ `
       float rays = smoothstep(.41, .84, mineral + .28 * (broad.g - .5));
       albedo = mix(vec3(.102, .106, .127), vec3(.44, .464, .48), rays);
       albedo *= mix(1., .46 + .29 * soil.b, cliff);
-      // A low, hard grazing key leaves the broken ridges in deep eclipse.
-      light = max(0., dot(n, normalize(vec3(.83, .244, -.52))));
+      // Bluish planetshine in the bowls, warm raking light on the rims.
+      albedo *= 1. + weight.y * (.31 * chips.a * crust.a - .16);
       direct = vec3(1.14, .94, .82);
       fill = vec3(.103, .156, .271);
-      mist = vec3(.046, .065, .104);
-      haze = .27 * smoothstep(265., 4900., range);
+      mist = mix(vec3(.035, .065, .117), vec3(.11, .153, .224), broad.g);
+      haze = .31 * smoothstep(195., 4400., range);
     #elif defined(VESPER)
       float sand = smoothstep(.34, .78, mineral + .12 * (soil.b - .5));
       vec3 clay = mix(vec3(.227, .091, .064), vec3(.636, .309, .136), sand);
       vec3 oxide = mix(vec3(.129, .044, .037), vec3(.42, .16, .086), broad.r);
-      float strata = .58 * p.y + .019 * p.x + 1.47 * broad.r + .31 * soil.r;
-      float seam = sin(6.28 * strata) * (1. - smoothstep(.18, .61, fwidth(strata)));
-      float beds = sin(.76 * strata) * (1. - smoothstep(1.5, 4.5, fwidth(strata)));
-      oxide *= .87 + .17 * seam + .19 * beds + .23 * soil.g;
-      oxide += vec3(.082, .046, .036) * smoothstep(.4, .78, beds);
+      // Irregular beds of iron and pale ash, interrupted by vertical joints.
+      float fold = dot(p, vec3(.00061, .009, -.00042)) + .31 * broad.r + .026 * soil.r;
+      vec3 layers = texture2D(weather, vec2(.0015 * (p.x + .67 * p.z), fold)).rgb;
+      float seam = 1. - smoothstep(.026, .107, abs(layers.g + .18 * (soil.g - .5) - .35));
+      float joint = smoothstep(.61, .83, soil.g + .36 * (soil.b - .5));
+      oxide *= .58 + .56 * layers.r + .31 * soil.g - .24 * joint - .21 * seam;
+      oxide += vec3(.171, .084, .051) * smoothstep(.51, .81, layers.r + .23 * (layers.b - .5));
       albedo = mix(clay, oxide, max(cliff, .83 * smoothstep(9., 49., p.y)));
       direct = vec3(1.18, .679, .353);
       fill = vec3(.178, .192, .354);
-      mist = mix(vec3(.276, .104, .137), vec3(.725, .284, .128), backlight);
-      haze = 1. - exp2(-.00073 * range - .21 * smoothstep(58., 380., range));
-      haze *= .99 - .29 * smoothstep(190., 1200., p.y);
+      float sundown = max(0., dot(-eye, normalize(vec3(.53, .155, -1.))));
+      float lowDust = smoothstep(65., 430., range) * exp2(-.016 * max(0., p.y));
+      mist = mix(vec3(.263, .095, .14), vec3(.61, .231, .115), backlight);
+      mist += vec3(.48, .182, .077) * pow(sundown, 21.) + vec3(.11, .043, .021) * lowDust;
+      haze = 1. - exp2(-.00073 * range - lowDust * (.18 + .35 * broad.g));
+      haze *= .99 - .23 * smoothstep(190., 1200., p.y);
     #else
       float moss = smoothstep(.28, .70, .47 * soil.g + .42 * broad.r + .19 * dust.r);
       vec3 meadow = mix(vec3(.049, .107, .046), vec3(.292, .42, .121), moss);
@@ -590,13 +736,22 @@ const terrainFragment = /* glsl */ `
       // The stage owns a ship-sized shadow frustum. Read the existing moving
       // silhouette during descent and let the broad contact darken on landing.
       if (abs(p.x) < 63. && abs(p.z) < 78.) {
-        light *= getShadowMask();
+        light *= hullShadow();
         float keel = length(p.xz / vec2(14., 47.));
         float wing = length((p.xz - vec2(0., 21.)) / vec2(28., 24.));
         occlusion *= 1. - .46 * settled * (1. - smoothstep(.12, 1., min(keel, wing)));
       }
     #endif
-    vec3 colour = albedo * grain * (direct * light + fill * (.68 + .32 * n.y));
+    vec3 illumination = direct * light + fill * (.68 + .32 * n.y);
+    #ifdef LANDING_PLAIN
+      illumination += landingLights(n, range);
+    #endif
+    vec3 colour = albedo * grain * illumination;
+    #ifdef NACRE
+      colour += vec3(1.35, 1.56, 1.87) * sparkle * light;
+    #elif defined(VESPER)
+      colour += vec3(.62, .43, .28) * sparkle * light;
+    #endif
     #if defined(ESTUARY) && !defined(STONE)
       // A shallow tidal channel off the path to the survey site. It remains
       // flush with the walking plane, then joins the open water beyond it.
@@ -627,26 +782,32 @@ const terrainFragment = /* glsl */ `
   }
 `
 
-// A small local occlusion mask grounds stone clusters and canopy outside the
-// stage's existing shadow frustum without another shadow pass.
-function contactShade(THREE, place) {
-  const data = new Uint8Array(512*512).fill(255)
+// Keep fine contact shadows around the excursion route, with a coarser
+// coverage map for the outer slopes. Neither costs another shadow pass.
+function contactShade(THREE, place, near = false) {
+  const size = near ? 1024 : 512, scale = near ? size/96 : 1
+  const data = new Uint8Array(size*size).fill(255)
   function oval(x, z, a, b, cx, cz, depth) {
-    const x0 = x + 255.5, z0 = z + 255.5, radius = Math.max(a, b)
-    for (let j = Math.max(0, Math.floor(z0-radius)); j <= Math.min(511, z0+radius); ++j) {
-      for (let i = Math.max(0, Math.floor(x0-radius)); i <= Math.min(511, x0+radius); ++i) {
+    const x0 = x*scale + (size-1)*.5
+    const z0 = (z + (near ? 86 : 0))*scale + (size-1)*.5
+    a = Math.max(.95, a*scale)
+    b = Math.max(.95, b*scale)
+    const radius = Math.max(a, b)
+    for (let j = Math.max(0, Math.floor(z0-radius)); j <= Math.min(size-1, z0+radius); ++j) {
+      for (let i = Math.max(0, Math.floor(x0-radius)); i <= Math.min(size-1, x0+radius); ++i) {
         const u = ((i-x0)*cx + (j-z0)*cz)/a, v = ((j-z0)*cx - (i-x0)*cz)/b
         const amount = depth*(1 - smooth(.09, 1, u*u + v*v))
-        data[512*j+i] = Math.min(data[512*j+i], 255*(1 - amount))
+        data[size*j+i] = Math.min(data[size*j+i], 255*(1 - amount))
       }
     }
   }
   return {
-    texture: map(THREE, 'Landing plain / contact shade', data, 512, 512, false),
+    texture: map(THREE, near ? 'Gravel shadows' : 'Landing plain / contact shade', data, size, size, false),
     cast(x, z, radius, height) {
       const length = height * (place === 'moon' ? 1.67 : .94)
-      oval(x - .824*length, z + .566*length, radius + length, radius, -.824, .566, .59)
-      oval(x, z, radius*1.25, radius*1.13, 1, 0, .67)
+      const strength = Math.min(1, radius*scale)
+      oval(x - .824*length, z + .566*length, radius + length, radius, -.824, .566, .59*strength)
+      oval(x, z, radius*1.25, radius*1.13, 1, 0, .67*strength)
     },
   }
 }
@@ -675,6 +836,79 @@ function stones(THREE, material, random, elevation, shade, place) {
       mesh.setMatrixAt(used++, pose.matrix)
       shade.cast(x, z, r*1.28, h*.72)
     }
+  }
+  mesh.count = used
+  return mesh
+}
+
+// Leave the lift, strobes and entire station footprint bare. On Vesper the
+// armoured cable bows out by up to 1.16 m between the four survey stops.
+const cable = [[0,-46.45], [-8.1,-69], [-18,-108], [29,-121], [0,-46.45]]
+function onRoute(x, z, margin, moon) {
+  const ax = Math.abs(x)
+  if (ax < 26 + margin && z > -46 - margin && z < 48 + margin) return true
+  if (ax < 2.3 + margin && z > -53 - margin && z <= -46) return true
+  if (moon) {
+    if (ax < 25 + margin && z < -63 + margin && z > -124 - margin) return true
+    return ax < 3.6 + margin && z <= -52.5 + margin && z > -64
+  }
+  if (x > -17 - margin && x < -7 + margin && z > -74 - margin && z < -66 + margin) return true
+  if (x > -33 - margin && x < -12 + margin && z > -128 - margin && z < -106 + margin) return true
+  if (x > 23 - margin && x < 35 + margin && z > -132 - margin && z < -119 + margin) return true
+  for (let j = 1; j < cable.length; ++j) {
+    const [a, b] = cable[j-1], dx = cable[j][0] - a, dz = cable[j][1] - b
+    const u = x - a, v = z - b, t = clamp((u*dx + v*dz)/(dx*dx + dz*dz), 0, 1)
+    if ((u - dx*t)**2 + (v - dz*t)**2 < (1.72 + margin)**2) return true
+  }
+  return false
+}
+
+// Low, partially buried chips, all in a single draw. Concentrate the
+// smallest fans at eye-level landmarks. Longer drifts of scree lead out of
+// the landing zone and into the larger boulders beyond the walking area.
+function scatter(THREE, material, random, shade, contacts, moon) {
+  const limit = 1600
+  const geometry = new THREE.IcosahedronGeometry(1, 0)
+  // The stones only turn about Y. Omit the eight permanently buried
+  // triangles per instance and spend those vertices on the distant skyline.
+  const p = geometry.attributes.position, crown = []
+  for (let i = 0; i < p.count; i += 3) {
+    if (Math.max(p.getY(i), p.getY(i+1), p.getY(i+2)) > 0) crown.push(i, i+1, i+2)
+  }
+  geometry.setIndex(crown)
+  const mesh = new THREE.InstancedMesh(geometry, material, limit)
+  const pose = new THREE.Object3D()
+  let used = 0
+  function fan(cx, cz, size, count) {
+    const bearing = moon ? tau * random() : (random() - .5)*.81
+    const c = Math.cos(bearing), s = Math.sin(bearing)
+    for (let j = 0; j < count && used < limit; ++j) {
+      const r = j ? size * (.16 + .63*random()**2) : size
+      const along = j * size * (1 + random()), across = (random() - .5)*size*j
+      const x = cx + c*along - s*across, z = cz + s*along + c*across
+      if (onRoute(x, z, 1.4*r, moon) || clearance(x, z) > 3) continue
+      const h = Math.min(.235, r*(.39 + .54*random()))
+      pose.position.set(x, -.075*h, z)
+      pose.rotation.set(0, random()*tau, 0)
+      pose.scale.set(r, h, r*(.51 + .46*random()))
+      pose.updateMatrix()
+      mesh.setMatrixAt(used++, pose.matrix)
+      if (Math.abs(x) < 44 && Math.abs(z + 86) < 44) contacts.cast(x, z, r, .69*h)
+      else if (r > .17) shade.cast(x, z, r, .69*h)
+    }
+  }
+  const shoulders = moon
+    ? [[-2.82,-51.2,.126], [3.57,-51.86,.21], [-4.8,-54.7,.33], [5.65,-57.1,.29],
+       [-8.2,-58,.17], [10.1,-61.7,.31], [-16.3,-60.4,.4]]
+    : [[-4.43,-52.1,.18], [4.91,-52.9,.155], [-.075,-53.2,.106], [1.14,-58.4,.27],
+       [-6.4,-55.7,.29], [-1.1,-62.9,.18], [11,-65.8,.33], [-12.3,-63.2,.32]]
+  for (const [x,z,r] of shoulders) fan(x, z, r, 11)
+  for (let i = 0; i < 215 && used < limit; ++i) {
+    const near = i % 2 === 0
+    const x = (random() - .5) * (near ? 82 : 226)
+    const z = near ? -49 - random()*82 : 97 - random()*269
+    const r = .085 + (near ? .25 : .46) * random()**1.65
+    fan(x, z, r, 4 + Math.floor(random()*10))
   }
   mesh.count = used
   return mesh
@@ -818,7 +1052,12 @@ const driftVertex = /* glsl */ `
     right /= max(.001, length(right));
     vec2 cell = vec2(480. * (phase - .5), current.y);
     ground = cell + right * position.x * current.z;
-    float height = position.y * (.8 + current.w * 2.7) + .05;
+    #ifdef VESPER
+      float gust = .84 + .16 * sin(.77 * seconds + .14 * current.y);
+      float height = position.y * (.57 + current.w * 2.72) * gust + .019;
+    #else
+      float height = position.y * (.8 + current.w * 2.7) + .05;
+    #endif
     vec4 eye = modelViewMatrix * vec4(ground.x, height, ground.y, 1.);
     uvFlow = position.xy;
     strength = nearGround * smoothstep(1., 19., length(eye.xyz)) * smoothstep(0., .13, min(phase, 1. - phase));
@@ -839,11 +1078,16 @@ const driftFragment = /* glsl */ `
     float edge = (1. - smoothstep(.28, 1., abs(uvFlow.x))) * (1. - smoothstep(.0, .89, uvFlow.y));
     float ship = smoothstep(.9, 1.42, length(ground / vec2(24., 49.)));
     #ifdef VESPER
-      vec3 tint = mix(vec3(.31, .104, .054), vec3(.92, .418, .132), fine);
+      vec2 trail = vec2(.0067 * ground.x - seconds * .064, .013 * ground.y + .96 * uvFlow.y);
+      float stream = texture2D(weather, trail + .047 * knot).g;
+      float threads = smoothstep(.46, .74, stream) * (1. - smoothstep(.04, .38, uvFlow.y));
+      vec3 tint = mix(vec3(.39, .142, .076), vec3(1.16, .541, .198), .76 * fine + .24 * threads);
+      float density = (.236 * veil + .29 * threads) * smoothstep(.0, .065, uvFlow.y);
     #else
       vec3 tint = vec3(.53, .763, .792);
+      float density = .21 * veil * smoothstep(.0, .15, uvFlow.y);
     #endif
-    gl_FragColor = vec4(tint, .21 * strength * edge * veil * ship * smoothstep(.0, .15, uvFlow.y));
+    gl_FragColor = vec4(tint, density * strength * edge * ship);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -873,10 +1117,12 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
   if (!moon && !estuary) place = 'rocky'
   const world = moon ? 'Nacre' : estuary ? 'Estuary' : 'Vesper'
   const defines = moon ? { NACRE: 1 } : estuary ? { ESTUARY: 1 } : { VESPER: 1 }
-  const random = seedRandom(seed ^ (moon ? 0x4e414352 : estuary ? 0x4645524e : 0x56455350))
+  const terrainSeed = seed ^ (moon ? 0x4e414352 : estuary ? 0x4645524e : 0x56455350)
+  const random = seedRandom(terrainSeed)
   const noise = field(random)
   const { geometry, elevation } = landscape(THREE, place, noise)
   const shade = contactShade(THREE, place)
+  const contacts = estuary ? null : contactShade(THREE, place, true)
   const uniforms = {
     seconds: { value: 0 },
     settled: { value: 1 },
@@ -884,6 +1130,10 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
     weather: { value: weatherMap(THREE, noise) },
     regolith: { value: soilMap(THREE, place, noise, random) },
     shade: { value: shade.texture },
+  }
+  if (contacts) {
+    uniforms.contacts = { value: contacts.texture }
+    uniforms.gravel = { value: gravelMap(THREE, seedRandom(terrainSeed ^ 0x47524954)) }
   }
   if (moon) uniforms.divisions = { value: iceMap(THREE, random) }
   const objects = [], materials = new Set()
@@ -911,6 +1161,7 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
   add('Basin', new THREE.Mesh(geometry, ground)).receiveShadow = true
   const stone = shader(terrainVertex, terrainFragment, { STONE: 1 })
   add('Talus', stones(THREE, stone, random, elevation, shade, place))
+  const scree = contacts && add('Scree', scatter(THREE, stone, seedRandom(terrainSeed ^ 0x524f434b), shade, contacts, moon))
   if (place === 'rocky') add('Caprock', new THREE.Mesh(buttes(THREE, random, elevation), stone))
   if (estuary) {
     const water = new THREE.PlaneGeometry(14800, 14800).rotateX(-Math.PI/2).translate(0, -.38, 0)
@@ -929,8 +1180,10 @@ export function createTerrain(THREE, group, place = 'rocky', seed = 7) {
     // View direction and distance come from each camera's model-view matrix.
     update(s, dt, camera) {
       if (disposed) return
+      const altitude = camera?.position?.y ?? 0
+      if (scree) scree.visible = altitude < 145
       if (wisps) {
-        uniforms.nearGround.value = 1 - smooth(22, 102, camera?.position?.y ?? 0)
+        uniforms.nearGround.value = 1 - smooth(22, 102, altitude)
         wisps.visible = uniforms.nearGround.value > 0
       }
       const a = s?.approach

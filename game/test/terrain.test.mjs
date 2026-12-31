@@ -14,6 +14,49 @@ try {
 const options = { skip: !THREE && 'Requires the viewer Three.js dependency' }
 const worlds = ['rocky', 'moon', 'atmosphere']
 
+function checkScree(mesh, place) {
+  const { gravel, contacts } = mesh.material.uniforms
+  const grains = gravel.value.image.data
+  assert(gravel.value.generateMipmaps && gravel.value.anisotropy >= 2)
+  let glints = 0
+  for (let i = 3; i < grains.length; i += 4) if (grains[i] > 200) ++glints
+  assert(glints > 0 && glints < grains.length / 40, 'reflective facets are sparse')
+  assert(mesh.count > 800 && mesh.count <= 1600)
+  const matrix = new THREE.Matrix4()
+  const p = new THREE.Vector3(), scale = new THREE.Vector3(), spin = new THREE.Quaternion()
+  const route = [[0,-46.45], [-8.1,-69], [-18,-108], [29,-121], [0,-46.45]]
+  const cables = route.slice(1).map(([x,z], i) =>
+    new THREE.Line3(new THREE.Vector3(route[i][0],0,route[i][1]), new THREE.Vector3(x,0,z)))
+  const closest = new THREE.Vector3()
+  const { data, width } = contacts.value.image
+  let near = 0, grounded = 0
+  for (let i = 0; i < mesh.count; ++i) {
+    mesh.getMatrixAt(i, matrix)
+    matrix.decompose(p, spin, scale)
+    const { x, y, z } = p
+    const r = 1.25 * Math.max(scale.x, scale.z) // allow for vertex shader bevels
+    assert(y < 0 && y > -scale.y && scale.y < .24, 'low, partially buried chips')
+    assert(Math.abs(x) - r > 26 || z + r < -46 || z - r > 48, 'clear hull')
+    if (z + r >= -53 && z <= -46) assert(Math.abs(x) - r > 2.3, 'clear lift')
+    if (place === 'moon') {
+      if (z - r <= -52.5 && z >= -64) assert(Math.abs(x) - r > 3.6, 'clear approach lights')
+      if (z - r <= -63 && z + r >= -124) assert(Math.abs(x) - r > 25, 'clear station')
+    } else {
+      for (const cable of cables) {
+        cable.closestPointToPoint(p, true, closest)
+        assert(closest.distanceTo(p) > 1.7 + r, 'clear cable and markers')
+      }
+    }
+    if (Math.abs(x) < 6 && z > -56 && z < -50) ++near
+    if (Math.abs(x) < 44 && Math.abs(z + 86) < 44) {
+      const u = Math.floor((x/96 + .5)*width), v = Math.floor(((z+86)/96 + .5)*width)
+      assert(data[u + v*width] < 255, 'contact shadow registered to chip')
+      ++grounded
+    }
+  }
+  assert(near > 5 && grounded > 350)
+}
+
 for (const place of worlds) {
   test(place + ' has a level landing plain, unobstructed paths and a bounded scene', options, () => {
     const group = new THREE.Group()
@@ -53,7 +96,9 @@ for (const place of worlds) {
       assert(hit.face.normal.y > .99999)
     }
     const free = new THREE.Box3(new THREE.Vector3(-115, -5, -175), new THREE.Vector3(115, 50, 100))
+    if (place !== 'atmosphere') checkScree(part('Scree'), place)
     for (const mesh of group.children.filter(o => o.isInstancedMesh)) {
+      if (mesh === part('Scree')) continue
       const transform = new THREE.Matrix4(), bounds = new THREE.Box3()
       assert(mesh.count > 0)
       mesh.geometry.computeBoundingBox()
@@ -90,12 +135,14 @@ for (const place of worlds) {
 
     const uniforms = part('Basin').material.uniforms
     const flight = { approach: { active: true, kind: 'land', progress: .55 } }
-    api.update(flight, .25, { position: { y: 140 } })
+    api.update(flight, .25, { position: { y: 180 } })
     assert.equal(uniforms.settled.value, 0)
     if (part('Wind')) assert(!part('Wind').visible)
+    if (part('Scree')) assert(!part('Scree').visible)
     api.update({ paused: true }, 1, { position: { y: 1.68 } })
     assert.equal(uniforms.settled.value, 1)
     if (part('Wind')) assert(part('Wind').visible)
+    if (part('Scree')) assert(part('Scree').visible)
     assert.equal(uniforms.seconds.value, .25)
 
     const otherLayer = new THREE.Group()
