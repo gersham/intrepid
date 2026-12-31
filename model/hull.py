@@ -17,11 +17,22 @@ def section(y,side=1):
  # Chines start at the edges of the pressure deck, leaving space for both torches.
  span=min(w,9.4)
  shoulder=sample([(0,1.75),(10,3.76),(28,6.33),(38,8.55),(46,8.65),(57,7.76),(67,7.78),(72.5,7.79)],y)
+ # The freight shoulders start above the outboard edges of the main
+ # wells. Hold this width to the roots of both removable torch cowls.
+ rise=SPEC['freight']['crownRise']
+ ramp=min(1.,max(0.,(y-51.7)/3.6))
+ shoulder=lerp(shoulder,SPEC['cargoEdge']+.34,ramp)
  wing=max(0,min(1,(y-38)/13))
  xs=[0,min(w*.30,2.05),shoulder*.78,shoulder,lerp(shoulder,w,.46),lerp(shoulder,w,.81),w]
  well=max(0,min(1,(y-51.7)/5.3,(74.0-y)/2.5)) if side<0 else 0
  heights=[dep,dep*.98,dep*lerp(.8,.996,well),dep*lerp(.48,.988,well),lerp(dep*.32,.58,wing),lerp(dep*.20,-.2,wing),lerp(.03,-.64,wing)]
- if side<0:
+ if side>0:
+  for i in range(4):
+   t=ramp if i>=2 else min(1,max(0,(y-56.62)/1.52))
+   heights[i]+=(rise+(.62 if i==3 else .16 if i==2 else 0))*t
+ else:
+  # The freight sole has its own reinforced stringer clear of the gear.
+  heights[3]=max(heights[3],2.806*ramp)
   # Continue the bow chine under the new forward trunnion. A shallow,
   # straight keel facet clears the folded shoe without changing the deck.
   lift=sample(SHIP['noseGear']['keel'],physical(y))
@@ -95,9 +106,18 @@ def sidewall(a,b):
      x=(k-(count-1)*.5)*length/count
      box((x,0,0),(length/count*.84,.16,.7 if b<41 else .49),'iron',.04)
      box((x,.09,0),(length/count*.55,.08,.11),'void',.01)
+def tube_returns(q):
+ # Stop the inner liner at the two jambs of the welded trunk. Its outer
+ # cladding remains continuous over the penetration.
+ x=SPEC['tubes']['tailX'];half=SPEC['tubes']['width']*.5+.048
+ def edge(cut):
+  return [mix(u,v,(cut-u.x)/(v.x-u.x)) for u,v in [(q[0],q[1]),(q[3],q[2])]]
+ l,r=edge(x-half),edge(x+half)
+ return [[q[0],l[0],l[1],q[3]],[r[0],q[1],q[2],r[1]]]
+
 def skin(flight):
  part('Airframe / Pressure shell')
- spans=[0,2.3,6.1,10,16,22,25,29,33,38,41,47.5,51.7,57,61,64.7,66.8,67,69.5,72.5]
+ spans=[0,2.3,6.1,10,16,22,25,29,33,38,41,47.5,51.7,55.45,56.62,57,58.14,61,64.7,66.8,67,69.5,72.5]
  edges=sorted([v for v in spans if not 25<v<38]+[DOCK_FORE,DOCK_AFT])
  for sign in [-1,1]:
   with frame(mirror=sign):
@@ -136,7 +156,9 @@ def skin(flight):
          r=patch(max(a,39.43),min(b,51.4),1)
          e,f=[mix(p,t,(3.87-p.x)/(t.x-p.x)) for p,t in [(r[0],r[1]),(r[3],r[2])]]
          plate([e,r[1],r[2],f],'iron',.1,.008,Z)
-        if b>51.4:plate(patch(max(a,51.4),b,1),'iron',.1,.006,Z)
+        if b>51.4:
+         r=patch(max(a,51.4),b,1)
+         for panel in tube_returns(r) if b>53.65 else [r]:plate(panel,'iron',.1,.006,Z)
        continue
       # Split only the keel facets crossed by a well. Keep the skin beneath
       # the workshop stairs fixed when the two long main covers are open.
@@ -215,7 +237,8 @@ def skin(flight):
     for k in range(6):
      if y>0 and k>=3:continue
      if y>0:
-      plate([a[k],a[k+1],V((a[k+1].x,y,2.5)),V((a[k].x,y,2.5))],'iron',.1,.012,Y)
+      r=[a[k],a[k+1],V((a[k+1].x,y,4.24)),V((a[k].x,y,4.24))]
+      for panel in tube_returns(r) if k==1 else [r]:plate(panel,'iron',.1,.012,Y)
      else:plate([a[k],a[k+1],b[k+1],b[k]],'iron',.12,.015,Y if y else -Y)
 def tail():
  part('Airframe / Upswept stern')
@@ -232,64 +255,54 @@ def tail():
       q=patch(a,b,k,face)
       plate(q,'carbon',.106,.012,Z*face)
       armour(q,(['navy','tile','silt'] if face>0 else ['metal','iron','iron'])[k],.079,.039,.135,face,.085,.014)
-   # Outboard side of the new sealed freight volume.
-   box((7.706,65.262,-.037),(.143,16.722,5.394),'iron',.025)
-   for y in [58.82,62.49,66.16,69.83,72.511]:
-    span=3.562 if y<72 else 1.641
-    box((7.807,y,-.723),(.109,span,3.852),'steel',.028,.076)
-    box((7.879,y,-1.467),(.051,span-.26,.611),'silt',.016,.035)
-    box((7.901,y,-1.794),(.046,span-.29,.047),'ochre',.006)
-   # Terminate the freight floors at the new outboard jambs. No fixed
-   # metal hangs across the lower leaf or its sidecar actuators.
+   # Outer pressure skin from the forward freight frame to the rear jamb.
+   x=SPEC['cargoEdge']+.16
+   y0,y1=SPEC['cargoFore'],SPEC['cargoHatches']['face']-.36
+   box((x,(y0+y1)/2,.808),(.141,y1-y0,7.017),'iron',.025)
+   for j in range(6):
+    span=(y1-y0)/6
+    y=y0+span*(j+.5)
+    box((x+.103,y,.674),(.109,span-.042,6.588),'steel',.028,.076)
+    box((x+.175,y,-1.467),(.051,span-.26,.611),'silt',.016,.035)
+    box((x+.197,y,-1.794),(.046,span-.29,.047),'ochre',.006)
    margin=RAMP_WEB-.05
-   run=7.72-margin
-   box((margin+run/2,72.214,-2.613),(run,2.686,.215),'iron',.033,.076)
-   box((margin+run/2,72.251,-2.762),(run-.181,2.477,.139),'metal',.036,.159)
-   for k in range(3):
-    box((margin+run*(k+.5)/3,72.213,-2.862),(run/3-.143,2.33,.091),'steel',.022,.116)
-   box((5.47,72.196,2.641),(4.507,2.44,.158),'steel',.018,.087)
- # The fixed tail extends past the swing leaf. Leave the cargo shoulder clear.
- with frame((0,SPEC['stations'][-1]-67,0)):_fixed_tail()
-def _fixed_tail():
- # Fixed overhead fairing, rising clear of the bottom ramp leaf.
- rows=[(67,7.795,5.25,2.68),(71.5,7.79,5.2,1.0),(72.5,7.79,5.18,1.43),(78,4.29,5.1,3.8)]
- for s in [-1,1]:
-  with frame(mirror=s):
-   for (a,w,h,f),(b,t,j,g) in zip(rows,rows[1:]):
-    def lineAt(y,r,z,k):
-     e=min(1.24,(z-k)*.42)
-     return [V(i) for i in [(0,y,z),(.42*r,y,z-.03),(.82*r,y,z-e*.48),(r,y,z-e),(r,y,k+e*.24),(.81*r,y,k),(0,y,k)]]
-    left=lineAt(a,w,h,f);right=lineAt(b,t,j,g)
-    for k,mat in enumerate(['navy','chalk','tile','iron','black','iron']):
-     q=[left[k],left[k+1],right[k+1],right[k]]
-     # Above the extended port and starboard freight holds the underside
-     # stays above the ceiling. It drops only over the ramp aperture.
-     if a==67 and k in (3,4,5):
-      if k==3:
-       plate([(w,a,2.62),(w,a,h-1.235),(t,b,j-1.235),(t,b,1.31),(w,69.41,2.62)],'iron',.113,.018,X)
-      elif k==4:
-       plate([(RAMP_WEB,69.44,2.625),(w,69.44,2.625),(t,b,1.28),(RAMP_WEB,b,1.019)],'iron',.092,.017,-Z)
-       plate([(RAMP_WEB,67,2.68),(RAMP_WEB,69.44,2.625),(RAMP_WEB,b,1.019)],'metal',.115,.012,X)
-      else:
-       plate([(0,67,2.5),(RAMP_WEB,67,2.5),(RAMP_WEB,b,1),(0,b,1)],'iron',.14,.02,-Z)
-      continue
-     plate(q,'steel',.14,.02,(0,0,1) if k<3 else (1,0,0) if k==3 else (0,0,-1))
-     if k<3:armour(q,mat,.105,.039,.19)
-     if k==1 and a==72.5:armour(sub(q,.132,0,.288,1),'silt',.145,.008,.02,1,.04)
-   # Hollow pressure casing. The aft face lies beyond the last pallet,
-   # and the lock jambs remain entirely outside the vehicle clearance.
-   casing=SPEC['bayWidth']/2-RAMP_WEB
-   box((RAMP_WEB+casing*.5,68.188,-.027),(casing,2.373,5.208),'steel',.042,.073)
-   box((5.092,69.376,-.034),(5.333,.191,5.243),'steel',.072,.082)
-   for j in range(4):
-    box((3.42+j*1.093,69.512,.045),(.955,.226,4.532),'iron',.046,.069)
-    for h in [-1.739,1.71]:
-     box((3.42+j*1.093,69.666,h),(.736,.093,.279),'black',.023)
-   box((RAMP_WEB,68.12,0),(.234,2.316,5.08),'metal',.034,.081)
-   box((RAMP_WEB-.01,69.271,.3),(.18,.086,3.68),'warmL',.025)
-   box((6.92,69.754,1.19),(1.238,.291,1.862),'black',.064,.127)
-   for z in (1.83,-1.71):
-    box((4.89,69.771,z),(1.25,.178,.072),'redL',.018)
+   run=x+.14-margin
+   length=y1-70.86
+   box((margin+run/2,70.86+length/2,-2.651),(run,length,.218),'iron',.03,.076)
+   for j in range(3):
+    y=70.86+length*(j+.5)/3
+    box((margin+run/2,y,-2.783),(run-.169,length/3-.044,.092),'metal',.026,.13)
+    for k in range(4):
+     box((margin+run*(k+.5)/4,y,-2.861),(run/4-.124,length/3-.23,.072),'steel',.019,.065)
+   # Close the web between the ramp arms and the taller freight hold.
+   box(((RAMP_WEB+5.47)/2,73.9,.819),(5.47-RAMP_WEB,5.78,6.91),'steel',.04,.064)
+   box((RAMP_WEB,72.21,.04),(.213,2.32,4.97),'metal',.024,.056)
+   # The lower ramp alone swings. Its unchanged sloping head seal is
+   # independent of the higher roof over the crane and the outer lanes.
+   plate([(0,71,2.50),(RAMP_WEB,71,2.50),(RAMP_WEB,75.5,1),(0,75.5,1)],'iron',.14,.02,-Z)
+   plate([(0,71,2.50),(RAMP_WEB,71,2.5),(RAMP_WEB,71,4.36),(0,71,4.36)],'navy',.089,.012,Y)
+   for j in range(5):
+    u=.44+j*.786
+    box((u,70.937,3.298),(.704,.106,1.445),'steel',.017,.064)
+    box((u,70.872,3.273),(.557,.035,.956),'iron',.007,.061)
+   roof_rows=[(71,9.26,6.85,2.5),(75.5,9.26,6.8,1.),(77.24,9.24,6.8,1.75),
+              (79.15,7.11,6.15,2.573),(82,4.29,5.1,3.8)]
+   def contour(y,r,h,z):
+    # High outer shelf over each hatch. It closes back to the existing
+    # transom without lowering the fixed ramp brow into the loading path.
+    lip=min(5.43,r*.948)
+    return [V(p) for p in [(0,y,h),(.38*r,y,h-.04),(.83*r,y,h-.308),
+            (r,y,h-.718),(r,y,max(4.425,z+.3)),(lip,y,max(4.416,z+.24)),(lip,y,z),(0,y,z)]]
+   for left,right in zip(roof_rows,roof_rows[1:]):
+    l=contour(*left);r=contour(*right)
+    for k in range(7):
+     if k>=5 and left[0]==71:continue
+     q=[l[k],l[k+1],r[k+1],r[k]]
+     face=Z if k<3 else X if k in (3,5) else -Z
+     plate(q,'iron',.112,.018,face)
+     if k<=3:armour(q,('navy','tile','shell','iron')[k],.094,.037,.126)
+   # Angled cheek closes the high shoulder to the legacy actuator land.
+   plate([(RAMP_WEB,71,2.5),(RAMP_WEB,75.5,1.),(RAMP_WEB,75.5,4.45),(RAMP_WEB,71,4.45)],'metal',.081,.012,X)
 
 def forebody():
  part('Airframe / Sensor array')
@@ -372,16 +385,22 @@ def hatch_side():
       box((s*(half-.072),0,0),(.17,2.55,.12),'iron',.005)
       box((0,s*1.211,0),(2*half-.276,.16,.12),'iron',.005)
      skin(rect(0,0,2*half,2.56,.019),flat,.071,.046,'steel',.009,[hole],.18)
-    for w,r,mat in [(.14,1.38,'black'),(.29,1.18,'rim'),(.34,1.02,'carbon'),(.39,.97,'brass')]:
-     ring((0,-w,0),r,r-.13,.16,mat,Y,16,.024)
-    ring((0,-.239,0),.855,.795,.374,'iron',Y,64,.007)
-    ring((0,-.389,0),.871,.778,.038,'rim',Y,64,.004)
-    for j in range(8):
-     with frame((0,-.4,0),roll=j*45):
-      box((0,0,1.135),(.22,.22,.21),'metal',.02)
-      fastener((0,-.12,1.135),-Y,.055)
-    for x in (.34-half,half-.34):
-     box((x,-.132,.05),(.153,.153,1.834),'iron',.015,.033)
-     box((x,-.19,.05),(.094,.14,1.72),'tealL',.014)
+    # A scarfed annulus transfers the docking loads into the outer plate.
+    # The lug seats, guides and seal all lie within 52 mm of its surface.
+    from atelier import lathe
+    with facing((0,0,0),out=-Y):
+     lathe((0,0,0),[(.058,1.186),(.072,1.186),(.084,1.129),(.093,1.047),(.094,.883),
+           (.114,.848),(.114,.794),(.094,.778),(.047,.778),(.047,.812),(.06,.815),(.058,1.186)],
+           'tile',n=80,cap=False)
+     for r,b,h,w,mat in [(.788,.778,.088,.034,'iron'),(.852,.829,.114,.009,'titanium'),
+                         (.825,.8,.116,.008,'rubber'),(.94,.902,.094,.006,'iron'),
+                         (1.038,1.03,.094,.003,'mustard'),(1.092,1.076,.09,.005,'steel')]:
+      ring((0,0,h),r,b,w,mat,Z,80,.001)
+     for j in (-1,1):
+      x=j*(half-.344)
+      for z in (-.71,.71):
+       box((x,z,.074),(.129,.408,.013),'iron',.003,.026)
+       box((x,z,.081),(.017,.355,.004),'tealL',.001)
+      box((x,0,.073),(.01,.936,.004),'mustard')
 def exterior(flight):
  rng.seed(488);skin(flight);forebody();tail();weapons();nacelles(flight);hatch_side()

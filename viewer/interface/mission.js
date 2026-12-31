@@ -16,6 +16,15 @@ const rows=`
   <h3>Mission bays <span data-capacity></span></h3>
   ${pack('A','Fore')}${pack('B','Aft')}
   ${cameras(['bays','Mission deck'],['magazine','Open covers'])}
+  <h3>Freight deck <span>24 TEU</span></h3>
+  <div class="iv-shot-list" role="group" aria-label="Hold loadout">
+    <button type="button" data-load="apc">APC</button>
+    <button type="button" data-load="empty">Empty</button>
+    <button type="button" data-load="freight">24 TEU</button>
+  </div>
+  ${cameras(['stowage','Stowage'],['hoists','Hoists'],['gantry','Gantry'])}
+  <h3>Roof access <span>Dorsal airlock</span></h3>
+  ${cameras(['rescue','Ride lift'],['rescuelid','Roof doors'])}
   <h3>Escape pod <span>6 seats</span></h3>
   ${switcher('Bridge hatch',['podHatch'])}${switcher('Separation preview',['separate'])}
   ${cameras(['rescuedeck','Bridge floor'],['lifeboat','Inside pod'],['eject','Separation'])}
@@ -43,6 +52,7 @@ export function missionPanel({panel,on,select,action}){
   const inner=panel.querySelector('.iv-scroll')
   inner.innerHTML=rows
   const capacity=inner.querySelector('[data-capacity]')
+  const loads=[...inner.querySelectorAll('[data-load]')]
   const packs=[...inner.querySelectorAll('[data-pack]')]
   const shots=[...inner.querySelectorAll('[data-shot]')]
   const commands=[...inner.querySelectorAll('[data-run]')].map(button=>({
@@ -52,7 +62,8 @@ export function missionPanel({panel,on,select,action}){
     const button=e.target.closest('button')
     if(!button||button.disabled)return
     const {shot,pack,run}=button.dataset
-    if(shot)select(shot)
+    if(button.dataset.load)action('load',button.dataset.load)
+    else if(shot)select(shot)
     else if(pack)action('pack',pack.split(' '))
     else if(run)action('equipment',run.split(' '))
   })
@@ -60,6 +71,7 @@ export function missionPanel({panel,on,select,action}){
     if(b.getAttribute('aria-pressed')!==String(v))b.setAttribute('aria-pressed',String(v))
   }
   return state=>{
+    for(const button of loads)press(button,!state.handling&&(state.load||'apc')===button.dataset.load)
     const fit=state.packs??defaultPacks
     const count=Object.values(fit).filter(p=>p==='missiles').length
     const cells=count*ship.magazine.doors*ship.magazine.perDoor

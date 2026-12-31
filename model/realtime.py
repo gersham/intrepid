@@ -3,6 +3,7 @@ Model-space is metres. Only bevel tessellation, materials and the grouping diffe
 """
 from kit import *
 import render, mechanisms, outfitting, finish, alloys, drop, ramp_motion, atelier_suit, share
+import freight as loading,rooflift
 import cargo_hatches,folding,gates,scoops,foredeck,fuel_hatches
 import numpy as np
 import atelier_desk
@@ -38,6 +39,8 @@ def deployment():
 ARMS=deployment()
 def group(part):
  if share.MARK in part or part in mechanisms.MOTION or part.startswith('Airframe / Survey '):return part
+ if part in loading.RIG or part in rooflift.RIG:return part
+ if part.startswith(loading.APC):return loading.APC
  if part in atelier_desk.DESKS:return part
  if part in gates.MOTION or part in scoops.MOTION or part in fuel_hatches.MOTION:return part
  if part.startswith(foredeck.MOUNT):return foredeck.MOUNT
@@ -198,7 +201,7 @@ def instances(data,meta,protos,accessor,material,dg):
    parent.setdefault('children',[]).append(len(data['nodes']))
    # gltfpack keeps only named nodes below their section, where visibility is switched.
    placements=np.round(np.hstack([shift,turn]),7).tolist()
-   data['nodes'].append(dict(name=mesh['name']+'_'+slug,mesh=len(data['meshes'])-1,extras=dict(placements=placements)))
+   data['nodes'].append(dict(name=mesh['name']+'_'+slug,mesh=len(data['meshes'])-1,extras=dict(placements=placements,**({'twistHead':True} if any(u.split(share.MARK)[-1] in ('ISO turn','Tier turn','Hoist turn') for u in users) else {}))))
    meta['bounds'][slug]=[lo.tolist(),hi.tolist()]
    stats=meta['meshStats'][slug];stats['triangles']+=tris*len(shift);stats['draws']+=len(prims);count+=tris*len(shift)
    print('Shared',mesh['name'],area,len(shift),'x',tris,'triangles',len(prims),'draws',flush=True)
@@ -252,7 +255,7 @@ def export(style,berth=False):
  for (kind,m),items in objects.items():groups.setdefault(kind,[]).append((m,items))
  fittings=folding.rig()
  freight=cargo_hatches.rig()
- meta=dict(mechanisms=[],modules={},deployment=dict(cargo=[],cabin=[]),groups={},lights=lamps,gates=[],consoles=[],scoops=[],fuel=[],doors=[],bounds={},meshStats={},landing=[],lock=[],tracks=drop.TRACKS)
+ meta=dict(loadRig=[],roof=[],apc=None,mechanisms=[],modules={},deployment=dict(cargo=[],cabin=[]),groups={},lights=lamps,gates=[],consoles=[],scoops=[],fuel=[],doors=[],bounds={},meshStats={},landing=[],lock=[],tracks=drop.TRACKS)
  if not berth:
   import rockbed,landing_pads
   meta['terrain']=dict(**rockbed.terrain(),centres=SHIP['landingGear'],travel=landing_pads.BEAM-landing_pads.JOINT)
@@ -262,6 +265,21 @@ def export(style,berth=False):
  for idx,(area,items) in enumerate(groups.items()):
   slug='SC07_'+str(idx+1).zfill(2)+'_'+area.rsplit(' / ',1)[-1].replace(' ','_')
   origin=np.zeros(3,dtype='<f4');node=dict(name=slug,mesh=idx,extras=dict(section=area))
+  if area==loading.APC:
+   meta['apc']=slug
+   node['extras']['payload']='apc'
+  if area in loading.RIG:
+   rule=loading.RIG[area]
+   origin[:]=rule['pivot']
+   node['translation']=origin.tolist()
+   meta['loadRig'].append(dict(name=slug,**rule))
+   if rule['role'] in ('lower','upper','loader','bogie','rod'):node['extras']['payload']='freight'
+  if area in rooflift.RIG:
+   rule=rooflift.RIG[area]
+   if rule['role']=='columns':
+    origin[:]=[0,-.12,SHIP['crossroads']['rescue']]
+    node['translation']=origin.tolist()
+   meta['roof'].append(dict(name=slug,pivot=origin.tolist(),**rule))
   if area in mechanisms.MOTION:
    rule=mechanisms.MOTION[area]
    origin[:]=rule['pivot']
@@ -327,10 +345,14 @@ def export(style,berth=False):
   glb(WORK/'Berth-raw.glb',data,bin)
  else:
   assert len(meta['deployment']['cargo'])==2 and len(meta['deployment']['cabin'])==len(fittings)
-  assert len(meta['fuel'])==len(fuel_hatches.MOTION)==4
+  assert meta['apc'] and len(meta['loadRig'])==len(loading.RIG)>=52
+  assert len(meta['roof'])==len(rooflift.RIG)==7
+  assert len(meta['fuel'])==len(fuel_hatches.MOTION)==8
   assert len(meta['scoops'])==len(scoops.MOTION)==12 and meta['turret'] in meta['groups']
-  assert len(meta['gates'])==2*len(gates.GATES) and all(
-   sum(item['gate']==key for item in meta['gates'])==2 for key in gates.GATES)
+  assert len(meta['gates'])==len(gates.MOTION)
+  for key in gates.GATES:
+   leaves=5 if key.startswith(('shaft','storeP4','storeS4')) else 2
+   assert sum(item['gate']==key for item in meta['gates'])==leaves,key
   assert len(meta['mechanisms'])==len(mechanisms.MOTION) and len(meta['modules'])==12
   assert len(meta['doors'])==8 and len(meta['landing'])==len(ARMS) and len(meta['lock'])==len(drop.MOTION)
   glb(WORK/'Intrepid-raw.glb',data,bin)

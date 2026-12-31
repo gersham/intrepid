@@ -14,6 +14,7 @@ export function flightControls(state) {
   const buttons = new Set();
   function release() {
     rate.set(0, 0, 0);
+    state.turnLoad = 0;
     buttons.clear();
   }
   function reset() {
@@ -42,6 +43,7 @@ export function flightControls(state) {
     impulse.copy(rate).multiplyScalar(blend / damping).addScaledVector(command, dt - blend / damping);
     rate.lerp(command, blend);
     if (rate.lengthSq() < 1e-8) rate.set(0, 0, 0);
+    state.turnLoad = Math.min(1,rate.length());
     const angle = impulse.length();
     if (angle < 1e-10) return;
     q.multiply(step.setFromAxisAngle(impulse.divideScalar(angle), angle)).normalize();

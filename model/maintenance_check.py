@@ -82,7 +82,9 @@ def sliding():
   n=v@normal
   if g['travel']=='up':
    assert v[:,2].min()>2.118 and abs(n).max()<.051,(key,n.min(),n.max())
-   assert abs(closed[:,2].min()-(1.041 if h<2 else .002))<.003
+   if ' slat ' in key:
+    assert v[:,2].max()<2.57 and abs(closed[:,2].min()-(.002+.417*(int(key[-1])-1)))<.003
+   else:assert abs(closed[:,2].min()-(1.041 if h<2 else .002))<.003
    data_by_gate.setdefault(g['id'],[]).append((n.min(),n.max()))
   else:
    direction=np.sign(delta@forward)
@@ -96,19 +98,65 @@ def sliding():
    data_by_gate.setdefault(g['id'],[]).append(None)
  assert set(data_by_gate)=={key for key,g in gates.GATES.items() if g['kind']!='external'}
  for key,leaves in data_by_gate.items():
-  assert len(leaves)==2
+  assert len(leaves)==(5 if key.startswith(('shaft','storeP4','storeS4')) else 2)
   if leaves[0] is not None:
-   one,two=sorted(leaves)
-   assert one[1]+.006<two[0],(key,one,two)
+   for one,two in zip(sorted(leaves),sorted(leaves)[1:]):
+    assert one[1]+.006<two[0],(key,one,two)
  print('Clear at both stops and in transit:',sum(1 for l in data_by_gate.values() if l[0] is None),'split doors and',sum(1 for l in data_by_gate.values() if l[0] is not None),'overhead doors')
 
+def glazing():
+ import gates
+ # Each pane must be a real clear opening through every layer of its
+ # leaf. Sample the centre and both axes against opaque faces only.
+ seen=set();count=0
+ for key,rule in gates.MOTION.items():
+  g=gates.GATES[rule['gate']]
+  v,f,l=boxes(lambda k:k==key)
+  glass=[face for face,(_,mat) in zip(f,l) if mat=='glass']
+  if not glass:continue
+  seen.add(g['id']);count+=1
+  angle=radians(g['angle']);u=np.array([cos(angle),sin(angle),0])
+  n=np.array([-u[1],u[0],0])
+  p=v[list(set(i for face in glass for i in face))]
+  centre=p.mean(axis=0)
+  opaque=bvh((v,[face for face,(_,mat) in zip(f,l) if mat!='glass']))
+  for point in [centre,centre+.041*u,centre-.041*u,centre+[0,0,.049],centre-[0,0,.049]]:
+   assert opaque.ray_cast(point-.12*n,n,.24)[0] is None,(key,'blind glazing',point)
+ assert seen=={g['id'] for g in gates.GATES.values() if not gates.private(g)}
+ print('Clear sightlines through',count,'panes in',len(seen),'public doors. Cabin and head doors are solid.')
+
 def rescue():
- y=SHIP['crossroads']['rescue']
- xx=boxes(lambda p:p=='Airframe / Rescue hatch')
- assert abs(np.mean([min(xx[0][:,1]),max(xx[0][:,1])])-y)<.01
- clear=obstructions((-.278,y-.283,2.568),(.278,y+.283,5.024))
- assert not clear,('blocked rescue hatch',clear)
- print('Rescue barrel clear on common axis at',y)
+ import rooflift,airframe_check
+ y=SHIP['crossroads']['rescue'];d=SHIP['roofLift']
+ assert d['lid']-d['lock']>2.2 and d['lock']-.11>d['inner']+.04
+ airframe_check.check_rescue_lid()
+ # Exact full strokes against the complete pressure barrel, corridor, tanks
+ # and roof skins. The weather leaves unseat vertically before moving aside.
+ scene=boxes(lambda k:k not in rooflift.RIG,(-1.61,y-.8,-.20),(1.61,y+.8,5.6))
+ tree=bvh(scene)
+ clear=obstructions((-.299,y-.29,.02),(.299,y+.29,d['roof']+.22),('Roof lift /',))
+ assert not clear,('blocked dorsal lift',clear)
+ for k,rule in rooflift.RIG.items():
+  role=rule['role'];side=rule['side']
+  verts,faces,_=boxes(lambda path:path==k)
+  for q in np.linspace(0,1,81):
+   z=x=0
+   if role=='outer':
+    z=min(1,q*4)*d['unseat']
+    x=side*d['stroke']*max(0,(q-.25)/.75)
+   elif role=='inner':x=side*d['stroke']*q
+   elif role=='platen':z=d['roof']*q
+   elif role=='filler':z=.12*q
+   elif role=='columns':
+    assert verts[:,2].max()<0 and max(np.linalg.norm(verts[:,:2]-(0,y),axis=1))<.539
+    continue
+   else:raise AssertionError(role)
+   tree2=BVHTree.FromPolygons((verts+[x,0,z]).tolist(),faces)
+   hits=tree.overlap(tree2)
+   if hits:
+    u,v=hits[0]
+    raise AssertionError((k,q,scene[2][u],scene[0][list(scene[1][u])].round(4),verts[list(faces[v])].round(4)))
+ print('Dorsal airlock and lift clear at 81 poses on the junction axis at',y)
 
 def tubes():
  # Sweep a box through the fitted cylinder clearances and every trunk.
@@ -117,11 +165,11 @@ def tubes():
  from collections import Counter
  import itertools
  t=SHIP['tubes'];x=t['x'];c=t['cross']
- vertices,faces,labels=boxes(lambda p: True,(-6.25,c-.3,t['lower']),(6.25,t['end'],t['upper']+1.06))
+ vertices,faces,labels=boxes(lambda p: True,(-6.25,t['bow'],t['lower']),(6.25,t['tail'],t['tailHeight']+1.06))
  tree=bvh((vertices,faces))
  problems={}
- def check(name,a,b):
-  corners=list(itertools.product(*zip(a,b)))
+ def check(name,a,b,rise=0.):
+  corners=[(x,y,z+rise*(y-a[1])/(b[1]-a[1])) for x,y,z in itertools.product(*zip(a,b))]
   panels=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
   collisions=tree.overlap(BVHTree.FromPolygons(corners,panels))
   if collisions:
@@ -133,16 +181,32 @@ def tubes():
   for side in (-1,1):
    i=x*side
    check((lvl,side),(i-.206,c-.193,lo),(i+.206,t['end']-.245,hi))
+ def straight(key,x1,y1,x2,y2,h,rise=0.):
+  # The aft trunk sits over the cranes. Its 1.06 m envelope gives
+  # 943 mm to the ribs, including 196 mm above the viewer eye.
+  height=.921 if min(y1,y2)>e else .969
+  check(key,(min(x1,x2)-.197,min(y1,y2),h+.088),(max(x1,x2)+.197,max(y1,y2),h+height),rise)
+ h=t['upper'];f=t['bowBend'];e=t['tailBend'];r=t['width']/2
+ straight('bow',0,t['bow']+.245,0,f+.18,h)
+ straight('forward elbow',0,f-.18,t['bowX'],f+.18,h)
+ straight('through avionics',t['bowX'],f,t['bowX'],c,h)
+ for side in (-1,1):
+  i=side*x;j=side*t['tailX'];u=t['elbowHeight'];v=t['tailHeight']
+  straight(('first incline',side),i,t['end']-.245,i,e-r,h,u-h)
+  straight(('elbow',side),i,e-.189,j,e+.189,u)
+  straight(('second incline',side),j,e+r,j,t['tailRise'],u,v-u)
+  straight(('overhead',side),j,t['tailRise'],j,t['tail']-.245,v)
  for y in t['ladders']:
   for i in (-x,x):
    check((i,y),(i-.232,y-.227,t['lower']+.183),(i+.232,y+.227,t['upper']+.958))
  assert not problems,problems
- print('Upper and lower transfers, longitudinal runs and four ladder shafts clear')
+ print('Bow trunk, four inclines, two stern runs, upper and lower transfers and four ladder shafts clear')
 if __name__=='__main__':
  if '--slides' in sys.argv:
   import gates
   gates.build()
   sliding()
+  glazing()
   sys.exit(0)
  if '--pair' in sys.argv:pair()
  else:
@@ -152,6 +216,7 @@ if __name__=='__main__':
  torches()
  if '--pair' not in sys.argv:
   sliding()
+  glazing()
   docking()
   rescue()
   tubes()

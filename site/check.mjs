@@ -45,8 +45,25 @@ for(const item of all('[id]')){
   entries.add(item.id)
 }
 assert.equal(all('h1').length,1)
+assert.match($('.facts').textContent,/Freight capacity\s*24 TEU/)
+assert.match($('.instruments').textContent,/24 TEU · 6 port, 12 centre, 6 starboard/)
+assert.equal(all('#trailer [data-log]').length,8)
+assert.equal(all('.photo[data-group="Flight log"]').length,8)
+const film=$('#trailer video')
+assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !film.hasAttribute('autoplay'))
+assert.equal(film.getAttribute('preload'),'none')
+assert.equal(film.querySelector('track[kind="captions"]').getAttribute('src'),'films/Intrepid-trailer.vtt')
+assert.match(text('films/Intrepid-trailer.vtt'),/^WEBVTT[\s\S]+Then we don’t run/)
+for(const suffix of ['','-720p']){
+  const name='films/Intrepid-trailer'+suffix+'.mp4'
+  assert(film.querySelector('source[src="'+name+'"]'))
+  const data=readFileSync(local(name))
+  assert(data.indexOf('moov')>0 && data.indexOf('moov')<data.indexOf('mdat'))
+}
 assert.match($('.facts').textContent,/Acceleration limit\s*10 g/)
-assert.match($('.instruments').textContent,/1,000 c · No propellant · Velocity retained/)
+assert.match($('.instruments').textContent,/450 c · 100 GW · Velocity retained/)
+assert.match($('.instruments').textContent,/2 × 450 GW · 900 GW total/)
+assert.match($('.instruments').textContent,/100× thrust per jet watt · 360 GW combined draw/)
 assert.match($('.instruments').textContent,/Below 10⁻¹¹ s⁻² for each body/)
 assert.match($('.instruments').textContent,/2 × 100 MN · 200 MN total · 10 g limit/)
 assert(!source.includes('{{'))
@@ -97,8 +114,8 @@ function verify(href,from=base){
     else assert(entries.has(fragment),href)
   }
 }
-for(const node of all('[href],[src],[data-visit],[srcset]')){
-  for(const name of ['href','src','data-visit'])if(node.hasAttribute(name))verify(node.getAttribute(name))
+for(const node of all('[href],[src],[data-visit],[srcset],[poster]')){
+  for(const name of ['href','src','data-visit','poster'])if(node.hasAttribute(name))verify(node.getAttribute(name))
   if(node.srcset)for(const entry of node.srcset.split(','))verify(entry.trim().split(' ')[0])
 }
 for(const [,url] of text('flight.css').matchAll(/url\(([^)]+)\)/g))verify(url)
@@ -154,7 +171,7 @@ const visible=()=>all('.photo:not([hidden])')
 assert.equal(visible().length,12)
 assert.equal(all('.station-tabs button').length,8)
 assert.match($('.station-tabs [aria-pressed=true]').textContent,/Bridge/)
-assert.match($('.instruments').textContent,/2 × 36 cells by default/)
+assert.match($('.instruments').textContent,/2 × 36 cells fitted/)
 assert.match($('.instruments').textContent,/27,131 L · Six isolated tanks/)
 assert.match($('.instruments').textContent,/574.456 t graphite · 551,928 L torch water/)
 click('#more')

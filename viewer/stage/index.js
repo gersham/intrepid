@@ -132,6 +132,7 @@ function lighting(scene, renderer, hdr) {
 function cabinWeight(state, eye) {
   if (state.mode !== 'walk') return 0;
   if (!state.landed || state.zone === 'deck' || state.zone === 'tube' || state.zone === 'pod') return 1;
+  if (state.zone === 'roof') return 1 - MathUtils.smoothstep(state.roofProgress, .74, 1);
   if (state.zone === 'ramp')
     return 1 - MathUtils.smoothstep(eye.z, rampStation - .6, (rampStation + rampToe) * .5);
   return state.zone === 'car' && state.lockHeight < 1.4 ? 1 : 0;
@@ -142,7 +143,7 @@ function cabinWeight(state, eye) {
 function trackGroups(ship, meta, furniture) {
   const groups = [];
   const moving = [];
-  let turretVisible = false, lastPacks, rocky;
+  let turretVisible = false, lastPacks, rocky, lastLoad;
   const mechanisms = new Set((meta.mechanisms ?? []).map(e => e.name));
   const shutters = new Set([...meta.scoops, ...(meta.fuel ?? [])].map(part => part.name));
   const freight = new Set((meta.deployment?.cargo ?? []).map(part => part.name));
@@ -165,6 +166,11 @@ function trackGroups(ship, meta, furniture) {
     if (!area) return;
     // Sliders are culled when fully inside the pocket by the live controller.
     // Never restore the stowed bounds over their moving positions.
+    if (node.name === meta.apc || area.startsWith('Load / ') || area.startsWith('Roof lift / ')) {
+      articulated.add(node.name);
+      moving.push({ node, orientation: node.quaternion.clone(), position: node.position.clone() });
+      return;
+    }
     if (area.includes(' / Doors / ')) {
       articulated.add(node.name);
       if (area.startsWith('Airframe /')) moving.push({ node, orientation: node.quaternion.clone(), position: node.position.clone() });
@@ -217,11 +223,14 @@ function trackGroups(ship, meta, furniture) {
       if (state.landed) {
         if (exterior && (outside || openStern)) show = true;
         if (area === 'Airframe / Landing covers') show=false;
+        if (area === 'Crew deck / Dorsal well' && (state.roofUp || state.roofProgress)) show=true;
         if (area.startsWith('Crew deck / Fore lift') || area.startsWith('Vehicle deck /')) show=true;
       }
       node.visible = visible && show && (node.name !== meta.turret || !!state.turret);
     }
     let changed = turretVisible !== !!state.turret || state.packs !== lastPacks || rocky !== state.rough;
+    changed ||= lastLoad !== state.tally;
+    lastLoad = state.tally;
     lastPacks = state.packs;
     rocky = state.rough;
     turretVisible = !!state.turret;

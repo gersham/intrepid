@@ -24,9 +24,11 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 ## Flight specification
 
-Intrepid’s twin plasma torches trade thrust for endurance by varying exhaust velocity. Each can deliver 100 MN. Flight control limits the combined thrust to 200 MN and acceleration to 10 g. Cruise endurance is measured in days. The electrically powered 1,000 c jump drive consumes no propellant. It preserves the ship’s velocity and must clear every body’s tidal exclusion zone along the entire route.
+Two 450 GW matter–antimatter plants supply up to 900 GW. Intrepid carries 5.2 kg of antimatter and 5.2 kg of elemental matter, divided evenly between two [ventral canister ports](https://gersham.github.io/intrepid/viewer/#canisters). The 100 GW jump field at 450 c uses 1.442 kg of each reactant in 30 days. The nominal 90-day passage covers 110.88 light-years and leaves 0.874 kg each before other loads. Jump preserves velocity and requires a clear tidal corridor along the entire route.
 
-See [Flight and navigation](FLIGHT.md) for the jump calculation, operating modes and example Earth–Moon and Earth–Mars missions. Keep fixed ratings in [ship.json](ship.json) under `systems`. Keep illustrative power, mass, reserves and travel times in the flight reference. The [viewer guide](viewer/CONTRACT.md#seating-and-flight) describes the controls available today.
+The two 100 MN plasma torches deliver 100 times the thrust per jet watt at a given exhaust velocity. The pair draws 360 GW and routes 288 GW to the jets, equivalent to 28.8 TW for thrust calculations. Propulsion draws 7.210 g per hour from each reactant supply. The reference load lasts 88.09 hours at 1 g or 52 min 56 s on maximum command. The acceleration limit is 10 g. At 0.5 g the carbon and water last 352.37 hours, or 14.68 days. Run `python3 model/propulsion.py` to reproduce the estimates.
+
+See [Flight and navigation](FLIGHT.md) for the jump calculation, operating modes and example Earth–Moon and Earth–Mars missions. Keep fixed ratings in [ship.json](ship.json) under `systems`. Keep worked examples of mass, reserves and travel times in the flight reference. The [viewer guide](viewer/CONTRACT.md#seating-and-flight) describes the controls available today.
 
 When changing a flight rule, update the [shared ratings](web/flight.mjs), [plan descriptions and import handling](template.html) and [technical readout](site/build.mjs) together. Run the full web build and site check below. The build exercises saved plans and regenerates the briefing, plans and viewer in `docs/`.
 

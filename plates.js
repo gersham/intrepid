@@ -42,7 +42,7 @@ const sheetViews={
  arms:['armament','Modular mission bays','magazine',844],
  cuts:['sections','Transverse sections','jump',848],
  gear:['gear','Landing gear','eng',846],
- tubes:['tubes','Jeffries tubes','shaftS1',919],
+ tubes:['tubes','Jeffries tubes','shaftS1',1150],
  refuel:['refuel','Ground refuelling','scoopS',849],
  airframe:['airframe','Outer hull','dome',1124],
  rescue:['escape-pod','Escape pod','bridge',890],
@@ -69,19 +69,19 @@ function frameTitle(){
  const cell=tankById.get(sel)
  const [first,second]={
   main:['88.20 m overall    /    45.61 m over fittings','CREW  0.00 m     BAY  −2.50 m'],
-  bay:[fixed(s.bayWidth)+' × 14 m    /    5 m high','DECK 02     STA 61.00 – 77.25'],
+  bay:[fixed(s.bayWidth)+' × 14 m    /    '+fixed(s.bayHeight)+' m high','DECK 02     STA 59.80 – 80.05'],
   flight:['7.60 × 7.85 m    /    3 stations','DECK 01     STA 30.55 – 38.40'],
   mess:['Wardroom, galley and lounge','DECK 01     STA 10.00 – 16.00'],
   lift:['Ø '+(s.lift.radius*2).toFixed(2)+' m    /    '+s.lift.travel.toFixed(2)+' m travel','FORE LOCK     STA 02.00'],
-  side:['88.20 m overall    /    8.50 m deep','STEPPED CUT     FORE AT LEFT'],
+  side:['88.20 m overall    /    8.50 m plant span','STEPPED CUT     FORE AT LEFT'],
   quarters:['3 crew    /    2 guest berths','DECK 01     STA 16.00 – 29.00'],
-  guest:['2 folding bunks    /    private head','DECK 01     STA 22.35 – 29.00'],
+  guest:['2 folding bunks    /    shared head','DECK 01     STA 22.35 – 29.00'],
   workshop:['12 open risers per flight    /    2.50 m fall','DECK 01 – 02     STA 54.80 – 61.00'],
-  loading:['2.40 × 3.20 m    /    100° swing','DECK 02     STA 77.25'],
+  loading:['2.80 × 6.60 m    /    100° swing','DECK 02     STA 80.05'],
   clinic:['Shared fore passage','DECK 01     STA 04.00 – 10.00'],
   bridge:['Twin suit rooms and docking locks','DECK 01     STA 29.00 – 42.00'],
-  tubes:['Four ladders    /    two service levels','ACCESS     STA 39.64 – 54.04'],
-  machinery:['Twin antimatter plants    /    8.50 m span','SYSTEMS     STA 42.00 – 54.80'],
+  tubes:['Four ladders    /    two service levels','ACCESS     STA 06.38 – 82.84'],
+  machinery:[s.systems.power.plants+' × '+s.systems.power.maxGWEach+' GW    /    '+s.systems.jump.drawGW+' GW in jump','SYSTEMS     STA 42.00 – 54.80'],
   torches:['Twin 19 m cores    /    5.5 m nozzles','PROPULSION     STA 52.00 – 76.50'],
   tankage:cell?[tankDecimal(cell.volume)+' m³ internal   /   '+tankDecimal(cell.massKg)+' kg',
     (cell.id+'   /   '+(cell.kind==='fresh'?'Bow':cell.bank)+'   /   '+tankServices[cell.kind].name).toUpperCase()]:
@@ -114,7 +114,7 @@ function frameFoot(){
   const note={
    flight:'Side doors open directly onto both passages at station 34.08',
    mess:'Exterior camera feed above the curved settee',
-   quarters:'A fifth WC and shower open directly onto the centre passage',
+   quarters:'Three en suite heads    /    Shared facilities opposite the guest office',
    guest:'Both bunks fold against the port wall',
    workshop:'A pressure lock separates each stair from the crew deck',
    loading:'Each hatch swings clear of the ramp around its outboard hinge',
@@ -122,7 +122,7 @@ function frameFoot(){
    bridge:'The bridge, both inner doors and both docking collars share a centreline',
    side:'Port rooms and plant in section    /    Gear projected',
    lift:'Gates and pressure leaves seal before the cabin moves',
-   tubes:'The shafts are outside the reactor casings and forward of the main gear wells',
+   tubes:'The four ladder hatches open inside the stores. Seal the hatch before climbing.',
    machinery:'Three grated crossings serve both sides of the drive and the plant banks',
    torches:s.systems.torch.units+' × '+s.systems.torch.thrustMNEach+' MN    /    '+s.systems.torch.sustainedG+' g control limit    /    Four louvres per 5.60 × 2.25 m exit',
    tankage:'Both reference masses exclude cargo. Flight controls limit acceleration to '+s.systems.torch.sustainedG+' g.',
@@ -213,7 +213,7 @@ function planGeometry(rooms,ids=null){
  if(keep('jump')||keep('core')||keep('eng'))out+=plantDetails(keep)
  if(keep('engineP'))out+=torchDetails()
  if(keep('scoopS'))out+=wingDetails(keep)
- if(keep('storeP1')||keep('storeP3')||keep('dome'))out+=storageDetails(keep)
+ if(keep('storeP1')||keep('storeP2')||keep('dome'))out+=storageDetails(keep)
  if(keep('evaP'))out+=suitRacks()
  if(keep('join'))out+=dot(0,s.crossroads.rescue,.555,'#172936',amber,.069)+line(circle(0,s.crossroads.rescue,.38),'#c18c51',.044)
  if(keep('bay'))out+=detail==='workshop'?stairPlan()+observationWindows():bayLevel()
@@ -262,7 +262,7 @@ function generalSheet(rooms){
  label('crew2',1,4.82,22.66,22.66,121,'Crew 02','Single berth')
  label('guest',-1,4.916,24.536,24.536,116,'Office / guest','2 folding bunks',amber)
  label('wc',1,2.586,27.891,27.891,121,'Shared head')
- label('join',-1,3.21,29.79,29.79,116)
+ label('join',-1,3.21,29.79,29.79,116,'Junction  /  Roof lift')
  for(const i of [-1,1]){
   const p=i===1?'S':'P'
   label('store'+p+1,i,6.32,30.58,i<0?31.42:30.12,150)
@@ -272,14 +272,14 @@ function generalSheet(rooms){
   label(i<0?'port':'stbd',i,4.55,41.35,41.35,164,i===1?'Starboard passage':undefined,'',aqua)
   label('store'+p+2,i,7.52,43.74,43.74,164)
   label('scoop'+p,i,11.51,47.04,46.91,193,'Intake scoop','',glass)
-  label('store'+p+3,i,6.58,49.25,49.2,206)
+  label('shaft'+p+2,i,s.tubes.x,s.tubes.ladders[1],49.2,206,'Aft ladder','Both levels',aqua)
   label(i<0?'p1':'p2',i,2.9,51.04,51.04,208)
   label('engine'+p,i,11.94,54.7,53.86,227,i>0?'Starboard torch':'Port torch',i>0?'19 m core':'',amber)
   label('tank'+p+1,i,8.41,61.11,57.51,243,'Tanks '+p+'1')
   label('store'+p+4,i,9.53,56.55,59.52,242,'Torch access',undefined,amber)
   label('tip'+p,i,21.24,62.52,62.52,263,i>0?'Stbd beam':'Port beam','',amber)
   label('tank'+p+2,i,16.39,66.21,66.21,263,'Tanks '+p+'2')
-  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo','16.25 m long')
+  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo',fixed(s.cargoEnd-s.cargoFore,2)+' m  /  6 TEU')
  }
  label('bridge',1,3.44,36.57,36.29,150,undefined,'3 stations  /  4 jump seats',glass)
  label('core',-1,2.81,40.2,37.27,150,'Avionics')
@@ -361,11 +361,11 @@ function accessSheet(rooms){
  const ids=['join','port','stbd','bridge','core','storeP1','storeS1','evaP','evaS','lockP','lockS','weaponsP','weaponsS']
  let out=outlineGrid(k,ox,oy,sheetViews.bridge[3])
  out+=`<clipPath id="eva"><rect x="0" y="140" width="720" height="${Y(42)-137}"/></clipPath><g clip-path="url(#eva)">`+groupAt(ox,oy,k,planGeometry(rooms,ids))+'</g>'
- out+=font(360,112,'Overhead rescue hatch',12.5,amber)+rule(`M360 119V${Y(29.29)}`,amber,1.2)
+ out+=font(360,112,'DR-01    /    Roof lift',12.5,amber)+rule(`M360 119V${Y(29.29)}`,amber,1.2)
  for(const i of [-1,1]){
   const p=i>0?'S':'P',a=i>0?'start':'end'
   out+=micro(360+i*331,102,i<0?'PORT':'STARBOARD',aqua,i>0?'end':'start')
-  for(const [id,x,y,ty,v,sub] of [['store'+p+1,6.23,30.68,30.52,'Store '+p+'1',''],['lock'+p,7.48,34.08,33.41,'Airlock','Docking'],['weapons'+p,7.49,37.25,37.09,'Lockers','Weapons'],['eva'+p,7.16,40.02,39.95,'Suit room','4 suits']])
+  for(const [id,x,y,ty,v,sub] of [['store'+p+1,6.23,30.68,30.52,'Bay '+p+'1','2 H6  ·  4 D8'],['lock'+p,7.48,34.08,33.41,'Airlock','Docking'],['weapons'+p,7.49,37.25,37.09,'Lockers','Weapons'],['eva'+p,7.16,40.02,39.95,'Suit room','4 suits']])
    out+=leader(X(i*x),Y(y),360+i*269,Y(ty),idText(id,v),sub,bodyColor(id),a,82,id)
   out+=micro(X(i*4.55),Y(42.78),i<0?'PORT PASSAGE':'STBD PASSAGE',aqua)
   out+=rule(`M${X(i*4.55)} ${Y(40.47)}v36l-5 -7m5 7l4 -7`,aqua,1.42)

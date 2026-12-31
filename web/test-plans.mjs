@@ -38,7 +38,9 @@ const expected={
  'escape-pod':'#lifeboat','launch-deck':'#probeplan','tankage':'#tankage',
  'armament-16':'#magazine','compact-closed':'#magazine?doors=0'
 }
+// Allow pending DOM events to release each large SVG before moving on.
 for(const key of new Set([...views,...sheets,'armament-16','loading?shut=1&hatches=1'])){
+  await new Promise(setImmediate)
   evaluate('readHash('+JSON.stringify(key)+')')
   const current=checkLink(key)
   if(expected[key])assert.equal(current,expected[key],key)
@@ -138,6 +140,8 @@ picker.dispatchEvent(new window.Event('change'))
 assert.equal(location.hash,'#tankage?released=fuelS')
 assert.equal(checkLink('cleared tank'),'#tankage?open=fuelS')
 evaluate("readHash('main')")
+for (const [room,camera] of Object.entries({storeP1:'store',storeS1:'stores',storeP2:'supplyp',storeS2:'supplys',join:'rescue'}))
+  assert.equal(evaluate(`modelView('main','${room}')`),'viewer/index.html#'+camera)
 assert.equal(evaluate("modelView('main','tankS1')"),'viewer/index.html#wingtanks')
 for(const [room,camera] of [['probeP','orbitalout'],['probeS','orbitalprobe']]){
   for(const view of ['main','drones','side'])assert.equal(evaluate(`modelView('${view}','${room}')`),'viewer/index.html#'+camera)
@@ -154,6 +158,7 @@ for(const [key,button,after] of [
   ['workshop','workshopState',expected['workshop-seats']],
   ['loading','hatchState','#loadingplan?cargo=0']
 ]){
+  await new Promise(setImmediate)
   evaluate('readHash('+JSON.stringify(key)+')')
   const start=checkLink(key)
   document.getElementById(button).click()
@@ -162,7 +167,11 @@ for(const [key,button,after] of [
   assert.equal(checkLink(key),start)
 }
 evaluate("readHash('main')")
-assert.equal(document.querySelectorAll('#plan [data-gate]').length,59)
+const planDoors=[...document.querySelectorAll('#plan [data-gate]')].map(e=>e.dataset.gate).sort()
+assert.equal(planDoors.length,56)
+assert.deepEqual(planDoors,Array.from(evaluate('doorInventory().map(g=>g.id)')).sort())
+for(const id of ['guest-wc','storeP3','storeS3'])assert.ok(!planDoors.includes(id))
+for(const id of ['storeP2','storeS2','shaftP1','shaftS1','shaftP2','shaftS2'])assert.ok(planDoors.includes(id))
 const testDoor=id=>document.querySelector('#plan [data-gate="'+id+'"]').getAttribute('data-open')
 assert.equal(testDoor('bridgeP'),'1')
 assert.equal(testDoor('storeS1'),'0')
@@ -242,9 +251,10 @@ for (const [id,flag,sheet,key] of [
   assert.equal(viewRoute(checkLink(sheet)).pose[key],true)
 }
 assert.match(evaluate("systemNote('magazineB')"),/vehicle bay/)
-assert.match(byID('spec').textContent,/1,000 c jump.*10 g limit/)
+assert.match(byID('spec').textContent,/450 c jump.*10 g limit/)
 assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
 assert.match(byID('ratings').textContent,/days at cruise/)
+assert.match(byID('ratings').textContent,/90 days.*5\.2 kg of antimatter.*100× thrust.*360 GW.*450 GW apiece/)
 assert.match(byID('ratings').textContent,/2 × 100 MN.*200 MN.*9\.596 g.*9\.475 g/)
 assert.match(byID('ratings').textContent,/matter–antimatter.*graphite pellets.*methane.*hydrogen/i)
 assert.match(evaluate("systemNote('scoopP')"),/No hydrogen is stored/)
@@ -264,6 +274,7 @@ const key=(target,name)=>{
   assert(handled,'Unrecognised key '+name)
 }
 for(const name of new Set([...views,...sheets])){
+  await new Promise(setImmediate)
   evaluate('readHash('+JSON.stringify(name)+')')
   const parts=new Set([...plan.querySelectorAll('[data-id]')].map(item=>item.dataset.id))
   const gates=new Set([...plan.querySelectorAll('[data-gate]')].map(item=>item.dataset.gate))
@@ -341,8 +352,26 @@ const saved=currentPlan()
 saved.name='Wayfarer'
 saved.rooms.mess='Crew lounge'
 saved.passage=1.7
-saved.bayWidth=9.2
+saved.bayWidth=11.2
 const legacy=structuredClone(saved)
+delete legacy.roofLift
+delete legacy.reactantPorts
+delete legacy.systems.peakAllocation
+legacy.systems.jump.ratingC=1000
+delete legacy.systems.jump.nominalDays
+delete legacy.systems.power
+delete legacy.systems.jump.drawGW
+delete legacy.systems.jump.usesTorchPropellant
+delete legacy.tubes.bow
+delete legacy.maintenanceBots
+legacy.accommodation.guest.ensuite=[.8,22.35,2.69,24.326]
+for(const side of ['P','S']) for(const k of [1,2,3])legacy.rooms['store'+side+k]='Store '+side+k
+delete legacy.freight
+delete legacy.cargoFore
+legacy.bayWidth=9.2
+legacy.bayHeight=5
+legacy.cargoEnd=77.25
+legacy.engine.offset=11.3
 legacy.systems.jump.cutoff=null
 delete legacy.systems.jump.preservesInertialVelocity
 legacy.systems.torch.burnProfile=null

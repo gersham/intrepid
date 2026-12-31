@@ -22,9 +22,9 @@ function packProfile(m){
  let p=fill(box(l,-m.roof,m.length,m.roof-m.base),'#1f2431','#ffbd68',.063)
  for(const j of [-1,1]){
   const y=m.station+j*m.doorSpan[1]*.5
-  if(detail!=='arms'||!lidsOpen)p+=fill(box(y-m.doorSpan[1]/2+.022,-5.893,m.doorSpan[1]-.044,.274),'#b77146')
+  if(detail!=='arms'||!lidsOpen)p+=fill(box(y-m.doorSpan[1]/2+.022,-m.roof-.443,m.doorSpan[1]-.044,.274),'#b77146')
   const z=m.station+j*(m.length/2+.034)
-  p+=fill(box(z-.14,-5.681,.28,.242),'#864b31')
+  p+=fill(box(z-.14,-m.roof-.231,.28,.242),'#864b31')
   const n=Math.sqrt(m.perDoor)
   for(let k=0;k<n;k++){
    const c=y+(k-(n-1)/2)*m.pitch[1],z=-(m.base+.318)
@@ -73,20 +73,21 @@ function armament(){
  const end=s.stations.at(-1),start=54
  out+=rule('M24 408H696')+subTitle(360,435,'LONGITUDINAL SECTION     /     STATIONS '+start+'–'+end)
  const k=510/(end-start),base=642,X=u=>105+(u-start)*k,Y=z=>base-z*k
- let cut=fillPath(box(start,-5.512,end-start,5.512),'#172939','#7595a6',.051)
+ let cut=fillPath(trace([[start,0],[start,-5.52],...freightCrown(),[end,0]],true),'#172939','#7595a6',.051)
  cut+=fillPath(box(54.8,-s.crewHeight,4.8,s.crewHeight),'#163b41',aqua,.053)
  cut+=fillPath(box(54,-5.5,.8,5.5),'#364557','#60778b',.07)
- cut+=fillPath(box(59.6,-2.5,end-59.6,2.5),'#1c3446','#7393ab',.055)
- cut+=rule('M59.6 -2.018V-.804',glass,.154)+rule('M54.8 -2.66H'+end,'#a3b6c7',.039)
+ const lid=s.bayHeight+s.bayElevation
+ cut+=fillPath(box(59.6,-lid,end-59.6,lid),'#1c3446','#7393ab',.055)
+ cut+=rule('M59.6 -2.018V-.804',glass,.154)+rule('M54.8 -2.66H59.6V-'+(lid+.16)+'H'+end,'#a3b6c7',.039)
  cut+=magazineProfile()
  out+=groupAt(X(0),base,k,cut)
  out+=font(X(57.2),618,'Engineering',13,aqua)+font(X((end+59.6)/2),618,'Vehicle bay',14,paper)
- for(const u of packs)out+=micro(X(u.station),479,'PACK '+u.id,amber)
- for(const [x,top,bottom,label,sub] of [[92,m.roof,m.base,(m.roof-m.base).toFixed(2)+' m','Bay depth'],[628,m.base+.318+m.missileLength,m.base+.318,m.missileLength.toFixed(2)+' m','Round length']]){
+ for(const u of packs)out+=micro(X(u.station),Y(u.roof)-28,'PACK '+u.id,amber)
+ for(const [x,top,bottom,label,sub] of [[92,m.roof,m.base,(m.roof-m.base).toFixed(2)+' m','Bay depth'],[628,packs.at(-1).base+.318+m.missileLength,packs.at(-1).base+.318,m.missileLength.toFixed(2)+' m','Round length']]){
   out+=rule('M'+(x-6)+' '+Y(top)+'h12m-6 0V'+Y(bottom)+'m-6 0h12',amber,1.2)
-  out+=font(x<360?47:673,538,label,16,amber)+font(x<360?47:673,557,sub,11,muted)
+  out+=font(x<360?47:673,Y((top+bottom)/2)-3,label,16,amber)+font(x<360?47:673,Y((top+bottom)/2)+16,sub,11,muted)
  }
- out+=font(360,695,'Dorsal mechanical space    /    '+(m.base-s.crewHeight).toFixed(2)+' m above the deckhead',13,muted)
+ out+=font(360,695,(m.base-s.crewHeight).toFixed(2)+' m above the deckhead'+(compact?'':'    /    Aft cradle raised '+s.freight.crownRise.toFixed(2)+' m over the hoists'),13,muted)
  return out
 }
 
@@ -124,7 +125,7 @@ function missionPlate(){
  out+=groupAt(X,Y(0),k,body)
  out+=rule('M382 87V889M400 363H696M400 631H696')
  for(const [v,dx,dy,title,sgn,col] of [
-  [q.station,0,0,'Quadcopters',-1,sea],[s.crossroads.rescue,0,0,'Rescue lid',1,blue],
+  [q.station,0,0,'Quadcopters',-1,sea],[s.crossroads.rescue,0,0,'Roof lift',1,blue],
   [ports[0].station,0,-12,'Jump drive',-1,blue],[ports[2].station,ports[2].x,-11,'Reactors',1,blue],
   [s.missionBays[0].station,-2,-12,'Bay A',-1,amber],[s.missionBays[1].station,-2,-8,'Bay B',-1,amber],
   [o.stations[1],probePlan(1).center[0],-13,'Bow hatches',1,sea],[u.upper,u.offset,-67,'Wing posts',1,amber]

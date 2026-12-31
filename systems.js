@@ -68,8 +68,8 @@ function machinerySheet(rooms){
  for(const [y,name] of [[42.4,'FORE DRIVE ACCESS'],[48.4,'0.80 m   /   OPEN GRATING'],[54.4,'PLANT ACCESS']])out+=font(360,Y(y)+4,name,11.6,aqua,'middle',true,.5)
  out+=leader(X(-4.55),Y(44.61),111,Y(44.61),'Port aisle','1.50 m',aqua,'end',88,'port')
  out+=leader(X(4.55),Y(44.61),609,Y(44.61),'Stbd aisle','1.50 m',aqua,'start',88,'stbd')
- out+=leader(X(-3.11),Y(49.12),111,Y(49.12),'Plant 01','Port torch',amber,'end',92,'p1')
- out+=leader(X(3.11),Y(49.12),609,Y(49.12),'Plant 02','Stbd torch',amber,'start',92,'p2')
+ out+=leader(X(-3.11),Y(49.12),111,Y(49.12),'Plant 01',s.systems.power.maxGWEach+' GW',amber,'end',92,'p1')
+ out+=leader(X(3.11),Y(49.12),609,Y(49.12),'Plant 02',s.systems.power.maxGWEach+' GW',amber,'start',92,'p2')
  out+=leader(X(0),Y(52.659),609,Y(52.659),'Service','0.80 m',aqua,'start',92,'service')
  out+=subTitle(360,101,'FORE    /    AVIONICS')
  out+=font(360,666,'AFT    /    ENGINEERING',12.5,aqua,'middle',true,.64)
@@ -77,7 +77,7 @@ function machinerySheet(rooms){
 }
 function engineSheet(rooms){
  const k=18.4,oy=139-52*k
- const ids=['engineP','engineS','tankP1','tankS1','bay','ramp','cargoP','cargoS','eng','port','stbd','storeP3','storeS3','storeP4','storeS4','baylockP','baylockS','shaftP2','shaftS2','jump','p1','p2','service']
+ const ids=['engineP','engineS','tankP1','tankS1','bay','ramp','cargoP','cargoS','eng','port','stbd','storeP2','storeS2','storeP4','storeS4','baylockP','baylockS','shaftP2','shaftS2','jump','p1','p2','service']
  const Y=y=>oy+k*y,X=x=>360+k*x
  let out=outlineGrid(k,360,oy,sheetViews.torches[3])
  out+=`<clipPath id="torches"><rect x="32" y="${Y(52)-1}" width="656" height="${Y(81.85)-Y(52)+3}"/></clipPath><g clip-path="url(#torches)">`
@@ -193,10 +193,24 @@ function storageDetails(keep){
  for(const i of [-1,1]){
   const side=i<0?'P':'S'
   if(keep('store'+side+1)){
-   const pts=y=>i*(beam(y)-.601)
-   for(let j=0;j<3;j++)out+=roundBox(pts(29.66+j*.94)-.184,29.25+j*.94,.368,.81,.053,'#375358','#84a8aa')
+   const a=s.stations[5],dock=y=>i*(beam(y)-.612)
+   for(let j=0;j<s.maintenanceBots.humanoidsPerBay;j++){
+    const y=a+1.694+.833*j,x=dock(y)
+    out+=roundBox(x-.318,y-.357,.636,.714,.041,'#224649','#83aeb4',.039)
+    out+=roundBox(x-.176,y-.305,.352,.61,.092,'#536d75','#a4c7c9',.033)
+    out+=dot(x-i*.061,y,.132,'#101f2b',aqua,.037)
+    for(const k of [-1,1])out+=line(`M${x-i*.193} ${y+k*.223}h${-i*.125}`,amber,.077)
+   }
+   const y=a+.79,x=dock(y)
+   out+=roundBox(x-.262,y-.48,.524,.96,.067,'#112834',aqua,.046)
+   for(const k of [-1,1])for(const tier of [-1,1]){
+    const z=y+k*.222,u=x+tier*.12
+    out+=dot(u,z,.089,'#668489',glass,.028)
+    for(const sign of [-1,1])out+=line(`M${u-.076} ${z+sign*.168}l.076 ${-sign*.074}l.076 ${sign*.074}`,amber,.034)
+   }
+   out+=roundBox(6.018*i-.476,s.crossroads.split-.31,.952,.24,.031,'#526167','#a5c5c4',.04)
   }
-  for(const k of [1,2])if(keep('store'+side+(k+1))){
+  for(const k of [1,2])if(keep('store'+side+2)){
    const start=k===1?42.19:48.19,end=k===1?47.81:52.02,x=i*(s.storeEdges[k]-.44)
    let shelves=box(x-.31,start,.62,end-start)
    for(let j=1;j<6;j++)shelves+=`M${x-.31} ${start+j*(end-start)/6}h.62`
@@ -276,7 +290,7 @@ function doorSchedule(){
   put('core',i*3.8,40.2,90,1.15,'core'+side,'Avionics'+suffix,flight)
   const {rescue,lockAft,suitX,suitDoor,bayLock}=s.crossroads
   const docking=s.bridge.exitStation
-  put('store'+side+'1',i*5.3,rescue,90,1.26,'store'+side+'1',label+' store 01','Stores','interior','join',true)
+  put('store'+side+'1',i*5.3,rescue,90,1.26,'store'+side+'1',label+' robot bay','Maintenance','interior','join',true)
   put('eva'+side,i*5.3,suitDoor,90,1.26,'eva'+side,'EVA · weapons',air,'pressure',aisle)
   put('eva'+side,i*suitX,lockAft,0,1.15,'inner'+side,'Airlock · suits',air,'pressure','lock'+side)
   put('lock'+side,i*5.3,docking,90,1.12,'lock'+side,'Airlock · passage',air,'pressure',aisle)
@@ -286,14 +300,14 @@ function doorSchedule(){
   for(const [prefix,station,name] of [['coil',s.stations[8]+s.serviceWidth,'Fore drive'],['drive',s.stations[9],'Aft drive'],['plant',s.stations[10],'Plant']])
    put('service',i*3.8,station-s.serviceWidth/2,90,s.serviceWidth,prefix+side,name+' access'+suffix,drive,'pressure',aisle)
   if(s.engineering.entrances.includes(aisle))put('eng',i*3.8,s.engineering.door,90,1.14,'shop'+side,'Workshop'+suffix,drive,'pressure')
-  for(const k of [1,2,3]){
+  for(const k of [1,3]){
    const key='store'+side+(k+1)
    const y=k===3?s.engineering.torchDoor:(s.storeStations[k]+s.storeStations[k+1])/2
-   put(key,i*5.3,y,90,1.2,key,label+(k===3?' torch access':' store 0'+(k+1)),k===3?drive:'Stores','interior',aisle,true)
+   put(key,i*5.3,y,90,1.2,key,label+(k===3?' torch access':' stores'),k===3?drive:'Stores','interior',aisle,true)
   }
   for(const [k,y] of s.tubes.ladders.entries()){
    const key='shaft'+side+(k+1)
-   put(key,i*5.3,y,90,s.tubes.entry,key,label+' ladder 0'+(k+1),'Jeffries tubes','pressure',aisle,true)
+   put(key,i*s.tubes.x,y+(k?-1:1)*s.tubes.width/2,0,s.tubes.entry,key,label+' ladder 0'+(k+1),'Jeffries tubes','pressure','store'+side+2,true)
   }
   put('baylock'+side,i*entry,bayLock,0,1.15,'baylock'+side,'Bay lock · inner'+suffix,holds,'pressure',aisle)
   put('bay',i*entry,fore,0,1.25,'stair'+side,'Bay lock · stairhead'+suffix,holds,'pressure','baylock'+side,true)
@@ -316,8 +330,11 @@ function destinations(g){
  const along=(name,returnTo)=>g.x>0?[name,returnTo]:[returnTo,name]
  if(k.startsWith('outer'))return along('EXTERIOR',side+' AIRLOCK')
  if(k.startsWith('hold'))return along(side+' CARGO','VEHICLE BAY')
- if(k.startsWith('shaft'))return along('LADDER '+k.slice(-2),corridor)
- if(k.startsWith('store'))return along(k.endsWith('4')?'TORCH SERVICE':'STORE '+k.slice(-2),k.endsWith('1')?'JUNCTION':corridor)
+ if(k.startsWith('shaft')){
+  const faces=['LADDER '+k.slice(-2),side+' STORES']
+  return k.endsWith('1')?faces:faces.reverse()
+ }
+ if(k.startsWith('store'))return along(k.endsWith('4')?'TORCH SERVICE':k.endsWith('1')?'ROBOT BAY':side+' STORES',k.endsWith('1')?'JUNCTION':corridor)
  if(k.startsWith('eva'))return along('EVA / WEAPONS',corridor)
  if(k.startsWith('lock'))return along(side+' AIRLOCK',corridor)
  if(k==='med'||k==='lab')return along(s.rooms[id].toUpperCase(),'SCIENCE PASSAGE')
@@ -333,7 +350,7 @@ function bayMate(key){
 function doorInventory(){
  return doorSchedule().map(g=>{
   const {key:id,title,group,kind,closed,x,y:z,w:width,angle}=g
-  const travel=/^(aisle|fwd|aft|baylock|stair|hold|inner|store[PS][14]|shop|coil|drive|plant)/.test(id)?'up':'split'
+  const travel=/^(aisle|fwd|aft|baylock|stair|hold|inner|shaft|store[PS][14]|shop|coil|drive|plant)/.test(id)?'up':'split'
   return {id,title,group,kind,closed,x,z,y:id.startsWith('hold')?s.bayElevation:0,
    axis:angle===0?'x':'z',width,angle,travel,faces:destinations(g),mate:bayMate(id)}
  })
@@ -424,13 +441,41 @@ function sheetSVG(data,factor=4){
 
 // Both levels share the same route. Draw to the same scale so the risers
 // can be read straight across from one view to the other.
+// Plan view of the complete run. Detail drawings below use the same ladder
+// centres. Only the two overhead branches climb above the hold deckheads.
+function tubeRoute(t){
+ const k=7.66,X=y=>33+y*k,Y=x=>192+x*3.19
+ const insideX=x=>192+x*7.66
+ const route=(points,c)=>rule(trace(points.map(([x,y])=>[X(y),insideX(x)])),c,t.width*k)
+ let out=subTitle(24,99,'01   /   UPPER RUNS','start')+micro(696,99,'BOW AT LEFT     /     METRES FROM DATUM',muted,'end')
+ out+=fillPath(trace([...s.hullHalfWidths.map(([y,w])=>[X(y),Y(-w)]),...s.hullHalfWidths.toReversed().map(([y,w])=>[X(y),Y(w)])],true),'#112a39','#38556b',1)
+ for(let n=10;n<=80;n+=10)out+=rule(`M${X(n)} 129V254`,'#28495b',1)
+ out+=route([[-t.x,t.cross],[t.x,t.cross]],aqua)
+ out+=route([[0,t.bow],[0,t.bowBend],[t.bowX,t.bowBend],[t.bowX,t.cross]],glass)
+ for(const i of [-1,1]){
+  out+=route([[i*t.x,t.cross],[i*t.x,t.tailBend],[i*t.tailX,t.tailBend],[i*t.tailX,t.tail]],glass)
+  for(const [j,y] of t.ladders.entries()){
+   out+=dot(X(y),insideX(i*t.x),5.8,amber,ink,1.6)
+   out+=micro(X(y),insideX(i*t.x)+i*18+4,(i<0?'P':'S')+(j+1),amber)
+  }
+  out+=rule(`M${X(t.tail)} ${insideX(i*t.tailX)-7}v14`,glass,2)
+ }
+ out+=rule(`M${X(t.bow)} 185v14`,glass,2)
+ out+=font(X(t.bow),164,'Bow trunk',13,paper)+micro(X(t.bow),179,'06.38',glass)
+ out+=font(X(31),182,'Avionics crossing',12,aqua)+rule(`M${X(37.4)} 178h19`,aqua,1.2)
+ out+=font(X(70),184,'Twin aft runs',13,paper)+micro(X(70),202,'UP TO +4.665 m',glass)
+ out+=font(X(t.tail),192,'82.84',12,glass)
+ out+=font(25,282,'Enter from either supply aisle. Four ladders connect both levels.',12.4,paper,'start')
+ out+=micro(695,282,'TAIL CLEARANCE   1.06 m',amber,'end')
+ return out+rule('M23 302H697')
+}
 function tubeSheet(rooms){
  const t=s.tubes,m=t.width/2,k=22.4,start=t.cross-m
  const Y=y=>154+(y-start)*k
- let out=outlineGrid(k,184,Y(0),sheetViews.tubes[3])
+ let out=outlineGrid(k,184,Y(0),sheetViews.tubes[3]-231)
  for(const [u,c,title,col] of [[184,t.upper,'UPPER',glass],[536,t.lower,'LOWER',aqua]]){
   const X=x=>u+x*k
-  out+=subTitle(u,107,title+'    /    '+(c>0?'+':'−')+Math.abs(c).toFixed(2)+' m','middle',col)
+  out+=subTitle(u,107,title+' DETAIL    /    '+(c>0?'+':'−')+Math.abs(c).toFixed(2)+' m','middle',col)
   out+=micro(u,136,'AVIONICS  CROSSING',muted)
   const path=trace([[-t.x-m,start],[t.x+m,start],[t.x+m,t.end],[t.x-m,t.end],[t.x-m,t.cross+m],[-t.x+m,t.cross+m],[-t.x+m,t.end],[-t.x-m,t.end]],true)
   let deck=fillPath(path,'#16363e',col,.062)
@@ -448,11 +493,11 @@ function tubeSheet(rooms){
   out+=groupAt(u,Y(0),k,deck)
   for(const [id,name] of [['jump','JUMP DRIVE'],['p1','POWER PLANTS']]){
    const y=Y(rooms.find(v=>v.id===id).y),w=k*7.6
-   out+=roundBox(u-w/2,y-2.56*k,w,5.12*k,5,'none','#34495c',1.3)+micro(u,y+4,name,muted)
+   out+=roundBox(u-w/2+13,y-2.56*k,w-26,5.12*k,5,'none','#34495c',1.3)+micro(u,y+4,name,muted)
   }
-  for(const i of [-1,1])out+=micro(X(i*t.x),Y(t.end)+22,i<0?'PORT':'STBD',col)
+  for(const i of [-1,1])out+=micro(X(i*t.x),Y(t.end)+22,c>0?'TO TAIL':'END',col)
  }
- out+=rule('M22 530H698')+subTitle(24,557,'LADDER SECTION    /    STARBOARD','start')+micro(696,557,'LOOKING AFT',muted,'end')
+ out+=rule('M22 530H698')+subTitle(24,557,'LADDER S1    /    STORES','start')+micro(696,557,'LOOKING OUTBOARD',muted,'end')
  const q=44,d=766,fy=y=>d-q*y,fx=x=>78+(x-3.8)*q
  const left=fx(5.3),right=fx(t.x+m)
  out+=roundBox(fx(3.8),fy(2.5),q*1.5,q*2.5,3,'#174349','#87bec4',1.4)
@@ -466,8 +511,8 @@ function tubeSheet(rooms){
  out+=rule(`M${right-14} ${fy(t.lower)}V${fy(t.upper+t.height)+3}`,amber,1.44)
  out+=rule(`M${left} ${d}v-${q*2.086}`,'#101e2d',4.1)+rule(`M${left-4} ${d-1}h15`,amber,2.7)
  out+=dimension(58,fy(t.upper),q*t.height,'1.24 m',-90,glass)
- out+=leader(fx(4.55),d-23,279,d-19,'Crew passage','0.00 m',paper,'start',141)
- out+=leader(left+1,d-78,279,d-88,'Side hatch','0.88 m opening',amber,'start',146)
+ out+=leader(fx(4.55),d-23,279,d-19,'Supply aisle','0.00 m',paper,'start',141)
+ out+=leader(left+1,d-78,279,d-88,'Store hatch','0.88 m opening',amber,'start',146)
  out+=subTitle(468,617,'TUBE PROFILE','start')+font(468,643,'Inside the pressure lining',12,muted,'start')
  const x=535,y=788,scale=95,w=scale*t.width,h=scale*t.height
  out+=roundBox(x-w/2,y-h,w,h,8,'#192a37',paper,1.4)
@@ -475,7 +520,7 @@ function tubeSheet(rooms){
  for(let j=-4;j<=4;j++)out+=rule(`M${x+j*11} ${y}v6`,'#8cabb3',2.2)
  out+=rule(`M${x-w/2} ${y}h${w}`,amber,2.8)
  out+=dimension(x-w/2,y+21,w,'1.12 m',0,paper,18)+dimension(x+w/2+30,y,h,'1.24 m',-90,paper,17)
- return out
+ return tubeRoute(t)+groupAt(0,231,1,out)
 }
 
 // The two external controls share their identifiers with the 3D viewer.

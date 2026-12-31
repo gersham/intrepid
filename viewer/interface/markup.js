@@ -3,6 +3,8 @@ const paths = {
   orbit: 'M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM6 10C2.8 12.5 1 15 2 16.7c1.3 2.4 6.9 2 12.5-.9s8.9-6.7 7.5-9.1c-.9-1.6-3.8-1.9-7.2-1',
   cutaway: 'M2 8l10-5 10 5-10 5Zm0 4.3 10 5 10-5M2 16.6l10 5 10-5',
   walk: 'M16.7 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 13l1.4-4L12 7l3.1 4.4 4 1.1M12 7l-2.1 7 5 3 .7 5M9.9 14l-2.2 5L4 21',
+  sound: 'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q6 7 0 14',
+  silent: 'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6M22 9l-6 6',
   guide: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM9.2 9a2.8 2.8 0 1 1 4.5 2.2c-1.2.8-1.7 1.1-1.7 2.4M12 16.7v.3',
   expand: 'M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5',
   exit: 'M3 9h5V4M16 4v5h5M3 15h5v5M21 15h-5v5',
@@ -88,6 +90,12 @@ const guide = `
           <button type="button" data-quality="high">High</button>
         </div>
       </div>
+      <div class="iv-quality iv-audio">
+        <button type="button" class="iv-sound" aria-label="Ship ambience" aria-keyshortcuts="N"></button>
+        <label for="iv-volume">Ship ambience <kbd>N</kbd></label>
+        <input type="range" id="iv-volume" min="0" max="100" step="1" value="54">
+        <output for="iv-volume">54%</output>
+      </div>
       <div class="iv-tips">
         <p>Choose Location to change the surroundings. Flight views leave the berth and Landed views return to Caldera 09. Interior views keep your location.</p>
         <p>Press M for Mission. Change the two payloads, board the six-seat pod, launch survey drones or inspect the landing gear.</p>
@@ -136,7 +144,7 @@ const guide = `
         <div>Return to orbit <span>Tap the ship logo</span></div>
       </div>
       <div class="iv-tips" data-landed>
-        <p>Press the lit button inside the lift to ride down or back up. The cargo hatches open above ground. In Walk, move aft and stand clear of both hatches to operate them.</p>
+        <p>Use L on the yellow ring at the bridge junction to ride up through the roof lock. Return to the ring to descend. The bow lift has its own call button. The cargo hatches open above ground. In Walk, move aft and stand clear of both hatches to operate them.</p>
       </div>
       <nav class="iv-links" aria-label="Ship files">
         ${planLink}<a href="../#gallery" target="_blank" rel="noopener">Gallery ${icon('link')}</a>
@@ -195,6 +203,7 @@ export const template = `
         <button type="button" class="iv-doors" aria-controls="iv-doors" aria-expanded="false" aria-keyshortcuts="O" title="Doors (O)">
           ${icon('bulkhead')}Doors
         </button>
+        <button type="button" class="iv-sound" aria-label="Ship ambience" aria-keyshortcuts="N"></button>
         <button type="button" class="iv-help" aria-controls="iv-guide" aria-expanded="false" aria-label="Viewer guide" title="Viewer guide (?)">
           ${icon('guide')}<span>Guide</span>
         </button>
@@ -203,6 +212,12 @@ export const template = `
       <div class="iv-locked iv-bar"><kbd>Esc</kbd> Release mouse</div>
     </div>
 
+    <div class="iv-transfer iv-bar" hidden role="group" aria-label="Freight handling">
+      <button type="button" data-run-hoist>Start</button>
+      <input type="range" min="0" max="1440" aria-label="Loading sequence" step="1" value="0">
+      <output>0 / 24</output>
+      <button type="button" data-change-hoist>Gantry</button>
+    </div>
     <div class="iv-bottom">
       <nav class="iv-views iv-bar" aria-label="Camera views">
         <button type="button" class="iv-choose" aria-controls="iv-picker" aria-expanded="false" aria-keyshortcuts="V" title="Choose a view (V)">

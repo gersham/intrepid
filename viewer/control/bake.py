@@ -49,6 +49,7 @@ access = spec["cargoAccess"]
 half_bay = spec["bayWidth"] / 2
 floors = defaultdict(list)
 obstacles = defaultdict(list)
+vehicle = []
 cells = defaultdict(list)
 rigs = {}
 moving = defaultdict(list)
@@ -76,16 +77,18 @@ def routes():
         door = side * entry
         yield name + " passage", [(door, junction), (door, bend)]
         for i, at in enumerate(spec["tubes"]["ladders"]):
-            yield f"{name} shaft {i+1}", [(door, at), (side*spec["tubes"]["x"], at)]
+            aisle = side*spec["tubes"]["x"]
+            start = (spec["storeStations"][1]+spec["storeStations"][2])/2
+            yield f"{name} shaft {i+1}", [(door, start), (aisle, start), (aisle, at)]
         torch = spec["engineering"]["torchDoor"]
         yield name + " torch aisle", [(door, torch), (side*9.025, torch)]
         shop = spec["engineering"]["door"]
         yield name + " workshop", [(door, shop), (side*3.12, shop)]
         eva = spec["crossroads"]["suitDoor"]
         yield name + " EVA", [(door, eva), (side*6.32, eva), (side*6.32, crossing)]
-        yield name + " stores", [(door, junction), (side*6.003, junction)]
+        yield name + " robot bay", [(door, junction), (side*5.85, junction)]
         yield name + " transverse stairs", [(door, bend), (0, bend), (0, fore)]
-        yield name + " freight", [(side*2.5, access), (side*5.4, access)]
+        yield name + " freight", [(side*2.5, access), (side*(half_bay+spec["cargoEdge"])/2, access)]
     yield "walk around the APC", [(x, centre+z) for x, z in [
         (-2.5, -5.4), (2.5, -5.4), (2.5, 5.4), (-2.5, 5.4), (-2.5, -5.4)]]
 
@@ -298,7 +301,10 @@ def collect(vertices, faces, *args, **kwargs):
     x, z, h = zip(*points)
     left, right, fore, aft = min(x), max(x), min(z), max(z)
     enclose(points, (left+right)/2, (fore+aft)/2)
-    if left > 10.4 or right < -10.4 or fore > spec["cargoEnd"] or aft < 0:
+    # The workshop reaches the casing at the new outboard torch stations.
+    # Include even narrow fittings that lie entirely beyond the old room.
+    limit = spec["engine"]["offset"]
+    if left > limit or right < -limit or fore > spec["cargoEnd"] or aft < 0:
         return
     low, high = min(h), max(h)
     levels = []
@@ -364,10 +370,13 @@ def collect(vertices, faces, *args, **kwargs):
         if curved_lock or curved_stern or panorama or across_stairs:
             footprint = wall_projection(points, faces, low, high)
         if footprint.area > .0001:
-            obstacles[level].append(footprint)
+            if level == bay and kit.PART.startswith("Vehicle deck / Survey APC"):
+                vehicle.append(footprint)
+            else:
+                obstacles[level].append(footprint)
 
 
-def deck(pts, z=0, **kwargs):
+def deck(pts, z=0, ceiling=2.5, **kwargs):
     outline = [kit.world_point(kit.MAT @ kit.V((x, y, z))) for x, y in pts]
     floors[outline[0].z].append(sh.Polygon([(p.x, p.y) for p in outline]))
 
@@ -406,6 +415,10 @@ def collect_model():
     if not tips:
         raise RuntimeError("Missing final wingtip geometry for camera bounds")
     cells["tips", 0] = tips
+    # Only the APC needs its detailed collision silhouette. The other
+    # layouts use empty fixtures or the ISO footprints from the register.
+    import os
+    os.environ["INTREPID_CARGO"] = "apc"
     seatmap.start()
     render.interiors()
     # The coaming and both leaves complete the bridge floor when closed.
@@ -415,7 +428,17 @@ def collect_model():
     folding_clearance(folding.rig())
 
 
-def bake():
+def containers():
+    layout = spec["freight"]
+    w, length, _ = layout["box"]
+    for key in ("centre", "side"):
+        mid = (half_bay + spec["cargoEdge"])/2
+        for x in layout[key].get("lanes", (-mid, mid)):
+            for z in layout[key]["stations"]:
+                yield sh.box(x-w/2, z-length/2, x+w/2, z+length/2)
+
+
+def bake(payload="apc"):
     # Only the central landing opens aft into the hold. A continuous band
     # across the full beam here would let walkers climb off the stair rails.
     top, bottom = stairs["top"], stairs["bottom"]
@@ -445,7 +468,13 @@ def bake():
             left, _, right, aft = outline.bounds
             rest = outline.intersection(sh.box(left, spec["stations"][1], right, aft))
             outline = sh.union_all([rest, lift_floor], grid_size=.001)
-        furniture = sh.union_all(obstacles[elev])
+        fittings = obstacles[elev]
+        if elev == bay:
+            if payload == "apc":
+                fittings = fittings + vehicle
+            if payload == "freight":
+                fittings = fittings + list(containers())
+        furniture = sh.union_all(fittings)
         connectors.append(outline.difference(furniture))
     free = sh.union_all(connectors, grid_size=.001)
     # Expand obstacles for the walker's shoulders; round out tight corners
@@ -496,6 +525,23 @@ if __name__ == "__main__":
     print(f"{region.area:.2f} m², {len(rings)} rings, {sum(len(r) for r in rings)//2} edges")
     validate(region)
     out = deck_data(rings)
+    assert vehicle and len(list(containers())) == 12
+    out["layouts"] = {}
+    for layout in ["empty", "freight"]:
+        area, lines = bake(layout)
+        out["layouts"][layout] = lines
+        if layout == "empty":
+            validate(area)
+            assert area.contains(sh.LineString([(0,bend),(0,spec["stations"][-1]-.32)]))
+        else:
+            # At capacity the two side doors open into a transverse gap
+            # between stacks. Follow the outside aisle to/from the steps.
+            assert all(area.disjoint(box) for box in containers())
+            for side in (-1,1):
+                x=4.91*side
+                path=sh.LineString([(0,bend),(0,61.48),(x,61.48),(x,access),(side*7,access)])
+                assert area.contains(path), sh.to_wkt(path.difference(area),rounding_precision=3)
+        print(f"{layout} • {area.area:.2f} m² • {len(lines)} rings")
     hull = camera_bounds()
     print(f"{len(hull['cells'])} camera cells, {len(hull['axes'])} slab directions")
     if not args.check:

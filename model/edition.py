@@ -1,6 +1,6 @@
 """Editable scene setup. Collections, cameras, materials and modifiers stay live in the file."""
 from kit import *
-import mechanisms, outfitting,sections,places,drop,ramp_motion,cargo_hatches,folding,gates,scoops,fuel_hatches
+import rooflift, mechanisms, outfitting,sections,places,drop,ramp_motion,cargo_hatches,folding,gates,scoops,fuel_hatches
 
 def save(args):
  first=args.shots[0]
@@ -15,6 +15,9 @@ def save(args):
  scene['Ship']='Intrepid   /   SC-07'
  scene['Crew complement']=SHIP['crew']['complement']
  scene['Guest berths']=SHIP['crew']['guestBerths']
+ freight=SHIP['freight']
+ scene['Freight capacity (TEU)']=freight['tiers']*(2*len(freight['side']['stations'])+len(freight['centre']['lanes'])*len(freight['centre']['stations']))
+ scene['Lift DR-01']='Junction, station 29.775 / transfer airlock / weather deck'
  scene['Deck zero']='Crew deck, metres. Positive X is starboard. The bow points along positive Blender Y.'
  scene['Configuration']=args.stage
  if args.stage in ('flight','master','pad'):
@@ -40,6 +43,10 @@ def save(args):
     o.keyframe_insert('rotation_euler',index=1,frame=frame)
   if args.stage in ('master','pad'):
    scene.frame_end=1008
+   for f in (1,*range(24,361),*range(396,733)):
+    rooflift.pose(max(0,min(1,(f-24)/336,(732-f)/336)),f)
+   for marker,f in [('DR-01 · depart',24),('DR-01 · vent',210),('DR-01 · roof',360),('DR-01 · return',396),('DR-01 · deck',732)]:
+    scene.timeline_markers.new(marker,frame=f)
    for f,t in ((1,0),(816,0),(888,1),(936,1),(1008,0)):cargo_hatches.pose(t,f)
    # Inward unseating and translation are separate strokes. Sample the
    # easing so the sleeves never cut through the skin between the stops.
@@ -135,7 +142,8 @@ surface wear, lamps and torch volumes appear in Cycles.
 
 The crew floor is at Z 0 m. The vehicle floor is at Z −2.5 m. The bow is +Y.
 Use crown, crossover and bilge to inspect the grated service runs. Four ladder
-shafts at stations 43.34 m and 52.76 m link these runs to the two passages.
+shafts inside the stores serve the centre crossing and both service levels.
+The upper trunk reaches the bow. A second pair runs aft over the cargo rails.
 The torchservice and torchroom cameras look straight at the engine casings.
 Use autodoctor for the port scanner and nameplate for the brass plaque in the lounge.
 The crossstairs camera faces the enamel ship name between the two stair flights.
@@ -150,6 +158,7 @@ The battery and wells cameras look into the bay. Magazine capacity is ''')
  text.write(str(scene['Magazine'])+' cells.\n')
  text.write(scene['Mission bays']+'\n'+scene.get('Mission guide','')+'\n')
  if args.stage in ('master','pad'):
+  text.write('The dorsal lift runs up at frames 24–360 and returns at 396–732, with a stop in the attic lock. Use rooftransfer and roofdeck.\n')
   text.write('During Wing security, use guardtop and guardlow to see the folding assemblies. Use guarddetail for the raised starboard unit.\n')
   text.write('The forward lift returns to the ship at 144–296 and deploys at 312–464. Use the descent or noseground camera.\n')
   text.write('The lower vehicle ramp closes at 480–630 and opens at 666–816. Watch the loadramp or march camera.\n')
@@ -157,7 +166,7 @@ The battery and wells cameras look into the bay. Magazine capacity is ''')
  if args.stage in ('master','flight'):
   text.write(f'Select containment at {start+36} for the pressure bulkheads and docking at {start+104} for the open outer hatch.\n')
   text.write(f'Use jumpopen or auxopen at {start+36} for the six fold-down seats. The guestnight camera shows both bunks down at {start+164}.\n')
-  text.write('The crew have one cabin each. The guest office converts without moving the desk or chairs. All four cabins have a private wet room.\n')
+  text.write('The crew have one cabin each. The guest office converts without moving the desk or chairs. Three crew cabins have a private wet room each. Visitors use the shared head.\n')
  if args.stage=='flight':
   text.write('Use probeclose to inspect the optical head on the first starboard probe.\n')
   text.write('Use orbitalpair for all six probes or orbitalout and orbitalprobe for the two sides. The three pairs slide horizontally out of the bow, then turn their optics outboard. The eject camera follows the separation preview.\n')

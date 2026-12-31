@@ -8,7 +8,8 @@ import random
 import json
 
 ROOT=Path(__file__).parent/'assets'
-TORCH=json.loads((ROOT.parents[1]/'ship.json').read_text())['systems']['torch']
+SYSTEMS=json.loads((ROOT.parents[1]/'ship.json').read_text())['systems']
+TORCH=SYSTEMS['torch'];REF=TORCH['reference'];POWER=SYSTEMS['power'];JUMP=SYSTEMS['jump']
 MINT='#68e5ca';AQUA='#64d4fb';INK='#050e18';BASE='#0c1f2c';SUB='#163042'
 PAPER='#d6f0f5';AMBER='#ffb565';MUTED='#7094a6'
 
@@ -27,22 +28,22 @@ def card(system,side):
  def mark(x,y,r,t):return (x+r*cos(t),y+r*sin(t))
  if system=='jump':
   title='JUMP DRIVE';sub='FIELD TEST    /    GRAVITY EXCLUSION';accent=AQUA
-  primary='1000';unit='c';scale='RATED TRANSIT';fill=.93
-  samples=[('FIELD COHERENCE','99.92','%'),('VECTOR DRIFT','0.02','°'),('COIL RETURN','4.8','K')]
+  primary=str(JUMP['ratingC']);unit='c';scale='RATED TRANSIT';fill=1
+  samples=[('FIELD COHERENCE','99.92','%'),('BUS DEMAND',str(JUMP['drawGW']),'GW'),('NOMINAL RANGE',str(JUMP['nominalDays']),'d')]
   charts=[('FIELD STABILITY',AQUA),('BUS RESERVE',MINT)]
-  footer=['FIELD ARRAY','COIL BANKS','GRAVITY LOCK','FUEL FREE']
+  footer=['FIELD ARRAY','COIL BANKS','TIDAL INTERLOCK','VELOCITY HOLD']
  elif system=='plant':
-  title='POWER PLANT  '+('01' if side=='P' else '02');sub='ANTIMATTER    /    CONVERSION';accent=AMBER
-  primary,fill=('81.2',.812) if side=='P' else ('79.6',.796)
-  scale='RATED OUTPUT';unit='%'
-  samples=[('CONVERSION','97.4' if side=='P' else '97.1','%'),('BUS VOLTAGE','11.8','kV'),('COOLANT','323' if side=='P' else '322','K')]
+  title='POWER PLANT  '+('01' if side=='P' else '02');sub='M–AM    /    CANISTER  '+('P 01' if side=='P' else 'S 02');accent=AMBER
+  primary,fill=str(POWER['maxGWEach']),1
+  scale='MAXIMUM OUTPUT';unit='GW'
+  samples=[('ANTIMATTER',f"{POWER['antimatterKg']/POWER['plants']:.3f}",'kg'),('ELEMENTAL MATTER',f"{POWER['matterKg']/POWER['plants']:.3f}",'kg'),('PAIR OUTPUT',f"{REF['plantsTW']:.2f}",'TW')]
   charts=[('POWER OUTPUT',AMBER),('THERMAL MARGIN',AQUA)]
   footer=['MAIN BUS','CONTAINMENT','CONVERTER','LOAD SHARE']
  else:
   title='PLASMA TORCH';sub='FLOW TEST    /    TORCH PAIR';accent=MINT
-  primary,fill=('98.3',.983) if side=='P' else ('98.6',.986)
-  scale='JET EFFICIENCY';unit='%'
-  samples=[('THRUST LIMIT',str(TORCH['thrustMNEach']),'MN'),('SHIP LIMIT',str(TORCH['sustainedG']),'g'),('NOZZLE SKIN','547' if side=='P' else '551','K')]
+  primary,fill=str(REF['thrustGain'])+'×',1
+  scale='PLASMA THRUST GAIN';unit='RATED'
+  samples=[('THRUST LIMIT',str(TORCH['thrustMNEach']),'MN'),('SHIP LIMIT',str(TORCH['sustainedG']),'g'),('PAIR DRAW',str(REF['drawGW']),'GW')]
   charts=[('INJECTOR PRESSURE',AMBER),('MAGNETIC CONFINEMENT',MINT)]
   footer=['PELLET METER','WATER SCREEN','DIRECT H2','EXHAUST']
  box(0,0,1280,92,BASE);box(0,0,12,92,accent)
@@ -67,7 +68,7 @@ def card(system,side):
   x=470+j*265
   box(x,115,253,134,BASE);line(x,117,x+44,117,accent,4)
   text(x+17,146,label,21,MUTED)
-  text(x+17,205,num,47,PAPER,'lm',True)
+  text(x+17,205,num,35 if len(num)>7 else 47,PAPER,'lm',True)
   text(x+232,213,units,23,accent,'rm')
  for j,(label,c) in enumerate(charts):
   x=470;y=266+j*166

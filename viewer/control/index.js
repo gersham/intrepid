@@ -4,6 +4,7 @@ import design from '../../ship.json' with {type:'json'};
 import { findSeat, seatById, podDrop } from './seats.js';
 import { compartment } from '../interface/deck.js';
 import { arriveTube, moveTube, ladderAt, beginClimb, advanceClimb } from './tubes.js';
+import { ride } from './roof.js';
 import { stepSurface } from './surface.js';
 import { floorHeight, move, place } from './deck.js';
 import { apronLimit, clearArrival, clearHeight, glide, spinHeight, travel } from './hull.js';
@@ -118,7 +119,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     // A map jump can supply the floor itself. A free-flight position,
     // on the other hand, always represents the camera at eye height.
     const feet = keepHeight && Math.abs(p.y) < .1 ? 0 : p.y - EYE;
-    place(p, arrival ? undefined : feet);
+    place(p, arrival ? undefined : feet, state.load);
     const y = floor(p.x, p.z);
     const lift = p.y - y;
     eyeHeight = keepHeight && lift >= .9 && lift <= 1.72 ? lift : EYE;
@@ -396,7 +397,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
           glide(before, after, section(), undefined, landed());
           // Under a sloping overhang, climbing can push the orbit backwards.
           // Follow the opening outwards until the view clears its edge.
-          if (landed() && lift > 0 && step > 1e-6) {
+          if (landed() && step > 1e-6) {
             const dx = -Math.cos(yaw) * Math.sign(horizontal);
             const dz = -Math.sin(yaw) * Math.sign(horizontal);
             const progress = (after.x - before.x) * dx + (after.z - before.z) * dz;
@@ -546,7 +547,9 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     if (velocity.lengthSq() < 1e-6) velocity.set(0, 0, 0);
 
     const p = camera.position;
-    if(state.zone==='pod'){
+    if(state.zone==='roof'){
+      ride(state,p,delta.x,delta.z,EYE)
+    } else if(state.zone==='pod'){
       const centre=design.escapePod.station;
       p.x=clamp(p.x+delta.x,-.36,.36);
       p.z=clamp(p.z+delta.z,centre-1.10,centre+1.10);
@@ -556,7 +559,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
       p.add(delta);
     } else {
       const surface = state.landed ? stepSurface(state, p, delta.x, delta.z) : null;
-      if (surface === null) move(p, delta.x, delta.z, state.gates);
+      if (surface === null) move(p, delta.x, delta.z, state.gates, state.load);
       if (delta.lengthSq() > 0) eyeHeight += (EYE - eyeHeight) * (1 - Math.exp(-5 * dt));
       p.y = (surface ?? floor(p.x, p.z)) + eyeHeight;
     }

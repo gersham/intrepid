@@ -143,12 +143,14 @@ export function profile(light) {
       power = 0.48;
       exponent = 2;
     }
-    if (light.group?.endsWith('stores / Bay 01')) { power = 0.50; exponent = 3; }
+    if (light.group?.endsWith('stores / Robot bay')) { power = 0.48; exponent = 5; }
+    if (light.group?.endsWith('stores / Supply room')) { power = 0.69; exponent = 3; }
     if (light.group?.includes('Command')) power = 1.2;
     if (light.group?.includes('Captain')) power = 0.68;
     if (light.group?.includes('Workshop')) power = 0.64;
     if (/Medical|laboratory/.test(light.group)) { power = 0.24; exponent = 11; }
   } else if (screen) { power = 0.24; exponent = 3; }
+  else if (light.name === 'Shelf wash') { power = .55; exponent = 3; }
   else if (light.name === 'Cargo pin') { power = 0.23; exponent = 2; }
   else if (light.name === 'Command pool') { power = 2.15; exponent = 4; }
   else if (light.name === 'Diagnostic') { power = 1.03; exponent = 8; }

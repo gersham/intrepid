@@ -399,6 +399,13 @@ def keel():
         d=len(vs)-1
         fs.append((d-1,d,d-n-1,d-n-2))
      geom(vs,fs,skin,smooth=True)
+   # Half-lap behind the pressure-skin joint. The first belly plates
+   # have rolled edges. The socket closes onto their recessed backing,
+   # continuously across the three chines and the centre seam.
+   for a,b in zip(aft[:3],aft[1:4]):
+    c=a-X*.012;d=b+X*.012
+    plate([p+Y*t+Z*.041 for p,t in ((c,-.081),(d,-.081),(d,.081),(c,.081))],
+          'carbon',.021,0,-Z)
    # Sacrificial rub strip follows the aft edge of the flared fairing.
    for j in range(16,45):
     r=.79

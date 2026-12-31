@@ -2,7 +2,7 @@ import { nextRow, normalize, reveal } from './navigation.js'
 
 const none = []
 const localView = state => state.mode === 'walk' || (state.mode === 'orbit' && !!state.missionFocus) ||
-  (state.id === 'refuel' && state.mode === 'orbit' && state.landed)
+  (['refuel','canisters'].includes(state.id) && state.mode === 'orbit' && state.landed)
 const fraction = gate => Number.isFinite(gate.progress)
   ? Math.max(0, Math.min(1, gate.progress)) : Number(gate.open)
 

@@ -1,12 +1,12 @@
 """Cycles renderer. Run with python render.py orbit rear --width 2048 --samples 64."""
 from kit import *
 from finish import material,Tree
-import argparse,sections,drop,cargo_hatches,folding,gates,scoops,fuel_hatches
+import argparse,sections,drop,rooflift,cargo_hatches,folding,gates,scoops,fuel_hatches
 import hull,armour,undercarriage,trim,fairings
 import places,outfitting,command,passages,tubes,living,quarters,science,eva,systems,workshop,hangar,structure
 aft_cameras={
- 'freight':((-5.463,65.673,-1.011),(-5.782,59.413,-.362),16.3,0),
- 'freightaft':((5.031,63.679,-1.033),(5.651,70.522,-.521),17.2,0),
+ 'freight':((-7.185,65.673,-1.011),(-6.94,59.413,-.362),16.3,0),
+ 'freightaft':((7.241,63.679,-1.033),(6.981,76.76,-.521),17.2,0),
  'gallery':((-3.57,69.96,-1.021),(-2.781,59.09,-.813),21,0),
  'aftwalk':((3.361,58.419,-.962),(1.121,66.083,-.851),21,0),
  'stairs':((4.772,56.247,1.571),(.256,56.47,-1.191),15.43,0),
@@ -59,7 +59,7 @@ aft_cameras={
  'baylock':((-4.55,52.72,1.454),(-4.55,55.59,1.184),16,0),
  'rescuehatch':((-.276,25.217,1.096),(.096,25.849,2.4),16,0),
  'freightentry':((2.476,68.337,-.896),(4.61,69.554,-1.253),17.8,0),
- 'ladder':((-4.114,39.29,1.405),(-6.33,39.352,1.199),15,0),
+ 'ladder':((-5.88,40.847,1.435),(-5.88,39.34,1.125),15,0),
  'crown':((-5.828,37.273,3.733),(-5.891,45.454,3.461),14.85,0),
  'bilge':((5.842,49.156,-.839),(5.927,39.57,-1.088),15.6,0),
  'crossover':((5.819,36.222,3.642),(-3.993,36.204,3.532),15,0),
@@ -235,6 +235,7 @@ cams.update({
  'sideaft':((-38.17,91.32,2.94),(0,73.6,5.82),33.2,0),
  'sternmark':((-3.26,94.02,4.986),(0,85.87,4.543),43.4,-.5),
  'rescuelid':((1.553,32.453,8.478),(0,29.775,5.033),42,-.75),
+ 'canisters':((.77,51.555,-4.488),(1.34,51.075,-3.131),27.,0),
  'refuel':((3.46,44.028,-4.513),(4.755,43.70,-2.811),25.0,0),
  'refuelprofile':((4.108,46.816,-3.385),(4.943,43.696,-2.828),43.55,1),
  'transom':((-12.935,109.74,3.8),(0,79.23,2.515),34.44,-1.6),
@@ -250,6 +251,7 @@ cams.update({
  'sealbay':((.01,72.417,-.771),(0,77.615,-.412),14.91,0),
  'sealaft':((.01,87.7,-3.554),(0,77.6,-1.006),34.01,0),
 })
+cams['canistersopen']=cams['canisters']
 cams['refuelopen']=cams['refuelmid']=cams['refuel']
 def camera(name,shot):
  a,b,lens,roll=shot
@@ -334,6 +336,18 @@ cams.update({
  'capsule':((5.89,27.431,-4.683),(0.,34.505,-7.52),39.,-4.),
  'bellyseal':((-3.674,29.444,-8.207),(0,34.144,-2.552),35.67,0),
 })
+cams.update({
+ 'roofdeck':((1.621,32.384,8.063),(0,29.775,5.055),34.8,0),
+ 'rooftransfer':((-2.734,29.76,1.439),(0,29.79,1.63),17.4,0),
+ 'supplies':((-6.113,44.265,1.6),(-7.397,47.226,1.24),16.1,0),
+ 'drones':((5.791,31.345,1.451),(6.484,29.914,1.286),16.,0),
+ 'tailtrunk':((-4.53,63,5.303685),(-4.53,72,5.153),14.2,0),
+ 'bowtrunk':((0,14.779,3.667),(0,7.513,3.487),15.,0),
+ 'apronkeel':((2.876,8.238,-3.905),(.087,4.012,-1.352),19.53,0),
+ 'gantry':((-.337,62.362,.47),(.271,67.451,3.782),14.9,0),
+ 'liftview':((-.05,29.772,3.707),(.06,29.88,5.11),14.5,0)
+})
+inside.update({key:cams[key] for key in ('supplies','drones','tailtrunk','bowtrunk','gantry','liftview','rooftransfer')})
 cams['guardclosed']=cams['guardtop']
 inside.update({key:cams[key] for key in ('rescuedeck','rescueopen','lifeboat')})
 space_shots.update(('probeclose','orbitalrack','orbitalout','orbitalmid','orbitalprobe','orbitalpair'))
@@ -424,6 +438,8 @@ def build(name,args):
  mechanisms.attach()
  gates.pose()
  drop.attach()
+ rooflift.attach()
+ rooflift.pose(0)
  if args.stage in ('pad','master'):
   import ramp_motion
   ramp_motion.attach()
@@ -455,8 +471,9 @@ def run():
  for name in args.shots:
   if bounce is not None:bounce.hide_render=name!='guardlow'
   # Preserve detail in the shaded skid wells without brightening the apron views.
-  scene.view_settings.exposure=args.exposure+(.6 if name in ('skids','undercarriage','sole','refuel','refuelopen','refuelmid','refuelprofile') else 0)
+  scene.view_settings.exposure=args.exposure+(.6 if name in ('skids','undercarriage','sole','refuel','refuelopen','refuelmid','refuelprofile','canisters','canistersopen') else 0)
   scene.render.resolution_y=round(args.width*sections.ratios.get(name,9/16))
+  rooflift.pose({'rooftransfer':.276,'roofdeck':1}.get(name,0))
   if args.stage in ('pad','master'):drop.pose({'upLock':0,'sole':0,'shield':0,'socket':0,'midLock':.574}.get(name,1))
   if args.stage in ('pad','master'):
    import ramp_motion
@@ -471,7 +488,7 @@ def run():
              opened={'outerS'} if name=='dockopen' else {'storeP1'} if name=='store' else {'shaftP1'} if name=='ladder' else {'stairS'} if name=='stairs' else {'storeS4','storeP4'} if name.startswith('torch') else ())
   scoops.pose(int(name in ('scooping','intakeopen','intakepass')))
   if not args.skip_render:
-   fuel_hatches.pose({'refuelopen':1.,'refuelmid':.66}.get(name,0) if args.stage in ('pad','master') else 0)
+   fuel_hatches.pose({'canistersopen':1.,'refuelopen':1.,'refuelmid':.66}.get(name,0) if args.stage in ('pad','master') else 0)
   scene.camera=camera(name,cams[name])
   image=ROOT/'renders'/args.out/(name+('.exr' if args.linear else '.png'))
   output=image.with_suffix('.pending.exr') if args.linear else image

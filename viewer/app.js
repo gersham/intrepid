@@ -1,5 +1,10 @@
+import { validLoad } from './control/freight.js'
+import { roofNear } from './control/roof.js'
+import { inside } from './control/deck.js'
 import { canCargo, canCycle, canSwing, onPlatform } from './control/surface.js'
 import { initializeGates, refreshGates, setBank, commandGate, isolate, cycleGates, restoreGates } from './control/gates.js'
+import { createSound } from './sound/index.js'
+import soundBank from './sound/intrepid.mp3'
 import { environments } from './environments.js'
 import {defaultPacks, fitPack, missionView, resetIncompatible} from './control/mission.js'
 import { onboardFeeds } from './feeds.js'
@@ -34,12 +39,14 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
   const first=viewRoute(location.hash)?.preset||presets[0]
   const camera=new PerspectiveCamera(42,1,.035,2400)
   const state={id:first.id,mode:first.mode,environment:'earth',quality:'balanced',loading:true,progress:0,error:'',
+    load:'apc',handling:false,handlingAt:0,loadingRun:false,roofUp:false,roofProgress:0,
     doors:false,turret:true,landed:false,lift:false,ramp:false,cargo:false,fitting:'',bunks:false,bridgeSeats:false,shopSeats:false,pose:{},section:1.75,spin:false,locked:false,ghost:false,fps:0,position:first.eye,yaw:0,fullscreen:false}
   initializeGates(state)
   let stage,ui,controls,model,feeds,raf=0,disposed=false,hidden=false
   let prev,doorTime,stamp,frames=0,refresh=0,lastRatio=0
   const handlers=[]
   const on=(el,k,f)=>{ el.addEventListener(k,f);handlers.push(()=>el.removeEventListener(k,f)) }
+  const sound=createSound(state,soundBank,root.ownerDocument,on)
   const paint=()=>ui?.update(state)
   function resize() {
     const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
@@ -71,6 +78,15 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       shared||state.environment==='berth'?'earth':state.environment
     if(previousEnvironment!==state.environment || shared)controls?.resetFlight()
     state.zone='deck'
+    state.roofUp=false
+    state.roofProgress=0
+    const keepTransfer=state.handling&&preset.handling&&!shared&&state.id!==id
+    state.handling=!!preset.handling
+    if(!keepTransfer){
+      state.handlingAt=0
+      state.loadingRun=state.handling&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    }
+    state.load=preset.load||(shared?'apc':state.load)
     state.dockArrival=grounded && preset.mode==='walk'
     if(grounded!==state.landed)instant=true
     if(grounded!==state.landed || id==='apron'||id==='loadingplan'||state.dockArrival)state.ramp=grounded
@@ -93,6 +109,10 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     state.gateIndex.ramp.open=state.ramp
     if(shared||changes.size)restoreGates(state,changes)
     else if(state.lift)cycleGates(state)
+    if(state.handling){
+      state.ramp=state.gateIndex.ramp.open=true
+      setBank(state,'cargo',true)
+    }
     controls?.go(forAspect(preset,camera.aspect),instant)
     Object.assign(state,controls?.read()||{})
     missionView(state,preset,changes,shared)
@@ -107,6 +127,30 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     paint()
   }
   function action(key,value) {
+    if(key==='sound'||key==='volume'){sound.change(key,value);paint();return}
+    if(key==='load'){
+      if(!validLoad(value))return
+      if(state.handling)return go('loadingplan?load='+value,true)
+      state.load=value
+      if(state.mode==='walk'&&!state.ghost&&state.zone==='deck'&&state.position[2]>=shipDesign.cargoFore&&
+         !inside(state.position[0],state.position[2],value))return go('stairs?load='+value,true)
+      share()
+      paint()
+      return
+    }
+    if(key==='runHoist'||key==='hoistSeek'){
+      if(!state.handling)return
+      if(key==='hoistSeek'){
+        if(!Number.isFinite(value))return
+        state.handlingAt=Math.max(0,Math.min(1,value))
+        state.loadingRun=false
+      }else{
+        if(state.handlingAt>=1)state.handlingAt=0
+        state.loadingRun=!!value
+      }
+      paint()
+      return
+    }
     if(key==='pack'||key==='equipment'){
       if(!Array.isArray(value))return
       if(key==='pack'){
@@ -210,7 +254,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
         go(near[0].id,true)
       }
       if(state.landed){
-        state.zone='deck';state.lift=false;state.dockArrival=true
+        state.zone='deck';state.lift=state.roofUp=false;state.roofProgress=0;state.dockArrival=true
       }
       controls?.teleport(value)
       Object.assign(state,controls?.read()||{})
@@ -232,9 +276,26 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       return
     }
     if(key==='ramp'){
+      if(state.handling)return
       if(state.mode==='walk' && state.landed && !canSwing(state))return
       if(!state.landed){go('apron',true);return}
       state.ramp=state.gateIndex.ramp.open=!!value
+      share()
+      paint()
+      return
+    }
+    if(key==='lift'&&roofNear(state)){
+      if(state.zone==='roof'&&state.roofProgress===1&&Math.hypot(state.position[0],state.position[2]-shipDesign.crossroads.rescue)>.53)return
+      if(!state.landed){
+        controls?.resetFlight()
+        state.landed=state.dockArrival=true
+        state.environment='berth'
+        state.lift=false
+        cycleGates(state)
+        resetIncompatible(state)
+      }
+      if(state.mode==='walk')state.zone='roof'
+      state.roofUp=!state.roofUp
       share()
       paint()
       return
@@ -274,6 +335,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
   }
   function fail(e) {
     state.loading=false
+    sound.dispose()
     state.error=e.message||String(e)
     cancelAnimationFrame(raf)
     if(ui)paint()
@@ -290,6 +352,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     if(k==='h'){ui.hide(hidden=!hidden);return}
     if(state.loading||state.error)return
     if(keys[Number(k)-1])action('id',keys[Number(k)-1])
+    else if(k==='n')action('sound',!state.sound)
     else if(k==='f')action('fullscreen',!state.fullscreen)
     else if(k==='c'&&state.landed)action('cargo',!state.cargo)
     else if(k==='x'&&(state.seat||state.seatFocus))action('seat')
@@ -322,6 +385,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       refreshGates(state)
       if(state.gatesChanged){state.gatesChanged=false;share()}
       feeds?.update(state)
+      sound.update()
       stage.render(dt,state)
       if(stamp===undefined)stamp=now
       frames++
@@ -350,6 +414,10 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
             if(selected||state.tank)action('tank',selected?.id||'')
             // A second tap should still zoom to the surface, like every other cut.
             return false
+          }
+          if(hit&&roofNear(state)&&Math.hypot(hit.point.x,hit.point.z-shipDesign.crossroads.rescue)<.75){
+            action('lift')
+            return true
           }
           const id=hit&&model.pickGate(e,camera,canvas,hit)
           if(!id){
@@ -416,6 +484,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     disposed=true
     cancelAnimationFrame(raf)
     for(const off of handlers)off()
+    sound.dispose()
     feeds?.dispose()
     controls?.dispose()
     ui?.dispose()

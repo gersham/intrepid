@@ -179,6 +179,9 @@ function cabinFittings(keep){
    const {pivot,station,length,reach}=guestFit
    bunk(-pivot-reach,station-length/2-fore,reach,id)
    store(4.142-2*.583,.161,4,.583)
+   plate(1.125,.179,1.674,.586,wood,welt,.042)
+   for(let j=0;j<8;j++)plate(1.935+j*.087,.293,.054,.181,j%3?amber:steel,welt,.011)
+   plate(1.349,.393,.382,.246,dark,glass,.019)
    desk(2.681-2.827/2,len-.125,2.827)
    chair(2.734,len-1.21,-187,'#935a43')
    // The chart return and the folio cabinet beside the spine.
@@ -242,7 +245,7 @@ function quartersSheet(rooms){
  out+=leader(X(guestFit.pivot),Y(guestFit.station),89,Y(24.517),'Guest','Bunks × 2',amber,'end',66,'guest')
  out+=leader(X(2.563),Y(17.363),630,Y(17.363),'Private','Wet room',glass,'start',74,'crew')
  out+=scaleBar(39,725,k,2)
- out+=font(690,742,'Each cabin has a private WC and shower',12.4,paper,'end')
+ out+=font(690,742,'Each crew cabin has a private WC and shower',12.4,paper,'end')
  return out
 }
 function guestSheet(rooms){
@@ -255,7 +258,7 @@ function guestSheet(rooms){
  out+=leader(X(guestFit.pivot),Y(guestFit.station),167,Y(guestFit.station),'Stacked bunks',pose.moving?'In transit':pose.flat?'Lowered':'Folded',amber,'end',140,'guest')
  out+=leader(X(-5.811),Y(27.2),136,Y(27.2),'Settee','',paper,'end',104,'guest')
  out+=leader(X(-2.43),Y(28.53),180,633,'Work desk','',paper,'end',120,'guest')
- out+=font(X(-1.668),Y(23.855),'WC / SHOWER',10.0,glass)
+ out+=font(X(-1.962),Y(23.622),'CHART ARCHIVE',10.0,glass)
  out+=font(X(-3.094),Y(24.853),'OFFICE',15,paper,'middle',true,1.03)
  out+=font(X(-3.094),Y(25.185),'Guest cabin',12.5,aqua)
  out+=font(X(-s.passage/2)+18,Y(25.5)+4,'→',17,aqua)
@@ -291,7 +294,7 @@ function guestSheet(rooms){
  out+=font(427,758,pose.moving?'Folding berths':pose.flat?'Two guest berths':'Office configuration',16,paper,'start',true)
  out+=font(427,784,pose.moving?fixed(pose.degrees,1)+'° above horizontal':pose.flat?'Both bunks lowered':'Both bunks against the wall',13,amber,'start')
  out+=font(427,807,'0.925 × 2.211 m per tray',12.5,paper,'start')
- out+=font(427,838,'The desk and private head stay',12.5,muted,'start')
- out+=font(427,857,'accessible in both positions.',12.5,muted,'start')
+ out+=font(427,838,'Guests use the shared head',12.5,muted,'start')
+ out+=font(427,857,'across the passage.',12.5,muted,'start')
  return out
 }

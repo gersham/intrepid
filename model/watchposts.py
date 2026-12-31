@@ -79,8 +79,11 @@ def leaves(S,side,up):
     part(PATH+' / Sill')
     # A narrow machined frame closes the step between wing and cover.
     border=chart_window(S,X0,y,W+.149,L+.142,.178)
-    film(S,border.difference(chart_window(S,X0,y,W-.162,L-.158,.149)),-.117,'iron')
-    rim=chart_window(S,X0,y,W+.12,L+.118,.168).difference(chart_window(S,X0,y,W+.01,L+.01,.142))
+    # Allow for the outboard shift of the socket's inner edge on the
+    # sloping wing as the cover unseats vertically. Relieve the return
+    # under the rim as well so the four guide blocks clear the lip.
+    film(S,border.difference(chart_window(S,X0,y,W-.108,L-.158,.149)),-.117,'iron')
+    rim=chart_window(S,X0,y,W+.12,L+.118,.168).difference(chart_window(S,X0,y,W+.041,L+.021,.142))
     coat='shell' if up>0 else 'tile'
     Plate(S,rim,0,coat,.1,.006,0,0)
     bands=[]
@@ -95,7 +98,7 @@ def leaves(S,side,up):
         # Carry the wing's recognition band to the machined edge.
         for band in bands:
             for g in polys(region.intersection(band)):film(S,g,.003,'mustard')
-    livery(window(-.053,.168).difference(window(-.012,.142)))
+    livery(window(-.053,.168).difference(window(-.025,.142)))
     # Even the changing sweep and camber are carried onto the two leaves.
     # Each leaf first unseats and then parks ahead of or behind its mate.
     for sign,suffix in [(-1,'Fore'),(1,'Aft')]:

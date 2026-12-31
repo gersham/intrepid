@@ -113,10 +113,10 @@ test('the three skids, underbody and boarding aperture are kept clear',()=>{
 })
 
 test('on foot, pass around the flight line crew, freight skids and raised edge',()=>{
-  for(const q of [[-3.786,80.952],[4.068,83.69],[-8.25,13.24],[5.62,81.61],[-6.52,82.87],[-9.67,14.43],[26,54],[-26,54],[0,-29],[0,112.5]])assert(!clearPad(...q))
-  const s={...parked(),zone:'apron'},p={x:.07,z:81.61}
+  for(const q of [[-3.786,80.952],[4.068,83.69],[-8.25,13.24],[10.62,83.83],[-10.52,83.87],[-9.67,14.43],[26,54],[-26,54],[0,-29],[0,112.5]])assert(!clearPad(...q))
+  const s={...parked(),zone:'apron'},p={x:.07,z:hinge+8.69}
   move(s,p,12,0)
-  assert(p.x>4 && p.x<4.7)
+  assert(p.x>3.29 && p.x<3.36)
   move(s,p,-2,0)
   move(s,p,0,6)
   move(s,p,9,0)
@@ -159,14 +159,14 @@ test('cargo controls require a landed ship and clearance for a complete sweep in
 test('an open freight door is a view over the apron, not a shortcut through the sill',()=>{
   const s=parked()
   for(const side of [-1,1])for(const cargo of [false,true]){
-    const p={x:side*5.4,z:ship.cargoAccess}
+    const p={x:side*6.425,z:ship.cargoAccess}
     s.cargo=cargo
     s.pose={cargo:Number(cargo)}
     const roller = ship.cargoEnd - 3.8
     move(s,p,0,roller - ship.cargoAccess)
     equal(p.z,roller)
     move(s,p,.63*side,0)
-    equal(p.x,side*6.03)
+    equal(p.x,side*7.055)
     equal(move(s,p,0,10),ship.bayElevation)
     assert(inside(p.x,p.z))
     assert(p.z>ship.cargoEnd-.6&&p.z<ship.cargoEnd-.21)

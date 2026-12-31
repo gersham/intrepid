@@ -1,38 +1,18 @@
-// The tube levels share a footprint. A stair or a lift must never win a
-// floor-height lookup when a traveller is in the overhead or bilge.
+// Approaches start inside stores. Each hatch faces the picking aisle.
 import ship from '../../ship.json' with { type: 'json' }
 import { commandGate } from './gates.js'
 
 const t = ship.tubes
-const sideRun = t.x, cross = t.cross
-// Leave space for the 135 mm pipe stand-offs, rung sleeves and the shoulders
-// of a crawling operator. Clip to a union of runs, including the two elbows.
-const half = t.width / 2 - .4
-const limit = sideRun + half
+import {tubeContains, tubeEye} from './trunks.js'
+export {tubeContains,moveTube} from './trunks.js'
 const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
 const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x) }
 const eye = level => level === 'deck' ? 1.54 : t[level] + .747
 export const shafts = [-1, 1].flatMap(side => t.ladders.map((z, index) => {
   const name = (side < 0 ? 'P' : 'S') + (index + 1)
-  return { side, name, x: side * t.x, z, gate: 'shaft' + name,
+  return { side, name, x: side * t.x, z, approach: z+(index?-1:1)*1.393, gate: 'shaft' + name,
     preset: 'ladder' + name[0].toLowerCase() + (index ? 'a' : '') }
 }))
-
-export function tubeContains(x, z) {
-  return Math.abs(x) <= limit && z >= cross - half && z <= t.end - .34 &&
-    (z <= cross + half || Math.abs(x) >= sideRun - half)
-}
-
-export function moveTube(p, dx, dz, level) {
-  const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .065))
-  for (let k = 0; k < n; ++k) {
-    const x = clamp(p.x + dx/n, -limit, limit)
-    p.x = p.z <= cross + half ? x : Math.sign(p.x) * Math.max(sideRun - half, Math.abs(x))
-    p.z = clamp(p.z + dz/n, cross - half,
-      Math.abs(p.x) >= sideRun - half ? t.end - .34 : cross + half)
-  }
-  p.y = eye(level)
-}
 
 export function ladderAt(s, p) {
   if (s.mode !== 'walk' || s.ghost || s.seat || s.climb) return null
@@ -41,16 +21,18 @@ export function ladderAt(s, p) {
   for (const shaft of shafts) {
     if (Math.sign(p.x) !== shaft.side) continue
     const offset = Math.abs(p.z - shaft.z)
-    if (inTube ? offset <= .79 : Math.abs(p.x) >= 4.07 && Math.abs(p.x) <= 6.12 && offset <= .414) return shaft
+    if (inTube ? offset <= .79 && Math.abs(p.x-shaft.x)<.22 :
+        Math.abs(p.x-shaft.x)<.384 && offset<=1.716 &&
+        (offset<.36 || (p.z-shaft.z)*(shaft.approach-shaft.z)>0)) return shaft
   }
   return null
 }
 
 export function arriveTube(s, p, level) {
-  if ((level !== 'lower' && level !== 'upper') || !tubeContains(p.x, p.z)) return false
+  if ((level !== 'lower' && level !== 'upper') || !tubeContains(p.x, p.z,level)) return false
   s.zone = 'tube'
   s.tubeLevel = level
-  p.y = eye(level)
+  p.y = tubeEye(level,p.z)
   return true
 }
 
@@ -67,7 +49,7 @@ export function beginClimb(s, p, level, yaw, pitch, reduced) {
     hatch.held = 0
     s.gatesChanged = true
   }
-  const turnTo = out ? -shaft.side * Math.PI / 2 : 0
+  const turnTo = out ? (shaft.approach>shaft.z ? Math.PI : 0) : 0
   const turn = Math.atan2(Math.sin(turnTo - yaw), Math.cos(turnTo - yaw))
   const time = Math.abs(eye(level) - p.y) / 1.35
   s.climb = { shaft, gate, origin, level, x: p.x, y: p.y, z: p.z, yaw, turn, pitch,
@@ -76,7 +58,7 @@ export function beginClimb(s, p, level, yaw, pitch, reduced) {
 }
 
 // Centre on the approach before crossing a sill. Move vertically only on
-// the ladder axis, then step off inboard when returning to the main deck.
+// the ladder axis, then step into the supply aisle when returning to deck.
 export function advanceClimb(s, p, dt) {
   const c = s.climb
   const { shaft, gate, level } = c
@@ -86,9 +68,8 @@ export function advanceClimb(s, p, dt) {
   const out = level === 'deck', arrive = out ? .76 : .93
   const lift = smooth((t - .235) / (arrive - .235))
   const step = out ? smooth((t - arrive) / (1 - arrive)) : 0
-  p.z = c.z + (shaft.z - c.z) * smooth(t / .099)
-  p.x = c.x + (shaft.x - c.x) * smooth((t - .099) / .136) +
-    step * (shaft.side * ship.bayStairs.entry - shaft.x)
+  p.x = c.x + (shaft.x - c.x) * smooth(t / .099)
+  p.z = c.z + (shaft.z - c.z) * smooth((t - .099) / .136) + step * (shaft.approach-shaft.z)
   p.y = c.y + (eye(level) - c.y) * lift
   const yaw = c.yaw + c.turn * smooth((t - .365) / .591)
   const pitch = c.pitch + (-.098 - c.pitch) * smooth(t) +

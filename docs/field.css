@@ -18,7 +18,7 @@
 .chapters{background:#0d1824;border-block:1px solid var(--line)}
 .chapters .frame{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 20px}
 .chapters a{display:flex;align-items:center;white-space:nowrap;gap:12px;padding-block:21px;font:700 clamp(16px,1.25vw,20px)/1.3 var(--sans)}
-.chapters span,.label,.guide figcaption span,.annotation b,.selector legend,.energy-key{font:12px/1.45 var(--mono);letter-spacing:.095em;text-transform:uppercase}
+.chapters span,.label,.guide figcaption span,.annotation b,.selector legend{font:12px/1.45 var(--mono);letter-spacing:.095em;text-transform:uppercase}
 .chapters span,.guide figcaption span,.annotation b{color:var(--amber)}
 .band{background:#07131e;border-block:1px solid var(--line)}
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--gap)}
@@ -29,7 +29,7 @@
 .story p,.reaction p,.comparison>p,.annotation,.decision p{font-size:clamp(16px,1.19vw,19px);line-height:1.64}
 .story .standfirst{color:var(--paper);font-size:clamp(20px,1.65vw,27px);line-height:1.43}
 .story p+h3,.story .actions,.story .sequence,.equation+p{margin-top:28px}
-.guide p a,.source{color:#cfdeeb;text-decoration-line:underline;text-decoration-color:#658399;text-underline-offset:.2em;text-decoration-thickness:1px}
+.guide p a{color:#cfdeeb;text-decoration-line:underline;text-decoration-color:#658399;text-underline-offset:.2em;text-decoration-thickness:1px}
 .guide .fine,.guide figcaption,.equation p,.limit-line,.instrument>p{font-size:clamp(14px,1vw,16px);line-height:1.55;color:var(--quiet)}
 .guide figcaption{margin-top:13px}
 .guide figcaption span{margin-right:10px;white-space:nowrap}
@@ -60,13 +60,13 @@
 .planet{display:grid;grid-template-columns:85px minmax(124px,1fr) minmax(118px,.8fr) minmax(0,2.5fr) auto;gap:clamp(14px,2.65vw,45px);align-items:center;border-top:1px solid var(--line);padding-block:22px}
 .planet svg{display:block;width:100%;height:auto;max-width:85px}
 .planet h3{font-size:clamp(26px,2.28vw,36px);margin-bottom:2px}
-.source{font-size:14px;white-space:nowrap}
+.source{color:var(--quiet);font-size:14px;white-space:nowrap}
 .fraction{color:var(--quiet);white-space:nowrap}
 .fraction b,.yield strong{font:600 clamp(26px,2.25vw,42px)/1.2 var(--face);color:var(--paper)}
 .yield{display:grid;grid-template-columns:4.6em minmax(0,1fr);font-size:clamp(26px,2.25vw,42px);gap:12px;align-items:center}
 .yield strong{font-size:1em;color:var(--amber);font-variant-numeric:tabular-nums}
-.yield span,.meter{height:10px;background:#283d4d}
-.yield i,.meter span{display:block;background:var(--amber);height:100%}
+.yield span{height:10px;background:#283d4d}
+.yield i{display:block;background:var(--amber);height:100%}
 .comparison .split{padding-top:32px;border-top:1px solid var(--line)}
 .shore{background:radial-gradient(ellipse at bottom left,#32231855,transparent 70%),#0d1721}
 .wide{max-width:76ch;margin-bottom:36px}
@@ -91,7 +91,7 @@
 .controls{flex:0 0 33%;min-width:326px;background:#0b1621;border-right:1px solid var(--line)}
 .controls .link{margin-top:14px;font-size:15px}
 .outputs{min-width:0;flex:1}
-.totals,.values div,.energy-key{display:flex;justify-content:space-between;align-items:center;gap:6px 18px;flex-wrap:wrap}
+.totals,.values div{display:flex;justify-content:space-between;align-items:center;gap:6px 18px;flex-wrap:wrap}
 .totals{border-bottom:1px solid var(--bright);padding-bottom:25px}
 .totals strong,.big-reading{display:block;font:600 clamp(50px,5vw,80px)/1.06 var(--face);font-variant-numeric:tabular-nums}
 .totals p{color:var(--quiet);text-align:right}
@@ -111,11 +111,51 @@
 .equation sub{font-size:.6em}
 .equation p{margin-top:8px}
 .big-reading{color:var(--amber);margin-bottom:7px}
+#passage-form{display:grid;gap:14px;align-content:start}
+#passage-form>label,#passage-form .leg{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:700}
+#passage-form .leg>div{display:flex;width:12em;max-width:100%;gap:6px}
+#passage-form :is(input,select){width:7em;min-width:0;max-width:100%;min-height:44px;padding:7px;border:1px solid var(--bright);color:var(--amber);background:#09141e;text-align:right;font:16px var(--mono);cursor:text}
+#passage-form .leg input{flex:1}
+#passage-form select{cursor:pointer;width:5.3em;text-align:left}
+#passage-form .link{margin-top:0;min-height:42px;justify-content:space-between}
+.passage-presets{display:grid;gap:6px}
+#passage-form .passage-presets .link{padding:10px 12px;border:1px solid var(--bright);text-align:left}
+.range-brief{margin-bottom:clamp(28px,3vw,48px)}
+.range-brief .values{margin-top:15px}
+.capacity-check{--signal:var(--aqua);margin-top:14px;border-top:1px solid var(--bright);padding-top:22px}
+#passage-result[data-state=reserve] .capacity-check{--signal:var(--amber)}
+#passage-result[data-state=short] .capacity-check{--signal:#ff947e}
+.capacity-check b{display:block;font:600 clamp(24px,2vw,32px)/1.12 var(--face);color:var(--signal)}
+.capacity-check p{font:15px/1.55 var(--mono);margin-top:5px}
+#fuel-gauge{position:relative;height:10px;background:#2b4154;margin:20px 0 16px}
+#fuel-gauge::before,#fuel-gauge::after{content:"";position:absolute;inset:0 auto 0 0}
+#fuel-gauge::before{background:var(--signal);width:var(--balance)}
+#fuel-gauge::after{left:var(--reserve);top:-5px;bottom:-5px;width:2px;background:var(--paper);box-shadow:0 0 0 1px #09141e}
+#passage-result:not([data-state=clear]) .totals strong{color:var(--amber)}
+#passage-result .values dd{overflow-wrap:anywhere}
+#passage-result strong{font-size:clamp(44px,4.2vw,72px)}
+#passage-result .fine{margin-top:18px}
+#passage-note{color:var(--amber);font-size:18px}
+.passage .totals strong{color:var(--aqua);overflow-wrap:anywhere}
+.passage .values>div:first-child{border:0}
+.endurance{width:100%;border-collapse:collapse;margin-block:24px 14px;font:clamp(14px,1.2vw,18px)/1.45 var(--mono);font-variant-numeric:tabular-nums}
+.endurance th,.endurance td{padding:14px 8px;text-align:right;border-block:1px solid var(--line)}
+.endurance th:first-child{text-align:left;padding-left:0}
+.endurance thead th{font:700 16px/1.4 var(--sans);color:var(--copy)}
+.endurance tbody th{color:var(--amber)}
+.endurance :is(td,th):last-child{padding-right:0}
+.endurance tbody td:last-child{color:var(--aqua)}
+.patrol-order{max-width:88ch}
+.flight-orders{margin-top:28px;align-items:stretch}
+.flight-orders .patrol-order{margin:0}
+.flight-orders .patrol-order+.patrol-order{border-color:var(--aqua)}
+.patrol-order .link{margin-top:10px;font-size:16px}
+.library{color:var(--quiet);font-size:14px}
+.library summary{min-height:32px;padding-block:0 10px;gap:6px;font:inherit;color:inherit}
+.library summary::before{content:'+ ';color:var(--amber)}
+.library[open] summary::before{content:'− '}
+.library ul{padding:9px 0;list-style:none;line-height:2}
 .instrument .adjust{margin-block:28px}
-.meter{margin:8px 0 24px;background:repeating-linear-gradient(-55deg,#50697e 0 3px,#30495b 3px 6px);height:14px}
-.meter span{background:var(--aqua);width:100%}
-.energy-key{color:var(--copy);font-size:11px}
-.energy-key span:first-child{color:var(--aqua)}
 .instrument dl+p,.instrument>p.fine{margin-top:14px}
 .step-controls{display:flex;align-items:center;gap:18px;margin:20px 0}
 .step-controls button{border:1px solid var(--bright);background:#091521;color:var(--amber);width:46px;height:46px;flex:none}
@@ -149,7 +189,7 @@
 .other strong{display:block;margin-top:6px;font:600 clamp(32px,4.2vw,74px)/1.12 var(--face);text-transform:uppercase}
 .other .ico{margin-left:auto;width:38px;height:38px;color:var(--amber)}
 @media(hover:hover){
-  .guide p a:hover,.source:hover,.other a:hover strong,.chapters a:hover,.cover-art:hover span,.plate-link:hover span{color:var(--amber);text-decoration-color:var(--amber)}
+  .guide p a:hover,.other a:hover strong,.chapters a:hover,.cover-art:hover span,.plate-link:hover span{color:var(--amber);text-decoration-color:var(--amber)}
   .selector label:hover span,.step-controls button:not(:disabled):hover,.cover-art:hover span,.plate-link:hover span{border-color:var(--amber)}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -175,6 +215,7 @@
   .yield{grid-template-columns:1fr;gap:6px}
   .planet .link{font-size:15px}
   .console{display:block}
+  #passage-form{gap:14px 32px}
   .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:20px 48px;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
   .controls .adjust,.controls .select-world,.controls .link{margin:0}
   .guide .cover .actions{gap:18px}
@@ -236,6 +277,10 @@
   .source{font-size:13px}
   .guide .selector label span{font-size:14px}
   .guide,.instrument{--pad:18px}
+  #passage-form{grid-template-columns:minmax(0,1fr);gap:12px}
+  .endurance{font-size:clamp(11px,3vw,14px)}
+  .endurance thead th{font-size:13px}
+  .endurance th,.endurance td{padding:12px 2px}
   .controls{display:block}
   .controls .adjust,.controls .select-world{margin-top:18px}
   .controls .link{margin-top:8px}
@@ -264,7 +309,9 @@
   .inventory div,.totals{display:block}
   .inventory dd,.totals p{margin-top:5px}
   .totals p{text-align:left}
-  .totals br{display:none}
+  .refuel .totals br{display:none}
+  .passage .totals p{line-height:1.65}
+  .capacity-check p{font-size:13px}
   .guide .values dd{font-size:13px}
   .guide,.instrument{--pad:15px}
   .adjust,.select-world{font-size:15px}
@@ -272,7 +319,6 @@
   .fraction b{display:block;font-size:23px}
   .guide .selector label span{min-height:45px}
   .controls .selector label{flex:1 1 100%}
-  .energy-key{font-size:10px;letter-spacing:.035em}
 }
 @media print{
   .cover-art,.chapters,.selector,.controls,.other,[data-interactive],.guide .link,.plate-link span{display:none!important}
@@ -317,7 +363,7 @@
 .check span,.guide .credits p{min-width:0;overflow-wrap:anywhere}
 .burn-panel h3{font-size:30px;color:var(--amber);margin:20px 0 16px}
 .guide .burn-panel .adjust{margin-block:16px}
-#thrust{scroll-margin-top:8px}
+#thrust,#antimatter,#endurance,#couplings,#canisters{scroll-margin-top:8px}
 @media(max-width:1020px){
   .check{margin-top:0}
 }

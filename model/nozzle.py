@@ -121,7 +121,7 @@ def fairing(section,armour):
  x0=cx-w;x1=cx+w;end=e['throat']+e['nozzle']
  for sign in (-1,1):
   a=section(69.5,sign)[3:];aft=section(end,sign)
-  b=[V((x,end-.146,1.25+sign*z)) for x,z in [(7.761,2.67),(x0-.166,1.7),(x0,1.475),(cx-w*.565,1.392),(cx+w*.565,1.392),(x1,1.412),(x1+.151,1.263),(aft[-1].x,.61)]]
+  b=[V((x,end-.146,1.25+sign*z)) for x,z in [(SPEC['cargoEdge']+.30,4.06 if sign>0 else 4.02),(x0-.166,1.7),(x0,1.475),(cx-w*.565,1.392),(cx+w*.565,1.392),(x1,1.412),(x1+.151,1.263),(aft[-1].x,.61)]]
   f=[a[0],lerp(a[0],a[1],.26),lerp(a[0],a[1],.4),lerp(a[0],a[1],.71),a[1],lerp(a[1],a[2],.64),a[2],a[3]]
   for i in range(len(b)-1):
    q=[f[i],f[i+1],b[i+1],b[i]]

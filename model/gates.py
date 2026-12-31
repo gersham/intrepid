@@ -15,11 +15,11 @@ def frame_name(g):
 def tag(g):
  return ('P' if g['kind']=='pressure' else 'D')+str(INVENTORY.index(g)+1).zfill(2)
 
-def track(g,side,delta):
+def track(g,side,delta,suffix=None):
  # Mesh coordinates represent the open state, apart from the circular
  # outer plugs. Bake sight lines through every traversable opening.
  full=V(delta)
- key=('Airframe' if g['kind']=='external' else 'Crew deck' if g['y']==0 else 'Vehicle deck')+' / Doors / '+g['id']+(' R' if side>0 else ' L')
+ key=('Airframe' if g['kind']=='external' else 'Crew deck' if g['y']==0 else 'Vehicle deck')+' / Doors / '+g['id']+(suffix or (' R' if side>0 else ' L'))
  default=0 if g['kind']=='external' else 1
  MOTION[key]=dict(gate=g['id'],delta=[full.x,full.z,full.y],rest=default)
  part(key)
@@ -87,6 +87,35 @@ def seal(g):
     box((x,y+.041,1.316),(.061,.005,.007),'amberL' if pressure else 'tealL')
     label(tag(g),(x,y+.035,1.15),.025,'paint',X,Z,1,.16,.082)
 
+OPAQUE={'capt','crew','crew2','guest','wc'}
+def private(g):
+ return g['id'] in OPAQUE or g['id'].endswith('-wc')
+
+def glazing(x,z,w,h,depth,seal,thin=False):
+ # Both mouldings are cut around a single laminated pane on the leaf
+ # centre plane. The rebate, rubber seal and metal surround remain inside
+ # the travel pocket, including on the five-track shutters.
+ radius=min(.058,min(w,h)*.32)
+ def shape(offset):
+  return rect(x,z,w+offset*2,h+offset*2,radius+offset,4)
+ aperture=shape(.011)
+ with facing((0,0,0)):
+  prism(shape(.002),-min(depth,.003),min(depth,.003),'glass')
+  for sign in (-1,1):
+   with frame(m=basis(X,Y,sign*Z)):
+    skin(shape(.019),flat,depth,0,'rubber',min(.002,depth*.23),[shape(0)],.14)
+    skin(shape(.029),flat,seal,depth*.72,'steel' if thin else 'titanium',min(.002,depth*.22),[shape(.015)],.14)
+    for i in (-1,1):
+     box((x+i*(w*.5-.049),z-h*.5-.008,depth+.00025),(.029,.006,.0005),'safety')
+ return aperture
+
+def skinpanel(hole,x,y,z,w,h,d,mat,r=.026):
+ if hole is None:
+  fbox((x,y,z),w,h,d,mat,min(.003,d*.22),r)
+  return
+ with facing((0,0,0)):
+  skin(rect(x,z,w,h,r,3),flat,y+d*.5,y-d*.5,mat,min(.002,d*.24),[hole],.18,lean=True)
+
 def leaf(g,s):
  half=g['width']/2
  privacy=g['id'].endswith('-wc')
@@ -95,14 +124,16 @@ def leaf(g,s):
  h=2.102 if privacy else 2.098
  # Symmetric stiffeners and a rubber bead along the mating edge.
  with frame(mirror=s):
-  fbox((half*.5,0,h*.5+.003),half+.008,h-.006,.035,'metal' if pressure else 'steel',.004,.017)
+  hole=None if private(g) else glazing(half*.5,1.628,min(.389,half-.226),.333,.029,.032)
+  nameZ=1.575 if not hole else 1.343
   box((.004,0,h*.5),(.009,.047,h-.03),'rubber',.002)
   for j in (-1,1):
    with frame(m=basis(X,j*Y,Z)):
-    fbox((half*.5,.019,1.045),half-.048,1.994,.007,'iron',.002,.043)
+    skinpanel(hole,half*.5,.00875,h*.5+.003,half+.008,h-.006,.0175,'metal' if pressure else 'steel',.017)
+    skinpanel(hole,half*.5,.019,1.045,half-.048,1.994,.007,'iron',.043)
     if not privacy:
      fbox((half*.5,.024,.343),half-.067,.513,.007,skinmat,.002,.051)
-     fbox((half*.5,.024,1.322),half-.067,1.379,.007,skinmat,.002,.069)
+     skinpanel(hole,half*.5,.024,1.322,half-.067,1.379,.007,skinmat,.069)
      fbox((half*.5,.029,.299),half-.123,.265,.004,'iron' if pressure else 'wall',.001,.034)
      for k in range(3):box((half*.5,.032,.249+.043*k),(half-.158,.003,.009),'black')
     else:
@@ -115,18 +146,40 @@ def leaf(g,s):
     if pressure:
      box((.047,.032,1.663),(.015,.004,.507),'safety')
      box((.047,.032,.738),(.015,.004,.162),'safety')
-     fbox((half*.5,.029,1.575),half-.146,.139,.009,'iron',.002,.019)
+     fbox((half*.5,.029,nameZ),half-.146,.139,.009,'iron',.002,.019)
      for k in (-1,1):
-      for l in (-1,1):fastener((half*.5+k*(half-.186)*.5,.035,1.575+l*.045),Y,.008)
+      for l in (-1,1):fastener((half*.5+k*(half-.186)*.5,.035,nameZ+l*.045),Y,.008)
      for z in (.2,1.875):
       fbox((half-.097,.032,z),.114,.112,.011,'metal',.003,.014)
       cyl((half-.097,.041,z),.033,.007,'black',Y,12,.002)
       cyl((half-.097,.043,z),.014,.004,'rim',Y,6)
     if j*s>0:
-     if pressure:label(g['faces'][0 if s>0 else 1],(.5*half,.0375,1.575),.037,'paint',X,Z,1,.093,half-.185)
-     else:label(g['faces'][0 if s>0 else 1],(.56*half,.033,1.575),.038,'ink',X,Z,1,.105,half-.151)
+     if pressure:label(g['faces'][0 if s>0 else 1],(.5*half,.0375,nameZ),.037,'paint',X,Z,1,.093,half-.185)
+     else:label(g['faces'][0 if s>0 else 1],(.56*half,.033,nameZ),.038,'ink',X,Z,1,.105,half-.151)
     elif pressure:
-     label(tag(g),(.5*half,.0375,1.575),.041,'safety',-X,Z,1,.167,half-.22)
+     label(tag(g),(.5*half,.0375,nameZ),.041,'safety',-X,Z,1,.167,half-.22)
+
+def stack(g):
+ # A shallow five-track cassette under a service trunk. Stepped tongue
+ # edges overlap when down. The stack stays below the pipe pan when up.
+ w=g['width']
+ for n in range(5):
+  track(g,1,Z*(2.127-.417*n),f' slat {n+1}')
+  with frame((0,.021*(n-2),2.129+.215)):
+   hole=glazing(0,0,w-.361,.208,.0056,.0068,True) if n==3 else None
+   for j,name in zip((1,-1),g['faces']):
+    with frame(m=basis(j*X,j*Y,Z)):
+     skinpanel(hole,0,.002,0,w+.009,.43,.004,'iron',.01)
+     skinpanel(hole,0,.0048,0,w-.066,.394,.0015,'navy' if n else 'metal',.035)
+     box((0,.0058,-.169),(w-.166,.0014,.015),'steel')
+     for k in (-1,1):
+      box((k*(w*.5-.084),.0058,0),(.019,.001,.204),'safety' if n in (0,4) else 'iron')
+     if n==2:
+      label(name,(0,.0068,.032),.048,'paint',X,Z,1,.112,w-.232)
+      label('OPEN   /   UP',(0,.0068,-.081),.026,'safety',X,Z,1,.16,w-.29)
+     if n==1:
+      fbox((0,.0058,0),w-.304,.086,.001,'carbon',.0004,.03)
+      box((0,.0064,.016),(w-.381,.001,.012),'steel')
 
 def overhead(g,s):
  # A two-stage guillotine. The lower apron slides behind the lintel panel.
@@ -136,11 +189,12 @@ def overhead(g,s):
  # A 3.5 mm reveal keeps stencil and backing in separate depth samples
  # after quantisation, including on the two-metre-wide freight doors.
  with frame((0,.027 if top else -.027,2.129+h/2)):
-  fbox((0,0,0),w+.016,h,.021,'iron',.003,.009)
+  hole=glazing(0,.061,min(.791,w-.358),.342,.0174,.0196) if top else None
   for j,name in zip((1,-1),g['faces']):
    with frame(m=basis(j*X,j*Y,Z)):
-    sbox((0,.011,0),w-.024,h-.031,.005,'rubber',.018,.002)
-    fbox((0,.015,.003),w-.061,h-.076,.004,'navy' if top else 'metal',.001,.058)
+    skinpanel(hole,0,.00525,0,w+.016,h,.0105,'iron',.009)
+    skinpanel(hole,0,.011,0,w-.024,h-.031,.005,'rubber',.018)
+    skinpanel(hole,0,.015,.003,w-.061,h-.076,.004,'navy' if top else 'metal',.058)
     for k in (-1,1):
      x=k*(w*.5-.09)
      box((x,.018,0),(.026,.002,.767),'titanium')
@@ -148,10 +202,10 @@ def overhead(g,s):
       cyl((x,.019,t*.391),.019,.003,'iron',Y,10)
       cyl((x,.021,t*.391),.010,.002,'steel',Y,6)
     if top:
-     fbox((0,.018,-.099),min(w-.252,1.115),.149,.004,'carbon',.001,.021)
-     label(name,(0,.0235,-.099),.056,'paint',X,Z,1,.122,min(w-.327,1.039))
-     label('LIFT   CLEAR    /    '+tag(g),(0,.0215,-.234),.022,'paint',X,Z,1,.16,w-.29)
-     for z in (.078,.158):
+     fbox((0,.018,-.242),min(w-.252,1.115),.149,.004,'carbon',.001,.021)
+     label(name,(0,.0235,-.242),.056,'paint',X,Z,1,.122,min(w-.327,1.039))
+     label('LIFT   CLEAR    /    '+tag(g),(0,.0215,-.378),.022,'paint',X,Z,1,.16,w-.29)
+     for z in (.284,.364):
       for k in (-1,1):
        bar((-.124*k,.021,z),(.0,.021,z+.057),.016,.003,'safety',up=Y)
      box((0,.019,-.466),(w-.152,.003,.016),'steel')
@@ -172,19 +226,24 @@ def plug(g,s):
  # pressure sleeve and the outer locking ring. Both faces have grips.
  with frame((0,.087,1.25),m=basis(s*X,Z,Y)):
   def disc(r):return [(max(0,r*cos(t*pi/56)),r*sin(t*pi/56)) for t in range(-28,29)]
-  prism(disc(.803),-.048,.048,'iron',.003)
+  # The glazed leaves pass each other inside the depth of the flank.
+  hole=rect(.258,.214,.264,.304,.054)
+  prism(rect(.258,.214,.251,.285,.046),-.006,.006,'glass',.002)
   for k in (-1,1):
    with frame(m=basis(X,Y,k*Z)):
-    skin(disc(.744),flat,.058,.047,'wall2' if k>0 else 'metal',.004,step=.23)
+    skin(disc(.803),flat,.047,0,'iron',.003,[hole],.23)
+    skin(disc(.744),flat,.058,.047,'wall2' if k>0 else 'metal',.004,[hole],.23)
     box((.008,0,.059),(.016,1.456,.009),'rubber',.002)
     o=rounded([(.055,-.52),(.30,-.52),(.50,-.33),(.50,.33),(.30,.52),(.055,.52)],.05,4)
-    skin(o,flat,.068,.055,'navy' if k>0 else 'iron',.004,step=.15)
-    fillet((.265,-.12,.071),.152,.39,.013,.04,'black',.002,4)
-    fillet((.265,-.12,.078),.104,.312,.003,.022,'void',.001,4)
-    fillet((.308,-.12,.080),.014,.245,.002,.005,'ember',.0008,4)
-    fillet((.265,.235,.071),.24,.089,.008,.009,'carbon',.001,3)
-    label(('EXTERIOR' if k>0 else 'AIRLOCK') if s>0 else ('PORT' if g['x']<0 else 'STBD'),(.265,.235,.077),.038,'paint',X*s*k,Y,1,.077,.214)
-    for u,v in ((.10,-.47),(.10,.47),(.45,-.29),(.45,.29)):fastener((u,v,.069),Z,.011)
+    skin(o,flat,.068,.055,'navy' if k>0 else 'iron',.004,[hole],.15)
+    skin(rect(.258,.214,.292,.329,.067),flat,.072,0,'rubber',.002,[rect(.258,.214,.233,.272,.044)],.124)
+    skin(rect(.258,.214,.324,.364,.078),flat,.075,.067,'titanium',.002,[rect(.258,.214,.278,.317,.063)],.127)
+    fillet((.265,-.228,.071),.152,.304,.013,.04,'black',.002,4)
+    fillet((.265,-.228,.078),.104,.251,.003,.022,'void',.001,4)
+    fillet((.308,-.228,.080),.014,.205,.002,.005,'ember',.0008,4)
+    fillet((.265,-.015,.071),.28,.081,.008,.009,'carbon',.001,3)
+    label(('EXTERIOR' if k>0 else 'AIRLOCK') if s>0 else ('PORT' if g['x']<0 else 'STBD'),(.265,-.015,.077),.035,'paint',X*s*k,Y,1,.077,.251)
+    for u,v in ((.10,-.43),(.10,.43),(.45,-.29),(.45,.29)):fastener((u,v,.069),Z,.011)
 
 def build(outer_only=False):
  MOTION.clear()
@@ -197,6 +256,9 @@ def build(outer_only=False):
   with frame((g['x'],g['z'],g['y']),turn=angle):
    part(frame_name(g))
    if not outer:seal(g)
+   if g['id'].startswith(('shaft','storeP4','storeS4')):
+    stack(g)
+    continue
    for s in (-1,1):
     upward=g['travel']=='up'
     step=width/2+.035

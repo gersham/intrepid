@@ -149,7 +149,7 @@ def boarding():
  officer((-3.786,aft_station(76.952),-5),206,4,'orange',0)
  officer((4.068,aft_station(79.69),-5),119,3,'chalk',1)
  officer((-8.25,13.24,-5),-47,1,'orange',2)
- for x,y,turn in [(5.62,aft_station(77.61),21),(-6.52,aft_station(78.87),-16),(-9.67,14.43,12)]:
+ for x,y,turn in [(10.62,aft_station(79.83),21),(-10.52,aft_station(79.87),-16),(-9.67,14.43,12)]:
   with frame((x,y,-5),turn):
    box((0,0,.069),(1.669,1.116,.139),'iron',.028,.088)
    for i in [-1,1]:
@@ -159,6 +159,6 @@ def boarding():
    if x<-5:crate((.048,.048,.931),.741,.665,.512,'orange','P-09')
  for side in [-1,1]:
   for k in range(6):
-   x=side*8.18;y=aft_station(78.933)+k*2.872
+   x=side*9.14;y=aft_station(78.933)+k*2.872
    cyl((x,y,-4.967),.194,.063,'steel',Z,12,.009)
    cyl((x,y,-4.931),.136,.026,'warmL',Z,20,.007)

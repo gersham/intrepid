@@ -1,6 +1,6 @@
-"""A walkable, five-metre-deep vehicle deck, flanked by two long freight holds."""
+"""A walkable, 6.60 m high vehicle deck, flanked by two long freight holds."""
 from bayfit import *
-import rover
+import rover, freight, share
 
 def warning(p,n=9,pitch=.139,w=.106,axis=0):
  with frame(p,turn=axis):
@@ -34,20 +34,47 @@ def portal_end(i):
 
 def garage():
  part('Vehicle deck / Hold')
- deck()
- for i in [-1,1]:
+ roof=freight.ROOF
+ freight.deck('C',-W,W,F,A)
+ # High return above the viewing window and the two lateral stairheads.
+ box((0,F-.073,(roof+2.5)/2),(2*W,.145,roof-2.5),'steel',.013)
+ for i in (-1,1):
   with frame(mirror=i):
-   for a,b in [(F,ACCESS-1),(ACCESS+1,A)]:
-    box((W,(a+b)/2,0),(.136,b-a,5.01),'steel',.008)
+   for a,b in ((F,ACCESS-1),(ACCESS+1,A)):
+    box((W,(a+b)/2,(roof+Z0)/2),(.136,b-a,roof-Z0+.01),'steel',.008)
     for z in [-2.379,2.39]:box((W-.119,(a+b)/2,z),(.236,b-a,.211),'iron',.021,.042)
-   box((W,ACCESS,1.057),(.136,2.015,2.921),'steel',.01)
+   box((W,ACCESS,(roof-.404)/2),(.136,2.015,roof+.404),'steel',.01)
    for j,(a,b) in enumerate([(57.195,60.17),(60.26,62.522),(62.63,65.57),(65.68,67.795)]):
     side_locker((a+b)*.5,b-a,j,i)
+   for j in range(7):
+    y=F+.989+j*1.963
+    with frame((W-.086,y,3.235),turn=90):
+     fbox((0,.012,0),1.896,1.335,.116,'iron',.012,.094)
+     fbox((0,.081,0),1.755,1.163,.053,'navy',.013,.072)
+     for k in (-1,1):bar((k*.807,.116,-.514),(k*.447,.116,.491),.128,.093,'metal',.009,Y)
+     if j in (1,4,6):
+      strip(0,.134,-.279,.612,'coveL',False,.038)
+     else:
+      for k in range(4):box((0,.126,.189-.087*k),(.834,.036,.037),'steel',.003)
+   for x in (.661,2.387,4.179):
+    fbox((x,F+.047,3.291),min(1.263,x*1.85),1.31,.106,'navy',.015,.119)
+    fbox((x,F+.112,3.306),1.01,1.025,.033,'iron',.009,.074)
+   edge=SPEC['ramp'][0]*.5
+   fbox(((W+edge)/2,A-.024,3.287),W-edge,1.664,.189,'iron',.015,.083)
+   for k in (0,1,2):box(((W+edge)/2,A-.133,3.525-.147*k),(W-edge-.25,.044,.058),'steel',.005)
+   for j in range(6):
+    y=F+1.113+j*2.323
+    for x in (1.151,2.961):
+     box((x,y,roof-.034),(1.683,2.133,.063),'navy',.009,.101)
+     box((x,y,roof-.072),(1.58,1.953,.031),'iron',.007,.079)
+    if j%2==0:baylight((W-.337,y,2.933),(W-1.1,y+.231,Z0),158,c=DAY,angle=63)
+    else:baylight((2.991,y,roof-.117),(2.095,y+.732,Z0),212,c=WW,angle=57)
   tunnel(i)
   portal_end(i)
  transverse()
- overhead()
- rover.build()
+ freight.crane('C')
+ if share.WEB or freight.loadout()=='apc':rover.build()
+
 
 def transverse():
  """Opposing flights in a common stairwell, below the observation glazing."""
@@ -247,191 +274,82 @@ def stairs(s):
    with frame((0,sign*(w/2-.065),0),m=basis(X,Y*sign,Z)):
     stair_guard(top,foot,d,r)
 
-def cassette(side,j,y,count):
- # Single pallet skid with cargo strapped to it, rather than a wall of loose cubes.
- x=6.78*side;h=1.094
- with frame((x,y,.046)):
-  fillet((0,0,.043),1.214,1.573,.083,.082,'metal',.012,3)
-  for i in [-1,1]:
-   box((.442*i,0,.105),(.138,1.476,.161),'titanium',.014,.028)
-   box((.441*i,0,.112),(.067,1.512,.078),'black',.008)
-  if j in [2,6]:
-   for n in range(3):
-    with frame((0,(n-1)*.476,.176)):
-     cyl((0,0,1.381),.211,2.764,'steel',Z,32,.061)
-     for z in [.38,1.945,2.568]:cyl((0,0,z),.219,.113,'iron',Z,28,.014)
-     cyl((0,0,2.756),.165,.127,'titanium',Z,28,.017)
-     cyl((0,0,2.851),.063,.081,'brass',Z,16,.013)
-     torus((0,0,2.916),.139,.014,'burnt',Z,24,6)
-   for a in [.315,1.784,2.616]:
-    fillet((0,0,a),.819,1.581,.081,.204,'iron',.014,4)
-    box((-.419*side,0,a),(.044,1.162,.074),'safety',.007)
-   return
-  for n in range(count):
-   m=['olive','iron','silt','navy','burnt','slate','steel'][(n+3*j+(side+1))%7]
-   with frame((0,0,.17+n*h)):
-    spun((0,0,0),1.081,1.415,[(.006,.081,.102),(.03,.03,.081),(.087,.028,.081),(.12,0,.066),(.94,0,.06),(.962,.018,.052),(.998,.018,.043)],m,4)
-    fillet((0,0,1.023),1.096,1.427,.077,.062,'metal',.012,4)
-    for y1 in [-.631,.631]:
-     for x1 in [-.48,.48]:
-      box((x1,y1,.543),(.137,.157,1.066),'iron',.014,.022)
-      for z1 in [.094,.941]:box((x1,y1,z1),(.161,.184,.12),'titanium',.013,.028)
-    with frame((-.543*side,0,.503),turn=side*90):
-     fbox((0,.005,0),1.047,.69,.03,'black',.005,.059)
-     fbox((0,.036,0),.991,.633,.039,m,.007,.049)
-     for i in [-1,1]:
-      fbox((.388*i,.062,0),.107,.504,.056,'metal',.011,.026)
-      box((.388*i,.095,.09),(.069,.051,.131),'black',.006)
-     if (n+j)%3==1:label('SUPPLY',(0,.064,.032),.089,'shell',X,Z,1,.12)
-     else:
-      fbox((.032,.062,.067),.542,.244,.007,'linen',.002,.018)
-      label('0'+('P' if side<0 else 'S')+' / '+str(j+1)+str(n+1),(.032,.068,.11),.076,'ink',X,Z,1)
-      for t in range(23):box((-.17+t*.0183,.068,.008),(.004+.003*((t*t+3*j)%4),.003,.052),'black')
-     fbox((0,.084,-.166),.212,.053,.052,'black',.007,.015)
-  for sign in [-1,1]:
-   y0=sign*.517
-   with frame((0,y0,0)):
-    top=.193+h*count
-    for t in [-1,1]:
-     box((.596*t,0,top/2),(.024,.068,top),'strap',.008)
-    box((0,0,top),(1.204,.068,.023),'strap',.01)
-    box((-.628*side,0,.816),(.071,.121,.179),'brass',.011,.016)
-    box((-.657*side,0,.809),(.055,.069,.121),'steel',.006)
-def load_panel():
- # The rub rail and lash points stay inside the cheek of the opening.
- fbox((0,.01,1.68),1.864,3.305,.038,'blueblk',.012,.083)
- for z,h in ((.638,.844),(2.219,2.024)):
-  fbox((0,.036,z),1.74,h,.031,'metal',.009,.071)
-  fbox((0,.057,z),1.632,h-.111,.023,'iron',.008,.056)
-  for x in (-.753,.753):
-   for t in (-1,1):fastener((x,.071,z+t*(h*.5-.125)),Y,.012)
- # Cargo restraint track with keyed sockets and two captive fittings.
- for z in (.301,1.114,1.923):
-  box((0,.074,z),(1.831,.034,.105),'rim',.006)
-  box((0,.093,z),(1.798,.013,.051),'black',.002)
-  for j in range(-8,9):cyl((j*.103,.093,z),.036,.014,'black',Y,12)
-  for x in (-.56,.56):
-   sbox((x,.106,z),.141,.089,.024,'titanium',.018,.006)
-   cyl((x,.13,z-.016),.018,.116,'rim',X,16,.003)
-   torus((x,.128,z-.054),.046,.009,'steel',Y,18,6)
- # Raised guides deflect skids clear of the pin tracks.
- for x in (-.872,.872):
-  fbox((x,.103,1.709),.069,3.082,.065,'black',.012,.026)
-  for z in (.504,1.605,2.711):box((x,.137,z),(.049,.008,.251),'safety',.002)
- sbox((0,.093,.132),1.862,.16,.097,'carbon',.029,.011)
- strip(0,.071,3.061,1.36,'softL',False,.023)
- light('Load track',(0,.137,3.018),(.05,.535,.485),23,(.686,.838,1),1.34,.049)
-
-def threshold(i):
- # Local Y faces the loading path. Both units sit clear of the 2.4 m lane.
- for j in range(2):
-  with frame((i*(OUT-.067),69.481+j*1.903,0),turn=i*90):
-   shared('Freight restraint track',load_panel)
-   mark=('P' if i<0 else 'S')+'   /   0'+str(7+j)
-   label(mark,(0,.071,2.626),.148,'paint',X,Z,1,.083,.94)
-   label('ALIGN PALLET    /    LOCK RAILS',(0,.071,2.315),.041,'safety',X,Z,1,.109)
-   for s in (-1,1):
-    for k in (-1,1):
-     bar((s*.59,.073,2.62+k*.084),(s*.694,.073,2.62),.038,.007,'safety',.001,Y)
- with frame((i*(W+.073),END-1.137,0),turn=-90*i):
-  fbox((0,.009,1.674),1.922,3.239,.03,'blueblk',.009,.105)
-  fbox((0,.036,1.543),1.732,2.742,.031,'iron',.007,.116)
-  for x in (-.741,.741):
-   box((x,.016,2.602),(.128,.114,4.635),'iron',.012,.015)
-   fbox((x,.071,1.487),.12,2.577,.081,'metal',.012,.027)
-   strip(x,.112,1.836,1.105,'amberL',True,.027)
-   for z in (.411,.877,2.652):fastener((x,.112,z),Y,.021)
-  sbox((0,.073,1.452),.516,.862,.079,'black',.059,.014)
-  monitor((0,.122,1.602),.404,5,small=True)
-  label('FREIGHT    /    '+('P' if i<0 else 'S'),(0,.116,1.81),.044,'paint',X,Z,1,.1)
-  for k in (-1,1):
-   cyl((k*.122,.125,1.231),.065,.033,'rim',Y,26,.005)
-   cyl((k*.122,.146,1.231),.046,.021,'safety' if k<0 else 'tealL',Y,26,.006)
-  for s in (-1,1):grab(.431*s,.052,1.42,.651,'safety')
-  label('EXTERIOR   /   2.5 M DROP',(0,.054,2.511),.066,'paint',X,Z,1,.122,1.89)
-  for k in range(8):sbox((0,.052,.51+.043*k),.832,.026,.021,'black',.01,.004)
-  strip(0,.056,2.86,1.273,'silkL',False,.032)
-  light('Loader panel',(0,.144,2.827),(.093,.371,1.336),19,WW,1.29,.08)
-
 def cargo(i):
+ bay='P' if i<0 else 'S'
  part('Vehicle deck / '+('Port' if i<0 else 'Starboard')+' freight')
  x0,x1=sorted([i*W,i*OUT])
- flatdeck([(x0,F),(x1,F),(x1,END),(x0,END)],Z0,mat='steel')
- floorfield(x0,x1,F,END,Z0,w=1.33,l=1.797,mat='walk')
+ a,b=freight.START,END
+ h=SPEC['bayHeight']
+ x=(x0+x1)/2
+ freight.deck(bay,x0,x1,a,b)
  with frame((0,0,Z0)):
-  wall((x0,F),(x1,F),dark=True,utility=True,h=5)
-  with frame(((x0+x1)*.5,F+.13,0)):
-   fbox((0,.031,1.682),1.471,.777,.156,'navy',.023,.067)
-   label('P   /   01' if i<0 else 'S   /   02',(0,.112,1.773),.192,'paint',X,Z,1,.115)
-   label('FREIGHT',(0,.112,1.521),.079,'safety',X,Z,1,.265)
-   strip(0,.116,2.023,1.256,'silkL',False,.041)
+  # Both long holds are open end to end. The only interior opening is
+  # at the one cross-aisle between stack positions 2 and 3.
+  box((x,a+.053,h/2),(OUT-W,.089,h),'iron',.013)
+  box((i*OUT,(a+b)/2,h/2),(.134,b-a,h),'iron',.013)
+  for f,r in ((a,F),(A,b)):box((i*W,(f+r)/2,h/2),(.144,r-f,h),'steel',.009)
+  with frame((x,a+.154,0)):
+   for j in range(3):
+    fbox((0,.009,1.108+j*2.146),2.743,2.108,.077,'steel',.009,.133)
+    fbox((0,.064,1.108+j*2.146),2.524,1.891,.044,'navy',.008,.144)
+    for k in (-1,1):
+     box((k*1.105,.11,1.108+j*2.146),(.082,.081,1.652),'metal',.013,.022)
+     for z in (.65,1.53):fastener((k*1.105,.16,z+j*2.146),Y,.02)
+   label(bay+'   /   01',(0,.094,1.873),.184,'paint',X,Z,1,.115)
+   label('ISO 20    /    FREIGHT',(0,.094,1.594),.079,'safety',X,Z,1,.156)
+   strip(0,.117,2.036,1.256,'silkL',False,.041)
    light('Forward marker',(0,.31,2.023),(0,.61,.01),13,WW,1.403,.05)
-  # Uninterrupted structural inner skin, including the tail pocket.
-  box((i*OUT,(F+END)*.5,2.5),(.134,END-F,5.03),'iron',.021)
-  box((i*W,(A+END)*.5,2.498),(.146,END-A,5.018),'steel',.011)
-  # Leave the last 4.7 m clear for the loading dolly to turn. The
-  # pressure door, outside return and seals are a single hull fitting.
   hatch=SPEC['cargoHatches']
   for s,t in ((W,hatch['inner']),(hatch['outer'],OUT)):
-   box((i*(s+t)/2,END-.031,2.48),(t-s,.082,5.024),'iron',.012)
-  x=i*(hatch['inner']+hatch['outer'])/2
-  h=hatch['height']
-  box((x,END-.031,(h+5)/2),(hatch['outer']-hatch['inner'],.082,5-h),'iron',.014)
-  with frame((x,END-.108,h),turn=180):
-   fbox((0,.014,.622),2.339,.758,.101,'black',.01,.094)
-   label('EXTERIOR   /   '+('PORT' if i<0 else 'STBD'),(0,.077,.638),.121,'paint',X,Z,1,.138,2.15)
-   label('CAUTION     /     SWING CLEAR',(0,.076,.395),.05,'safety',X,Z,1,.209)
-   strip(0,.049,1.056,1.987,'silkL',False,.047)
-   light('Sill marker',(0,.113,1.054),(0,.944,-2.459),21,WW,1.903,.065)
-  threshold(i)
-  # Six load positions per side. A flush return rail at each vacant position.
-  for j in range(6):
-   y=58.096+1.906*j
-   cassette(i,j,y,[2,3,1,2,1,3][j])
-   # Open lading rail. Keep both full-height boundaries of the freight
-   # hold intact, with no cross-panels or stanchions between pallets.
-   for dx in (-.53,.53):
-    box(((6.78+dx)*i,y-.875,.014),(.133,.083,.026),'titanium',.005,.019)
-    box(((6.78+dx)*i,y-.876,.03),(.082,.033,.008),'safety',.002)
-   if j%2==0:
-    baylight((5.411*i,y+.145,4.66),(5.492*i,y+.377,2.343 if j<2 else .059),155,c=WW if j==0 else DAY,angle=46)
-   else:box((i*5.512,y,4.864),(.664,1.326,.223),'navy',.036,.103)
-  with frame(((W+.115)*i,ACCESS,0),turn=-90*i):
-   for j in [-1,1]:
-    box((j*1.138,0,2.5),(.131,.188,4.957),'iron',.017,.024)
-    strip(j*1.111,.098,1.289,1.113,'softL',True,.03)
-    # Sit the pull in the jamb and keep its full bend inside the cargo
-    # lane's 4.83 m inboard limit. The door frame carries the only sign.
-    grab(j*1.128,.019,1.064,.42,'safety')
-   warning((0,.132,.015),11,.158,.166)
-  for x in [4.843,5.983,7.351]:
-   box((x*i,(F+END)/2,4.796),(.118,END-F-.17,.227),'metal',.019)
-   box((x*i,(F+END)/2,4.671),(.139,END-F-.19,.054),'brass',.008)
-  for y in [58.84,61.225,62.754,65.484,67.635]:
-   box(((W+.09)*i,y,2.517),(.154,.263,4.932),'iron',.021,.052)
-   box(((W+.18)*i,y,2.144),(.037,.207,.101),'safety',.012)
-  for x in (4.867,5.94):
-   box((i*x,(F+END)/2,.008),(.027,END-F-.337,.009),'safety',.002)
-  for y in (69.38,71.324):
-   baylight((6.03*i,y,4.611),(6.03*i,y+.462,.361),142,c=DAY if y<70 else WW,angle=54)
-  for x in (5.04,5.529,6.533,7.02):
-   # Recessed rollers and break lines, flush with the threshold.
-   box((x*i,70.793,.004),(.157,4.613,.008),'black',.002)
-   for j in range(25):
-    yp=68.602+.182*j
-    cyl((x*i,yp,-.018),.036,.117,'titanium',X,12)
-    for t in [-1,1]:box(((x+t*.069)*i,yp,.009),(.013,.106,.009),'rim',.001)
-  for k in range(2):
-   yp=69.481+k*1.903
-   for dx in [-1,1]:
-    for dy in [-1,1]:
-     x=(6.032+.894*dx)*i
-     with frame((x,yp+.732*dy,.009)):
-      box((0,-dy*.098,.002),(.046,.241,.008),'paint')
-      box((-.124*dx*i,0,.002),(.275,.046,.008),'paint')
-   label('LOAD   0'+str(7+k),(6.031*i,yp,.013),.118,'paint',X,Y,1,.12)
-  for x in [5.241,6.82]:warning((x*i,END-.326,.017),5,.141,.129)
+   box((i*(s+t)/2,b-.031,h/2),(t-s,.082,h),'iron',.012)
+  pitch=(b-a)/12
+  for hand in (-1,1):
+   # The full load envelope stays clear of the hems, fittings and lamps.
+   u=x+hand*((x1-x0)/2-.071)
+   for j in range(12):
+    y=a+(j+.5)*pitch
+    if hand==-i and abs(y-ACCESS)<1+pitch/2:continue
+    with frame((u,y,0),turn=hand*90):
+     for layer in range(2):
+      z=1.39+layer*2.757
+      fbox((0,.008,z),pitch-.042,2.659,.042,'navy',.008,.066)
+      fbox((0,.036,z),pitch-.171,2.457,.04,'iron',.007,.109)
+      for t in (-1,1):
+       box((t*(pitch*.5-.195),.066,z),(.038,.028,2.095),'steel',.003)
+       for k in (-1,1):fastener((t*(pitch*.5-.195),.089,z+k*.893),Y,.015)
+      if j%3==1:
+       box((0,.063,z-.693),(pitch-.412,.014,.044),'hull.ochre',.002)
+       for k in (-1,1):
+        box((k*.342,.073,z-.578),(.014,.007,.254),'paint')
+     fbox((0,.026,5.941),pitch-.041,.729,.058,'steel',.009,.091)
+     for z in (.23,2.733,5.464):
+      box((0,.077,z),(pitch-.041,.049,.072),'metal',.008,.018)
+     if j%3==1:
+      strip(0,.096,.428,1.051,'coveL',False,.027)
+      strip(0,.095,5.266,.966,'silkL',False,.035)
+     if j!=11:
+      bar((pitch*.5-.026,.073,.12),(pitch*.5-.026,.073,6.471),.079,.079,'titanium',.007)
+   for j in (1,5,9):
+    y=a+(j+.5)*pitch
+    baylight((u-hand*.106,y,5.839),(x,y+.513,.115),122,c=WW if j==9 else DAY,angle=58)
+  # Control station in the cross aisle. It stays outside the suspended load.
+  with frame((i*(OUT-.17),ACCESS,1.381),turn=i*90):
+   sbox((0,.005,0),.592,.991,.049,'black',.061,.009)
+   monitor((0,.044,.082),.456,5,small=True)
+   label('LOADER   '+bay,(0,.052,.312),.041,'paint',X,Z,1,.135)
+   for k in (-1,1):
+    cyl((k*.122,.045,-.261),.054,.025,'rim',Y,26,.005)
+    cyl((k*.122,.058,-.261),.039,.014,'safety' if k<0 else 'tealL',Y,26,.004)
+  for k in range(12):
+   y=a+(k+.5)*pitch
+   box((x,y,h-.026),(1.511,pitch-.043,.046),'navy',.006,.062)
+   for t in (-1,1):box((x+.65*t,y,h-.064),(.046,pitch-.065,.049),'steel',.005)
+  for t in (-1,1):warning((x+t*.701,END-.217,.004),6,.149,.091)
+ freight.crane(bay)
+
+
 def build():
+ freight.RIG.clear()
  garage()
  work_lights()
- for i in [-1,1]:cargo(i)
+ for i in (-1,1):cargo(i)

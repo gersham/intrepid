@@ -19,7 +19,7 @@ def trace():
   if node['name'] not in names:
    assert k==len(names);names.append(node['name'])
   # Build the visibility set with doors open, including the outer shutters.
-  if node['extras'].get('mechanism') or node['extras'].get('payload')=='survey':continue
+  if node['extras'].get('mechanism') or node['extras'].get('payload') in ('survey','apc','freight') or node['extras']['section'].startswith(('Load / ','Roof lift / ')):continue
   if any(t in node['extras']['section'] for t in (' / Doors / ','Atmosphere processors / ','Foredeck turret')):continue
   for prim,(turn,shift) in ((p,s) for p in mesh['primitives'] for s in spots):
    m=root['materials'][prim['material']]
@@ -34,10 +34,10 @@ def trace():
  scene=rtcore_scene.EmbreeScene()
  meshes=TriangleMesh(scene,np.vstack(verts),np.vstack(faces))
  floor=sh.Polygon()
- for r in nav['rings']:floor=floor.symmetric_difference(sh.Polygon(np.reshape(r,(-1,2))*.001).buffer(0))
+ for r in nav.get('layouts',{}).get('empty',nav['rings']):floor=floor.symmetric_difference(sh.Polygon(np.reshape(r,(-1,2))*.001).buffer(0))
  sh.prepare(floor)
  cells=defaultdict(list);grid=.5
- x,z=np.mgrid[-9.9375:10:.25,.0625:78.5:.25]
+ x,z=np.mgrid[-10.9375:11:.25,.0625:80.5:.25]
  mask=sh.contains_xy(floor,x,z)
  x=x[mask];z=z[mask]
  ns=nav['stairs']

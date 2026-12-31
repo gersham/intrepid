@@ -1,7 +1,7 @@
 // Bundle with esbuild --bundle --platform=node --format=esm and run in viewer/.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Texture, Vector3} from 'three'
+import {Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Texture, Vector3} from 'three'
 import {bindShip,meta} from './model.js'
 import {makeTankCut} from './stage/tanks.js'
 import {byId} from './presets.js'
@@ -37,8 +37,15 @@ function shipFixture(){
  for(const name of Object.keys(meta.groups)) {
    const o=new Group()
    o.name=name
-   const config=[...meta.lock,...meta.mechanisms,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
+   const config=[...meta.loadRig,...meta.roof,...meta.lock,...meta.mechanisms,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
    o.position.fromArray(config?.pivot||[0,0,0])
+   if(['seat','upper','spreader'].includes(config?.role)){
+     const heads=new InstancedMesh(undefined,undefined,4)
+     const [dx,dz]=spec.freight.fittings.map(value=>value/2)
+     heads.userData.twistHead=true
+     for(let i=0;i<4;i++)heads.setMatrixAt(i,new Matrix4().makeTranslation(i&1?dx:-dx,0,i&2?dz:-dz))
+     o.add(heads)
+   }
    ship.add(o)
  }
  return ship
@@ -337,19 +344,19 @@ test('scoop shutters react to air, reverse continuously and stay sealed on the g
  assert.equal(entry.pose.scoops,1)
 })
 
-test('fuel covers retract into their sleeves then reverse along the same path',()=>{
+for(const id of ['fuelS','reactP'])test(id+' retracts into its sleeve and returns along the same path',()=>{
  const state={landed:true,doors:false,lift:false}
- const model=bindShip(shipFixture(),state),f=spec.fuelPorts
+ const model=bindShip(shipFixture(),state),f={...spec.fuelPorts,...(id==='reactP'?spec.reactantPorts:{})}
  model.update(.01,state)
- assert.equal(model.fuel.length,4)
- const g=state.gateIndex.fuelS
+ assert.equal(model.fuel.length,8)
+ const g=state.gateIndex[id]
  g.open=true
  for(const p of [.1,f.release,.5,.77,1,.77,.5,f.release,.1,0]){
    g.open=p>g.time
    model.update(Math.abs(p-g.time)*f.duration,state)
    for(const m of model.fuel){
      const q=m.node.position
-     if(m.gate==='fuelP'){assert.equal(q.length(),0);continue}
+     if(m.gate!==id){assert.equal(q.length(),0);continue}
      const inward=q.dot(new Vector3(...m.drop).normalize())
      const along=q.dot(new Vector3(...m.slide).normalize())
      if(p<=f.release)assert(Math.abs(along)<1e-6)

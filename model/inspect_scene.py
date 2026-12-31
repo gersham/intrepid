@@ -40,6 +40,19 @@ assert all(o.children and o.animation_data for o in cabins)
 hatches=[o for o in s.objects if o.name.startswith('Freight hatch • ')]
 assert len(hatches)==2 and all(o.children for o in hatches)
 landed=s['Configuration'] in ('pad','master')
+assert s['Freight capacity (TEU)']==24
+roof=[o for o in s.objects if o.get('roofLift')]
+assert len(roof)==7 and all(o.children for o in roof)
+if landed:
+ for f in (1,24,78,146,207,248,292,360,396,546,731,732,1):
+  s.frame_set(f)
+  byRole={o['roofLift']:o for o in roof}
+  assert all(o.animation_data for o in roof)
+  assert min(abs(byRole[role].location.x) for role in ('inner','outer'))<1.e-6
+  if f in (1,24,732):assert abs(byRole['platen'].location.z)<1e-6
+  if f in (207,248):assert abs(byRole['platen'].location.z-2.75)<1e-6
+  if f in (360,396):assert abs(byRole['platen'].location.z-5.14)<1e-6 and abs(byRole['outer'].location.x)>.66
+ print('DR-01 transfers to the weather deck through two interlocked pressure gates.')
 start=1008 if landed else 144
 assert s.frame_end==start+240+(0 if landed else 132)+4*166
 motions=[o for o in s.objects if o.get('mechanism')]
@@ -113,23 +126,26 @@ if not landed:
  s.frame_set(1)
 print('Paired scoop shutters stay shut on the apron and in orbit, retract in atmosphere.')
 covers=[o for o in s.objects if o.get('fuelCover')]
-assert len(covers)==4 and all(o.children for o in covers)
-assert [o['fuelCover'] for o in covers].count('fuelP')==2
+assert len(covers)==8 and all(o.children for o in covers)
+assert all([o['fuelCover'] for o in covers].count(k)==2 for k in ('fuelP','fuelS','reactP','reactS'))
 for f in ([1,836,847,876,948,977,988,s.frame_end,1] if landed else [1,144,s.frame_end,1]):
  s.frame_set(f)
  for o in covers:
   dx,dy,dz=o['drop']
   x,y,z=o['slide']
   if f in (847,977):
-   assert .034<o.location.length<.0351 and abs(o.location.y)<.0001
+   assert .99*Vector(o['drop']).length<o.location.length<=Vector(o['drop']).length+1e-6 and abs(o.location.y)<.0001
   elif f in (876,948):
    assert max(abs(a-b) for a,b in zip(o.location,(x+dx,-z-dz,y+dy)))<.00001
   else:assert o.location.length<.00001
-print('Four flush fuel leaves checked at the stops and through plug release.')
+print('Eight flush fuel and M–AM leaves checked at the stops and through plug release.')
 import json
 inventory=json.loads((base/'model/plan.json').read_text())['gates']
 sliders=[o for o in s.objects if o.get('door')]
-assert len(sliders)==2*sum(g['kind']!='lift' for g in inventory)
+from collections import Counter
+leaves=Counter(o['door'] for o in sliders)
+assert leaves=={g['id']:5 if g['id'].startswith(('shaft','storeP4','storeS4')) else 2
+                for g in inventory if g['kind']!='lift'},leaves
 kinds={g['id']:g['kind'] for g in inventory}
 closed={g['id'] for g in inventory if g['closed'] and g['kind']!='external'}
 assert s['Internal pressure doors']==sum(kind=='pressure' for kind in kinds.values())

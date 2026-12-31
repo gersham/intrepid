@@ -1,9 +1,13 @@
 """Render original instrument textures. No external UI images or game assets."""
 from pathlib import Path
+import json
 from PIL import Image, ImageDraw, ImageFont
 import random, math
 from functools import cache
 P=Path(__file__).parent/'assets'
+SYSTEMS=json.loads((P.parents[1]/'ship.json').read_text())['systems']
+REF=SYSTEMS['torch']['reference']
+RATING=str(SYSTEMS['power']['maxGWEach'])+' GW'
 random.seed(2708)
 @cache
 def font(s,b=False):
@@ -117,7 +121,7 @@ def telemetry(tag,n):
     d.ellipse((x-51,y-6,x+51,y+5),fill='#163f54',outline=L,width=2)
     for side in [-1,1]:rect(x+75*side-5,y-1,10,13,G)
    txt(x,83,'CORE   '+str(j+1),18,W,'mm',True)
-   txt(x,482,['08.18   TW','08.21   TW'][j],24,W,'mm',True)
+   txt(x,482,RATING+'   MAX',23,W,'mm',True)
   textlist(29,138,212,['BUS A','BUS B','HEAT','FLOW','TORCH','VECTOR'])
   graph(30,344,216,121,121,A)
   for j in range(2):dial(873,185+202*j,82,[.94,.68][j],['MAGNET','PRESSURE'][j],[G,A][j])
@@ -166,7 +170,7 @@ def make(name,n):
  rect(0,0,1024,48,D);rect(0,46,1024,2,B)
  rect(0,0,10,48,A)
  txt(32,23,name,25,W,b=True);txt(1004,23,'ISV 07    /    INTREPID      +  072 : 46 : 08',19,C,'rm')
- txt(497,23,'SYS    '+str(100+n)+'      /      LIVE',16,G,'mm')
+ txt(497,23,'SYS    '+str(100+n)+'      /      '+('RATING' if n in (3,7,10,11) else 'LIVE'),16,G,'mm')
  for j,s in enumerate(['LINK','CH 01','DIRECT','SURVEY','ROUTE','ARRAY','MODE','PROG','COMM','MORE']):
   rect(10+101*j,526,94,40,B if j==n%10 else D,None,4);txt(57+101*j,546,s,18,W if j==n%10 else C,'mm')
  for j in range(12):
@@ -200,8 +204,23 @@ def make(name,n):
   graph(695,386,285,87,76,A)
  elif n in [3,7]:
   schematic(478,280,4.9)
-  textlist(31,102,251,['PLANT 01','PLANT 02','MAIN BUS','AUX','SCRUBBERS','COOLANT'])
-  graph(31,313,245,60,42,C);graph(31,401,245,66,42,A)
+  for j,(label,value) in enumerate([
+   ('PLANT 01',RATING),('PLANT 02',RATING),('BUS LIMIT',f"{REF['plantsTW']:.2f} TW"),
+   ('JUMP',str(SYSTEMS['jump']['drawGW'])+' GW'),('THRUST GAIN',str(REF['thrustGain'])+'×'),
+   ('TORCH PAIR',f"{REF['drawGW']} GW")]):
+   y=102+33*j
+   line((31,y+15,282,y+15),B,1)
+   txt(35,y,label,18,C);txt(278,y,value,19,W,'rm',True)
+  if n==3:
+   peak=SYSTEMS['peakAllocation']
+   line((31,318,282,318),C,2)
+   txt(35,342,'PEAK ALLOCATION  /  GW',16,L)
+   for j,(label,val,col) in enumerate([('TORCHES',REF['drawGW'],C),('DEFENCE',peak['defenceGW'],A),('SERVICES',peak['servicesGW'],G)]):
+    y=374+j*39
+    txt(35,y,label,16,W);txt(278,y,str(val),17,col,'rm',True)
+    rect(35,y+12,242,4,B);rect(35,y+12,round(242*val/(REF['plantsTW']*1000)),4,col)
+  else:
+   graph(31,313,245,60,42,C);graph(31,401,245,66,42,A)
   for j in range(3):
    dial(694+118*j,146,57,[.51,.78,.96][j],['CARBON','H2O','H2 FEED'][j],[A,C,G][j])
   for j in range(7):

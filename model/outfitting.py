@@ -117,7 +117,7 @@ def cover(side,row,i,station):
  # Each of the four lids moves as a parented assembly about its actual outboard knuckle.
  w,d=M['doorSpan'];pivot=(side*w,station+d*row*.5,5.763)
  group='Airframe / Magazine / Lid '+str(i).zfill(2)
- HINGES[group]=(side,((w+.096)*side,pivot[1],5.819))
+ HINGES[group]=(side,((w+.096)*side,pivot[1],5.819+BAYS[(i-1)//4].get("rise",0)))
  part(group)
  with frame(pivot,mirror=side):
   with frame((-w*.5,0,0)):
@@ -189,18 +189,19 @@ def magazine():
   slot=bay['id']
   y=module_station(bay['station'])
   if COMPACT and index==0:y=M['station']
-  if choice=='blank':
-   part('Airframe / Blank insert')
-   box((0,y,5.531),(4.557,5.428,.24),'tile',.032,.126)
-   continue
-  coaming(slot,y)
-  if choice=='missiles' or share.WEB:missiles(slot,index,y)
-  if choice=='survey' or share.WEB:
-   from survey_payload import survey
-   part('Airframe / Survey '+slot)
-   with frame((0,y,0)):
-    shared('Survey instrument',survey)
-    label(slot,(.412,1.475,5.817),.141,'mustard',X,-Y,1,.128,.145)
+  with frame((0,0,bay.get('rise',0))):
+   if choice=='blank':
+    part('Airframe / Blank insert')
+    box((0,y,5.531),(4.557,5.428,.24),'tile',.032,.126)
+    continue
+   coaming(slot,y)
+   if choice=='missiles' or share.WEB:missiles(slot,index,y)
+   if choice=='survey' or share.WEB:
+    from survey_payload import survey
+    part('Airframe / Survey '+slot)
+    with frame((0,y,0)):
+     shared('Survey instrument',survey)
+     label(slot,(.412,1.475,5.817),.141,'mustard',X,-Y,1,.128,.145)
 
 def missiles(slot,index,y):
  w,d=M['width'],M['length'];h=M['roof']-M['base']

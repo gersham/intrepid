@@ -110,17 +110,17 @@ test('loader, in-place changes, error precedence and recovery', t => {
 test('both banks agree on P1/S1, suits, stores, the shafts and the torch penetrations', () => {
   for (const side of [-1, 1]) {
     const name = side < 0 ? 'Port' : 'Starboard'
-    assert.equal(compartment(5.68*side,1.5,ship.crossroads.rescue),name+' store 01')
+    assert.equal(compartment(5.68*side,1.5,ship.crossroads.rescue),name+' robot bay')
     assert.equal(compartment(6.32*side,1.5,ship.bridge.exitStation),name+' airlock')
     for(const [j,z] of ship.tubes.ladders.entries())
       assert.equal(compartment(ship.tubes.x*side,1.5,z),'Ladder '+name[0]+(j+1))
     ship.storeEdges.forEach((edge, index) => {
       const z = (ship.storeStations[index] + ship.storeStations[index + 1]) / 2
       assert.equal(compartment(5.29 * side, 1.5, z), name + ' passage')
-      assert.equal(compartment(5.814 * side, 1.5, z), name + [' EVA',' store 02',' store 03',' torch access'][index])
+      assert.equal(compartment(5.814 * side, 1.5, z), name + [' EVA',' stores',' stores',' torch access'][index])
       if(index===3){
         assert.equal(compartment(9.41*side,1.5,z),name+' torch access')
-        assert.equal(compartment(9.79*side,1.5,z),'Off deck')
+        assert.equal(compartment(10.79*side,1.5,z),'Off deck')
         for(const y of [54.6,58.3])assert.equal(compartment(8.4*side,1.5,y),'Off deck')
       }else assert.equal(compartment((edge + .01) * side, 1.5, z), 'Off deck')
     })
@@ -173,13 +173,13 @@ test('mode memory, explicit action values, section slider and relative files', t
   click('[data-id=crew]')
   click('[data-mode=cutaway]')
   assert.deepEqual(events.at(-1), ['id', 'deckplan'])
-  const range = find('input')
+  const range = find('#iv-cut')
   assert.deepEqual([range.min, range.max, range.step], ['-3', '6', '0.05'])
   for (const value of ['-3', '-1.25', '0', '1.5', '6']) {
     range.value = value
     range.dispatchEvent(new window.Event('input'))
     assert.deepEqual(events.at(-1), ['section', Number(value)])
-    assert.equal(parseFloat(find('output').textContent), Number(value))
+    assert.equal(parseFloat(find('.iv-section output').textContent), Number(value))
   }
   click('[data-mode=walk]')
   assert.deepEqual(events.at(-1), ['id', 'crew'])
@@ -216,7 +216,7 @@ test('keyboard navigation, exclusive panels and driver-owned shortcuts', t => {
   assert.equal(find('#iv-picker').hidden, false)
   canvas.dispatchEvent(new window.Event('pointerdown', { bubbles: true }))
   assert.equal(find('#iv-picker').hidden, true)
-  assert.equal(key('v', find('input')), true)
+  assert.equal(key('v', find('#iv-cut')), true)
   update({ id: 'bridge', mode: 'walk', locked: true })
   assert.equal(key('?'), true)
   assert.equal(find('#iv-guide').hidden, true)
@@ -396,7 +396,7 @@ test('panel keys stay out of the camera handler and Escape leaves the slider', t
   assert.deepEqual(received, ['KeyR'])
   key('Escape')
   click('[data-mode="cutaway"]')
-  const input = find('input')
+  const input = find('#iv-cut')
   input.focus()
   key('Escape', input)
   assert.equal(document.activeElement, canvas)
@@ -568,7 +568,7 @@ test('both maps show closed fore and aft bridge walls with a door on each side',
   }
   update({ id: 'junction', position: [4.55, 1.5, 29.78] })
   assert.equal(find('figcaption').textContent, 'Junction')
-  assert.match(find('.iv-map-note').textContent, /rescue hatch/)
+  assert.match(find('.iv-map-note').textContent, /roof access/)
   update({ id: 'lounge' })
   assert.doesNotMatch(find('.iv-map-note').textContent, /bridge/)
 })
@@ -578,7 +578,7 @@ test('updated vehicle bay, stair landings, outboard hold extensions and lift mat
   const bounds = deckBounds(plan)
   const { stairs } = bounds
   assert.deepEqual([bounds.fore, bounds.aft, bounds.cargoAft, bounds.half * 2, stairs.entry, stairs.station],
-    [61, 75, 77.25, 9.1, 4.55, 60.3])
+    [61, 75, 80.05, 11.1, 4.55, 60.3])
   const bay = plan.areas.find(area => area.id === 'bay')
   assert.equal(bounds.fore + (bounds.aft - bounds.fore) / 2, bay.y)
   assert.equal((bounds.aft - bounds.fore) * 2 * bounds.half, bay.area)
@@ -587,7 +587,7 @@ test('updated vehicle bay, stair landings, outboard hold extensions and lift mat
   for (const path of sides) {
     assert.match(path.getAttribute('d'), /M3\.8 54\.8V56\.15M3\.8 57\.29V59\.6/)
     assert.match(path.getAttribute('d'), /M3\.8 59\.6H3\.925M5\.175 59\.6H5\.3/)
-    assert(path.getAttribute('d').includes('M' + stairs.bottom + ' 61H5.3M4.55 61V72.45M4.55 74.45V77.25'))
+    assert(path.getAttribute('d').includes('M' + stairs.bottom + ' 61H5.3M5.55 61V72.2M5.55 74.2V80.05'))
   }
   assert.equal(stairs.axis, 'x')
   assert.equal(all('.iv-stairs').length, 4)
@@ -684,13 +684,13 @@ test('adjacent view hints wrap and track external camera switches', t => {
   assert.equal(find('.iv-prev').dataset.hint, presets.at(-2).title)
 })
 
-test('both charts follow the asymmetric crew deck, five doorways and four private bathrooms', t => {
+test('both charts follow the asymmetric crew deck, five doorways and three private bathrooms', t => {
   const { all, find, update } = fixture(t, { id: 'crew', mode: 'walk' }, cabinPresets)
   const labels = { capt: 'Captain’s cabin', guest: 'Office / guest', crew: 'Crew 01', crew2: 'Crew 02', wc: 'Shared head' }
   for (const chart of all('.iv-chart')) {
     const walls = [...chart.querySelectorAll('.iv-cabin')].map(node => node.getAttribute('d'))
     assert.equal(walls.length, 5)
-    assert.equal(chart.querySelectorAll('.iv-ensuite').length, 4)
+    assert.equal(chart.querySelectorAll('.iv-ensuite').length, 3)
     assert.match(chart.querySelector('.iv-floor').getAttribute('d'), /L5\.232 16L6\.937 29L8\.263 36/)
     for (const { side, fore, aft, door, clear } of Object.values(ship.accommodation)) {
       const x = side * ship.passage / 2
@@ -717,7 +717,7 @@ test('both charts follow the asymmetric crew deck, five doorways and four privat
   assert.equal(compartment(3.401, 1.5, 27.9), 'Off deck')
   assert.equal(compartment(5.95, 1.5, 20), 'Off deck')
   assert.equal(compartment(-6, 1.5, 27.9), 'Office / guest')
-  assert.equal(compartment(-6, 1.5, 29), 'Port store 01')
+  assert.equal(compartment(-6, 1.5, 29), 'Port robot bay')
   assert.equal(compartment(6, 1.5, 34), 'Starboard airlock')
 })
 
@@ -820,7 +820,7 @@ test('Walk keeps cargo clear of both hatch sweeps, the ramp and the pressure car
   check({ position: [0, 1.55, 2], zone: 'car' }, false)
   check({ position: [5.9, -.95, 72], ghost: true }, false)
   for (const sign of [-1, 1]) {
-    check({ position: [sign * 6, -3.4, 79], zone: 'apron' }, false)
+    check({ position: [sign * 7.055, -3.4, 81.6], zone: 'apron' }, false)
     check({ position: [sign * 6, -.95, ship.cargoAccess] }, true)
   }
   check({ position: [0, -3.4, 85], zone: 'apron' }, true)

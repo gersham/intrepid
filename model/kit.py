@@ -228,7 +228,7 @@ def bake(material,bevels=True):
   obj=bpy.data.objects.new(partname.split(' / ')[-1]+' • '+m,mesh)
   col(partname).objects.link(obj)
   from alloys import COATS
-  key='hull.'+m if partname.startswith(('Airframe /','Machinery / Magazine /')) and m in COATS else m
+  key='hull.'+m if partname.startswith(('Airframe /','Machinery / Magazine /','Roof lift / outer')) and m in COATS else m
   mesh.materials.append(material(key))
   if uv:
    layer=mesh.uv_layers.new()

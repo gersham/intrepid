@@ -83,7 +83,10 @@ def manifold(r,z,heat=False):
 def coil(jump):
  r=1.311 if not jump else 2.222
  floor=SPEC['machinerySpan']['bottom'];top=SPEC['machinerySpan']['top']
- for z in [floor+.121,top-.121]:
+ # Keep the full-depth end bells inside the pressure skin. The central
+ # contact is the deepest piece, 246 mm either side of its mounting plane.
+ # Leave a clear transfer pocket beneath both plants for the M-AM couplings.
+ for z in [floor+.461,top-.257]:
   cyl((0,0,z),r*.989,.243,'metal',Z,32,.025)
   ring((0,0,z),r*.92,r*.727,.329,'steel',n=32,bv=.019)
   cyl((0,0,z),r*.531,.434,'iron',Z,24,.019)
@@ -173,7 +176,7 @@ def _power_train():
     if i>0:
      console('jump',-2.136,1.026)
      fbox((0,.218,1.416),2.949,.709,.073,'black',.019,.069)
-     label('JUMP    /    1000 C',(-.0,.257,1.487),.105,'paint',X,Z,1)
+     label("JUMP    /    %d C"%SPEC['systems']['jump']['ratingC'],(-.0,.257,1.487),.105,'paint',X,Z,1)
      label('GRAVITY  INTERLOCK',(0,.257,1.33),.036,'safety',X,Z,1)
      for j in [-1,1]:strip(1.55*j,.19,1.421,.56,'cyanL',True,.012)
  for i in [-1,1]:

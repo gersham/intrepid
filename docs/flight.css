@@ -89,8 +89,8 @@ h1{font-size:clamp(90px,8.7vw,174px);line-height:.96;letter-spacing:.014em;margi
 #pno{color:var(--amber)}
 #pname{color:var(--paper);padding-left:10px}
 .facts{border-block:1px solid var(--line);background:#0c141e}
-.facts dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:28px 0 30px}
-.facts dl>div{padding-inline-start:clamp(20px,4vw,76px);border-left:1px solid var(--line)}
+.facts dl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:28px 0 30px}
+.facts dl>div{padding-inline-start:clamp(12px,2.4vw,56px);border-left:1px solid var(--line)}
 .facts dl>div:first-child{padding:0;border:none}
 .facts dt{color:var(--quiet);margin-bottom:5px;font-size:11px}
 .facts dd{white-space:nowrap;font:600 clamp(32px,2.95vw,54px)/1 var(--face);letter-spacing:.018em}
@@ -132,6 +132,25 @@ details[open] summary b{color:var(--amber)}
 .map-type text{paint-order:stroke;stroke:#0e1d29;stroke-width:4px;stroke-linejoin:round}
 [data-phase="1"] #point-1 circle,[data-phase="2"] #point-2 circle,[data-phase="3"] #point-3 circle{fill:var(--amber);stroke:white}
 [data-phase="1"] #point-1 path,[data-phase="2"] #point-2 path,[data-phase="3"] #point-3 path{fill:#0a1824}
+.recorder{border-top:1px solid var(--line);padding:clamp(38px,4vw,74px) 0 clamp(64px,6vw,102px)}
+.reel{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(305px,1fr);align-items:center;gap:clamp(26px,4vw,74px)}
+.reel video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:black;border:1px solid var(--line)}
+.reel h2{margin:0;font-size:clamp(34px,3.6vw,64px);line-height:.99}
+.reel p{color:var(--copy);line-height:1.53;margin:16px 0}
+.reel-meta,.reel h3{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--quiet)}
+.reel-meta,.reel-meta a{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.reel-meta a{color:var(--amber);min-height:34px}
+.reel h3{margin:20px 0 12px;border-top:1px solid var(--line);padding-top:20px}
+.contact{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.contact a{position:relative;display:block;background:#06121d}
+.contact img{display:block;width:100%;height:auto}
+.contact span{position:absolute;left:0;bottom:0;background:#020a12cf;color:#f0f5fa;padding:2px 4px;font:500 10px var(--mono)}
+.contact a:is(:hover,:focus-visible){outline:2px solid var(--amber);outline-offset:0}
+@media(max-width:940px){
+ .reel{grid-template-columns:1fr}
+ .reel h2{font-size:clamp(36px,6.3vw,56px)}
+ .reel h3{margin-top:13px}
+}
 .technical,.gallery{background:#07131e;border-block:1px solid var(--line)}
 .technical{background:#06121e}
 .cutaway{position:relative;margin-bottom:65px}
@@ -296,7 +315,7 @@ html:has(dialog[open]){overflow:hidden}
   .exposure:after{background:linear-gradient(90deg,var(--night) 24.9%,rgba(5,10,17,.93) 27%,transparent 45%),linear-gradient(0deg,var(--night) 0%,transparent 20%,transparent 80%,var(--night) 100%)}
   h1{margin-block:12px 17px}
   .hero-frame{padding:46px 0}
-  .facts dl>div{padding-left:3vw}
+  .facts dl>div{padding-left:1.8vw}
   .brief,.drawing-room{gap:4vw}
   .plot figcaption,.plot-foot{padding:13px}
   .plot-foot{gap:22px}
@@ -345,7 +364,8 @@ html:has(dialog[open]){overflow:hidden}
   .plot{position:static}
   .plot figcaption span:last-child{font-size:11px;letter-spacing:.08em}
   .plot figcaption,.plot-foot{padding:15px 18px}
-  .facts dl{grid-template-columns:repeat(5,1fr)}
+  .facts dl{grid-template-columns:repeat(3,1fr);row-gap:19px}
+  .facts dl>div:nth-child(4){border:none;padding-left:0}
   .facts dt{max-width:12ch;min-height:2.9em;text-wrap:balance}
   .facts dd{font-size:30px}
   .actions{gap:14px}
@@ -425,7 +445,7 @@ html:has(dialog[open]){overflow:hidden}
   .facts dl>div{flex:1 0 27%;padding:5px 0 7px 4vw;min-width:0}
   .facts dl>div:first-child{padding-block:5px 7px}
   .facts dl>div:nth-child(4){border:none;padding-left:0}
-  .facts dl>div:nth-child(n+4){flex-basis:42%}
+  .facts dl>div:nth-child(n+4){flex-basis:27%}
   .facts dt{letter-spacing:.045em;max-width:none;min-height:0;font-size:10px;line-height:1.3}
   .facts dd{font-size:29px}
   .kicker{font-size:11px;margin-bottom:24px}
@@ -513,7 +533,7 @@ html:has(dialog[open]){overflow:hidden}
 html:not(.enhanced) :is(.station-tabs,.point,.filters,.photo-control button){display:none}
 @media print{
   :root{background:#fff;color:#15212e;--edge:0px;--copy:#15212e;--paper:#15212e;--quiet:#465962;--amber:#805500;--line:#abb9bf;--header:0px}
-  .mast,.actions,.photo-control,.gallery,.boarding,footer,.exposure,.station-info,.station-tabs,.point,.heading a,.orders a,.ico,.print-set{display:none!important}
+  .mast,.actions,.photo-control,.gallery,.recorder,.boarding,footer,.exposure,.station-info,.station-tabs,.point,.heading a,.orders a,.ico,.print-set{display:none!important}
   .hero,.facts,.technical{background:none}
   .hero-frame{min-height:0;padding:12px 0}
   .lede{color:var(--copy);width:auto}

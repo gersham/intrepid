@@ -36,6 +36,7 @@ const aliases = new Map([
   ['keeltanks', 'lower hull belly underside bilge'],
   ['wingtanks', 'wing roots outboard torches'],
   ['water', 'freshwater potable crew drinking bow tanks'],
+  ['canisters', 'antimatter matter reactor recharge fuel cartridge underbelly M-AM'],
   ['refuel', 'refueling refuelling ports ground underside fuel'],
   ['baylockP', 'port vehicle airlock stairs'],
   ['baylockS', 'starboard vehicle airlock stairs'],

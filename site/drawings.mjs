@@ -3,7 +3,7 @@ export const drawings = {
   'Arrangement': [
     ['main', 'General arrangement', 'Bow up. The centre passage forks around the bridge and machinery, then reaches the two stairs to the vehicle deck.'],
     ['main-stowed', 'General arrangement · secured', 'The crew lift is at deck level and the vehicle ramp is closed for flight.'],
-    ['airframe', 'Outer hull', 'Five projections of the hull show the sensor prow, rescue hatch and recessed wingtip optics.'],
+    ['airframe', 'Outer hull', 'Five projections of the hull show the sensor prow, roof lift and recessed wingtip optics.'],
     ['side', 'Longitudinal section', 'A side cut follows the occupied deck, the drives and the lower vehicle floor with its ramp down.'],
     ['side-stowed', 'Longitudinal section · flight', 'Compare the stowed lift and closed ramp with the landed profile.'],
     ['side-night', 'Longitudinal section · night', 'The guest berths are lowered in the port office.'],
@@ -29,7 +29,7 @@ export const drawings = {
     ['scoops', 'Atmospheric intakes', 'Each set of six shutters draws inward before opening into two banks of three.'],
     ['tankage', 'Carbon, water and crew reserve', 'Two plans locate 143 tanks by code. Thirty-four wing tanks appear on both levels. The register counts each once, with separate totals for propulsion and crew water.'],
     ['refuel', 'Ground refuelling', 'The keyed port coupling takes carbon pellets and the starboard coupling takes torch water. The covers withdraw 35 mm and slide fore and aft.'],
-    ['tubes', 'Service runs', 'Four shafts link the passages to upper and lower maintenance routes. Each pair crosses at avionics.'],
+    ['tubes', 'Service runs', 'Four ladders in the stores reach the lower runs and both overhead branches. The bow trunk turns onto the centreline beneath the mess deckhead.'],
     ['workshop', 'Workshop and stairs', 'The workshop faces the bay. A flight of stairs descends from each pressure lock to the shared landing.'],
     ['workshop-seats', 'Workshop · seats down', 'Two folding seats occupy the spaces beside the observation windows.'],
   ],

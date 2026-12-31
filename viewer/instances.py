@@ -54,6 +54,11 @@ def expand(path):
   assert len(alternatives)==2,alternatives
   main['nodes']=[i for i in main['nodes'] if i not in alternatives]
   doc['scenes'].append(dict(name='Survey cartridges',nodes=alternatives))
+ cargo=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('payload')=='freight']
+ if cargo:
+  assert len(cargo)>=24,cargo
+  main['nodes']=[i for i in main['nodes'] if i not in cargo]
+  doc['scenes'].append(dict(name='ISO freight',nodes=cargo))
  if total:
   for key in ('extensionsUsed','extensionsRequired'):
    if EXT not in doc.setdefault(key,[]):doc[key].append(EXT)

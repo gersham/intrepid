@@ -60,6 +60,7 @@ const tanks=tankRegister(flags.has('--briefing-only')?ledgerPath:'renders/sheets
 put(ledgerPath,tanks.csv)
 
 const icons = {
+  play:'M6 3 20 12 6 21Z',
   cube:'M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5',
   upRight:'M5 19 19 5M5 5H19V19',
   down:'M12 3V21M5 14 12 21 19 14',
@@ -102,6 +103,10 @@ const grid = gallery.map(({id:key,title,group,caption,camera:route,width,height}
 }).join('\n')
 const filters=groups.map((name,i)=>`<button data-filter="${e(name)}" aria-pressed="${!i}">${e(name)}</button>`).join('')
 
+const exposures=photos.filter(p=>p.group==='Flight log')
+assert.equal(exposures.length,8)
+const log=exposures.map(({id:key,title,caption},i)=>`<a data-log href="photos/${id(key)}.webp" data-open="photo/${id(key)}" aria-label="${pad(i)} · ${e(title)}" title="${e(title)}">
+  <img src="photos/${key}-sm.webp" width="736" height="414" alt="${e(caption)}" loading="lazy"><span>${pad(i)}</span></a>`).join('\n')
 const allSheets = new Map(Object.values(drawings).flat().map(row=>[row[0],row]))
 let count = 0
 const register = Object.entries(drawings).map(([name,rows],g)=>{
@@ -138,21 +143,30 @@ const plan = load('model/plan.json')
 const {torch} = ship.systems
 const {jumpRating,tidalLimit} = flightRatings(ship.systems)
 const {crew,engine,apc,magazine,bridge,missionBays,atmospheric,orbital,escapePod} = ship
-assert.equal(ship.tailProfile[2][0]+ship.bow.projection,88.2)
+assert.equal(Math.max(...ship.tailProfile.map(([station])=>station))+ship.bow.projection,88.2)
 assert.deepEqual([crew.complement,crew.guestBerths,escapePod.seats],[3,2,6])
 assert.deepEqual([magazine.doors,magazine.perDoor],[4,9])
 assert.deepEqual(missionBays.map(b=>[b.id,b.station,b.default]),[['A',58,'missiles'],['B',72.4,'missiles']])
 assert.deepEqual([orbital.stations.length,atmospheric.columns,atmospheric.rows,ship.overhauls.length],[3,2,4,3])
 assert(read('docs/diagrams/airframe.svg','utf8').includes('45.61 m over fittings'))
 const cells=magazine.doors*magazine.perDoor
+const {side,centre,tiers}=ship.freight
+const perHold=side.stations.length*tiers
+const vehicle=centre.lanes.length*centre.stations.length*tiers
+const teu=2*perHold+vehicle
+assert.equal(teu,24)
 const {sum}=tanks
 const data = {
   'Flight systems': [
-    ['Jump drive',jumpRating+' c · No propellant · Velocity retained','jump'],
+    ['Jump drive',jumpRating+' c · '+ship.systems.jump.drawGW+' GW · Velocity retained','jump'],
     ['Tidal limit','Below '+tidalLimit+' for each body along the entire route'],
     ['Twin plasma torches',torch.units+' × '+torch.thrustMNEach+' MN · '+torch.units*torch.thrustMNEach+' MN total · '+torch.sustainedG+' g limit','torchplan'],
+    ['Torch gain',torch.reference.thrustGain+'× thrust per jet watt · '+torch.reference.drawGW+' GW combined draw','torchP'],
     ['Reaction mass',torch.propellant+' · Direct hydrogen feed','intake?env=jovian'],
-    ['Power plants',torch.powerPlantType+' · Two full-height units','plant'],
+    ['Power plants',torch.powerPlantType+' · '+ship.systems.power.plants+' × '+ship.systems.power.maxGWEach+' GW · '+(ship.systems.power.plants*ship.systems.power.maxGWEach)+' GW total','plant'],
+    ['Peak allocation',ship.systems.peakAllocation.defenceGW+' GW shields and weapons · '+ship.systems.peakAllocation.servicesGW+' GW services','plantstatus'],
+    ['Plant fuel',ship.systems.power.antimatterKg+' kg antimatter + '+ship.systems.power.matterKg+' kg elemental matter · Two ventral canister ports','canisters'],
+    ['Jump endurance',ship.systems.jump.nominalDays+' days nominal · '+(ship.systems.jump.nominalDays*ship.systems.jump.ratingC/365.25).toFixed(2)+' ly at '+jumpRating+' c','jump'],
     ['Gravity control','Deck gravity, inertial compensation and null-g hover'],
     ['Exhaust geometry',engine.louvres+' vanes per nozzle · Twin fins at '+ship.stabilizers.cant+'°','stern'],
     ['Machinery access',ship.overhauls.length+' flush covers above drive and reactors','overhaulopen']
@@ -168,11 +182,15 @@ const data = {
     ['Crew water',fmt(sum('water',true)*1000,0)+' L · Six isolated tanks','water']
   ],
   'Mission equipment': [
-    ['Dorsal bays',missionBays.length+' × '+cells+' cells by default · '+missionBays.length*magazine.doors+' independent covers','magazine'],
+    ['Dorsal bays',missionBays.length+' × '+cells+' cells fitted · '+missionBays.length*magazine.doors+' independent covers','magazine'],
     ['Survey fit','Either bay accepts a survey cartridge in place of its missile pack','payload'],
     ['Scouts',2*orbital.stations.length+' orbital probes · '+atmospheric.rows*atmospheric.columns+' quadcopters','orbitalpair'],
     ['Sentry mounts','Four retractable wing posts · Landed only','guardlow'],
     ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m · Rear ramp','hold?env=berth'],
+    ['Freight capacity',teu+' TEU · '+perHold+' port, '+vehicle+' centre, '+perHold+' starboard · Two tiers','stowage'],
+    ['Loading gear','Three overhead cranes · Four flush deck locks per stack','hoists'],
+    ['Damage control','Four H6 repair units · Eight D8 crawlers · Twin charging bays','store'],
+    ['Dorsal lift','Junction to upper hull via the attic airlock','rescue'],
     ['Vehicle bay',ship.bayWidth+' m wide · '+ship.bayHeight+' m high','bayplan'],
     ['Access points',plan.gates.length+' mapped doors and hatches','deckplan'],
     ['Landing gear','Two folding main shoes · 46 articulated tread blocks in all','gearrock']
@@ -180,7 +198,7 @@ const data = {
 }
 const metrics = Object.entries(data).map(([title,rows])=>`<section><h3>${e(title)}</h3><dl>${rows.map(([key,val,route])=>`<div><dt>${route?`<a href="${camera(route)}" aria-label="${e(key)} in 3D">${e(key)} ${icon('upRight')}</a>`:e(key)}</dt><dd>${e(val)}</dd></div>`).join('')}</dl></section>`).join('')
 const slots = {
-  JUMP_RATING:jumpRating, TORCH_G:torch.sustainedG,
+  TEU:teu, FLIGHT_LOG:log, JUMP_RATING:jumpRating, TORCH_G:torch.sustainedG,
   CSS:stamp('docs/flight.css'), JS:stamp('docs/flight.js'), CHART:chart(),
   SHEETS:register, SHEET_COUNT:count, PRINTS:prints, PHOTOS:grid, FILTERS:filters, PHOTO_COUNT:photos.length, POINTS:points, TABS:tabs, STATIONS:sections, READOUT:metrics,
   MB:Math.ceil(statSync(docs+mesh).size/1e6)

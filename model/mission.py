@@ -91,49 +91,60 @@ def shoulders():
     compact=m['perDoor']==4
     centres=[m['station']] if compact else [a,b]
     holes=[contour(0,y,m['width']+.09,m['length']+.09,0) for y in centres]
-    sheet([(-2.794,fore),(2.794,fore),(2.794,stern),(-2.794,stern)],holes,5.512,5.291,'iron')
+    step=a+2.62
+    rise=SHIP['missionBays'][1]['rise']
+    slope=step+1.52
+    width=2.794
+    def crown(y):return 5.512+rise*min(1,max(0,(y-step)/(slope-step)))
+    for y0,y1 in ((fore,step),(slope,stern)):
+        h=crown(y1)
+        cuts=[hole for hole in holes if min(y for x,y in hole)>y0 and max(y for x,y in hole)<y1]
+        sheet([(-width,y0),(width,y0),(width,y1),(-width,y1)],cuts,h,h-.221,'iron')
+    plate([(-width,step,crown(step)),(width,step,crown(step)),(width,slope,crown(slope)),
+           (-width,slope,crown(slope))],'tile',.14,.009,Z)
+    # The seat above the cross stairs stays at the original level. A new
+    # box girder runs the length of the high bay outside both cartridge wells.
     for i in (-1,1):
         x=i*2.083
-        box((x,(fore+stern)/2,4.16),(.081,stern-fore-.036,2.403),'steel',.011)
-        bar((i*2.413,fore+.024,5.545),(i*2.413,stern-.086,5.545),.091,.061,'iron',.012)
-    # Two pairs of ring frames transfer the weight to the long beams.
+        for lo,hi,bottom in [(fore,step,2.956),(step,slope,4.35),(slope,stern,4.35)]:
+            v=[(u,y,z) for u in (x-.041,x+.041) for y,z in
+               [(lo,bottom),(hi,bottom),(hi,crown(hi)-.16),(lo,crown(lo)-.16)]]
+            geom(v,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(2,3,7,6),(3,0,4,7),(1,2,6,5)],'steel',.011)
+            bar((i*2.413,lo,crown(lo)+.033),(i*2.413,hi,crown(hi)+.033),.091,.061,'iron',.012)
+        for j in range(4):
+            y=step+.211+j*.354
+            bar((i*1.96,y,crown(y)+.014),(i*2.12,y,crown(y)+.014),.058,.014,'mustard')
     for y in (fore+.102,a+2.434,b-2.434,stern-.124):
-        box((0,y,4.142),(5.471,.092,2.471),'iron',.016)
+        h=crown(y)-.14
+        box((0,y,h-1.236),(5.471,.092,2.471),'iron',.016)
     plate([(-2.75,55.39,5.78),(2.75,55.39,5.78),(2.75,55.6,5.606),(-2.75,55.6,5.606)],'tile',.05,.003,Z)
-    # Close the former socket with staggered armour. The hatch shoulders
-    # retain their clear swept volume even at the 102 degree open stops.
-    first,last=a+2.625,b-2.625
-    mid=(a+b)/2
+    first,last=slope+.024,b-2.625
+    mid=(first+last)/2
     for s in (-1,1):
-        with frame((0,mid,5.512),mirror=s):
-            x1,x2=.654,2.337
-            fore_edge,after_edge=first-mid,last-mid
-            seam=.67*s
-            for start,stop,mat in [(fore_edge,seam-.019,'shell'),(seam+.019,after_edge,'tile')]:
+        with frame((0,mid,crown(mid)),mirror=s):
+            for start,stop,mat in [(first-mid,-.019,'shell'),(.019,last-mid,'tile')]:
                 span=stop-start
-                with frame(((x1+x2)*.5,(start+stop)*.5,0)):
-                    plate([(x,y,.072) for x,y in cut(x2-x1,span,.17)],mat,.091,.012,Z)
+                with frame((1.496,(start+stop)*.5,0)):
+                    plate([(x,y,.072) for x,y in cut(1.683,span,.17)],mat,.091,.012,Z)
                     for sign in (-1,1):
                         for edge in (-1,1):fastener((sign*.604,edge*(span*.5-.21),.076),Z,.024)
                     box((.658,0,.076),(.031,span-.84,.009),'iron',.002)
-            box((.648,0,.031),(.037,last-first-.065,.025),'tungsten',.005)
-            for y in (fore_edge+.461,after_edge-.461):
+            for y in (first-mid+.461,last-mid-.461):
                 for k in range(3):
                     x=1.206+.199*k
                     bar((x,y-.145,.08),(x+.116,y+.146,.08),.068,.009,'mustard',.002)
-    for i,(y,code) in enumerate([(first+.78,'A'),(last-.78,'B')]):
-        with frame((0,y,5.512)):
+    for y,code in [(first+.78,'A'),(last-.78,'B')]:
+        with frame((0,y,crown(y))):
             plate([(u,v,.104) for u,v in cut(1.207,1.541,.125)],'silt',.139,.009,Z)
             traced(1.04,1.336,.071,.11,'iron',.017)
             label(code,(0,0,.111),.359,'primer',X,-Y,1)
             for s in (-1,1):box((s*.422,0,.111),(.035,.547,.012),'mustard',.002)
-    with frame((0,mid,5.512)):
+    with frame((0,mid,crown(mid))):
         run=last-first-3.162
         plate([(x,y,.063) for x,y in cut(1.212,run,.091)],'shell',.089,.012,Z)
         for s in (-1,1):
             box((s*.43,0,.069),(.024,run-.27,.009),'mustard',.002)
             box((0,s*(run*.5-.314),.069),(.497,.021,.009),'silt',.002)
-        label('MISSION     /     SC  07',(0,0,.071),.149,'stencil',-Y,-X,1,.166,2.873)
 
 def photograph(name):
     pose={'podHatch':float(name=='rescueopen'),'separate':float(name in ('eject','capsule'))}

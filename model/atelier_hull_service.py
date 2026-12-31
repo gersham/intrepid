@@ -3,8 +3,8 @@ from kit import *
 import fuel_hatches
 
 RESCUE_Y=SPEC['crossroads']['rescue']
-RESCUE_RADIUS=.60
-RESCUE_LID=5.04
+RESCUE_RADIUS=SPEC['roofLift']['bore']
+RESCUE_LID=SPEC['roofLift']['lid']
 FUEL_U,FUEL_Y=fuel_hatches.CONFIG['loft'],module_station(fuel_hatches.CONFIG['station'])
 
 def rescue_liner(q):
@@ -35,14 +35,13 @@ def rescue_crown(station):
     return 5.082+(station-29.)*RESCUE_RISE
 
 def rescue():
-    """Horizontal pressure plug under a sloping face with a recessed release."""
-    from atelier import skin,flat
+    """Split weather doors with horizontal pressure seats under the raked roof."""
+    from rooflift import half,moving
     level=rescue_crown(physical(RESCUE_Y))-RESCUE_LID
     shear=Matrix.Identity(4)
     shear[2][1]=RESCUE_RISE
     def circle(r):return [(x*r,y*r) for x,y in polar(80)]
     def disc(r,z):return [(x,y,z) for x,y in circle(r)]
-    def chamfer(w,l,c,y=0.):return [(a,b+y) for a,b in cut(w,l,c)]
     def top(r,d):return [(x,y,level+y*RESCUE_RISE+d) for x,y in circle(r)]
     with frame((0,RESCUE_Y,RESCUE_LID)):
         # Original sleeve. The 600 mm clearance is measured to the flats.
@@ -64,30 +63,31 @@ def rescue():
                         box((s*.042,.649,-.00055),(.009,.031,.001),'mustard',.0003)
                     cyl((0,.649,-.00028),.015,.00054,'tungsten',Z,12)
                     box((0,.649,-.00009),(.019,.003,.00018),'steel')
-        part('Airframe / Rescue hatch')
-        # Horizontal underside at 5.040 m. Above it the wedge thickens aft.
-        loft(disc(.596,0.),top(.596,-.035),'steel',.002)
-        with frame((0,0,level),m=shear):
-            # An actual cut in the top sheet accepts a folded handle. A
-            # narrow counterbore and separate floor reveal its depth.
-            socket=chamfer(.652,.214,.057,.093)
-            skin(circle(.596),flat,-.008,-.0355,'iron',.003,[socket],.103)
-            skin(circle(.611),flat,-.0018,-.0085,'navy',.0028,[socket],.103)
-            ring((0,0,-.0029),.614,.607,.0045,'steel',n=80,bv=.001)
-            ring((0,0,-.0015),.584,.572,.0012,'mustard',n=80)
-            ring((0,0,-.0015),.548,.540,.0012,'edge',n=80)
-            label('RESCUE',(0,-.168,-.00065),.149,'mustard',X,-Y,1,.105,.88)
-            label('LIFT   /   TURN',(0,.286,-.00065),.051,'stencil',X,-Y,1,.15,.62)
-            prism(socket,-.0356,-.031,'black',.001)
-            skin(chamfer(.684,.246,.064,.093),flat,-.00046,-.0025,
-                 'metal',.0007,[socket],.09)
-            for s in (-1,1):
-                box((s*.229,.093,-.017),(.078,.138,.028),'titanium',.003,.021)
-                cyl((s*.229,.093,-.0029),.022,.002,'tungsten',Z,12)
-                box((s*.229,.093,-.0018),(.028,.004,.001),'steel')
-                box((s*.451,.011,-.0014),(.042,.15,.00095),'stencil',.0002,.010)
-                box((s*.451,.112,-.0014),(.042,.025,.00095),'stencil',.0002)
-            box((0,.093,-.0105),(.418,.066,.017),'mustard',.003,.011)
+        # Lift clear of the retaining ring, then slide port and starboard.
+        for side in (-1,1):
+            moving('outer',side)
+            with frame(mirror=side):
+                seg=half(.596)
+                loft([(x,y,0.) for x,y in seg],[(x,y,level+y*RESCUE_RISE-.013) for x,y in seg],'steel',.0014)
+                with frame((0,0,level),m=shear):
+                    prism(half(.611),-.014,-.006,'titanium',.0014)
+                    prism(half(.602,.004),-.006,-.0018,'navy',.002)
+                    for r,d,mat in [(.588,.017,'mustard'),(.553,.005,'edge')]:
+                        a=half(r,.024);b=half(r-d,.024)
+                        for j in range(len(a)-1):
+                            prism([a[j],a[j+1],b[j+1],b[j]],-.002,-.0009,mat)
+                    box((.026,0,-.0015),(.006,.984,.0014),'edge')
+                    for j in range(6):
+                        y=.074*(j-2.5)
+                        bar((.413,y,-.00095),(.46,y+.031,-.00095),.023,.001,'mustard')
+                    for x,y in ((.089,.427),(.089,-.427),(.403,.236),(.403,-.236)):
+                        cyl((x,y,-.001),.022,.0016,'black',Z,16)
+                        cyl((x,y,-.00054),.014,.001,'steel',Z,6)
+                    label('ROOF' if side<0 else 'LIFT',(.22,0,-.0006),.112,'stencil',-Y*side,-X,1,.098,.529)
+                    label('INTREPID    /    01',(.338,0,-.0006),.033,'mustard',-Y*side,-X,1,.07,.507)
+            for j in (-1,1):
+                # Low-profile folded drives stay with the sliding doors.
+                box((side*.118,j*.402,RESCUE_RISE*j*.402+level-.00155),(.089,.039,.0013),'iron',.0004,.008)
 
 def fuel_port(S,side,h):
  """Recessed dry-break, bond stud and tethered bleed cap. Read from inboard."""

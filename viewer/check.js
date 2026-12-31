@@ -593,7 +593,7 @@ async function test(){
    tick(5,'fuelclosed')
    const button=doc.querySelector('.iv-near')
    const {fuelS,fuelP}=state.gateIndex
-   assert.equal(model.fuel.length,4)
+   assert.equal(model.fuel.length,8)
    assert.equal(state.gateFocus,'fuelS')
    assert(button&&!button.hidden&&button.title.includes('Starboard fuel cover'))
    const rect=canvas.getBoundingClientRect()
@@ -626,7 +626,23 @@ async function test(){
    assert(!state.landed&&button.hidden&&model.fuel.every(m=>m.node.position.length()===0))
    assert(!viewRoute(location.hash).changes.has('fuelS'))
    assert(!viewRoute(location.hash).changes.has('fuelP'))
-   console.log('Verified both independent fuel sockets, two-stage translation, local control, hardware picking, link and automatic flight seal.')
+   action('id','canisters')
+   tick(4,'canisters')
+   assert.equal(state.gateFocus,'reactS')
+   assert.equal(model.pickGate(centre,camera,canvas),'reactS')
+   button.click()
+   tick(2,'canistersopen')
+   assert.equal(state.gateIndex.reactS.progress,1)
+   assert.equal(state.gateIndex.reactP.progress,0)
+   assert.equal(state.gateIndex.fuelS.progress,0)
+   assert.equal(model.pickGate(centre,camera,canvas),'reactS')
+   action('gate','reactP')
+   tick(2)
+   assert.equal(state.gateIndex.reactP.progress,1)
+   action('id','orbit')
+   tick(.1)
+   assert(model.fuel.every(m=>m.node.position.length()===0))
+   console.log('Verified both independent M–AM and fuel sockets, two-stage translation, local control, hardware picking, link and automatic flight seal.')
  }
  if(process.env.SERVICE){
    const button = selector => {
@@ -725,8 +741,8 @@ async function test(){
     if(doc.querySelector('#iv-doors').hidden)click('.iv-doors')
     click('#iv-gate-list [data-gate="'+id+'"]')
   }
-  assert.equal(model.sliders.length,116)
-  assert.equal(state.gates.length,86)
+  assert.equal(model.sliders.length,128)
+  assert.equal(state.gates.length,85)
   // Restore an open route after the independent walk and location sweeps.
   action('isolate',false)
   action('id','containment')
@@ -912,7 +928,7 @@ async function test(){
   console.log('Verified mouse and touch calls in the cabin, indicators, rider return, automatic seals and shared door state.')
   action('id','orbit')
   tick(2.2)
-  console.log('Verified all 86 door and mission buttons at both stops, 116 sliding leaves, 3D picking, local key and interlocks.')
+  console.log('Verified all 85 door and mission buttons at both stops, 128 sliding leaves, 3D picking, local key and interlocks.')
  }
  for(const id of (samples[0]==='all'?presets.map(p=>p.id):samples))show(id)
  assert.equal(mismatched,0,'Visibility mask removes geometry')

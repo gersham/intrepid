@@ -23,7 +23,7 @@ def run(*cmd, **env):
 # Views sharing a launch have the same lighting, exterior and clipping setup.
 # Sections with different cutting planes are generated from independent meshes.
 TRIALS = 'rake foredeck forebeam'
-FLIGHT = 'orbit glide burn trailing rear dorsal patrol belly quarter radome wing aperture scoop exhaust hatches wells battery stabilizers wingline winghead intakeside intakeopen sensorface chine foreline sideaft transom tailbelly elevons sternmark rescuelid'
+FLIGHT = 'orbit glide burn trailing rear dorsal patrol belly quarter radome wing aperture scoop exhaust hatches wells battery stabilizers wingline winghead intakeside intakeopen sensorface chine foreline sideaft transom tailbelly elevons sternmark rescuelid roofdeck apronkeel'
 LANDED = 'parked jetty apronbow low pier sunrise skids nosepad undercarriage groundcrew cargoclosed cargoopen cargoarc cargolane cargoback shield sole sleeves descent foothold sealaft sealbay refuel refuelmid refuelopen refuelprofile'
 OPTICS = 'probeclose orbitalpair'
 MODULES = 'bays baydoors overhaul orbitalrack orbitalmid orbitalout orbitalprobe eject capsule bellyseal'
@@ -33,7 +33,7 @@ COMMAND = 'deck flightdeck watch command jumpclosed jumpopen jumppair bridge sta
 QUARTERS = 'captain captberth study captbath crew berths crewdesk crew2 crew2desk guest guestnight guestbeds office head headinside shower'
 INTERIOR = ('lounge social nameplate wardroom table galley medical autodoctor lab specimens lift liftbutton ready suit docking arsenal store corridor sealed containment grating '
             'core service jump engineering workbench overlook auxseat auxopen hold garage apc lash clamp binder stairs crossstairs freight '
-            'drivefore jumpstatus plantstatus plantcross torchroom torchservice torchface baylock rescuehatch freightentry ladder crown bilge crossover')
+            'drivefore jumpstatus plantstatus plantcross torchroom torchservice torchface baylock rescuehatch freightentry ladder crown bilge crossover supplies drones tailtrunk bowtrunk gantry liftview rooftransfer')
 NIGHT = 'loadramp shutramp midramp boarding rampdeck'
 SECTIONS = (
     (5120, 76, 'section sectionfore sectionaft drives hangarcut'),
@@ -112,7 +112,7 @@ def stills(opts):
 def native(opts):
     for name in opts.groups:
         flight = name == 'flight'
-        prefix = FLIGHT + ' bow dockopen foredeck rake forebeam sole refuel' if flight else LANDED + ' march ramp loadramp shutramp midramp boarding rampdeck noseground hatches wells battery foredeck transom sideaft tailbelly sternmark rescuelid'
+        prefix = FLIGHT + ' bow dockopen foredeck rake forebeam sole refuel canistersopen' if flight else LANDED + ' march ramp loadramp shutramp midramp boarding rampdeck noseground hatches wells battery foredeck transom sideaft tailbelly sternmark rescuelid roofdeck apronkeel'
         cameras = ' '.join([prefix, MODULES + ' ' + OPTICS if flight else POSTS, RESCUE, 'overhaulopen', COMMAND, QUARTERS, INTERIOR, 'pallets overview workshop living table freightaft hangar array sensors'])
         dest = 'Intrepid-' + name + '.blend'
         work = 'renders/work/' + dest
@@ -158,10 +158,10 @@ def main():
     elif opts.task == 'check':
         run('node', 'build.mjs', '--check')
         run('node', 'site/check.mjs')
-        run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs')
+        run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs', 'viewer/control/handling.test.mjs', 'viewer/sound/test.mjs')
         run(PY, '-B', '-m', 'unittest', 'viewer.test_refresh')
     elif opts.task == 'geometry':
-        for script in ('refit_check','gear_check','rock_check','mechanism_check','clearance','hold_check','ramp_check','airframe_check','maintenance_check','fuel_check','tank_check','lockcheck'):
+        for script in ('refit_check','gear_check','rock_check','mechanism_check','clearance','hold_check','freight_check','ramp_check','airframe_check','maintenance_check','fuel_check','tank_check','lockcheck'):
             run(PY, '-Bu', f'model/{script}.py', *(['--full'] if script in ('lockcheck','fuel_check') else []))
         # Cover both sockets and the optional shorter installation as well as
         # the fitted pair, using the same bay locations as the rendered model.

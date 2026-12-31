@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { inside } from './control/deck.js'
-import { tubeContains } from './control/tubes.js'
+import { tubeContains, tubeEye } from './control/trunks.js'
 import { presets } from './presets.js'
 
 const read = path => readFileSync(new URL(path, import.meta.url))
@@ -35,14 +35,15 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
   }
   const mount=gltf.nodes.findIndex(n=>n.name===meta.turret)
   assert(mount>=0 && gltf.scenes[gltf.scene??0].nodes.includes(mount))
-  assert.equal(meta.fuel.length,4)
-  for(const gate of ['fuelP','fuelS']){
+  assert.equal(meta.fuel.length,8)
+  for(const gate of ['fuelP','fuelS','reactP','reactS']){
+    const cfg=gate.startsWith('react')?ship.reactantPorts:ship.fuelPorts
     const leaves=meta.fuel.filter(m=>m.gate===gate)
     assert.equal(leaves.length,2)
     assert(Math.abs(leaves[0].slide[2]+leaves[1].slide[2])<.0001)
     for(const {name,drop,slide,release} of leaves){
-      assert(meta.bounds[name]&&drop[1]>.034&&drop[1]<.0351)
-      assert(Math.abs(Math.hypot(...slide)-.869)<.0001&&release>0&&release<1)
+      assert(meta.bounds[name]&&drop[1]>0&&Math.abs(Math.hypot(...drop)-cfg.setback)<.0001)
+      assert(Math.abs(Math.hypot(...slide)-cfg.slide)<.0001&&release>0&&release<1)
     }
   }
   assert.equal(meta.scoops.length,12)
@@ -133,8 +134,8 @@ test('all camera starts, passages, stairs and cargo extensions match the ship', 
       assert.ok(Math.abs(p.eye[2]-ship.escapePod.station)<ship.escapePod.length/2)
       assert.ok(p.eye[1]<ship.escapePod.top && p.eye[1]>ship.escapePod.base)
     } else if (p.tube) {
-      assert.ok(tubeContains(p.eye[0],p.eye[2]),p.id)
-      assert.ok(Math.abs(p.eye[1]-ship.tubes[p.tube]-.747)<.003,p.id)
+      assert.ok(tubeContains(p.eye[0],p.eye[2],p.tube),p.id)
+      assert.ok(Math.abs(p.eye[1]-tubeEye(p.tube,p.eye[2]))<.003,p.id)
     } else if (p.mode === 'walk') assert.ok(inside(p.eye[0], p.eye[2]), p.id)
   }
 })

@@ -24,7 +24,7 @@ const deckHeight = travel+ground+.36
 const worldBounds = {left:-25.15,right:25.15,fore:-28.16,aft:111.66}
 // The forward marshaller's raised hand reaches past the shoulder cylinder.
 const crew = [[-3.786,hinge+5.952],[4.068,hinge+8.69],[-8.25,13.24],[-7.89,13.15]]
-const pallets = [[5.62,hinge+6.61,21],[-6.52,hinge+7.87,-16],[-9.67,14.43,12]].map(([x,z,deg])=>{
+const pallets = [[10.62,hinge+8.83,21],[-10.52,hinge+8.87,-16],[-9.67,14.43,12]].map(([x,z,deg])=>{
   const a=deg*Math.PI/180
   return {x,z,c:Math.cos(a),s:Math.sin(a)}
 })
@@ -67,6 +67,7 @@ export function canCycle(s) {
 // The local C/T controls appear near the stern. The full Doors panel can
 // also command a clear loading area from elsewhere on a landed ship.
 export function canSwing(s,remote=false) {
+  if(s.handling)return false
   if(s.mode!=='walk')return true
   if(s.ghost||s.zone==='ramp'||s.zone==='car')return false
   const [x,,z]=s.position
@@ -76,6 +77,7 @@ export function canSwing(s,remote=false) {
 // Reserve the swept sector of both doors for a complete opening or reversal.
 // The cargo sills are 2.5 m above the apron. Only the ramp is a walkable exit.
 export function canCargo(s,remote=false) {
+  if(s.handling)return false
   if(!s.landed)return false
   if(s.mode!=='walk')return true
   if(s.ghost||s.zone==='ramp'||s.zone==='car')return false
@@ -116,7 +118,7 @@ function crossing(s,p,x,z) {
     else return false
   }
   if(s.zone==='ramp'){
-    if(z<deckEnd && inside(x,z))return 'deck'
+    if(z<deckEnd && inside(x,z,s.load))return 'deck'
     if(z>=padEnd && clearPad(x,z))return 'apron'
     if(w<=rampLane && z>=deckEnd && z<=padEnd)return 'ramp'
   }else if(s.zone==='car'){
@@ -151,7 +153,7 @@ export function stepSurface(s,p,dx,dz) {
   const stride=(vx,vz)=>{
     const next=crossing(s,p,p.x+vx,p.z+vz)
     if(next===false){
-      move(p,vx,vz,s.gates)
+      move(p,vx,vz,s.gates,s.load)
       return true
     }
     if(!next)return false

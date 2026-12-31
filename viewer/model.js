@@ -1,4 +1,5 @@
 import { Vector3, Vector2, Quaternion, Raycaster, MathUtils } from 'three'
+import { bindHandling } from './handling.js'
 import { inAtmosphere } from './environments.js'
 import { tankInspection } from './tanks.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -82,6 +83,7 @@ export function bindShip(ship,state) {
     if(!node||node.position.distanceTo(v.fromArray(pivot))>.001)throw new Error('Incorrect pivot for '+e.name)
     return {...e,node,pivot}
   })
+  const handling=bindHandling(meta,ship,mount)
   const arms=mount(meta.landing||[]), lock=mount(meta.lock||[])
   const panel=lock.find(e=>e.button)?.node
   const indicators=new Map()
@@ -308,6 +310,7 @@ export function bindShip(ship,state) {
       maxCargo=Math.max(maxCargo,amount)
     }
     state.pose.cargo=maxCargo
+    handling.update(state,dt)
     refit(state)
     for(const d of doors)d.node.rotation.z=d.angle*byId[gateNodes.get(d.node)].progress
     // Clear the lip before sliding behind the fixed belly armour. Keep
@@ -325,7 +328,7 @@ export function bindShip(ship,state) {
     }
     refreshGates(state)
   }
-  return {doors,arms,mechanisms,packs,lock,cargo,cabin,areas,sliders,scoops,fuel,consoles,update,pick,pickGate,rayHit}
+  return {handling,doors,arms,mechanisms,packs,lock,cargo,cabin,areas,sliders,scoops,fuel,consoles,update,pick,pickGate,rayHit}
 }
 export {meta}
 

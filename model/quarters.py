@@ -1,4 +1,4 @@
-"""Three private crew cabins, a convertible office and their sanitary cells."""
+"""Three private en-suite cabins, a convertible office and a shared washroom."""
 from living import *
 import numpy as np
 import atelier_cabins as fit
@@ -168,6 +168,15 @@ def guest(room):
   with frame(p,roll=-90):folding_bed(k)
  part('Crew deck / Accommodation / Guest')
  lockers(-4.142,a+.431,4,.583,'G',color='linen')
+ # Use the former guest wet cell for a narrow survey archive. The
+ # unobstructed floor beside it leaves space to unfold either berth.
+ with frame((-1.962,a+.472,0)):
+  cabinet(0,0,1.674,'CHARTS',4,.857,'wood','joinery')
+  with frame((-.267,-.066,.862)):fit.books(.744,.209,.231,28)
+  tablet((.422,.058,.885),.382,6,-12)
+  monitor((0,-.268,1.514),1.42,6)
+  strip(0,-.195,2.048,1.497,'silkL',False,.019)
+  light('Archive wash',(0,.046,2.19),(0,-.172,.84),22,WW,1.203,.118)
  fit.work_desk((-2.681,b-.45,0),180,True,2.827)
  fit.armchair((-2.734,b-1.21,0),187,'aniline')
  fit.rug(-2.951,27.36,3.328,2.528,'strap')
@@ -201,7 +210,7 @@ def quarters():
  for key,name in [('capt','Captain'),('crew','Crew 01'),('crew2','Crew 02'),('guest','Guest')]:
   r=SHIP['accommodation'][key]
   sideRoom(r['side'],r['fore'],r['aft'],name,(r['door'],r['clear']),accent='brass' if r['side']<0 else 'teal')
-  wetroom.private(r)
+  if "ensuite" in r:wetroom.private(r)
   if key=='capt':
    overhead(-2.987,19.152,3.883,6.089,False,True)
    fit.captain()

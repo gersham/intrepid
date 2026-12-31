@@ -38,7 +38,7 @@
         <p class="lede">Three fly out to Tern Basin. If they find the missing surveyors, five fly home.</p>
         <div class="actions">
           <a class="button" href="viewer/#orbit">{{ICON:cube}} Open 3D viewer</a>
-          <a class="link" href="#briefing">Read briefing {{ICON:down}}</a>
+          <a class="link" href="#trailer">{{ICON:play}} Flight record · 00:30</a>
         </div>
       </div>
       <div class="photo-control" role="group" aria-label="Ship portraits">
@@ -53,6 +53,7 @@
     <div><dt>Overall length</dt><dd>88.20 <small>m</small></dd></div>
     <div><dt>Wingspan</dt><dd>45.61 <small>m</small></dd></div>
     <div><dt>Crew / guests</dt><dd>03 <small>+</small> 02</dd></div>
+    <div><dt>Freight capacity</dt><dd>{{TEU}} <small>TEU</small></dd></div>
     <div><dt>Jump rating</dt><dd>{{JUMP_RATING}} <small>c</small></dd></div>
     <div><dt>Acceleration limit</dt><dd>{{TORCH_G}} <small>g</small></dd></div>
   </dl></div>
@@ -92,6 +93,24 @@
       </figure>
     </div>
   </section>
+  <section class="frame recorder" id="trailer" aria-labelledby="record-title">
+    <div class="kicker"><span>01B</span> Flight record <i></i> <small>SC-07 &nbsp; / &nbsp; Archive</small></div>
+    <div class="reel">
+      <video controls preload="none" playsinline width="1920" height="1080" poster="photos/07-wingtip-crossfire.webp" aria-labelledby="record-title">
+        <source src="films/Intrepid-trailer-720p.mp4" media="(max-width: 800px)" type="video/mp4">
+        <source src="films/Intrepid-trailer.mp4" type="video/mp4">
+        <track kind="captions" label="English" srclang="en" src="films/Intrepid-trailer.vtt" default>
+        <a href="films/Intrepid-trailer.mp4">Play the flight record</a>
+      </video>
+      <div class="reel-notes">
+        <h2 id="record-title">Some storms look back</h2>
+        <p>Eleven thousand people fell silent in one night. When Intrepid flew into the storm, something turned to face her.</p>
+        <div class="reel-meta"><span>Bridge audio &nbsp; / &nbsp; 00:30</span><a href="films/Intrepid-trailer.mp4" download>1080p {{ICON:down}}</a></div>
+        <h3>Flight log &nbsp; / &nbsp; 08 exposures</h3>
+        <div class="contact">{{FLIGHT_LOG}}</div>
+      </div>
+    </div>
+  </section>
   <section class="technical" id="systems" aria-labelledby="section-title">
     <div class="frame block">
       <div class="kicker"><span>02</span> Technical readout <i></i><small>SC-07 &nbsp; / &nbsp; Port section</small></div>
@@ -104,7 +123,7 @@
       <div class="station-tabs" role="group" aria-label="Inspect a ship section">{{TABS}}</div>
       <div class="station-info" aria-live="polite">{{STATIONS}}</div>
       <div class="fit-note">
-        <div><span>Order 41 &nbsp; / &nbsp; Survey fit</span><h3>Put the aft bay to work</h3>
+        <div><span>Order 41 &nbsp; / &nbsp; Survey fit</span><h3>Survey cartridge in Bay B</h3>
           <p>Intrepid normally carries two 36-cell missile packs. For the search, fit the aft socket with a survey cartridge. Let it map the ridge while the six bow probes listen for the team’s radios. Keep the four wing sentries stowed until touchdown.</p>
         </div>
         <div class="fit-links">
@@ -122,12 +141,12 @@
       <nav class="manuals" aria-label="Technical field guides">
         <a href="refuel/">
           <img src="photos/world-orbit-jovian-sm.webp" width="736" height="414" alt="" loading="lazy">
-          <div><small>Field guide 01</small><strong>Refuelling</strong><span>Skim the clouds, draw water and plan a load.</span></div>
+          <div><small>Field guide 01</small><strong>Refuelling</strong><span>Scoop passes, water recovery and departure loads.</span></div>
           {{ICON:right}}
         </a>
         <a href="power/">
           <img src="photos/drives-sm.webp" width="736" height="437" alt="" loading="lazy">
-          <div><small>Field guide 02</small><strong>Power plants &amp; jump drive</strong><span>Balance the plants and test a jump track.</span></div>
+          <div><small>Field guide 02</small><strong>Power plants &amp; jump drive</strong><span>Plant stores, burn limits and jump clearance at {{JUMP_RATING}} c.</span></div>
           {{ICON:right}}
         </a>
       </nav>
@@ -141,7 +160,7 @@
     </div>
     <div class="drawing-room">
       <div>
-        <p class="note">Choose a drawing to enlarge it. In the interactive plans, select a room, pick a tank or move a fitting, then follow <strong>3D viewer</strong> to see it aboard the ship.</p>
+        <p class="note">Open a sheet for the full drawing. In the interactive plans, select a compartment or tank, then open the <strong>3D viewer</strong> to inspect it in place.</p>
         <div class="index">{{SHEETS}}</div>
       </div>
       <div class="print-set">{{PRINTS}}</div>
@@ -159,7 +178,7 @@
   <section class="boarding" aria-labelledby="boarding-title">
     <img src="photos/deck-md.webp" loading="lazy" width="1700" height="956" alt="">
     <div class="block frame">
-      <div class="folio"><span></span> Interactive model</div>
+      <div class="folio"><span></span> Bridge access</div>
       <h2 id="boarding-title">Take the watch</h2>
       <p>Walk from the lift to the bridge, take the captain’s seat or follow the stairs down to the carrier.</p>
       <div class="actions"><a class="button" href="viewer/#command">{{ICON:cube}} Board the bridge</a><a class="link" href="viewer/#deckplan">Cutaway view {{ICON:upRight}}</a></div>
@@ -171,11 +190,11 @@
   <div class="frame">
     <div class="foot-line">
       <a class="brand" href="#top"><img src="mark.svg" alt="" width="36" height="36"> Intrepid <span>SC-07</span></a>
-      <a href="https://github.com/gersham/intrepid">Project on GitHub {{ICON:upRight}}</a>
+      <a href="https://github.com/gersham/intrepid">Source files {{ICON:upRight}}</a>
       <a href="#top">Back to top {{ICON:up}}</a>
     </div>
     <div class="credits">
-      <p>Intrepid is a fictional scout vessel. Earth and cloud maps by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, adapted and relit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <p>Earth and cloud maps by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, adapted and relit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <p><a href="https://github.com/gersham/intrepid/blob/main/CREDITS.md">Asset credits</a> &nbsp;·&nbsp; <a href="fonts/OFL.txt">Barlow fonts</a> &nbsp;·&nbsp; <a href="viewer/LICENSES.txt">Viewer licences</a></p>
     </div>
   </div>

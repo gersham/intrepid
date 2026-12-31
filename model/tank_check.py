@@ -87,7 +87,49 @@ def performance():
     assert round(ref.acceleration(),2)==9.60
     assert round(crew.acceleration(),2)==9.47
     assert round(upper.acceleration(),2)==8.47
-    assert 56 < ref.burn(10)[0] < 57
+    from propulsion import JET_INPUT, TORCH_DRAW, BUS, JUMP, POWER, jump, reactant_kg, leg
+    assert POWER['plants']==2 and POWER['maxGWEach']==450 and BUS==.9e12
+    assert JUMP['drawGW']==100 and JUMP['ratingC']==450
+    assert TORCH_DRAW==360.e9 and JET_INPUT==288.e9 and JET_POWER==28.8e12 and TORCH["reference"]["thrustGain"]==100
+    assert math.isclose(MAX_FORCE**2/(2*JET_POWER),694.44444444)
+    assert 123.77 < ref.burn(10)[0] < 123.79
+    assert abs(sum(ref.burn(10))-3176.36702)<1.e-4
+    assert abs(sum(ref.burn(1,.2))/3600-57.526688)<.0001
+    assert abs(jump()[0]-36.9609856263)<1.e-6
+    assert abs(jump()[1]-1.441994487)<1.e-9
+    assert math.isclose(jump(reserve=.2)[1]*.8,jump()[1])
+    assert math.isclose(jump(15.,services_gw=100.)[1],jump()[1])
+    assert math.isclose(reactant_kg(3600., BUS)*1000,18.02493109)
+    from propulsion import jump_range,CAPACITY
+    assert CAPACITY==POWER['matterKg']==POWER['antimatterKg']==5.2
+    assert JUMP['nominalDays']==90
+    distance,used=jump(JUMP['nominalDays'])
+    assert round(distance,2)==110.88 and round(CAPACITY-used,6)==.874017
+    assert math.isclose(jump_range()[0],108.183492655)
+    assert math.isclose(jump_range(.2)[0],86.546794124)
+    assert math.isclose(jump_range(.2,100)[0]*2,jump_range(.2)[0])
+    assert ref.endurance(1,.2,used_kg=used)==(0.,0.)
+    assert math.isclose(reactant_kg(3600., TORCH_DRAW)*1000,7.209972436)
+    assert math.isclose(ref.endurance(.5,services_gw=540)[0]/3600,288.489313746)
+    assert round(ref.endurance(.5)[0]/3600,2)==352.37
+    assert round(ref.endurance(1,used_kg=used)[0]/3600,2)==88.09
+    duration,watts=ref.endurance(.5,used_kg=used,services_gw=15,balance=True)
+    assert math.isclose(duration,watts/TORCH_DRAW*sum(ref.burn(.5)))
+    assert math.isclose(reactant_kg(duration,watts+15e9),CAPACITY-used)
+    assert watts<TORCH_DRAW and duration>ref.endurance(.5,used_kg=used,services_gw=15)[0]
+    assert round(ref.endurance(.5,.2)[0]/3600,2)==230.11
+    assert round(ref.endurance(.75)[0]/3600,2)==156.61
+    for command in (.5,.75,1,2,10):
+        assert math.isclose(ref.endurance(command,.2)[0],sum(ref.burn(command,.2)))
+    a,time=leg(384400.,9000.,120.)
+    assert .638 < ref.remaining(a,2*time)/ref.propellant < .64
+    a,time=leg(138e6,345600.)
+    assert .595 < ref.remaining(a,time)/ref.propellant < .596
+    for reject in (lambda: jump(-1), lambda: jump(services_gw=801), lambda: ref.endurance(.5,services_gw=541), lambda: jump(reserve=1),
+                   lambda: ref.remaining(11*G,1), lambda: ref.remaining(G,320000)):
+        try:reject()
+        except ValueError:continue
+        raise AssertionError('Invalid load accepted')
     assert Load(0.).acceleration()==10
     assert math.isclose(crew.initial-ref.initial,27081.73,abs_tol=.02)
     for load in (ref,crew,upper,Load(6e5,3.e5)):

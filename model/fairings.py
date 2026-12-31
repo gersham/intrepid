@@ -56,20 +56,23 @@ def stern():
    light('Cargo pin',(2.822,70.722+TAIL,1.241),(2.14,68.5+TAIL,-2.793),85,(1,.789,.552),.45,.31)
 def collars(side):
  part('Airframe / Markings and tooling')
- # Rim bolts, pressure keys, grip strips and stencil all use the bore datum.
+ # Captive catches and a flush approach stripe in the machined annulus.
  with docking_frame():
-  for k in range(12):
-   with frame(roll=30*k):
-    box((0,-.363,1.167),(.179,.271,.132),'tungsten',.012,.021)
-    cyl((0,-.487,1.167),.063,.118,'metal',-Y,12,.013)
-    fastener((0,-.554,1.167),-Y,.041)
+  for k in range(16):
+   with frame(roll=k*22.5+11.25):
+    box((0,-.094,.974),(.114,.011,.078),'iron',.002,.012)
+    cyl((0,-.099,.974),.028,.009,'steel',-Y,12,.002)
+    cyl((0,-.103,.974),.015,.003,'black',-Y,6)
+    if k%4==0:box((.103,-.096,.979),(.065,.006,.024),'mustard',.001)
   for i in [-1,1]:
-   box((.871*i,-.412,0),(.106,.218,.511),'steel',.016)
-   for v in [-.127,.127]:box((.871*i,-.535,v),(.074,.046,.197),'ochre',.012)
-  box((0,-.450,.981),(.785,.079,.167),'iron',.013)
-  with frame((0,-.493,.985),mirror=side):
-   label('EVA     0'+('1' if side<0 else '2'),(0,0,0),.087,'flake',-X,Z,1)
-  for h in [-.905,-1.012]:box((0,-.463,h),(.626,.057,.057),'black',.008)
+   for k in (-1,0,1):
+    with frame(roll=i*(90+6*k)):
+     box((0,-.098,.921),(.074,.006,.023),'ochre',.001)
+  with frame((0,-.075,0),mirror=side):
+   for t in (-1,1):
+    box((1.32*t,0,0),(.247,.012,.427),'navy',.002,.036)
+    label('P 01' if side<0 else 'S 02',(1.32*t,-.007,.024),.053,'stencil',-X,Z,1,.12,.197)
+    label('DOCK',(1.32*t,-.007,-.059),.028,'mustard',-X,Z,1,.16,.215)
 def build():
  skins.central();stern()
  for i in [-1,1]:

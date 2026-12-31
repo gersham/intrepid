@@ -28,14 +28,19 @@ def module_spec():
   spec[key]=[[local(y),v] for y,v in SHIP[key]]
  spec['landingGear']=[[x,local(y)] for x,y in SHIP['landingGear']]
  spec['storeStations']=[local(y) for y in SHIP['storeStations']]
- for key in ('apcStation','cargoAccess','cargoEnd'):spec[key]=local(SHIP[key])
+ for key in ('apcStation','cargoAccess','cargoFore','cargoEnd'):spec[key]=local(SHIP[key])
  for part,keys in {'engine':['throat'],'tip':['front','base'],'fuel':['scoopStart','scoopEnd'],
                    'mainGear':['wellFore'],'noseGear':['wellFore','wellAft'],'bridge':['exitStation','commanderStation','crewStation','jumpMount'],
                    'magazine':['station'],'compactMagazine':['station'],'bayStairs':['fore','station','aft'],
                    'cargoHatches':['station']}.items():
   for k in keys:spec[part][k]=local(SHIP[part][k])
- for part,keys in {'crossroads':('rescue','split','lockAft','suitDoor','bayLock'),'engineering':('door','torchDoor'),'tubes':('cross','end')}.items():
+ for part,keys in {'crossroads':('rescue','split','lockAft','suitDoor','bayLock'),'engineering':('door','torchDoor'),'tubes':('cross','end','tailBend','tailRise','tail')}.items():
   for k in keys:spec[part][k]=local(SHIP[part][k])
+ spec['cargoHatches']['pivot'][1]=local(SHIP['cargoHatches']['pivot'][1])
+ spec['cargoHatches']['face']=local(SHIP['cargoHatches']['face'])
+ for deck in ('side','centre'):
+  spec['freight'][deck]['stations']=[local(y) for y in SHIP['freight'][deck]['stations']]
+ for attr in ('pickup','end'):spec['freight']['side'][attr]=local(SHIP['freight']['side'][attr])
  spec['isolation']=[local(y) for y in SHIP['isolation']]
  for k in ('fore','aft'):spec['torchAccess'][k]=local(SHIP['torchAccess'][k])
  spec['torchAccess']['casing']=[[local(y),r] for y,r in SHIP['torchAccess']['casing']]

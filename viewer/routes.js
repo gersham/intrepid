@@ -1,3 +1,4 @@
+import { validLoad } from './control/freight.js'
 import { vesselFor } from './tanks.js'
 // Public links carry the commanded end positions, never an arbitrary camera
 // transform or a moving platform's transient pose. A walk starts on a safe floor.
@@ -12,7 +13,7 @@ function defaults(preset) {
   if (group === 'Landed') {
     if (mode === 'walk') return {}
     return {
-      cargo: id === 'hatches' || id === 'loadingplan',
+      cargo: id === 'hatches' || id === 'loadingplan' || !!preset.handling,
       ramp: true,
       lift: id === 'boarding' || id === 'sleeves'
     }
@@ -33,6 +34,8 @@ export function viewRoute(fragment) {
     const value = options.get(name)
     if (value === '0' || value === '1') pose[name] = value === '1'
   }
+  const load=options.get('load')
+  if(!preset.handling&&validLoad(load))pose.load=load
   const turret=options.get('turret')
   if(turret==='0'||turret==='1')pose.turret=turret==='1'
   const environment=environments.find(e=>e.id===options.get('env'))?.id
@@ -67,6 +70,7 @@ export function viewHash(preset, state) {
   }
   const selected=vesselFor(preset,state.tank)
   if (selected) options.set('tank',selected.id)
+  if(!preset.handling&&validLoad(state.load)&&state.load!==(preset.load??'apc'))options.set('load',state.load)
   const baseline=defaults(preset)
   for (const [name, value] of Object.entries(baseline)) {
     if (typeof state[name] === 'boolean' && state[name] !== value)

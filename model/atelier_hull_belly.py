@@ -5,7 +5,8 @@ moving covers and the lift aperture (drop.keel) are left open. Ventral thrusters
 """
 from atelier_hull import *
 from atelier_hull_service import FUEL_U,FUEL_Y,fuel_port
-from fuel_hatches import WELL as FUEL_WELL
+from fuel_hatches import WELL as FUEL_WELL, REACT, WELL_MAM, canister
+MAM_U,MAM_Y=REACT['loft'],module_station(REACT['station'])
 from hull import section
 TAIL=SPEC.get('tailShift',4.0);NOSE,END=6.18,69.46
 SPANS=[6.1,8,10,13,16,19,22,25,29,33,35.5,38,41,44.2,47.5,49.6,51.7,54.4,55.6,57,59,61,64.7,66.8,69.5]
@@ -66,7 +67,8 @@ def belly(side):
  service_height=.04
  features=[('rcs',1.62,8.35,.5,1.1),('rcs',1.6,67.4,.6,1.25),
   ('open',FUEL_U,FUEL_Y,*FUEL_WELL[:2],{'c':.112,'depth':FUEL_WELL[2]}),
-  ('lines',.56,48.6,.56,3.2,{'n':3}),('lines',.56,56.7,.56,1.5,{'n':3}),
+  ('open',MAM_U,MAM_Y,*WELL_MAM[:2],{'c':.049,'depth':WELL_MAM[2]}),
+  ('lines',.56,56.7,.56,1.5,{'n':3}),
   ('door',1.55,57.3,.9,1.3),('door',.56,66.0,1.0,1.7),
   ('door',1.62,13.6,.8,1.4),('door',1.62,20.0,.9,1.6,{'mat':'silt'}),('door',1.62,33.0,1.1,1.8),
   ('door',1.62,45.6,1.2,1.9,{'mat':'silt'}),('door',3.5,17.0,.3,.8),
@@ -80,9 +82,10 @@ def belly(side):
  A.studs(.95,.12,lambda p,i:p.face.area>1.2 and i%2==0 and not p.face.intersects(escape.aperture(S,.24)) and p.face.distance(guard)>.12,.024);A.tool(67,.75,side=side)
  A.paint(Poly([(1.24,24.2),(1.3,24.2),(1.3,33.8),(1.24,33.8)]),'mustard')
  fuel_port(S,side,service_height)
+ with S.pose(MAM_U,MAM_Y,0),frame(m=basis(Y*side,-X,Z)):canister(side)
 def fairing(y):
  """Lower edge of the hull's fixed overhang: half-width and height, from the same stations."""
- return beam(y),lerp(1.,3.8,(y-75.5)/6.5)
+ return min(6.74,beam(y)),lerp(1.,3.8,(y-75.5)/6.5)
 def under_row(y):
  r,k=fairing(y);d=.08;c=.103
  return (y,[(-.79*r,k+.2),(-.77*r,k-c),(-.3*r,k-c-d*.5),(.3*r,k-c-d*.5),(.77*r,k-c),(.79*r,k+.2)])
@@ -121,7 +124,7 @@ def collar(side):
     cyl((s*2.79,b+.0,z*.92),.055,.1,'steel',Y,16,.008);fastener((s*2.79,b+.05,z*.92),Y,.03)
  # Close the cowl with a solid ceramic header. The four vectoring
  # louvres below this lip belong to the plasma duct in nozzle.slot().
- with frame((11.4,72.06,3.0)):
+ with frame((E['offset']+.1,72.06,3.0)):
   box((0,0,.05),(4.3,.08,.62),'black',.02)
   for t in (-1,1):box((0,.03,.05+t*.33),(4.5,.16,.07),'steel',.014)
   for t in (-1,1):

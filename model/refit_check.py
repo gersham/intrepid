@@ -58,12 +58,17 @@ def verify(cargo=True,interior=True):
    if t:findings.append(name)
    low,high=sorted((side*(cfg['inner']+.001),side*(cfg['outer']-.001)))
    # Include the continuous cargo deck and sill. Top of tread grit is 2 mm.
-   hits=obstructions((low,cfg['station']-.10,cfg['sill']+.003),(high,p[1]+3.5,cfg['sill']+cfg['height']-.001),('Airframe / Cargo hatch /',))
+   hits=obstructions((low,cfg['station']+.001,cfg['sill']+.003),(high,p[1]+3.5,cfg['sill']+cfg['height']-.001),('Airframe / Cargo hatch /',))
    print('  Clear loading aperture',cfg['outer']-cfg['inner'],'x',cfg['height'],hits)
    if hits:findings.append(name+' threshold')
    assert np.min(xyz[:,0]*side)>cfg['outer']
-   # The last two positions must be flat from the sill up to the load guides.
-   hits=obstructions((low,cfg['station']-4.38,cfg['sill']+.03),(high,cfg['station']-.1,cfg['sill']+cfg['height']-.002),('Airframe / Cargo hatch /',))
+   # The jamb is wider than the box corridor. Test the full 20.25 m
+   # fitted run plus a 20 mm guard either side, up to the crane plane.
+   cx=(low+high)*.5
+   half=SHIP['freight']['box'][0]/2+.02
+   head=cfg['sill']+cfg['height']-SHIP['freight']['side']['hoist']
+   hits=obstructions((cx-half,SHIP['cargoFore']+.437,cfg['sill']+.025),
+                     (cx+half,cfg['station'],head),('Airframe / Cargo hatch /',))
    if hits:print('  Freight lane',hits);findings.append(name+' lane')
   a=SHIP['bayStairs']
   hits=obstructions((-5.39,a['fore']+.03,-2.627),(5.39,a['aft']-.041,2.155),('Vehicle deck /','Crew deck /'))

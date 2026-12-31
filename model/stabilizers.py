@@ -92,6 +92,6 @@ def build():
  for side in (-1,1):
   part('Airframe / Stabilizer / '+('Port' if side<0 else 'Starboard'))
   with frame(mirror=side):
-   saddle()
+   with frame((0,0,SHIP['freight']['crownRise'])):saddle()
    with frame((root,0,deck),m=basis(Y,axis,normal)):foil(side)
 

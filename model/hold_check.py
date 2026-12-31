@@ -67,25 +67,26 @@ def clear():
 
 def freight():
  from ramp_check import bvh,boxes
- # A single clear sightline over all six loaded skids catches partitions
- # along the lading row. Check the flanks of each skid as well as its centre.
+ # An uninterrupted sightline up each ISO lane catches partitions
+ # between adjacent stations. Check both sides of the swept load.
  for sign,side in ((-1,'Port'),(1,'Starboard')):
   hold=bvh(boxes(lambda p:p=='Vehicle deck / '+side+' freight'))
-  for x in (6.31,6.78,7.15):
-   for z in (1.3,1.8):
-    p=hold.ray_cast((sign*x,61.72,z),(0,1,0),11.35)[0]
+  mid=(SHIP["bayWidth"]/2+SHIP["cargoEdge"])/2
+  for x in (mid-1.21,mid,mid+1.21):
+   for z in (-2.35,.1,2.91):
+    p=hold.ray_cast((sign*x,60.23,z),(0,1,0),19.61)[0]
     assert p is None,('freight divider',side,p)
   # The permanent bulkhead is separate from the pallet fittings. Sample
   # it on either side of the access door from inside the vehicle hold.
   walls=bvh(boxes(lambda p:p=='Vehicle deck / Hold'))
   for y in (62.7,64.4,68.1,70.1,72.1,74.71):
    for z in (-2.12,-.3,1.43):
-    p=walls.ray_cast((3.8*sign,y,z),(sign,0,0),.88)[0]
+    p=walls.ray_cast((4.46*sign,y,z),(sign,0,0),1.22)[0]
     assert p is not None,('missing hold bulkhead',side,y,z)
   for y in (SHIP['cargoAccess']-.76,SHIP['cargoAccess'],SHIP['cargoAccess']+.76):
    for z in (-2.13,-1.37,-.77):
-    assert walls.ray_cast((3.79*sign,y,z),(sign,0,0),1.28)[0] is None,('aft cargo access',side,y,z)
- print('Pallet rows open, port and starboard vehicle bulkheads retained.')
+    assert walls.ray_cast((4.75*sign,y,z),(sign,0,0),1.64)[0] is None,('aft cargo access',side,y,z)
+ print('ISO lanes open, port and starboard vehicle bulkheads retained.')
 
 if __name__=='__main__':
  import render

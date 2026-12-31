@@ -14,11 +14,15 @@ const aft = [-1,1].map(side=>({
   group:'External access',kind:'cargo',x:side*(h.inner+h.outer)*.5,y:h.sill,
   z:h.face,width:h.outer-h.inner,axis:'x',closed:true
 }))
-const fuel = [-1,1].map(side=>({
-  id:side<0?'fuelP':'fuelS', title:side<0?'Port fuel cover':'Starboard fuel cover',
-  group:'External access',kind:'fuel',x:side*ship.fuelPorts.offset,y:ship.fuelPorts.height,
-  z:ship.fuelPorts.station,width:ship.fuelPorts.length,axis:'z',closed:true
-}))
+const fuel = [-1,1].flatMap(side=>{
+  const tag=side<0?'P':'S',label=side<0?'Port':'Starboard'
+  const cover=(id,name,d)=>({
+    id:id+tag,title:label+' '+name,group:'External access',kind:'fuel',
+    x:side*d.offset,y:d.height,z:d.station,width:d.length,span:d.width,
+    axis:'z',closed:true,duration:d.duration
+  })
+  return [cover('fuel','fuel cover',ship.fuelPorts),cover('react','M–AM canister',ship.reactantPorts)]
+})
 const schedule = [...plan.gates,
   {id:'lower',title:'Lift · ground exit',kind:'lift',group:'Forward deck',
     x:0,y:-lift.travel,z:lift.station-lift.radius,width:lift.clearDoor,axis:'x',closed:true},
@@ -67,6 +71,7 @@ function blocked(g,s) {
   if(opposite&&!g.open&&!g.pending&&deck&&occupied(opposite,x,z))return 'Clear the other threshold'
   if(g.kind==='fuel')return s.landed?'':'Land first'
   if(g.id==='ramp'||g.kind==='cargo'){
+    if(s.handling)return 'Cranes in use'
     if(!s.landed)return 'Land first'
     if(s.mode==='walk'&&(s.ghost||s.zone==='car'))return 'Return to the deck'
     const clear=g.id==='ramp'?canSwing(s,true):canCargo(s,true)
@@ -154,6 +159,7 @@ export function refreshGates(s) {
   }
   if(local&&s.ladder)s.gateFocus=s.ladder.gate
   if(s.mode==='orbit'&&s.missionFocus)s.gateFocus=s.missionFocus
+  if(s.landed&&s.id==='canisters'&&s.mode==='orbit')s.gateFocus='reactS'
   if(s.landed&&s.id==='refuel'&&s.mode==='orbit')s.gateFocus='fuelS'
 }
 
@@ -269,7 +275,7 @@ export function gateAtPoint(s,p) {
   for(const g of s.gates){
     if(g.id==='podHatch'&&Math.abs(p.y)<.13&&Math.hypot(p.x,p.z-g.z)<.693)return g.id
     if(g.kind==='fuel'&&s.landed&&Math.abs(p.y-g.y)<.25&&
-      Math.abs(p.x-g.x)<ship.fuelPorts.width/2&&Math.abs(p.z-g.z)<g.width/2)return g.id
+      Math.abs(p.x-g.x)<g.span/2&&Math.abs(p.z-g.z)<g.width/2)return g.id
     if(!g.passage&&g.kind!=='external')continue
     const depth=Math.abs(plane(g,p.x,p.z)), span=across(g,p.x,p.z)
     const h=p.y-g.y

@@ -32,7 +32,7 @@ def door_check():
  if not HINGES:return True
  m=SHIP['magazine'];w,d,y=m['width']*.5,m['length']*.5,m['station']
  stations=[aft_station(p[1]) for _,p in HINGES.values()]
- low=np.array([-w-.71,-max(stations)-d-.15,5.34]);high=np.array([w+.71,-min(stations)+d+.15,8.2])
+ low=np.array([-w-.71,-max(stations)-d-.15,5.34]);high=np.array([w+.71,-min(stations)+d+.15,8.2+max(bay.get("rise",0) for bay in SHIP["missionBays"])])
  obstacles=[];labels=[];faces=[];lids={k:([],[]) for k in HINGES}
  for (path,mat,*_),(verts,fs,_) in data.items():
   if path in lids:
@@ -81,7 +81,8 @@ def report(flight):
  for bay,choice in zip(outfitting.BAYS,choices):
   if choice=='blank':continue
   y=m['station'] if outfitting.COMPACT else bay['station']
-  bad=obstructions((-w,y-d,m['base']),(w,y+d,8),('Airframe / Magazine','Machinery / Magazine','Airframe / Survey '+bay['id']))
+  rise=bay.get('rise',0)
+  bad=obstructions((-w,y-d,m['base']+rise),(w,y+d,8+rise),('Airframe / Magazine','Machinery / Magazine','Airframe / Survey '+bay['id']))
   print('Flight' if flight else 'Ground',choice,'bay',bay['id'],y,'m',bad,flush=True)
   assert not bad
  rounds=defaultdict(list)
@@ -96,7 +97,8 @@ def report(flight):
   y=m['station'] if outfitting.COMPACT else outfitting.BAYS[idx]['station']
   pos=np.asarray(points)
   assert abs(np.ptp(pos[:,2])-m['missileLength'])<.0001,name
-  assert pos[:,2].min()>m['base'] and pos[:,2].max()<m['roof']
+  rise=outfitting.BAYS[idx].get('rise',0)
+  assert pos[:,2].min()>m['base']+rise and pos[:,2].max()<m['roof']+rise
   assert np.abs(pos[:,0]).max()<w and np.abs(pos[:,1]+y).max()<d
  print('Total',len(rounds),'rounds;',len(HINGES),'doors')
  assert door_check()

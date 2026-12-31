@@ -1,5 +1,6 @@
 import './interface.css'
 import { attachFlight } from './flight.js'
+import { roofNear, roofLabel, roofStation } from '../control/roof.js'
 import { canCycle, canSwing } from '../control/surface.js'
 import { template, icon } from './markup.js'
 import { compartment, createLocator, deckBounds } from './deck.js'
@@ -27,6 +28,12 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   root.append(ui)
   const find = selector => ui.querySelector(selector)
   const all = selector => [...ui.querySelectorAll(selector)]
+  const transfer=find('.iv-transfer')
+  const runHoist=find('[data-run-hoist]'),seekHoist=find('.iv-transfer input')
+  const tally=find('.iv-transfer output'),changeHoist=find('[data-change-hoist]')
+  on(runHoist,'click',()=>action('runHoist',!state.loadingRun))
+  on(seekHoist,'input',()=>action('hoistSeek',Number(seekHoist.value)/1440))
+  on(changeHoist,'click',()=>action('id',state.id==='hoists'?'gantry':'hoists'))
   const surface = find('.iv-surface')
   const brand = find('.iv-brand')
   const status = find('.iv-status')
@@ -54,6 +61,11 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   const modes = all('[data-mode]')
   const contextual = all('[data-in]')
   const landedHints = all('[data-landed]')
+  const sound = all('.iv-sound')
+  const volume = find('#iv-volume')
+  const percentage = find('.iv-audio output')
+  for (const button of sound) on(button,'click',()=>action('sound',!state.sound))
+  on(volume,'input',()=>action('volume',Number(volume.value)/100))
   const quality = all('[data-quality]')
   const tools = Object.fromEntries(all('[data-tool]').map(button => [button.dataset.tool, button]))
   const fps = find('.iv-fps')
@@ -353,7 +365,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     note.textContent = active.note || ''
     if (active.mode === 'walk') {
       const room = compartment(...active.eye)
-      const hint = active.id === 'junction' || room === 'Junction' ? 'Look up for the rescue hatch. Follow either side passage aft to enter the bridge.'
+      const hint = active.id === 'junction' || room === 'Junction' ? 'Stand on the circular lift for roof access. Follow either side passage aft to enter the bridge.'
         : active.tube ? 'Follow the grating forward to cross at avionics. At a ladder use E to climb or Q to descend.'
         : room.endsWith('bay lock') ? 'Each door waits until the other is sealed. Press I to cycle.'
         : room === 'Bridge' ? 'The bridge exits are on the port and starboard walls.'
@@ -419,13 +431,47 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
       full.innerHTML = icon(state.fullscreen ? 'exit' : 'expand')
       last.fullscreen = state.fullscreen
     }
+    if (last.sound !== state.sound || last.volume !== state.volume || last.soundAvailable !== state.soundAvailable) {
+      const available=state.soundAvailable!==false
+      const title=available?(state.sound?'Mute':'Enable')+' ship ambience (N)':'Audio unavailable'
+      for(const b of sound){
+        b.disabled=!available
+        b.title=title
+        press(b,!!state.sound)
+        b.innerHTML=icon(state.sound?'sound':'silent')
+      }
+      volume.disabled=!available
+      volume.value=String(Math.round((state.volume??.54)*100))
+      percentage.textContent=available && state.sound ? volume.value+'%' : 'Off'
+      last.sound=state.sound
+      last.volume=state.volume
+      last.soundAvailable=state.soundAvailable
+    }
     if (last.quality !== state.quality) {
       for (const button of quality) press(button, state.quality === button.dataset.quality)
       last.quality = state.quality
     }
     const walk = state.mode === 'walk'
-    const liftHere = walk && canCycle(state)
-    const showLift = walk ? liftHere : state.mode === 'orbit'
+    if (transfer.hidden === !!state.handling) transfer.hidden = !state.handling
+    if (state.handling) {
+      const command = state.loadingRun ? 'Pause' : state.handlingAt >= 1 ? 'Replay' : 'Start'
+      const next = state.id === 'hoists' ? 'Gantry' : 'Stern'
+      const at = String(Math.round(state.handlingAt * 1440))
+      if (runHoist.textContent !== command) runHoist.textContent = command
+      if (changeHoist.textContent !== next) changeHoist.textContent = next
+      if (seekHoist.value !== at) seekHoist.value = at
+      const count=state.tally?.count??0
+      const label=state.rampProgress<1||state.pose?.cargo<1?'Opening':count+' / 24'
+      if(tally.value!==label)tally.value=label
+    }
+    const load=state.handling?'empty':state.load||'apc'
+    if(last.payload!==load){
+      ui.dataset.load=load
+      last.payload=load
+    }
+    const roof=roofNear(state)
+    const liftHere = walk && (roof||canCycle(state))
+    const showLift = walk ? liftHere : state.mode === 'orbit'&&!state.handling
     const showRamp = !!state.landed && canSwing(state)
     const hideGhost = !!(state.seat || state.climb || state.zone === 'tube' || state.zone === 'pod' || state.landed && walk && state.zone !== 'deck')
     if (tools.lift.parentElement.hidden === showLift) tools.lift.parentElement.hidden = !showLift
@@ -446,16 +492,21 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
       tools.ramp.setAttribute('aria-label',label)
       tools.ramp.querySelector('.iv-long').textContent=label
     }
-    if (last.landed !== !!state.landed || last.lift !== !!state.lift || last.liftHere!==liftHere) {
+    const offPlate=roof&&state.zone==='roof'&&state.roofProgress===1&&Math.hypot(state.position[0],state.position[2]-roofStation)>.53
+    const roofText=roof?(offPlate?'Return to lift':roofLabel(state)):''
+    if (last.landed !== !!state.landed || last.lift !== !!state.lift || last.liftHere!==liftHere || last.roofText!==roofText||last.roofUp!==state.roofUp) {
+      last.roofText=roofText
+      last.roofUp=state.roofUp
+      tools.lift.disabled=!!offPlate
       last.liftHere=liftHere
       last.landed=!!state.landed
       last.lift=!!state.lift
-      press(tools.lift, last.lift)
-      const label=!last.landed&&!liftHere?'Show boarding lift':last.lift?'Raise boarding lift':'Lower boarding lift'
+      press(tools.lift, roof?!!state.roofUp:last.lift)
+      const label=roof?roofText:!last.landed&&!liftHere?'Show boarding lift':last.lift?'Raise boarding lift':'Lower boarding lift'
       tools.lift.title=label+' (L)'
       tools.lift.setAttribute('aria-label',label)
-      tools.lift.querySelector('.iv-long').textContent=!last.landed&&!liftHere?'Boarding lift':last.lift?'Raise lift':'Lower lift'
-      tools.lift.querySelector('.iv-short').textContent='Lift'
+      tools.lift.querySelector('.iv-long').textContent=roof?roofText:!last.landed&&!liftHere?'Boarding lift':last.lift?'Raise lift':'Lower lift'
+      tools.lift.querySelector('.iv-short').textContent=roof?(offPlate?'To lift':state.roofUp?'Down':'Roof'):'Lift'
     }
     if (last.doors !== state.doors) {
       press(tools.doors, state.doors)

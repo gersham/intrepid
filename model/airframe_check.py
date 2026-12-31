@@ -35,6 +35,26 @@ def check_outline():
   assert deviation<.035,('stern slope change',x,deviation)
  print('Length including bow (m)',round(stern-fore,3),'single upsweep',lip,'to',end)
 
+def check_forward_skin():
+ # Include both sloping frames and skin thickness. From below, every
+ # ray across the socket return must see the hull before any services.
+ low,high=[-3.3,3.81,-2.9],[3.3,24.95,0]
+ skin=bvh(boxes(lambda key:key.startswith('Airframe /'),low,high))
+ services=bvh(boxes(lambda key:key=='Machinery / Deck services',low,high))
+ collisions=skin.overlap(services)
+ assert not collisions,('Ventral tray pierces skin',len(collisions))
+ closest=10.
+ for x in np.arange(-2.88,2.89,.024):
+  for y in [*np.arange(3.85,10.2,.025),6.097,6.10,6.103]:
+   p=(x,y,-3.)
+   base=skin.ray_cast(p,(0,0,1))[0]
+   assert base is not None,('Open keel',x,y)
+   unit=services.ray_cast(p,(0,0,1))[0]
+   if unit is not None:
+    closest=min(closest,unit.z-base.z)
+ assert .07<closest<2,('Service tray standoff',closest)
+ print('Fore lift to gear well, fairing continuous. Minimum tray inset (mm)',round(closest*1000,1))
+
 def check_wings():
  # Measure thickness on the assembled skin, including wear strips and
  # both faces of the outboard panels. Stay clear of the tip instruments.
@@ -106,13 +126,13 @@ def check_fins():
  for side,key in ((-1,'Port'),(1,'Starboard')):
   v,_,_=boxes(lambda p:p=='Airframe / Stabilizer / '+key)
   assert (v[:,0]*side>mag['width']/2).all()
-  assert np.max(abs(v[v[:,2]<7,0]))<engine['offset']-engine['exitWidth']/2
+  assert np.max(abs(v[v[:,2]<7+SHIP["freight"]["crownRise"],0]))<engine['offset']-engine['exitWidth']/2
   tip=v[np.argmax(v[:,2])]
   top=cfg['sections'][-1][0]
   assert abs(tip[2]-foil.deck-top*cos(foil.cant))<.18
   assert abs(side*tip[0]-foil.root-top*sin(foil.cant))<.18
   root=bvh(boxes(lambda p:p=='Airframe / Stabilizer / '+key))
-  support=bvh(boxes(lambda p:p=='Airframe / Longerons',[v[:,0].min(),60,4.2],[v[:,0].max(),80,7.2]))
+  support=bvh(boxes(lambda p:p=='Airframe / Longerons',[v[:,0].min(),60,4.2],[v[:,0].max(),80,7.2+SHIP["freight"]["crownRise"]]))
   assert root.overlap(support),key+' fin is detached'
   print(key,'stabilizer, rooted on longeron, tip',tip.round(3))
 
@@ -127,7 +147,7 @@ def check_facets():
   tangent=surface.frame_at([(u,v)])[0][0]
   degrees=np.degrees(np.arctan2(abs(tangent[2]),abs(tangent[0])))
   assert abs(degrees-desired)<.001,(u,v,degrees,desired)
- for loft,u,fore,aft,z in ((LONGERON,2.5,43.8,70.5,6.65),(BONNET,3.5,59.6,69.6,5.445)):
+ for loft,u,fore,aft,z in ((LONGERON,2.5,43.8,53.95,6.65),(LONGERON,2.5,59.6,70.5,6.65+SHIP["freight"]["crownRise"]),(BONNET,3.5,59.6,69.6,5.445)):
   line=loft.at([(u,local(y)) for y in np.linspace(fore,aft,101)])
   assert max(abs(line[:,2]-z))<1e-7
  assert np.ptp(CASE.at([(4.5,t) for t in np.linspace(4.52,6.72,51)])[:,0])<1e-7
@@ -166,7 +186,7 @@ def check_rescue_lid():
  # The exposed surface follows the sloping foredeck. The pressure seat stays level.
  for y in (station-.68,station,station+.68):
   assert abs(DECK.at([(1.5,local(y))])[0,2]-rescue_crown(y))<1e-6
- hatch=boxes(lambda k:k=='Airframe / Rescue hatch')
+ hatch=boxes(lambda k:k.startswith('Roof lift / outer'))
  rim=boxes(lambda k:k=='Airframe / Rescue coaming')
  for points,_,_ in (hatch,rim):
   proud=points[:,2]-rescue_crown(points[:,1])
@@ -175,17 +195,20 @@ def check_rescue_lid():
  assert not plug.overlap(bvh(rim))
  for angle in np.linspace(0,2*np.pi,48,endpoint=False):
   r=RESCUE_RADIUS-.01
+  angle+=.026
   hit=plug.ray_cast((r*cos(angle),station+r*sin(angle),RESCUE_LID-.2),(0,0,1))[0]
   assert hit is not None and abs(hit.z-RESCUE_LID)<1e-5,(angle,hit)
- print('Flush coaming and release, level pressure seat at',RESCUE_LID)
+ print('Flush dorsal lift doors and coaming, level pressure seat at',RESCUE_LID)
 
 if __name__=='__main__':
  render.exterior(True)
  with loft_section():
   structure.stern()
+  structure.voids()
   for s in (-1,1):
    with frame(mirror=s):structure.intake(s)
  check_outline()
+ check_forward_skin()
  check_wings()
  check_fins()
  check_intakes()

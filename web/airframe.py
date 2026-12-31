@@ -36,7 +36,7 @@ def collect(path):
     for obj in scene.objects:
         if obj.type!='MESH' or obj.hide_render:continue
         name=obj.users_collection[0].name
-        if not name.startswith(('Airframe /','Machinery / Magazine','Crew deck / Fore lift')):continue
+        if not name.startswith(('Airframe /','Machinery / Magazine','Crew deck / Fore lift','Roof lift / outer')):continue
         if any(k in name.lower() for k in ('plume','afterburn','corona','exhaust glow')):continue
         mesh=obj.data
         if not mesh.loop_triangles or not mesh.materials:continue
@@ -113,7 +113,7 @@ def project(parts,pick,plane,bounds,ppm,cut):
 def generate(path):
     parts=collect(path)
     tur=lambda n:n.startswith('Airframe / Foredeck turret')
-    cap=lambda n:n.startswith('Airframe / Rescue')
+    cap=lambda n:n.startswith(('Airframe / Rescue','Roof lift / outer'))
     all_parts=lambda n:True
     tip=lambda n:n=='Airframe / Tip emitters / Starboard'
     mount=np.vstack([vs for n,vs,_,_ in parts if tur(n) and n.endswith(' / Mantlet')])
@@ -122,7 +122,7 @@ def generate(path):
     assert abs(hi[0]-lo[0]-4.288)<.005 and abs(hi[1]-lo[1]-7.132)<.005
     data={
       'top':project(parts,all_parts,(1,2,3),[-23.1,-2.54,46.2,88.95],30,68),
-      'front':project(parts,all_parts,(1,-3,-2),[-23.1,-13.61,46.2,17.12],36,51),
+      'front':project(parts,all_parts,(1,-3,-2),[-23.1,-15.25,46.2,18.76],36,51),
       'mount':project(parts,tur,(2,-3,-1),[12.64,-6.13,7.39,1.78],170,26),
       'rescue':project(parts,cap,(1,2,3),[-1.19,28.585,2.38,2.38],232,19),
       'optic':project(parts,tip,(1,-3,-2),[19.45,-2.78,3.65,2.99],170,31)

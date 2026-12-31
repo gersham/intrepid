@@ -36,7 +36,7 @@ MODEL_INPUTS = ('ship.json', 'model/plan.json', 'model/*.py', 'model/assets/*.tt
                 'model/assets/lcd.*.png', 'viewer/control/bake.py', 'viewer/visibility.py',
                 'viewer/occlusion.py', 'viewer/simplify.mjs', 'viewer/instances.py', 'viewer/package-lock.json')
 PAGE_INPUTS = ('viewer/*.js', 'viewer/*.mjs', 'viewer/package.json',
-               'viewer/control/*.js', 'viewer/stage/*.js', 'viewer/interface/*.js',
+               'viewer/control/*.js', 'viewer/sound/*.js', 'viewer/sound/*.mp3', 'viewer/sound/*.json', 'viewer/stage/*.js', 'viewer/interface/*.js',
                'viewer/*/*.mjs', 'viewer/*/*.css', 'viewer/payload/*.jpg',
                'viewer/payload/*.png', 'viewer/payload/*.webp', 'films/Intrepid-*-loop.mp4')
 # Keep a floating-point mantissa on positions. Across an 88 m hull a
@@ -130,7 +130,7 @@ def build_mesh():
 def bundle_and_verify():
     viewer = STAGE / 'viewer'
     run('node', 'build.mjs', '--single', directory=viewer)
-    run('node', '--test', '--test-reporter=spec', 'interface/test.mjs', 'refresh.test.mjs', 'control/surface.test.mjs', 'control/gates.test.mjs',
+    run('node', '--test', '--test-reporter=spec', 'interface/test.mjs', 'refresh.test.mjs', 'control/surface.test.mjs', 'control/gates.test.mjs', 'control/handling.test.mjs', 'sound/test.mjs',
         directory=viewer)
     motion = STAGE / 'renders/work/motion.mjs'
     run(MODULES / '.bin/esbuild', 'motion.test.mjs', '--bundle', '--platform=node',

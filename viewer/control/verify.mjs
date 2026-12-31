@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { Matrix4, MeshBasicMaterial, PerspectiveCamera, Triangle, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { trunks, tubeEye } from './trunks.js';
 import { shafts, tubeContains } from './tubes.js';
 import { podSeats } from './seats.js';
 import { createControls } from './index.js';
@@ -36,7 +37,8 @@ const all = new Map(), outsideAtBerth = new Map(), onFootAtBerth = new Map();
 let cells = all;
 const cell = n => Math.floor(n * 4);
 const key = (x, z) => x + z * 8192;
-const points = [];
+const points = [], hatchSweep = new Map();
+let walking = false;
 function index(grid, sample) {
   const { x, z } = sample.pos;
   const code = key(cell(x), cell(z));
@@ -47,6 +49,7 @@ function add(x, z, y, id, berth = false) {
   const sample = { pos: new Vector3(x, y, z), min2: Infinity, id };
   index(cells, sample);
   if (berth) index(outsideAtBerth, sample);
+  if (berth || walking) index(hatchSweep, sample);
   points.push(sample);
 }
 
@@ -156,6 +159,7 @@ console.log('Checked', presets.length, 'arrivals,', outside.length * (outside.le
   portraitFlights, 'portrait flights,', spins.length, 'automatic and', spins.length * 2, 'manual orbits.');
 // The eye in a harness or against a seat back is outside the walk mesh.
 // Probe both its final pose and the entire short settling motion.
+walking = true;
 const seatedEyes = [];
 for (const seat of [...data.seats,...podSeats]) {
   const [x, y, z] = seat.eye;
@@ -179,25 +183,25 @@ for (const loop of data.rings) {
     for (let k = 0; k < n; k++) addWalker((loop[i] + dx * k / n) / 1000, (loop[i + 1] + dz * k / n) / 1000);
   }
 }
-for (let x = -10; x <= 10; x += .08) {
+for (let x = -spec.engine.offset; x <= spec.engine.offset; x += .08) {
   for (let z = 0; z <= spec.cargoEnd; z += .08) if (inside(x, z)) addWalker(x, z);
 }
 
 // Sample both sides of the usable crawl lanes, the upper and lower
 // transfer elbows, the vertical ladder paths and the step through each sill.
 const t = spec.tubes;
-for (const level of ['upper', 'lower']) {
-  for (const offset of [-.16, 0, .16]) {
-    const h = t[level] + .747;
-    for (let x = -t.x-.16; x <= t.x+.16; x += .04)
-      add(x,t.cross+offset,h,level+' transfer');
-    for (const side of [-1,1]) for(let z=t.cross; z <= t.end-.34; z+=.04)
-      add(side*t.x+offset,z,h,level+' passage');
+for (const level of ['upper','lower']) for(const line of trunks[level]) {
+  for(let j=1;j<line.length;j++){
+    const [x,z]=line[j-1], [u,v]=line[j], n=Math.ceil(Math.hypot(x-u,z-v)/.04)
+    for(let k=0;k<=n;k++)for(const delta of [-.16,0,.16]){
+      const px=x+(u-x)*k/n+(x===u?delta:0), pz=z+(v-z)*k/n+(z===v?delta:0)
+      if(tubeContains(px,pz,level))add(px,pz,tubeEye(level,pz),level+' passage')
+    }
   }
 }
-for(const {x,z,side,name} of shafts) {
+for(const {x,z,approach,name} of shafts) {
   for(let h=t.lower+.747; h <= t.upper+.747; h+=.025) add(x,z,h,'ladder '+name);
-  for(let u=spec.bayStairs.entry; u<t.x; u+=.025) add(u*side,z,1.54,'sill '+name);
+  for(let k=0;k<=60;k++) add(x,z+(approach-z)*k/60,1.54,'sill '+name);
 }
 
 // Index the samples and stream triangles through that index. The minimum
@@ -247,12 +251,19 @@ function checkGeometry(mesh, matrix) {
     }
   }
 }
-scene.traverse(checkMesh);
+// Alternate containers and loader are exported in their own scene. The
+// default walk ring is for the carrier. Check the cargo layouts separately.
+for(const r of meta.loadRig)if(['loader','bogie','rod','upper','lower'].includes(r.role))scene.getObjectByName(r.name).visible=false;
+scene.traverseVisible(checkMesh);
 const closedTriangles = triangles;
 // Bunks, seats, magazine covers and cargo doors must clear the walker
 // throughout the swing, including when the animation reverses.
 const hinges = [...meta.doors, ...meta.deployment.cabin, ...meta.deployment.cargo];
 for (const door of hinges) {
+  // Freight hatches are mechanically interlocked in flight. Test every
+  // berth orbit and walking sample through their swing. All flight orbits
+  // have already been swept against both closed leaves above.
+  cells=meta.deployment.cargo.includes(door) ? hatchSweep : all;
   const node = scene.getObjectByName(door.name);
   assert.ok(node, door.name);
   for (let i = 1; i <= 8; i++) {
@@ -262,6 +273,7 @@ for (const door of hinges) {
   }
   node.rotation[door.axis ?? 'z'] = 0;
 }
+cells=all;
 for (const { name, drop, slide } of meta.fuel) {
   const node = scene.getObjectByName(name);
   assert.ok(node, name);

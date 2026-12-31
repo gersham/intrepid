@@ -9,7 +9,8 @@ from kit import groups,label,physical,MIRROR
 from ramp_motion import CHEEK,WEB
 H=SPEC['cargoHatches']
 SILL=H['sill'];HEAD=SILL+H['height'];INNER,OUTER=H['inner'],H['outer'];SWING=radians(H['swing'])
-HINGE_LOCAL=(7.72,74.50)
+HINGE_LOCAL=tuple(H['pivot'])
+CHEEK_OUT=8.99
 PARTS={side:'Airframe / Cargo hatch / '+('Port' if side<0 else 'Starboard') for side in (-1,1)}
 PIVOTS={PARTS[s]:(s*HINGE_LOCAL[0],physical(HINGE_LOCAL[1]),0.) for s in (-1,1)}
 def rig():
@@ -29,25 +30,27 @@ def pose(value,frame=None):
   if o is None:continue
   o.rotation_euler.z=(1 if p[0]>0 else -1)*SWING*value
   if frame is not None:o.keyframe_insert('rotation_euler',index=2,frame=frame)
-def cheek_u(x):return 1+(x-CHEEK)/(7.72-CHEEK)
+def cheek_u(x):return 1+(x-CHEEK)/(CHEEK_OUT-CHEEK)
 def opening(grow=0.,*,leaf=False):
  # Match the actual loft of each cheek, so the moving hatch keeps its
  # physical jamb positions when the central door grows.
- span=7.72-CHEEK
+ span=CHEEK_OUT-CHEEK
  # Keep the moving return below the rolled header, including its fasteners.
  a,b=cheek_u(INNER-.10-grow),cheek_u(OUTER+.10+grow)
  t,s=-(HEAD+(.03 if leaf else .08)+grow),2.62+grow;c=.07;k=c/span
  return Poly([(a+k,t),(b-k,t),(b,t+c),(b,s-c),(b-k,s),(a+k,s),(a,s-c),(a,t+c)])
-def face(z):return 74.34+.045*z
+def face(z):return H['face']+.045*z
 def leaf(side):
  from atelier_hull_tail import WRAP as S,AFT
  name=PARTS[side];part(name);tag='P' if side<0 else 'S'
  with frame(mirror=side):
   with frame(m=AFT):
-   A=Skin(S,opening(-.012,leaf=True),[step(1,2,1.35,0)],lambda u,v,i:'shell' if v<1.35 else 'iron',
-    [('door',cheek_u(5.275),.58,.5,.62,{'mat':'silt'}),('vent',cheek_u(6.211),1.95,1.3,.5,{'n':6})],0.,name='hatch',th=.13,lip=.02,corner=0.)
+   A=Skin(S,opening(-.012,leaf=True),[step(1,2,1.35,0),step(1,2,-1.62,.40),[(1.54,-4.3),(1.54,-2.1),(1.62,-1.58),(1.62,2.7)]],lambda u,v,i:'shell' if v<1.35 else 'iron',
+    [('door',cheek_u(6.2),.58,.14,.62,{'mat':'silt'}),('door',cheek_u(7.13),-2.68,.34,.67,{'mat':'tile'})],0.,name='hatch',th=.13,lip=.02,corner=0.)
    film(S,opening(-.03,leaf=True),-.125,'black')
    A.text(cheek_u((INNER+OUTER)*.5),-.02,'FREIGHT '+tag,.21,'mustard',side,reading='aft',tracking=.16)
+   A.text(cheek_u(6.48),-3.07,'0'+('1' if side<0 else '3'),.541,'stencil',side,reading='aft',tracking=.06)
+   A.paint(rect(cheek_u(5.93),-3.89,cheek_u(8.14),-3.734),'mustard')
    A.studs(.42,.085,lambda p,i:True,.02);settle()
   # Structural core: a raked slab stepped to seat on the coaming seal.
   x0,x1=INNER+.08,OUTER-.035;z0,z1=SILL+.10,HEAD-.035
@@ -57,8 +60,8 @@ def leaf(side):
   slab(x0,x1,z0,z1,.115,.27,'steel',.012)
   # Inner face: perimeter frame, three ribs and two pressed fields.
   for a,b in ((x0,x0+.13),(x1-.13,x1)):slab(a,b,z0,z1,.265,.308,'iron',.012)
-  for z in (z0+.07,z0+1.02,z0+2.02,z1-.07):slab(x0+.13,x1-.13,z-.06,z+.06,.265,.304,'iron',.01)
-  for a,b in ((z0+.16,z0+.93),(z0+1.11,z0+1.93),(z0+2.11,z1-.16)):slab(x0+.2,x1-.2,a,b,.265,.285,'silt',.012)
+  for z in (z0+.07,z0+1.02,z0+2.02,z0+3.28,z0+4.65,z1-.07):slab(x0+.13,x1-.13,z-.06,z+.06,.265,.304,'iron',.01)
+  for a,b in ((z0+.16,z0+.93),(z0+1.11,z0+1.93),(z0+2.11,z0+3.19),(z0+3.37,z0+4.56),(z0+4.74,z1-.16)):slab(x0+.2,x1-.2,a,b,.265,.285,'silt',.012)
   # Shoot bolts on the free edge and the internal release bar.
   for z in (z0+.35,z0+1.52,z1-.35):
    y=face(z)-.305;box((x0+.11,y-.045,z),(.2,.07,.16),'titanium',.012);cyl((x0+.03,y-.03,z),.03,.09,'nickel',X,16,.004)
@@ -67,17 +70,17 @@ def leaf(side):
   for z in KNUCKLES:
    # Gooseneck: a flat arm bolted to the armour face, turned round the pin.
    cyl((hx,hy,z),.085,.2,'steel',Z,28,.01)
-   y=face(z)+.032
-   bar((OUTER-.42,y,z),(hx-.03,hy-.02,z),.2,.055,'steel',.012,Y)
+   y=face(z)+.078
+   bar((OUTER-.42,y,z),(hx-.03,hy+.043,z),.154,.048,'steel',.012,Y)
    for t in (.33,.2,.07):
     for q in (-.055,.055):fastener((OUTER-t,y+.03,z+q),Y,.018)
-KNUCKLES=(-2.02,-.85,.32)
+KNUCKLES=H['pins']
 def coaming():
  """Fixed structure in the current mirrored frame: bulkhead margins, liner, seal, sill and pins."""
- y=73.376
- for x0,x1,z0,z1 in ((WEB-.026,INNER-.06,-2.655,2.587),(OUTER+.06,7.76,-2.655,2.587),(INNER-.06,OUTER+.06,HEAD+.06,2.587)):
+ y=H["station"]+.119
+ for x0,x1,z0,z1 in ((WEB-.026,INNER-.06,-2.655,4.38),(OUTER+.06,8.99,-2.655,4.38),(INNER-.06,OUTER+.06,HEAD+.06,4.38)):
   box(((x0+x1)/2,y,(z0+z1)/2),(x1-x0,.191,z1-z0),'steel',.03)
- a,b=73.27,74.17
+ a,b=H["station"],H["face"]-.21
  def lining(x,z,w,h,m='iron',y0=a,y1=b,bv=.012):box((x,(y0+y1)/2,z),(w,y1-y0,h),m,bv)
  m=(SILL+HEAD)/2;h=HEAD-SILL
  # Jambs follow the raked cheek and stop short of the leaf's armour returns.
@@ -88,10 +91,10 @@ def coaming():
  raked(INNER-.09,INNER-.014,SILL-.09,HEAD+.09,'iron');raked(OUTER+.014,OUTER+.09,SILL-.09,HEAD+.09,'iron')
  raked(INNER-.02,OUTER+.02,HEAD+.026,HEAD+.09,'iron');raked(INNER-.02,OUTER+.02,SILL-.09,SILL,'tungsten')
  # Compression seal behind the leaf and grip bars across the sill.
- for x in (INNER-.008,OUTER+.008):lining(x,m,.014,h-.04,'rubber',73.74,73.8,.004)
- lining((INNER+OUTER)/2,HEAD+.014,OUTER-INNER,.026,'rubber',73.78,73.84,.004)
- for j in range(4):box(((INNER+OUTER)/2,73.42+j*.13,SILL-.003),(OUTER-INNER-.2,.04,.01),'grip',.002)
- for x in (INNER-.008,OUTER+.008):lining(x,m,.013,h-.3,'mustard',73.55,73.6,.001)
+ for x in (INNER-.008,OUTER+.008):lining(x,m,.014,h-.04,'rubber',a+.361,a+.421,.004)
+ lining((INNER+OUTER)/2,HEAD+.014,OUTER-INNER,.026,'rubber',a+.321,a+.381,.004)
+ for j in range(4):box(((INNER+OUTER)/2,a+.08+j*.086,SILL-.003),(OUTER-INNER-.2,.04,.01),'grip',.002)
+ for x in (INNER-.008,OUTER+.008):lining(x,m,.013,h-.3,'mustard',a+.18,a+.23,.001)
  hx,hy=HINGE_LOCAL
  for z in KNUCKLES:
   for t in (-1,1):

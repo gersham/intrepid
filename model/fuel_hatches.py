@@ -68,6 +68,75 @@ def carrier(side):
         .034,'mustard',X,-Y,1,.21,.479)
  part(FIXED+' / '+name)
 
+REACT=SHIP['reactantPorts']
+WELL_MAM=(1.014,1.968,.127)
+MAM='Airframe / Ventral canister ports'
+
+def canister(side):
+ # A separate small, indexed cartridge coupling under each plant. The
+ # two skins retract into short fore/aft pockets in the same armour plate.
+ name='Port' if side<0 else 'Starboard'
+ tag='P 01' if side<0 else 'S 02'
+ part(MAM+' / '+name)
+ x=REACT['length']/2;y=REACT['width']/2
+ for sign in (-1,1):
+  with frame(mirror=sign):
+   prism([(x,-y+.071),(x-.071,-y),(.896,-y),(.959,-.359),(.959,.359),
+          (.896,y),(x-.071,y),(x,y-.071)],-.015,0,'iron',.0024)
+   box((.942,0,-.061),(.035,.722,.111),'blueblk',.003,.01)
+   box((.69,0,-.106),(.489,.851,.046),'iron',.004,.043)
+   for t in (-1,1):
+    box((.45,t*.46,-.052),(.897,.058,.103),'shell',.003,.016)
+    box((.473,t*.457,.0003),(.779,.014,.0018),'steel')
+    for u in (.093,.794):cyl((u,t*.46,.0006),.015,.002,'titanium',Z,8)
+   for t in (-1,1):
+    box((.733,t*.303,.0006),(.271,.008,.002),'tile')
+    box((.89,t*.303,.0008),(.021,.064,.002),'mustard',.0004,.004)
+   box((.637,0,.0004),(.245,.483,.0013),'navy',.0002,.022)
+  label('M–AM' if sign<0 else tag,(sign*.632,.039,.0027),.068,'stencil',X,-Y,1,.08,.202)
+  label('CANISTER' if sign<0 else 'PLANT',(sign*.632,-.058,.0027),.028,'mustard',X,-Y,1,.092,.211)
+ # A short transfer socket goes up through the belly to the plant cradle.
+ ring((0,0,-.219),.194,.145,.2,'iron',Z,32,.005)
+ ring((0,0,-.268),.22,.147,.052,'steel',Z,32,.005)
+ # Tapered socket, a captive plug face and two indexed locking dogs.
+ cyl((0,0,-.107),.404,.043,'steel',Z,48,.006)
+ for r,inner,h,th,mat in [(.385,.367,-.083,.014,'titanium'),(.359,.334,-.084,.014,'navy'),
+                          (.326,.279,-.073,.035,'iron'),(.293,.271,-.062,.009,'steel'),
+                          (.268,.244,-.074,.018,'brass'),(.239,.221,-.076,.013,'black')]:
+  ring((0,0,h),r,inner,th,mat,Z,56,.002)
+ for k in range(12):
+  with frame(turn=30*k):
+   fastener((0,.347,-.076),Z,.011)
+   if k%3==0:
+    box((0,.295,-.059),(.094,.062,.016),'tungsten',.003,.009)
+    box((0,.295,-.05),(.052,.011,.002),'amberL')
+   elif k%3==1:box((0,.297,-.055),(.061,.013,.002),'mustard')
+ cyl((0,0,-.087),.22,.019,'black',Z,48,.006)
+ cyl((0,0,-.076),.19,.009,'tile',Z,12,.002)
+ ring((0,0,-.069),.172,.165,.007,'mustard',Z,48)
+ for sign in (-1,1):
+  box((0,sign*.116,-.066),(.115,.037,.012),'iron',.003,.008)
+  box((0,sign*.116,-.059),(.081,.017,.003),'brass',.001,.005)
+ label('M–AM',(0,.018,-.069),.046,'stencil',X,-Y,1,.13,.174)
+ label(tag,(0,-.043,-.069),.028,'mustard',X,-Y,1,.11,.155)
+ for sign in (-1,1):
+  key=MOVING+' / '+name+' canister '+('aft' if sign*side>0 else 'fore')
+  MOTION[key]=dict(gate='react'+name[0],drop=displacement(-Z,REACT['setback']),
+                   slide=displacement(X,REACT['slide']*sign))
+  part(key)
+  with frame(mirror=sign):
+   a=x-.009;b=y-.009
+   prism([(.005,-b),(a-.066,-b),(a,-b+.066),(a,b-.066),(a-.066,b),(.005,b)],-.013,0,'shell',.002)
+   for j in (-1,1):
+    box((.215,.361*j,.0005),(.318,.011,.002),'mustard')
+    for m in range(3):
+     c=.235+.047*m
+     prism([(c,.253*j),(c+.027,.253*j),(c+.051,.312*j),(c+.024,.312*j)],0,.002,'mustard')
+   box((.214,0,.001),(.349,.345,.002),'navy',.0003,.039)
+  label('M–AM' if sign<0 else tag,(sign*.215,.032,.0034),.082,'stencil',X,-Y,1,.093,.286)
+  label('CANISTER' if sign<0 else 'LOCKED',(sign*.215,-.064,.0034),.026,'mustard',X,-Y,1,.15,.273)
+ part(MAM+' / '+name)
+
 def travel(track,progress):
  def smooth(t):
   t=min(1,max(0,t))

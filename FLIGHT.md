@@ -1,10 +1,59 @@
 # Intrepid SC-07 · Flight and navigation
 
-Use the rules in the first two sections for ship specifications, mission writing and future flight controls. The worked examples below them are planning estimates. The current viewer models orientation and the ship’s mechanisms. It does not fly trajectories, consume propellant or enforce jump limits.
+Use this reference for navigation orders and load planning. The [passage calculator](https://gersham.github.io/intrepid/power/#antimatter) budgets the two plant feeds. The [load planner](https://gersham.github.io/intrepid/refuel/#load) tracks carbon, water and cargo separately.
+
+## Electrical power and reactants
+
+Each matter–antimatter plant delivers up to **450 GW**. Both plants feed a common **900 GW** bus. Electrical conversion is **99.999999%**. The full complement is **5.2 kg of antimatter and 5.2 kg of elemental matter**. Split the 10.4 kg load evenly between the two plants. Each gram drawn from one tank requires one gram from the other. Keep crew water and torch stores out of this ledger.
+
+Each plant takes a sealed M–AM canister with 2.600 kg of each reactant. The independent flush [ventral ports](https://gersham.github.io/intrepid/viewer/#canisters) at station 51.075 serve Plant 01 to port and Plant 02 to starboard. The larger fittings farther forward take graphite and water.
+
+For electrical load `P` in watts and elapsed time `t` in seconds, use the following mass in kilograms for **each** feed. Add the energies of successive legs before applying the reserve. Add simultaneous loads on the bus only once.
+
+```text
+c = 299,792,458 m/s                     η = 0.99999999
+consumed per feed = Σ(P × t) / (2 η c²)
+load per feed = consumed per feed / (1 − arrival fraction)
+```
+
+At maximum output each feed supplies **18.025 g/h**. Reserve percentages refer to the fraction of the original load that must remain aboard. A 20% arrival reserve requires dividing consumption by 0.80.
+
+### Peak load order
+
+At **900 GW continuous output** a fresh pair of canisters lasts **288.49 hours** (12 days 29 minutes) or **230.79 hours** (9 days 14 hours 47 minutes) with a 20% arrival reserve. Both plants draw from their own canisters at the same rate. One plant at 450 GW on its own half-load lasts just as long.
+
+| Peak circuit | Power allowance |
+| --- | ---: |
+| Both plasma torches | 360 GW |
+| Shields and weapons, shared | 500 GW |
+| Ship services and auxiliaries | 40 GW |
+| **Total** | **900 GW** |
+
+This is a peak operating order. Meter actual shield, weapon and service loads during cruise. The jump field replaces the torch load during superluminal transit. A 90-day field-only passage leaves enough energy for **48.49 hours** at full plant output. To make the same passage with simultaneous services, their average load must stay under 20.20 GW even with no arrival reserve.
 
 ## Jump drive
 
-Intrepid travels at **1,000 c** in jump and consumes **no propellant**. The field draws electrical power from the two plants. It needs no separate jump fuel. A tidal gradient across the hull destabilizes the fictional jump field. The limit is **10⁻¹¹ s⁻²**. It applies independently to every external gravitating body.
+The drive draws **100 GW at 450 c**, or 11.11% of combined plant capacity. It draws no carbon or water and has no separate fuel supply. At equal load sharing, each plant supplies 50 GW to the field. The torches remain idle through transit.
+
+**Nominal jump range is 110.88 light-years in 90 days**. The field uses 4.32598 kg of each reactant, leaving 0.87402 kg of each, or 16.81%. The same fuel also powers normal ship services and torch burns. Every additional continuous gigawatt over 90 days costs 43.26 g of each reactant.
+
+| Jump at 450 c, field only | Days | Light-years | Left per feed |
+| --- | ---: | ---: | ---: |
+| 20% arrival reserve | 86.55 | 106.63 | 1.040 kg |
+| Nominal three-month passage | 90.00 | 110.88 | 0.874 kg |
+| All reactants expended | 108.18 | 133.29 | 0 kg |
+
+For shorter passages, the following example budgets **30 days** independently of the full complement.
+
+| 30 days in continuous jump | Antimatter | Ordinary matter | Pair |
+| --- | ---: | ---: | ---: |
+| Consumed | 1.44199 kg | 1.44199 kg | 2.88399 kg |
+| Load for 20% remaining | 1.80249 kg | 1.80249 kg | 3.60499 kg |
+| Remaining at arrival | 0.36050 kg | 0.36050 kg | 0.72100 kg |
+
+The field uses **259.2 PJ** in 720 hours and covers **36.96 light-years** on a clear track. Issue at least **1.803 kg of each reactant** when metering to whole grams. This allocation covers the drive alone. Add 14.42 g of each reactant consumed per extra GW of continuous ship services over the same 30 days. Budget the departure and braking burns separately. For example, an hour of rated torch operation on either side of the jump brings consumption to **1.456 kg per feed**, requiring **1.821 kg each** with the same reserve.
+
+The field cuts out at a tidal gradient of **10⁻¹¹ s⁻²**. Check every external gravitating body independently.
 
 For a body with gravitational parameter `μ = GM` and centre-to-ship distance `r`, use the magnitude of its radial gravity gradient.
 
@@ -37,14 +86,17 @@ In atmosphere the wing plants separate the incoming stream. They can recover wat
 
 **Each torch is rated for 100 MN.** The pair can supply 200 MN. Flight control limits acceleration to **10 g**. At mass `m` in kg, available thrust in newtons is `min(200e6, 10 × 9.80665 × m)`. Intrepid starts at 9.60 g for the reference load below. She reaches 10 g as mass falls and then trims thrust. Propellant supply and heat rejection limit the duration of a high-thrust burn. The same load provides **days at cruise**.
 
-At fixed jet power, thrust and propellant flow follow the ideal [electric propulsion relations](https://descanso.jpl.nasa.gov/SciTechBook/series4/Electric_Propulsion_2nd_edition.pdf#page=44).
+The torch field multiplies thrust per jet watt by **100** at a given exhaust velocity. The torches draw **360 GW together**, or 180 GW per torch. Of this draw 80% reaches the two accelerators, **288 GW** in all. The other 540 GW of installed bus capacity remains available for ship services. A single 450 GW plant can carry both torches. Use **28.8 TW equivalent jet power** only when calculating thrust and reaction-mass flow. Meter the actual bus draw at the plants. The gain does not apply to jump, plant conversion or the gravity systems.
+
+For a combined thrust `F` and effective exhaust velocity `vₑ`, the [variable-exhaust equations](https://descanso.jpl.nasa.gov/SciTechBook/series4/Electric_Propulsion_2nd_edition.pdf#page=44) use the field-adjusted power.
 
 ```text
-F = ṁ vₑ                Pjet = F vₑ / 2
-F = 2 Pjet / vₑ         ṁ = 2 Pjet / vₑ²
+P_effective = 100 × 0.80 × P_torch
+F = ṁ vₑ = 2 P_effective / vₑ
+ṁ = F² / (2 P_effective)
 ```
 
-Doubling exhaust velocity halves thrust and quarters propellant flow. At a steady setting, the same tank lasts four times as long. For the same mass ratio at constant exhaust velocity, the available ideal velocity change doubles.
+At 200 MN the two nozzles deliver a combined **694.44 kg/s** at **288 km/s**. To extend a burn, raise the exhaust velocity and meter less reaction mass. At full power, halving thrust quarters the flow. The torch circuit draws **7.210 g/h** of each reactant at the rated setting. Check both supplies before departure.
 
 Grav plates provide deck gravity and inertial compensation. The separate null-g system supports planetary hover and approximately −0.5 g of acceleration in the ship’s sign convention. The compensation limit is unspecified. Neither system erases external velocity or reduces the mass used for torch calculations.
 
@@ -60,10 +112,10 @@ The separate crew system holds 27,131 litres at 98% fill. Counting both systems 
 
 | Bank | Vessels | Net interior | Reference mass |
 | --- | ---: | ---: | ---: |
-| Upper hull | 46 | 438.864 m³ | 438.477 t |
+| Upper hull | 46 | 459.271 m³ | 458.866 t |
 | Lower hull | 33 | 229.374 m³ | 229.172 t |
-| Wings | 34 | 325.205 m³ | 324.918 t |
-| Fixed tail | 24 | 132.941 m³ | 132.824 t |
+| Wings | 34 | 259.718 m³ | 259.489 t |
+| Fixed tail | 24 | 178.021 m³ | 177.864 t |
 | **Propulsion** | **137** | **1,126.384 m³** | **1,125.391 t** |
 | Crew water | 6 | 27.684 m³ | 27.082 t |
 
@@ -86,26 +138,34 @@ If a larger basket occupied 62.5% of every liner at the same packing, keeping an
 
 Use **1,000 tonnes dry** plus the reference propellant load. Before cargo and crew water that is **2,125.391 t** at **9.60 g**. Adding the crew water gives **2,152.472 t** at **9.47 g**. Add any vehicle, equipment or cargo outside the dry mass before calculating the initial acceleration.
 
-The [cockpit artwork](model/avionics.py) shows 8.18 and 8.21 TW. In this example, 80% of their combined 16.39 TW reaches the jets, giving **13.112 TW**. That fraction of delivered electrical power is independent of the conversion efficiency inside each plant. Initial full-thrust flow is 1,525 kg/s. After 56 seconds the reference mass reaches 2,039.43 t. Flight control holds 10 g by reducing force and flow.
+The maximum command starts at 200 MN. After **123.78 s** the ship reaches **2,039.43 t** and the governor begins holding 10 g. The throttles reduce thrust as mass falls. The table assumes a 360 GW torch draw throughout the burn, with no scooping, coasting or cooling stops.
 
-| Command | To propellant exhaustion | Retaining 20% |
-| --- | ---: | ---: |
-| Survey, 0.5 g | 160.4 h | 104.8 h |
-| Cruise, 0.75 g | 71.3 h | 46.6 h |
-| Fast transit, 1 g | 40.1 h | 26.2 h |
-| High acceleration, 2 g | 10.0 h | 6.5 h |
-| Maximum, 9.60 to 10 g | 24.1 min | 15.8 min |
+**Carbon and water run out first** at all five commands below. The two plant canisters alone could sustain the 360 GW torch demand for 721.22 hours or 576.98 hours with a 20% reserve. The figures assume full canisters at departure. Auxiliary systems, previous jumps or a different payload can change the limiting supply.
 
-At fixed thrust use `ṁ = F²/(2 Pjet)`. At constant acceleration use `t = 2 Pjet (1/m_final − 1/m_initial) / a²` in SI units. These are ideal propellant limits, before thermal limits or feed losses. The [interactive burn trace](https://gersham.github.io/intrepid/power/#thrust) follows the first four minutes of the maximum command. The [calculation module](docs/field.mjs) supplies both guides.
+| Command | To empty | With 20% of each supply left | Each reactant used to empty |
+| --- | ---: | ---: | ---: |
+| Survey, 0.5 g | 352.37 h | 230.11 h | 2.541 kg |
+| Cruise, 0.75 g | 156.61 h | 102.27 h | 1.129 kg |
+| Fast transit, 1 g | 88.09 h | 57.53 h | 635.15 g |
+| High acceleration, 2 g | 22.02 h | 14.38 h | 158.79 g |
+| Maximum, 9.60 to 10 g | 52 min 56 s | 34 min 36 s | 6.36 g |
+
+**Planning a burn.** Use 360 GW to maximise time under thrust on a full load. At fixed thrust, reducing the torch draw to a fraction `k` of rated power lowers exhaust velocity and increases reaction-mass flow by `1/k`. If a long jump has left little plant fuel, compare the two limits and trim the torch draw only when that extends the burn. The flight calculation accounts for concurrent auxiliary loads and the requested arrival reserve. At 900 GW across all systems the canisters last 288.49 hours in total.
+
+**Mixed missions.** A 30-day passage at 450 c followed by a 1 g burn down to 20% reaction mass consumes 1.857 kg of each reactant. Issue **2.321 kg each** to retain 20% on the plant feeds too. A 90-day jump leaves enough energy for 121.22 hours at the rated torch draw. A fresh carbon and water load then supports 88.09 hours at 1 g and leaves about 239 g of each reactant. These figures exclude ship services. Budget those and both approach burns before departure.
+
+With all six crew tanks full and no cargo, the maximum command lasts **50 min 57 s** to empty or **33 min 29 s** to reserve. A 1 g burn lasts **84.69 h** or **55.57 h** respectively. Add the actual payload when using the planner. Thermal or feed limits can shorten the burn.
+
+For constant force use `t = 2 P_effective (m_initial − m_final) / F²`. For constant acceleration use `t = 2 P_effective (1/m_final − 1/m_initial) / a²`. Split at `m = 200e6 / a` when the burn crosses the thrust limit, using SI units. The [burn trace](https://gersham.github.io/intrepid/power/#thrust) shows the first four minutes. Run `python3 model/propulsion.py` to reproduce the reference load and passages.
 
 ## Mission planning examples
 
 ### Earth to the Moon and back
 
-The standard target is **three hours each way** without refuelling, plus a surface stop. An idealised straight-line check at the mean 384,400 km distance allows 30 minutes per leg for null-g ascent and landing and two minutes to reverse for braking. Each leg uses two 4,440-second burns at 1.94 g with a 120-second coast between them. With the reference mass and power, four burns leave roughly **35%** of the propellant on return. The calculation excludes gravity losses, orbital motion, cargo and crew water. It is a timing check only.
+The standard target is **three hours each way** without refuelling, plus a surface stop. An idealised straight-line check at the mean 384,400 km distance allows 30 minutes per leg for null-g ascent and landing and two minutes to reverse for braking. Each leg uses two 4,440-second burns at 1.94 g with a 120-second coast between them. With the reference mass and power, four burns leave roughly **64%** of the propellant on return. The torches consume 35.57 g of each reactant. The calculation excludes gravity losses, orbital motion, cargo and crew water. It is a timing check only.
 
 ### Earth to Mars
 
-For the [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) example on 30 December 2026, separation was about 138 million km. A straight four-day leg on the torches, reversing at midpoint, takes about 0.47 g and leaves 29% of the reference propellant at arrival. A real itinerary depends on the changing geometry, thrust schedule and reserve requirement.
+For the [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) example on 30 December 2026, separation was about 138 million km. A straight four-day leg on the torches, reversing at midpoint, takes about 0.47 g and leaves 60% of the reference propellant at arrival. Allow 692.16 g of each reactant for the four days. A real itinerary depends on the changing geometry, thrust schedule and reserve requirement.
 
-With a clear jump route, budget **several hours** for departure and arrival under conventional propulsion. At 1,000 c, traversing 138 million km takes only 0.46 seconds. The actual jump starts outside Earth’s exclusion zone and ends outside Mars’s. If the direct path cuts the Sun’s zone, plot a clear route around it.
+With a clear jump route, budget **several hours** for departure and arrival under conventional propulsion. At 450 c, traversing 138 million km takes only 1.02 seconds. The actual jump starts outside Earth’s exclusion zone and ends outside Mars’s. If the direct path cuts the Sun’s zone, plot a clear route around it.

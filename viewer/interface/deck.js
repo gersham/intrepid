@@ -1,4 +1,5 @@
 import ship from '../../ship.json' with { type: 'json' }
+import { trunks, tubeContains, tubeFloor } from '../control/trunks.js'
 import { probeSkin } from '../control/mission.js'
 
 // +X is starboard and +Z is station aft. SVG's Y already increases aft.
@@ -12,7 +13,7 @@ const airlockFore = ship.crossroads.split
 const airlockAft = ship.storeStations[0]
 const stores = ship.storeEdges.map((edge, i) => ({
   fore: ship.storeStations[i], aft: ship.storeStations[i + 1], edge,
-  label: [' EVA', ' store 02', ' store 03', ' torch access'][i]
+  label: [' EVA', ' stores', ' stores', ' torch access'][i]
 }))
 const { fore:serviceStart, aft:serviceEnd, casing:[[a,r],[b,q]] } = ship.torchAccess
 const torchSide = z => ship.engine.offset - r - (q-r)*(z-a)/(b-a)
@@ -161,6 +162,13 @@ function drawChart(chart, plan, bounds) {
   const { radius: r, station } = ship.lift
   addPath(chart, 'iv-lift', `M${-r} ${station}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`)
   const [width, length] = ship.apc
+  const {side,centre,box:[bw,bl]}=ship.freight
+  const mid=(ship.bayWidth/2+ship.cargoEdge)/2
+  const footprint=(x,z)=>box(x-bw/2,z-bl/2,bw,bl)
+  addPath(chart,'iv-load-grid',[
+    ...centre.lanes.flatMap(x=>centre.stations.map(z=>footprint(x,z))),
+    ...[-mid,mid].flatMap(x=>side.stations.map(z=>footprint(x,z)))
+  ].join(''))
   const rear = ship.apcStation - length / 2
   addPath(chart, 'iv-vehicle', `M${-width / 2} ${rear}h${width}v${length - .6}l-.5 .6h${1 - width}l-.5-.6Z`)
 
@@ -182,14 +190,18 @@ function drawChart(chart, plan, bounds) {
     return path+'M'+x+' '+mm(here)+'V'+stop
   }
   const tube = ship.tubes, h = tube.width/2
-  const shafts = tube.ladders.map(z=>'M'+corridor+' '+mm(z-h)+'H'+mm(tube.x+h)+'v'+tube.width+'H'+corridor).join('')
+  const shafts = tube.ladders.map((z,j)=>{
+    const d=j?-1:1
+    return 'M'+corridor+' '+mm(z-d*h)+'H'+mm(tube.x+h)+'v'+mm(d*tube.width)+'H'+mm(tube.x+tube.entry/2)+
+      'M'+mm(tube.x-tube.entry/2)+' '+mm(z+d*h)+'H'+corridor
+  }).join('')
   const walls = [[liftAft, 1.396], [labAft, 1.51], [cabinFore, 1.51], [junctionFore, 1.55]].map(([z, clear]) =>
     `M${clear / 2} ${z}H${mm(widthAt(z))}`).join('') +
     doorway(spine, liftAft, labAft, 7.5, 1.06) +
     panel(corridor,junctionFore,stairsFore) +
     'M'+corridor+' '+airlockFore+'H'+mm(widthAt(airlockFore)) +
     'M'+corridor+' '+airlockAft+'H'+mm(ship.crossroads.suitX-.575)+'M'+mm(ship.crossroads.suitX+.575)+' '+airlockAft+'H'+mm(widthAt(airlockAft)) +
-    shafts + stores.slice(1).map(room=>'M'+corridor+' '+room.fore+'H'+room.edge).join('') +
+    shafts + stores.slice(1).map((room,k)=>'M'+(k===1?stores[k].edge:corridor)+' '+room.fore+'H'+room.edge).join('') +
     (plan.gates||[]).filter(g=>g.x===stairs.entry && g.axis==='x' && g.z<stairsFore)
       .map(g=>'M'+bridgeHalf+' '+g.z+'H'+mm(g.x-g.width/2)+'M'+mm(g.x+g.width/2)+' '+g.z+'H'+corridor).join('') +
     panel(bridgeHalf, bridgeAft, driveFore) +
@@ -201,7 +213,8 @@ function drawChart(chart, plan, bounds) {
     addPath(chart, 'iv-stairs', steps, mirror)
     if (machinery) addPath(chart, 'iv-cells', machinery, mirror)
   }
-  addPath(chart,'iv-tube-path','M-'+tube.x+' '+tube.end+'V'+tube.cross+'H'+tube.x+'V'+tube.end)
+  for(const level of ['upper','lower'])
+    addPath(chart,'iv-tube-path iv-'+level,trunks[level].map(points=>'M'+line(points)).join(''))
   addPath(chart,'iv-ladders',sides.flatMap(i=>tube.ladders.map(z=>box(i*tube.x-h,z-h,tube.width,tube.width))).join(''))
   for (const g of plan.gates || []) {
     const path = addPath(chart, 'iv-door-line', 'M' + (-g.width/2) + ' 0h' + g.width)
@@ -273,11 +286,11 @@ export function compartment(x, y, z, bounds = defaults) {
   const inWell = z >= wellFore && z <= wellAft && d >= wellInner && d <= wellOuter
   const onDais = z >= daisFore && z <= daisAft && d <= daisHalf
   const lower = z >= stairsFore ? floor : inWell ? -ship.bridge.wellDepth : onDais ? daisHeight : 0
-  const {x:cx,width,ladders,cross,end,upper,lower:bilge,height}=ship.tubes
-  if (Math.abs(d-cx)<=width/2 && z>=cross-width/2 && z<end || d<cx && Math.abs(z-cross)<=width/2) {
-    if (y>=upper && y<=upper+height) return 'Upper Jeffries tube'
-    if (y>=bilge && y<=bilge+height) return 'Lower Jeffries tube'
-  }
+  const {x:cx,width,ladders,lower:bilge,height}=ship.tubes
+  const upper=tubeFloor('upper',z)
+  if(Math.hypot(x,z-ship.crossroads.rescue)<ship.roofLift.bore&&y>ship.crewHeight)return y>=ship.roofLift.roof?'Dorsal deck':'Roof lift'
+  if(y>=upper && y<=upper+height && tubeContains(x,z,'upper',true))return 'Upper Jeffries tube'
+  if(y>=bilge && y<=bilge+height && tubeContains(x,z,'lower',true))return 'Lower Jeffries tube'
   if (z >= serviceStart && z <= serviceEnd && d > corridor && d <= torchSide(z) && y>=0 && y<=ship.crewHeight) return side+' torch access'
   const store = z >= airlockAft && z < stairsFore ? stores.find(room => z < room.aft) : null
   if (y > ship.crewHeight + .05 || y < lower - .05 || z < 0 ||
@@ -307,7 +320,7 @@ export function compartment(x, y, z, bounds = defaults) {
     }
     return 'Off deck'
   }
-  if (d > corridor && z < airlockAft) return side + (z < airlockFore ? ' store 01' : ' airlock')
+  if (d > corridor && z < airlockAft) return side + (z < airlockFore ? ' robot bay' : ' airlock')
   if (z < bridgeFore) return 'Junction'
   if (z < stairsFore && d > bridgeHalf) return side + (z >= ship.crossroads.bayLock ? ' bay lock' : ' passage')
   if (z < bridgeAft) return 'Bridge'
@@ -350,6 +363,7 @@ export function createLocator(figure, plan) {
       chart.setAttribute('transform', `scale(${scale}) translate(${-x} ${-z})`)
     }
     // Use the unrounded eye position when crossing a doorway or stair landing.
+    if (zone==='tube')chart.classList.toggle('iv-in-bilge',position[1]<0)
     if (inTube !== (zone==='tube')) chart.classList.toggle('iv-in-tube',inTube=zone==='tube')
     const room = zone==='pod'?'Rescue pod':zone==='apron'?'Landing apron':zone==='ramp'?'Ramp':zone==='car'?'Boarding lift':
       compartment(position[0], position[1], position[2], bounds)
@@ -377,6 +391,7 @@ export function createPreview(svg, source) {
   pin.parentNode.insertBefore(chart, pin)
   return view => {
     chart.classList.toggle('iv-in-tube', !!view.tube || view.id.startsWith('ladder') || view.id==='tubeplan')
+    chart.classList.toggle('iv-in-bilge',view.tube==='lower')
     const walking = view.mode === 'walk'
     const [x, , z] = walking ? view.eye : view.target
     const angle = walking ? Math.atan2(view.target[0] - x, z - view.target[2]) * 180 / Math.PI : 0

@@ -18,16 +18,22 @@ function bowProfile(){
  }
  return roomGroup('dome',out)
 }
+// The aft cartridge sits above the taller hoist deck, on the flat beyond
+// the ramp in the centre plate. Both sections take their cut on this line.
+function freightCrown(){
+ const step=s.missionBays[0].station+2.62,h=5.512+s.freight.crownRise
+ return [[55.4,-5.512],[step,-5.512],[step+1.52,-h],[s.stations.at(-1),-h]]
+}
 function hullSection(){
  const [bow,fore,lab,mess,cabin,junctionFore,junction,bridge,core,drive,plants,workshop,hinge]=s.stations
  const bay=bayFore()
  const {top,bottom}=s.machinerySpan,ceiling=s.crewHeight,g=-s.groundElevation
  const plate=(d,f,c='#94adbe',w=.055)=>fillPath(d,f,c,w)
- // The centre deck folds independently of the keel at the rescue trunk.
+ // The centre deck folds independently of the keel at the roof lift.
  const roof=[[0,-s.bow.deckAtZero],[2,-4.225],[16,-4.725],[20,-4.8173],[29,-5.082],
-             [42,-5.59],[51.5,-5.60],[55,-5.52],[61,-5.512],[hinge,-5.512],[hinge+2.4,-6.54],[86,-5.695]]
+             [42,-5.59],[51.5,-5.60],[55,-5.52],...freightCrown(),[hinge+2.4,-6.54-s.freight.crownRise],[86,-5.695]]
  const keel=s.mechanicalDepths.slice(2).toReversed()
- const outline=[...roof,...s.tailProfile.slice(2),[hinge,-s.bayElevation],[hinge,2.704],...keel,[6.1,mechanicalDepth(6.1)],[3.775,1.449],[.224,1.449],[.092,1.529],[-.05,1.49],[0,1.42]]
+ const outline=[...roof,...s.tailProfile.slice(3),[hinge,-s.bayElevation],[hinge,2.704],...keel,[6.1,mechanicalDepth(6.1)],[3.775,1.449],[.224,1.449],[.092,1.529],[-.05,1.49],[0,1.42]]
  let out=shellProjection('mount',12.64,-6.13,1,.048)
  out+=plate(trace(outline,true),'#1c3446','#a8c5d3',.109)+bowProfile()
  const m=selectedMagazine()
@@ -59,10 +65,12 @@ function hullSection(){
  if(hinge-upperStart>.68)out+=lattice(upperStart,hinge,true)
  for(const [id,a,b] of [['lock',bow,fore],['med',fore,lab],['mess',lab,mess],['capt',mess,cabin],['guest',cabin,junctionFore],['join',junctionFore,junction],['bridge',junction,bridge],['core',bridge,core],['eng',plants,workshop]])
   out+=roomGroup(id,plate(box(a,-ceiling,b-a,ceiling),active(id)?'#4b3a2e':id==='join'?'#165052':'#153945'))
- const shaft=s.crossroads.rescue,topH=5.082+(shaft-29)*.508/13
- out+=plate(box(shaft-.56,-topH,1.12,topH-ceiling),'#203742','#81b1bf')
+ const shaft=s.crossroads.rescue,topH=5.082+(shaft-29)*.508/13,roofLift=s.roofLift
+ out+=plate(box(shaft-roofLift.bore,-topH,2*roofLift.bore,topH-ceiling),'#203742','#81b1bf')
+ out+=line(`M${shaft-roofLift.radius} -.087h${2*roofLift.radius}`,amber,.149)
+ for(const k of [-1,1])out+=line(`M${shaft+k*.49} ${-roofLift.lock}V${-roofLift.lid+.113}`,aqua,.068)
  out+=line(`M${shaft-.64} ${-topH+.025}l1.28 -.05M${shaft-.64} ${-ceiling}h1.28`,amber,.101)
- for(let k=0;k<7;k++)out+=line(`M${shaft+.23} ${-ceiling-.236-.297*k}h.239`,muted,.068)
+ out+=line(`M${shaft-.57} ${-roofLift.lock}h1.14`,'#c5e7e9',.106)
  const {cross,width,upper,lower,height}=s.tubes
  for(const level of [upper,lower]){
   out+=plate(box(cross-width/2,-level-height,width,height),'#163032',aqua)
@@ -128,7 +136,7 @@ function hullSection(){
  }
  out+=plate(box(56.125,-.889,2.39,.853),'#294655','#91b7bf')+plate(box(56.625,-1.39,1.39,.501),'#637382','#d2b388')
  out+=plate(box(55.08,-2.182,.428,2.17),'#2c4857')
- out+=plate(box(workshop,-2.50,bay-workshop,5),'#182f43')
+ out+=plate(box(workshop,-s.bayElevation-s.bayHeight,bay-workshop,s.bayHeight),'#182f43')
  out+=line(`M${workshop} -2.25V2.50H${bay}`,'#b7d4de',.092)
  out+=line(`M${workshop} -2.018V-.804`,glass,.176)
  // Project the two side handrails onto the centre landing at deck 02.
@@ -157,7 +165,7 @@ function hullSection(){
 function longitudinal(){
  const cut=hullSection(),m=selectedMagazine()
  function strip(id,cy,from,to,tags){
-  const k=664/(to-from),X=x=>28+(x-from)*k
+  const k=(id==='aft'?599:id==='all'?625:664)/(to-from),X=x=>360+(x-(from+to)/2)*k
   let out=''
   if(id==='all'){
    // One projected silhouette represents both fins, outboard of the cut.
@@ -169,7 +177,7 @@ function longitudinal(){
    fin+=line(trace(fore.slice(-3)),amber,.22)
    out=groupAt(X(0),cy,k,fin)
   }
-  out+=`<clipPath id="slice${id}"><rect x="27" y="${cy-6.33*k}" width="666" height="${11.64*k}"/></clipPath><g clip-path="url(#slice${id})">${groupAt(X(0),cy,k,cut)}</g>`
+  out+=`<clipPath id="slice${id}"><rect x="27" y="${cy-8.43*k}" width="666" height="${13.74*k}"/></clipPath><g clip-path="url(#slice${id})">${groupAt(X(0),cy,k,cut)}</g>`
   for(const [station,v,y,z,offset=0,c=paper] of tags){
    const x=X(station)
    out+=rule(`M${x} ${cy+z*k}V${y+(y<cy?6:-14)}h${offset}`,'#7194a6',.94)
@@ -180,21 +188,21 @@ function longitudinal(){
  const stop=liftPose(liftProgress),mode=stop.car===1?'Lowered':stop.car===0?'Stowed':'In transit'
  let body=strip('all',188,-2.65,86.65,[
   [2,'Lift',99,-3.59],[10.89,'Mess',99,-4.54],[17.93,'Turret',99,-6.02,0,amber],[24.9,'Office',99,-4.61],[34,'Bridge',99,-5.03],[45.4,'Jump',99,-5.5],
-  [51.4,'Plant',99,-5.5],[m.station,missionPacks().length*m.doors*m.perDoor+' cells',99,-5.88,-1,amber],[70,'Fins  '+s.stabilizers.cant+'°',99,-8.55,0,aqua],[85,'Tail',99,-5.1],
+  [51.4,'Plant',99,-5.5],[m.station,missionPacks().length*m.doors*m.perDoor+' cells',99,-5.88,-1,amber],[68.1,'Fins  '+s.stabilizers.cant+'°',99,-8.44,-6,aqua],[85,'Tail',99,-5.1],
   [s.orbital.stations[1],'Probe trays',242,-s.orbital.height,19,aqua],[s.landingGear[0][1],'Nose gear',242,5],[s.landingGear[1][1],'Main gear × 2',242,5],[75.3,'Hinge  75.00',242,2.6,0,amber]])
  body+=rule('M22 251H698M22 531H698')
  body+=subTitle(24,274,'01    /    HABITATION & COMMAND','start')
  body+=micro(696,274,'FORE LOCK    /    '+mode.toUpperCase(),aqua,'end')
  body+=strip('front',411,-2.6,42,[
   [2,'Airlock',298,-3.61],[7,'Med bay',298,-4.07],[11.78,'Mess',298,-4.58],[17.93,'Twin turret',298,-6.02,0,amber],
-  [24.9,'Guest office',298,-4.96,-7],[29.775,'Rescue',298,-5.11,0,amber],[34.08,'Bridge',298,-5.28],[40,'Avionics',298,-5.38,-3],
+  [24.9,'Guest office',298,-4.96,-7],[29.775,'Roof lift',298,-5.11,0,amber],[34.08,'Bridge',298,-5.28],[40,'Avionics',298,-5.38,-3],
   [-1.27,'Sensors',516,1.14,14],[5.22,'Underfloor services',516,1.54,27],
   [18.25,'Captain',516,.02,-13],[24.46,bunkProgress===1?'Bunks down':bunkProgress?'Bunks moving':'Bunks folded',516,2.11,-27],[s.landingGear[0][1],'Nose gear',516,5,-9],[s.escapePod.station,'Escape pod',516,2.36,29,amber]])
  body+=subTitle(24,555,'02    /    PROPULSION & VEHICLE DECK','start')
  body+=micro(696,555,'RAMP    /    '+(closed?'RAISED':'LOWERED'),aqua,'end')
- body+=strip('aft',684,41.55,86.95,[
-  [45.4,'Jump drive',580,-5.5],[51.4,'Plant 01',580,-5.5],[m.station,compact?'Compact fit':'Bay A + B',580,-5.81,0,amber],
-  [71,'Spine',580,-5.93,0,aqua],[84,'Fixed stern',580,-5.13],[47.6,'Service',777,2.98],
+ body+=strip('aft',696,41.55,86.95,[
+  [45.4,'Jump drive',580,-5.5],[51.4,'Plant 01',580,-5.5],[m.station,compact?'Compact fit':'Bay A',580,-5.81,0,amber],
+  [72.4,compact?'Aft blank':'Bay B',572,-7.08,0,aqua],[84,'Fixed stern',580,-5.13],[47.6,'Service',777,2.98],
   [s.landingGear[1][1],'Main gear',777,5,-18],[60.3,'Landing',777,2.5,20,aqua],[68,'Floor  −2.50 m',777,2.5],
   [77.5,closed?'Ramp raised':'Ramp lowered',777,closed?.6:3.72,0,amber]])
  return body

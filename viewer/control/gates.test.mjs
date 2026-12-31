@@ -16,7 +16,7 @@ function fixture(extra={}) {
 
 test('all pressure and privacy openings have two-way walking clearance and stop a sprint during closure',()=>{
   const s=fixture()
-  assert.equal(new Set(s.gates.map(g=>g.id)).size,86)
+  assert.equal(new Set(s.gates.map(g=>g.id)).size,85)
   assert.equal(s.gates.filter(g=>g.kind==='pressure').length,35)
   for(const g of s.gates.filter(g=>g.passage)){
     const axis=g.axis==='x'?'z':'x'
@@ -226,7 +226,7 @@ test('global controls can operate a clear stern from the bridge but respect the 
   s.position=[0,-1,75]
   s.zone='ramp'
   for(const id of ['ramp','cargoP','cargoS'])assert.equal(commandGate(s,id),false)
-  s.position=[-6,-1,78.4]
+  s.position=[-7.055,-1,81.4]
   s.zone='deck'
   assert.equal(commandGate(s,'cargoP'),false)
   s.landed=false

@@ -9,30 +9,32 @@ from ramp_motion import PIN,EDGE,WEB,CHEEK
 TAIL=SPEC.get('tailShift',4.0)
 def plan(z,i=0.):
  r=.045*z
- return (-z,[(WEB-.032,73.66),(CHEEK+.3*i,74.34+r-i),(7.72-.5*i,74.34+r-i),(8.12-.8*i,73.82+r*.8-.75*i),(8.13-i,72.5),(8.13-i,69.1)])
-WRAP=Loft([plan(2.68),plan(1.0),plan(-.6),plan(-2.3),plan(-2.62,.14),plan(-2.84,.46)],roll=.1,rolls={1:.05,2:.07,3:.16,4:.2},pitch=1.2,out=(0,0,1))
+ return (-z,[(WEB-.032,75.32),(CHEEK+.3*i,76.92+r-i),(8.99-.5*i,76.92+r-i),
+             (9.20-.8*i,76.58+r*.8-.75*i),(9.14-i,73.07),(8.91-i,72.46)])
+WRAP=Loft([plan(4.44),plan(3.42),plan(1.0),plan(-.6),plan(-2.3),plan(-2.62,.14),plan(-2.84,.46)],roll=.1,rolls={1:.05,2:.07,3:.16,4:.2},pitch=1.2,out=(0,0,1))
 def flare(y,r,h,k,low):
  e=min(1.24,(h-k)*.42)
  return (y,[(.83*r,h-.5*e+.33),(r+.1,h-e+.29),(r+.18,lerp(h-e,low,.5)),(r+.1,low+.04),(.83*r,low-.13)])
-FLARE=Loft([flare(*a) for a in ((71.1,7.79,5.25,2.68,2.86),(73.4,7.79,5.22,2.0,2.8),(75.5,7.79,5.2,1.0,1.2),(76.5,7.79,5.18,1.43,1.5),
- (79.2,6.07,5.14,2.59,2.75),(82,4.29,5.1,3.8,3.9))],roll=.11,rolls={2:.07},pitch=1.5,out=(1,0,0))
+FLARE=Loft([flare(*a) for a in ((71.1,9.02,6.85,4.4,4.63),(73.4,9.14,6.8,4.4,4.63),
+ (75.5,9.14,6.8,4.4,4.63),(77.25,9.14,6.8,4.4,4.63),
+ (79.15,7.04,6.15,4.38,4.63),(82,4.29,5.1,3.8,3.9))],roll=.11,rolls={2:.07},pitch=1.5,out=(1,0,0))
 AFT=basis(X,-Z,Y)
 def cheek(side):
  S=WRAP;tag='P' if side<0 else 'S'
- region=rect(0,-2.64,5,2.84).difference(hatches.opening())
+ region=rect(0,-4.41,5,2.84).difference(hatches.opening())
  seams=[[(1.113,-3),(1.113,3)],[(3.45,-3),(3.45,3)],step(1.14,3.45,-1.0,0),step(1.6,3.45,1.42,-.42,.62,.12),step(3.45,5,1.0,.42,.5,.1),step(0,1.14,-.55,0)]
  features=[('door',1.062,.6,.269,.9,{'mat':'silt'}),('lamp',1.062,-.45,.287,.09,{'mat':'redL'}),
-  ('door',4.45,1.95,.9,.55)]
+  ('door',4.18,1.95,.37,.55)]
  with frame(m=AFT):
   A=Skin(S,region,seams,lambda u,v,i:'iron' if u<1.14 else 'shell' if u<1.4 or v<-1 else 'tile' if u<3.45 else 'shell',features,
-   lambda u,v,i:.035 if 1.8<u<3.45 and v>-1 else 0.,name='cheek',th=.13,lip=.02,corner=.1)
+   lambda u,v,i:.035 if 2.28<u<3.45 and v>-1 else 0.,name='cheek',th=.13,lip=.02,corner=.1)
   film(S,region,-.16,'black');close(S,2.84,'iron',depth=.12)
-  for v in (-2.64,):returns(S,v)
+  for v in (-4.41,):returns(S,v,depth=.139)
   # One jamb stripe marks the clear width; the legend sits on the main panel.
-  A.paint(rect(.36,-1.75,.56,2.2),'mustard')
+  A.paint(rect(1.186,-4.04,1.216,2.2),'mustard')
   A.studs(.55,.085,lambda p,i:p.face.area>.4,.02);A.tool(31,.8,side=side);settle()
 def fairing(side):
- S=FLARE;end=81.95
+ S=FLARE;end=81.85
  A=Skin(S,rect(0,71.2,4,end),[[(1.14,71),(1.14,81.6)],step(0,1.14,76.1,.4),step(1.14,4,75.6,.7,.4,.12),step(1.14,4,79.3,.6,.4,.12),step(0,4,81.6,0)],
   lambda u,v,i:'shell' if u<1.14 or v>81.6 else 'tile' if v<79 else 'shell',
   [('door',2.45,78.3,.62,1.2,{'mat':'silt'}),('rcs',2.5,80.75,.36,.85)],
@@ -48,12 +50,6 @@ def jamb():
   for t in (-1,1):
    box((0,.36,1.6*t),(.4,.42,.3),'iron',.04,.08);cyl((0,.43,1.6*t),.13,.46,'tungsten',X,20,.02)
   cyl((0,.44,-.45),.085,2.2,'nickel',Z,20,.008);cyl((0,.44,.65),.13,1.6,'steel',Z,24,.02);cyl((0,.44,-.17),.15,.12,'tungsten',Z,24,.012)
-def clear():
- def old(x,y,z):
-  a=abs(x)
-  if abs(a-5.092)<.06 and abs(y-73.376)<.04:return True  # Full-width bulkhead; rebuilt round the hatch.
-  return 2.95<a<8.3 and 73.45<y<75.2 and -3<z<1.35 or 2.95<a<8.3 and 73.45<y<74.05 and z<2.2
- return under({'Airframe / Stern returns','Airframe / Upswept stern'},lambda *a:False,None,old)
 def islands(names,mats,pick,to=None):
  """Move whole islands to another finish, or drop them. Used to retire lamps and loose legends."""
  from scipy.sparse import coo_matrix
@@ -164,7 +160,6 @@ def rams(flight):
 def build():
  import cargo_hatches as hatches
  globals()['hatches']=hatches
- clear()
  for side in (-1,1):
   part('Airframe / Ramp side frames')
   with frame(mirror=side):cheek(side);fairing(side);jamb();hatches.coaming()

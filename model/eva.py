@@ -40,11 +40,10 @@ def lockdoor(i):
       limb([((0,.835,.148),.10,.05,.3),((0,.90,.165),.085,.062,.3),((0,1.02,.159),.115,.07,.3)],'metal',X,steps=4,ends=.3)
       lathe((0,.99,.181),[(0,.026),(.01,.026),(.013,.022)],'steel',n=20);cap((0,.99,.194),.010)
    for s in [-1,1]:strip(.986*s,.299,-.021,1.264,'whiteL',True,.018)
-   label('EXTERIOR   /   DOCK',(0,.30,1.122),.055,'sign',X*i,Z,1)
 
 def forward_store(i):
  side='Port' if i<0 else 'Starboard'
- part('Crew deck / '+side+' stores / Bay 01')
+ part('Crew deck / '+side+' stores / Robot bay')
  a=SPEC['stations'][5];b=SPEC['crossroads']['split'];y=SPEC['crossroads']['rescue']
  f=beam(a)-.16;g=beam(b)-.16
  flatdeck([(i*5.3,a),(i*f,a),(i*g,b),(i*5.3,b)],mat='carbon')
@@ -55,23 +54,44 @@ def forward_store(i):
   wall((x1,station),(x2,station),dark=True,utility=True)
  wall(*([(f,a),(g,b)] if i>0 else [(-g,b),(-f,a)]),dark=True,utility=True)
  partition(i*5.3,a,b,[(y,1.26)],i)
- for j in range(3):
-  z=a+.674+.93*j
-  with frame(((beam(z)-.558)*i,z,0),turn=(90-math.degrees(math.atan((g-f)/(b-a))))*i):
-   box((0,-.141,1.202),(.895,.067,2.354),'iron',.016)
-   for t in (-1,1):
-    box((.413*t,.081,1.19),(.043,.236,2.304),'metal',.007)
-   for k in range(3):
-    height=.157+.723*k
-    box((0,.043,height),(.922,.370,.054),'steel',.009,.018)
-    box((0,.227,height),(.88,.012,.029),'safety')
-    if j==2 and k==1:continue
-    crate((0,.044,height+.031),.743,.318,.546,['olive','navy','slate'][(j+k)%3],side[0]+'1-'+str(1+j*3+k))
- ceilinglight(i*5.864,(a+b)/2,2.339,.18,1.626,'softL',21,WW)
- with frame((i*6.03,b-.179,0),turn=180):
-  sbox((0,0,1.543),.834,.4,.072,'black',.026,.005)
-  label('STORE   '+side[0]+'1',(0,.039,1.551),.089,'paint',X,Z,1,.125,.743)
-  grab(0,.038,1.138,.662,'safety',False)
+ # Two full-height repair units sit on inductive shoes. The smaller
+ # crawlers use shallow drawer chargers on the same raked bulkhead.
+ import robots
+ from share import shared
+ fleet=SHIP['maintenanceBots']
+ angle=i*(90-math.degrees(math.atan((g-f)/(b-a))))
+ for j in range(fleet['humanoidsPerBay']):
+  at=a+1.694+.833*j
+  with frame((i*(beam(at)-.341),at,0),turn=angle):
+   shared('H6 dock',robots.humanoid)
+   sbox((0,.083,2.221),.711,.137,.123,'iron',.019,.006)
+   label('H6   /   '+side[0]+str(j+1),(0,.146,2.233),.041,'paint',X,Z,1,.126)
+   box((0,.146,2.185),(.33,.005,.009),'tealL',.001)
+   # Concealed strip lights rake down the face instead of bleaching the room.
+   light('Charge rack',(-.034,.722,2.292),(.054,.149,1.13),26,DAY,.467,.082)
+ at=a+.79
+ with frame((i*(beam(at)-.345),at,0),turn=angle):
+  with frame((0,.006,.116)):shared('D8 field parts',robots.spares)
+  for s in [-1,1]:
+   box((s*.464,.051,1.225),(.043,.1,2.228),'steel',.006)
+   box((s*.462,.102,1.461),(.011,.006,.894),'safety')
+  for j in range(fleet['spidersPerBay']):
+   with frame((.445*(j%2-.5),.019,.923+.417*(j//2))):
+    shared('D8 charger',robots.spider)
+    box((0,.201,-.014),(.445,.424,.026),'iron',.005,.019)
+    box((0,.416,-.014),(.381,.006,.009),'steel')
+  sbox((0,.114,1.721),.91,.093,.201,'metal',.02,.005)
+  strip(0,.211,1.676,.813,'warmL',False,.012)
+  label('D8  /  DAMAGE CONTROL',(0,.215,1.721),.035,'paint',X,Z,1,.12)
+  light('Crawler dock',(0,.462,1.661),(0,.22,1.15),9,WW,.677,.056)
+  monitor((0,.05,2.01),.692,5)
+ runner(i*5.933,a+.26,b-.447,.718,'safety')
+ ceilinglight(i*5.864,(a+b)/2,2.339,.139,1.617,'softL',18,WW)
+ with frame((i*6.018,b-.183,0),turn=180):
+  with frame((0,.003,.582)):shared('D8 field parts',robots.spares)
+  label(side[0]+'1    /    FIELD PARTS',(0,.01,1.512),.046,'paint',X,Z,1,.14,.893)
+  box((0,-.016,1.512),(.836,.042,.106),'iron',.006)
+  grab(0,.038,1.756,.642,'safety',False)
 
 def ready(i):
  side='Port' if i<0 else 'Starboard'
@@ -243,48 +263,75 @@ def torch_access(i):
   for h in (.598,1.106,1.617):trim(0,.106,h,1.172,.42,'TOOLS    /    LOCKED',True)
   grab(0,.087,2.014,.958,'safety',False)
 
+def shelving(a,b,edge,i,bank):
+ # Two runs of tied-down boxes with an open picking aisle and a shelf
+ # tag for each bay. Stop before the ladder, never across the end wall.
+ length=b-a
+ count=int(length/.863)
+ pitch=length/count
+ with frame(((edge-.481)*i,(a+b)/2,0),turn=i*90):
+  # Shaded inventory lamps sit under the canopy, clear of the ladder paths.
+  for x in (-length*.24,length*.24):
+   box((x,.374,2.227),(.684,.124,.044),'iron',.006)
+   box((x,.396,2.203),(.602,.049,.006),'silkL',.001)
+   light('Shelf wash',(x,.472,2.158),(x,.222,1.24),7,WW,.582,.079)
+  for k in range(count+1):
+   x=pitch*(k-count/2)
+   for y in (-.315,.312):
+    box((x,y,1.167),(.042,.045,2.262),'iron',.005)
+    for h in (.08,2.275):box((x,y,h),(.114,.072,.084),'steel',.007)
+  for z in (.154,.934,1.562,2.235):
+   box((0,0,z),(length,.668,.049),'metal',.009,.016)
+   box((0,.335,z),(length,.024,.047),'steel',.002)
+   box((0,.349,z-.013),(length-.08,.003,.006),'safety')
+  for k in range(count):
+   x=pitch*(k-(count-1)/2)
+   with frame((x,0,0)):
+    code=('P' if i<0 else 'S')+bank+str(k+1)
+    crate((0,0,.181),pitch-.123,.555,.629,'olive' if k%2 else 'slate',code)
+    for t,z in enumerate((.966,1.592)):
+     if (k+2*t)%7==3:continue
+     pair=(k+t)%2==1
+     bins=2 if pair else 1
+     for j in range(bins):
+      w=(pitch-.102)/bins-.019
+      with frame(((j-(bins-1)*.5)*(w+.019),0,z)):
+       mat=['olive','resin','tile','navy','orange'][(k+2*t+j)%5]
+       fillet((0,0,.244),w,.521,.478,.037,mat,.009)
+       fbox((0,.265,.316),.203,.071,.024,'black',.004,.024)
+       box((0,.279,.329),(.155,.016,.014),'steel',.003)
+       box((0,.264,.134),(.174,.005,.055),'creamTin')
+       label(code+('-'+str(j+1) if pair else ''),(0,.268,.134),.024,'ink',X,Z,1)
+    for z in (.91,1.539):
+     box((0,.351,z),(.329,.017,.066),'iron',.003,.008)
+     label(code,(0,.362,z),.028,'paint',X,Z,1)
+    # Retaining rod for the top tier. Leave the lower pull pockets clear.
+    cyl((0,.313,1.715),.013,pitch-.026,'rim',X,10)
+    for s in [-1,1]:cyl((s*(pitch/2-.045),.313,1.715),.026,.049,'safety',X,10)
+
 def stores(i):
  side='Port' if i<0 else 'Starboard'
  tubes=SPEC['tubes']
- for j in [1,2]:
-  a,b=SPEC['storeStations'][j:j+2];edge=SPEC['storeEdges'][j]
-  part('Crew deck / '+side+' stores / Bay 0'+str(j+1))
-  x0,x1=sorted([5.3*i,edge*i]);cy=(a+b)/2
-  y=tubes['ladders'][j-1];h=tubes['width']/2;end=tubes['x']+h
-  # Shafts penetrate both slabs. Only the access grating spans this footprint.
-  for u,v,lo in [(a,y-h,5.3),(y-h,y+h,end),(y+h,b,5.3)]:
-   roomdeck(*sorted((lo*i,edge*i)),u,v,'deck')
-  wall((x0,a),(x1,a),dark=True,utility=True)
-  wall((x1,b),(x0,b),dark=True,utility=True)
-  wall(*([(edge,a),(edge,b)] if i>0 else [(-edge,b),(-edge,a)]),dark=True,thin=True)
-  for u,v in [(a,y-h),(y+h,b)]:
-   partition(i*5.3,u,v,[(cy,1.2)] if u<cy<v else [],i,True)
-  ceilinglight(6.12*i,cy,2.298,.178,1.634,'softL',23,DAY)
-  stop=b if j==1 else y-h
-  with frame(((edge-.474)*i,(a+stop)/2,0),turn=i*90):
-   length=stop-a-.446
-   count=6 if j==1 else 4
-   for k in range(count+1):
-    x=length*(k-count/2)/count
-    for y in [-.318,.32]:box((x,y,1.178),(.061,.06,2.278),'iron',.009)
-   for z in [.176,.886,1.596,2.309]:
-    box((0,0,z),(length,.677,.076),'metal',.015,.041)
-    box((0,.337,z),(length,.03,.05),'steel',.008);box((0,.3535,z),(length-.08,.003,.007),'safety')
-   for k in range(count):
-    x=length*(k-(count-1)/2)/count
-    for t in range(3):
-     if (t*11+k*7+j)%9==3:continue
-     mat=['olive','iron','tile','navy','orange'][(k+t*2+j)%5]
-     if j==0 and t<=1 or k%3==0:
-      crate((x,0,.223+.71*t),.702,.516,.51,mat,side[0]+str(j+1)+str(k+1))
-     else:
-      fillet((x,0,.471+.71*t),.687,.536,.494,.03,mat,.010)
-      box((x,.262,.62+.71*t),(.25,.02,.07),'black',.006);bar((x-.09,.281,.63+.71*t),(x+.09,.281,.63+.71*t),.012,.018,'steel',.004)
-      box((x,.2685,.36+.71*t),(.16,.003,.05),'creamTin');label(side[0]+str(j+1)+str(k+1)+str(t),(x,.2705,.36+.71*t),.026,'ink',X,Z,1)
-      for q in (-1,1):box((x+q*.29,.266,.471+.71*t),(.018,.012,.40),mat,.004)
-  if edge>7.58:
-   for y in [b-.749]:
-    with frame((6.026*i,y,0),turn=0 if y<cy else 180):
-     for k in range(2):crate((0,0,.04+.806*k),.841,.974,.757,'navy' if k else 'olive2','LOG')
+ a,step,b=SPEC['storeStations'][1:4]
+ edge,narrow=SPEC['storeEdges'][1:3]
+ h=tubes['width']/2;end=tubes['x']+h;entry=(a+step)*.5
+ part('Crew deck / '+side+' stores / Supply room')
+ with frame(mirror=i):
+  for start,stop,w,y in zip((a,step),(step,b),(edge,narrow),tubes['ladders']):
+   for u,v,lo in [(start,y-h,5.3),(y-h,y+h,end),(y+h,stop,5.3)]:
+    roomdeck(lo,w,u,v,'deck')
+   wall((w,start),(w,stop),dark=True,thin=True)
+  wall((5.3,a),(edge,a),dark=True,utility=True)
+  wall((edge,step),(narrow,step),dark=True,utility=True)
+  wall((narrow,b),(5.3,b),dark=True,utility=True)
+  for u,v in [(a,tubes['ladders'][0]-h),(tubes['ladders'][0]+h,tubes['ladders'][1]-h),(tubes['ladders'][1]+h,b)]:
+   partition(5.3,u,v,[(entry,1.2)] if u<entry<v else [],1,True)
+  runner(tubes['x'],tubes['ladders'][0]+h+.095,tubes['ladders'][1]-h-.095,.623,'safety')
+  for y in (entry-.318,step+1.86):
+   ceilinglight(6.111,y,2.335,.154,1.263,'softL',22,DAY)
+  for j,y in enumerate(tubes['ladders']):
+   light('Ladder aisle',(6.143,y+(-1 if j else 1)*1.876,2.274),(5.88,y,1.125),21,WW,.42,.196)
+ shelving(a+.231,step-.235,edge,i,'A')
+ shelving(step+.226,tubes['ladders'][1]-h-.164,narrow,i,'B')
 def build():
  for i in [-1,1]:forward_store(i);ready(i);stores(i);torch_access(i)

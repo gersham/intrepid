@@ -9,6 +9,11 @@ The vessel, interior fittings, vehicle, instruments, plans, mission narrative an
 - [ambientCG](https://docs.ambientcg.com/license/) supplies CC0 metal and wear maps from Metal050B, Metal054A, SurfaceImperfections008 and SurfaceImperfections015.
 - [The texture manifest](model/assets/textures.json) identifies the files used by the native renderer. The web edition embeds or packages the reduced material and display assets it needs.
 
+## Flight record
+
+- The eight action plates in the [flight log](docs/index.html#gallery) were composed with Curds and OpenAI image-to-image tools from views of Intrepid. The scale drawings and interactive ship provide the reference geometry.
+- The [mission trailer](docs/films/Intrepid-trailer.mp4) is supplied in two resolutions with English captions. The walkthrough mixes ship, machinery and environmental sounds drawn from the original Intrepid film effects.
+
 ## Type and software
 
 - Barlow and Barlow Condensed © 2017 The Barlow Project Authors. [Project](https://github.com/jpt/barlow) · [SIL Open Font License 1.1](docs/fonts/OFL.txt).

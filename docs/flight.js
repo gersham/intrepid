@@ -247,7 +247,10 @@
     ev.preventDefault()
     opener=a
     history.pushState({plateVisit:true},'','#'+a.dataset.open)
-    const group=a.classList.contains('photo')?selection:item.classList.contains('plate')?plates:photos
+    const group=a.hasAttribute('data-log') ? photos.filter(p=>p.dataset.group==='Flight log')
+      : a.classList.contains('photo') ? selection : item.classList.contains('plate') ? plates : photos
+    const video=one('#trailer video')
+    if(video && !video.paused)video.pause()
     present(item,group)
   })
   window.addEventListener('popstate',route)

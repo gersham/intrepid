@@ -10,6 +10,7 @@ import data from './deck.json' with { type: 'json' };
 import { move, place, inside, floorHeight } from './deck.js';
 import { travel, glide, apronLimit } from './hull.js';
 import { initializeGates, advanceGates, refreshGates, isolate } from './gates.js';
+import { tubeEye } from './trunks.js';
 import { shafts, tubeContains, moveTube } from './tubes.js';
 import { podSeats } from './seats.js';
 import { viewHash, viewRoute } from '../routes.js';
@@ -52,11 +53,11 @@ test('lift, bridge, both transverse stairs, freight rooms and APC form one conti
   near(stairs.top - (stairs.risers - 1) * stairs.going, stairs.bottom);
   near(-stairs.risers * stairs.rise, lower);
   near(stairs.bottom * 2, stairs.landing);
-  const fore = apc - 5.4, aft = apc + 5.4;
+  const fore = apc - 6.425, aft = apc + 5.4;
   route([0, 2], [0, junction], [-entry, junction], [-entry, crossing], [entry, crossing],
     [entry, landing], [0, landing], [0, fore], [2.5, fore], [2.5, access],
-    [5.4, access], [5.4, aft], [5.4, access], [2.5, access], [2.5, aft],
-    [-2.5, aft], [-2.5, access], [-5.4, access], [-5.4, aft], [-5.4, access],
+    [6.425, access], [6.425, aft], [6.425, access], [2.5, access], [2.5, aft],
+    [-2.5, aft], [-2.5, access], [-6.425, access], [-6.425, aft], [-6.425, access],
     [-2.5, access], [-2.5, fore], [0, fore], [0, landing], [-entry, landing],
     [-entry, junction], [0, junction], [0, 2]);
   for (const side of [-1, 1]) {
@@ -125,12 +126,18 @@ test('the autodoctor transfer aisle stays clear from the spine to the scanner an
 });
 
 test('all four cabins, private ensuites and shared head are reachable from the spine', () => {
-  assert.equal(data.trays.length, 5);
+  assert.equal(data.trays.length, 4);
   for (const cabin of Object.values(ship.accommodation)) {
     const { side, door, ensuite } = cabin;
     const x = side * 1.77;
-    const [tx, tz, , , height] = data.trays.find(([u, z]) =>
+    const tray = data.trays.find(([u, z]) =>
       Math.sign(u) === side && z > cabin.fore && z < cabin.aft);
+    if (cabin === ship.accommodation.guest) {
+      assert.equal(tray, undefined);
+      route([0, door], [x, door], [0, door]);
+      continue;
+    }
+    const [tx, tz, , , height] = tray;
     const path = [[0, door], [x, door]];
     if (ensuite) path.push([x, cabin.fore + 1.36], [tx, cabin.fore + 1.16]);
     path.push([tx, tz]);
@@ -157,13 +164,13 @@ test('science, EVA, avionics, service runs and engineering remain connected', ()
     route([entry * side, crossing], [6.32 * side, crossing], [6.32 * side, 39], [entry * side, 39]);
     route([entry * side, 56.72], [2 * side, 56.72], [2 * side, 58.84], [0, 58.84], [0, 58.9]);
     route([entry * side, 56.55], [9.03 * side, 56.55]);
-    for(const z of ship.tubes.ladders)route([entry*side,z],[ship.tubes.x*side,z]);
+    for(const z of ship.tubes.ladders)route([entry*side,45],[ship.tubes.x*side,45],[ship.tubes.x*side,z]);
   }
 });
 
 test('furniture, glazing, stores, pressure hull and stair rails block crossing', () => {
   for (const [x, z] of [...plan.stations, [-2.41, 12.94], [2.4, 13.76], [-2.278, 6.11],
-    [0, 44.6], [2.1, 50.6], [0, 57.03], [0, apc], [8.05, apc], [entry, 75], [0, 77.25]]) {
+    [0, 44.6], [2.1, 50.6], [0, 57.03], [0, apc], [ship.cargoEdge, apc], [entry, 75], [0, 77.25]]) {
     assert.equal(inside(x, z), false, x + ', ' + z);
   }
   const p = { x: 0, z: 58.89 };
@@ -683,7 +690,7 @@ test('fully zoomed exterior cameras complete a turn in either direction without 
         last = next;
         previous.copy(camera.position);
       }
-      assert.ok(angle * sign > 2 * Math.PI, p.id + ' blocked on a close turn');
+      assert.ok(angle * sign > 2 * Math.PI, p.id + ' blocked on a close turn ' + [sign,angle,...camera.position.toArray()].join(' '));
     }
   }
 });
@@ -818,7 +825,7 @@ test('landed close-ups stop outside deployed gear, the ramp, the lift and the mo
   const [[, nose], , [main, station]] = ship.landingGear;
   for (const [x, y, z] of [[0, -4.55, nose], [main, -4.49, station], [main + 3.54, -4.76, station],
     [-main + 3.54, -4.76, station], [0, -4.55, 79.43],
-    [0, -3.42, 2], [7.5, -.62, 81]]) {
+    [0, -3.42, 2], [7.5, -.62, 84]]) {
     const p = new Vector3(x, y, z);
     assert.equal(travel(p, p, Infinity, undefined, true), 0, p.toArray().join(', '));
     assert.equal(travel(p, p), 1, 'deployment envelope is inactive in flight');
@@ -826,8 +833,8 @@ test('landed close-ups stop outside deployed gear, the ramp, the lift and the mo
 });
 
 test('landed camera paths clear the freight lights, crew, containers and perimeter buildings', () => {
-  for (const v of [[-5.494, -3.157, 77.116], [5.494, -3.157, 77.116], [-7.52, -3.46, 13.12],
-    [5.62, -4.35, 81.61], [-45.99, -3.286, 23.955], [45, 17, 86], [34.4, 1, 22.16],
+  for (const v of [[-5.494, -3.34, 77.116], [5.494, -3.34, 77.116], [-7.52, -3.46, 13.12],
+    [10.62, -4.35, 83.83], [-45.99, -3.286, 23.955], [45, 17, 86], [34.4, 1, 22.16],
     [12, -4.35, 112.5], [-56, 6, 68], [32, 5, 70], [0, 3, -37]]) {
     const p = new Vector3(...v);
     assert.equal(travel(p, p, Infinity, undefined, true), 0, v.join(', '));
@@ -1122,8 +1129,8 @@ test('all ladder entries wait for the hatch, protect the traveller and return to
       assert.equal(state.zone, 'deck');
       assert.equal(state.tubeLevel, null);
       assert.equal(state.id, shaft.preset);
-      near(camera.position.x, shaft.side * ship.bayStairs.entry);
-      near(camera.position.z, shaft.z);
+      near(camera.position.x, shaft.x);
+      near(camera.position.z, shaft.approach);
       assert.equal(state.ladder, shaft);
     }
     assert(c.climb('upper'));
@@ -1141,8 +1148,8 @@ test('crawl runs turn at avionics, block shortcuts and stay on their own level',
     const p = { x:side*t.x, z:t.ladders[1] };
     const go = (dx, dz) => {
       moveTube(p, dx, dz, level);
-      assert(tubeContains(p.x, p.z));
-      near(p.y, t[level] + .747);
+      assert(tubeContains(p.x, p.z,level));
+      near(p.y, tubeEye(level,p.z));
     };
     go(-side*20, 0);
     assert(p.x*side >= t.x-.17);
@@ -1155,7 +1162,23 @@ test('crawl runs turn at avionics, block shortcuts and stay on their own level',
     near(p.x, -side*t.x);
     near(p.z, t.ladders[0]);
     go(0, 70);
-    assert(p.z < t.end);
+    if(level==='lower'){assert(p.z < t.end);continue}
+    near(p.z,t.tailBend+.16)
+    go(-side*t.tailX-p.x,t.tailBend-p.z)
+    go(0, t.tail-p.z+2)
+    near(p.z,t.tail-.34)
+    near(p.y,t.tailHeight+.747*t.tailScale)
+    assert(!tubeContains(p.x,p.z,'lower'))
+    go(0,t.tailBend-p.z)
+    go(-side*t.x-p.x,0)
+    go(0,t.cross-p.z)
+    go(t.bowX-p.x,0)
+    go(0,t.bowBend-p.z)
+    go(-p.x,0)
+    go(0,-20)
+    near(p.z,t.bow+.34)
+    near(p.y,t.upper+.747)
+    assert(!tubeContains(p.x,p.z,'lower'))
   }
 });
 

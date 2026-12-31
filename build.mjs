@@ -52,7 +52,7 @@ function modelPlan(){
  assert(gates.every(d=>d.width>=.8 && d.title && d.group))
  assert.equal(gates.filter(d=>d.kind==='external').length,2)
  for(const z of ship.isolation)assert.deepEqual(gates.filter(g=>g.z===z && g.kind==='pressure').map(g=>g.x),[-4.55,4.55])
- const result={gates,tubes:ship.tubes,magazine:ship.magazine,missionBays:ship.missionBays,escapePod:ship.escapePod,overhauls:ship.overhauls,
+ const result={gates,freight:ship.freight,tubes:ship.tubes,magazine:ship.magazine,missionBays:ship.missionBays,escapePod:ship.escapePod,overhauls:ship.overhauls,
   sentries:ship.sentries,orbital:ship.orbital,probeBanks:[-1,1].map(chart.probePlan),atmospheric:ship.atmospheric,tip:ship.tip,wingCells:wingCells(),stairs:stairFlight(),
   stations:crew.bridgeStations,torch:torchPlan(1).vertices,bridge:ship.bridge,lift:ship.lift,areas}
  assert.deepEqual(areas.map(r=>r.id).sort(),Object.keys(ship.rooms).sort())
@@ -141,7 +141,8 @@ for(let j=0;j<=90;j++){
 }
 const [railX,railZ,railRadius]=bunks.rail
 assert(bunks.heights[1]+Math.hypot(railX,railZ)+railRadius<bunks.header)
-assert.equal(Object.values(Q).filter(q=>q.ensuite).length,4)
+assert.equal(Object.values(Q).filter(q=>q.ensuite).length,3)
+assert(!Q.guest.ensuite && Q.wc)
 assert.equal(Q.crew.berths,1);assert.equal(Q.crew2.berths,1)
 for(const side of [-1,1]){
  const cabins=Object.values(Q).filter(q=>q.side===side).sort((a,b)=>a.fore-b.fore)
@@ -159,7 +160,7 @@ for(const side of [-1,1]){
  close(end,s.extension.aft)
 }
 for(const passage of [1.4,1.6,1.8]){
- for(const bayWidth of [8.9,9.1,9.3]){
+ for(const bayWidth of [10.9,11.1,11.2]){
  s.passage=passage;s.bayWidth=bayWidth
  assert(valid())
  const main=layout()
@@ -176,8 +177,12 @@ for(const passage of [1.4,1.6,1.8]){
    continue
   }
   assert(edge<beam(s.storeStations[k]))
-  const riser=main.find(r=>r.id==='shaft'+store.id[5]+k)
-  if(k!==3)close(store.area+(riser?.area||0),(edge-5.3)*(s.storeStations[k+1]-s.storeStations[k]))
+  if(k===1){
+   const risers=main.filter(r=>r.id.startsWith('shaft'+store.id[5]))
+   assert.equal(risers.length,2)
+   close(store.area+risers.reduce((n,r)=>n+r.area,0),(edge-5.3)*(s.storeStations[2]-s.storeStations[1])+
+     (s.storeEdges[2]-5.3)*(s.storeStations[3]-s.storeStations[2]))
+  }
   if(k===3){
    const {fore,aft}=s.torchAccess
    assert(fore<s.engineering.torchDoor-.6&&aft>s.engineering.torchDoor+.6)
@@ -198,7 +203,7 @@ for(const passage of [1.4,1.6,1.8]){
  assert(beam(65)>beam(71)&&beam(71)>beam(stern()))
  assert((beam(65)-beam(42))/23>2*(beam(42)-beam(29))/13)
  for(const id of ['bay','ramp','cargoP','cargoS'])assert.equal(main.find(r=>r.id===id).elevation,-2.5)
- assert.equal(s.bayHeight+s.bayElevation,2.5)
+ close(s.bayHeight+s.bayElevation,4.1)
  assert.deepEqual(s.engineering.entrances,['port','stbd'])
  assert(s.engineering.windowCenters.every(x=>Math.abs(x)+s.engineering.windowWidth/2<bayWidth/2))
  assert(Math.abs(Math.hypot(4.5,3.5)-Math.hypot(rampRun(),rampDrop()))<1e-9)
@@ -294,7 +299,7 @@ for(const passage of [1.4,1.6,1.8]){
   const scoop=main.find(r=>r.id==='scoop'+side)
   const tank=main.find(r=>r.id==='tank'+side+'1')
   assert(scoop.area>22 && scoop.area<22.4)
-  for(const [x,y] of tank.vertices)if(y>fuel.scoopStart-fuel.clearance)
+  for(const [x,y] of tank.vertices)if(y>fuel.scoopStart-fuel.clearance && y<fuel.scoopEnd+fuel.clearance)
    assert(Math.abs(x)+fuel.clearance<=fuel.plantInner+1e-8)
  }
  for(const vertices of [chart.wingCells()[1],chart.wingCells()['1aft']]){
@@ -347,7 +352,7 @@ for(const passage of [1.4,1.6,1.8]){
   close(eva.area,6*(7.9-5.3))
   close(baylock.area,1.5*(s.bayStairs.fore-s.crossroads.bayLock))
   assert(s.crossroads.lockAft-B.exitStation>1.7&&B.exitStation-s.crossroads.split>1.7)
-  assert.equal(main.find(r=>r.id==='cargo'+side).area,(s.cargoEdge-bayWidth/2)*(s.cargoEnd-s.bayStairs.aft))
+  assert.equal(main.find(r=>r.id==='cargo'+side).area,(s.cargoEdge-bayWidth/2)*(s.cargoEnd-s.cargoFore))
   assert.equal(Math.abs(main.find(r=>r.id==='engine'+side).x),offset)
  }
  assert(main.every(r=>r.area>0&&s.rooms[r.id]))
@@ -417,7 +422,7 @@ assert.deepEqual(s.bridge.screen,[6.72,1.70])
 assert.equal(gates.filter(g=>g.id==='eng').length,2)
 assert(gates.filter(g=>g.id==='eng').every(d=>Math.abs(d.x)===3.8))
 assert.deepEqual(gates.filter(g=>g.id==='bay'&&g.y===s.bayStairs.fore).map(d=>d.x),[-4.55,4.55])
-assert.deepEqual(gates.filter(g=>g.id==='bay'&&g.y===s.cargoAccess).map(d=>d.x),[-4.55,4.55])
+assert.deepEqual(gates.filter(g=>g.id==='bay'&&g.y===s.cargoAccess).map(d=>d.x),[-5.55,5.55])
 for(const [id,q] of Object.entries(Q)){
  const doors=gates.filter(g=>g.id===id)
  assert.equal(doors.length,q.ensuite?2:1)
@@ -428,7 +433,7 @@ const F=stairFlight()
 close(F.start,3.8);close(F.end,1.38);close(F.run,2.42);close(F.width,1.18)
 close(F.fore,59.6);close(F.station,60.3);close(F.aft,61)
 close(F.risers,12);close(F.going,.22);close(F.landing,2.76)
-close(s.cargoAccess,73.45)
+close(s.cargoAccess,73.2)
 assert(s.cargoAccess+1<s.stations.at(-1)&&s.cargoAccess-1>s.apcStation+s.apc[1]/2)
 for(const side of ['P','S']){
  const door=k=>plan.gates.find(g=>g.id===k+side)
@@ -444,13 +449,13 @@ for(const g of plan.gates){
  assert(g.faces.length===2&&g.faces.every(name=>name&&name.length<=18)&&g.faces[0]!==g.faces[1],g.id)
 }
 for(const {id,y} of plan.areas.filter(a=>a.id.startsWith('cargo'))){
- close(y-(s.cargoEnd-F.aft)/2,F.aft)
+ close(y-(s.cargoEnd-s.cargoFore)/2,s.cargoFore)
  assert(!gates.some(g=>g.id===id&&g.angle===0))
 }
 const h=s.cargoHatches
-close(h.station,s.cargoEnd);close(h.height,3.2);close(h.outer-h.inner,2.4)
+close(h.station,s.cargoEnd);close(h.height,6.6);close(h.outer-h.inner,2.8)
 close(h.sill,s.bayElevation);close(h.swing,100)
-assert.deepEqual(h.pivot,[7.72,78.5])
+assert.deepEqual(h.pivot,[9.09,81.13])
 // Check the deepest frame corner, the sill and the header through the complete
 // swing. At full opening even the lowest rib must clear the outer jamb.
 let hatchMargin=Infinity
@@ -470,7 +475,7 @@ for(const z of [h.sill+.10,0,h.sill+h.height-.035]){
 assert(hatchMargin>0,`Open hatch crosses loading edge by ${-hatchMargin} m`)
 close(chart.hatchOpening(1).margin,hatchMargin)
 close(chart.hatchOpening(0).width,0);close(chart.hatchOpening(1).width,h.outer-h.inner)
-assert(chart.hatchOpening(.98).margin<0&&chart.hatchOpening(.99).margin>0)
+assert(chart.hatchOpening(.89).margin<0&&chart.hatchOpening(.90).margin>0)
 close(s.ramp[0],6.4)
 const fin=s.stabilizers
 assert(fin.cant>0&&fin.cant<90&&fin.root[0]>s.rampSkinWidth/2)
@@ -489,7 +494,7 @@ for(const shut of [false,true]){
 close(chart.rampProjection(true),4.5)
 close(chart.rampProjection(false),rampRun())
 assert.equal(s.stations.at(-1),75)
-assert.equal(s.cargoEnd,77.25)
+assert.equal(s.cargoEnd,80.05)
 assert.equal(s.apcStation,68)
 const {ties,shoes}=chart.restraints()
 assert.equal(ties.filter(t=>t[4]==='cross').length,4)
@@ -549,14 +554,17 @@ assert(sheets['guest-turning'].includes('45° above horizontal')&&sheets['side-n
 assert(sheets['main-stowed'].includes('Car at deck'))
 assert(sheets.guest.includes('Office configuration')&&sheets['guest-night'].includes('Two guest berths'))
 assert.equal(sheets.loading.split('class="clear-freight-route"').length-1,2)
-assert(!chart.sheet('loading',{hatches:.98}).includes('class="clear-freight-route"'))
+assert(!chart.sheet('loading',{hatches:.89}).includes('class="clear-freight-route"'))
 assert(sheets.loading.includes('Hatches open 100°')&&sheets['loading-closed'].includes('Both freight hatches sealed'))
 assert(sheets['loading-turning'].includes('Hatches in transit    /    52°'))
 assert.equal(sheets.bridge.split('class="jump-seat"').length-1,people.jumpSeats)
 assert.equal(sheets.workshop.split('class="crash-seat"').length-1,people.workshopSeats)
-assert.equal(sheets['vehicle-bay'].split('class="pallet"').length-1,12)
-assert.equal(sheets['vehicle-bay'].split('class="return-position"').length-1,4)
-assert.equal(s.cargoEnd-F.aft,16.25)
+const pockets=s.freight.side.stations.length*2+s.freight.centre.stations.length*s.freight.centre.lanes.length
+assert.equal(pockets*s.freight.tiers,24)
+assert.equal(sheets['vehicle-bay'].split('class="freight-pocket"').length-1,pockets)
+assert.equal(sheets['vehicle-bay'].split('class="deck-lock"').length-1,pockets*4)
+assert.equal(sheets.loading.split('class="freight-stack"').length-1,pockets)
+assert.equal(s.cargoEnd-s.cargoFore,20.25)
 assert.equal(s.stations.at(-1)-F.aft,14)
 // The screened bed and the water share volume. Verify every fitted vessel
 // against the reference fractions before checking the rounded plate totals.
@@ -630,7 +638,7 @@ assert.equal(s.stations.at(-1)-F.aft,14)
  assert(sheets.scoops.includes('methane cracking')&&sheets.scoops.includes('Hydrogen'))
 }
 assert(sheets.airframe.includes('45.61 m over fittings')&&sheets.airframe.includes('0.88 m above bearing'))
-assert(sheets.airframe.includes('FLUSH RESCUE LID')&&sheets.airframe.includes('WINGTIP OPTICS'))
+assert(sheets.airframe.includes('ROOF LIFT   /   DR-01')&&sheets.airframe.includes('WINGTIP OPTICS'))
 assert(sheets.refuel.includes('data-gate="fuelP"')&&sheets.refuel.includes('data-gate="fuelS"'))
 assert(s.fuelPorts.slide>s.fuelPorts.length/2&&s.fuelPorts.setback>.017)
 assert(sheets.lounge.includes('3.20 × 1.20 m')&&sheets.lounge.includes('Nameplate'))

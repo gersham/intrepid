@@ -21,14 +21,15 @@ def reservoirs(sign):
   a=SPEC['torchAccess']['fore']-.47;b=SPEC['torchAccess']['aft']+.47
   high=2.874+.065*(j%2)
   hose([(x,44.819,z),(x,a-.739,z),(x,a-.46,z+.052),(x,a-.132,high-.071),(x,a,high),
-        (x,b,high),(x,b+.132,high-.071),(x,b+.46,z+.052),(x,b+.739,z),(x,66.841,z)],
+        (x,b-.883,high),(x+.94,b-.364,high),(x+1,b+.132,high-.071),(x+1,b+.46,z+.052),(x+1,b+.739,z),(x+1,66.841,z)],
        .091,'steel' if j==1 else 'cu',12,3)
   for k in range(11):
    y=45.128+k*2.105
    if a-1<y<a or b<y<b+1:continue
-   cyl((x,y,high if a<=y<=b else z),.132,.157,('brass','teal','metal')[j],Y,12)
+   cyl((x+int(y>=b),y,high if a<=y<=b else z),.132,.157,('brass','teal','metal')[j],Y,12)
  for y in [48,55,63.721]:
-  hose([(8.027,y,2.291),(8.747,y,2.531),(9.394,y,2.488),(10.173,y,1.882)],.121,'black')
+  with frame((int(y>54),0,0)):
+   hose([(8.027,y,2.291),(8.747,y,2.531),(9.394,y,2.488),(10.173,y,1.882)],.121,'black')
 def intake(sign):
  part('Machinery / '+('Port' if sign<0 else 'Starboard')+' air separation')
  cfg=SPEC['fuel'];a,b=cfg['scoopStart'],cfg['scoopEnd']
@@ -56,15 +57,12 @@ def intake(sign):
   hose([(x,46.134,2.28),(x,45.817,2.405),(x,45.353,2.397),(11.173,45.23,2.273)],.081,'titanium',10)
   hose([(x,46.303,.939),(x,46.978,.856),(9.423,47.101,.697),(8.634,47.47,2.317)],.078,'cu',10)
 def bow_services():
- # Use the centre of the attic over medical and the lab. Separate upper and
- # lower pairs stay inboard of the six survey trays, then spread back out
- # under the wardroom roof to meet the unaltered runs at station sixteen.
+ # Connect the sensor manifold to the new pipe bank under the bow
+ # grate. Feeders terminate at the blind end of the service trunk.
  for k in range(4):
   x=.163+.254*(k%2);z=2.825+.255*(k//2)
-  end=1.261+.198*k;h=2.826+.079*(k%2)
-  hose([(x,4,z),(x,5.12,z),(x+.071,6.94,z),(x+.29,8.72,z),
-        (x+.32,10.46,z),(x+.815,11.82,z),(x+.819,13.96,z),
-        (end,15.427,h),(end,16,h)],.091,'cu' if k==2 else 'metal',12,6)
+  hose([(x,4,z),(x,5.12,z),(x-.018,5.67,z),(x-.018,6.342,z)],.091,'cu' if k==2 else 'metal',12,6)
+  ring((x-.018,6.299,z),.118,.09,.076,'iron',Y,16,.003)
  # The cable pairs terminate in a flanged manifold just behind the lift.
  # Keep its service face on the inboard run, below the overhead cowl.
  box((.293,4.115,2.648),(.565,.353,.058),'iron',.007,.039)
@@ -76,7 +74,7 @@ def bow_services():
   cyl((x,4.178,z),.122,.079,'iron',Y,12,.005)
   ring((x,4.235,z),.111,.09,.047,'titanium',Y,12,.003)
   ring((x,4.286,z),.101,.089,.044,'titanium',Y,12,.003)
- for i,y in enumerate((4.315,6.751,8.051,10.683,11.812,14.579)):
+ for i,y in enumerate((4.315,)):
   x=(.657,.731,.938,1.326,1.726,2.186)[i]
   box((x/2+.031,y,2.677),(x,.135,.067),'metal',.009,.019)
   for a in (x*.205,x*.88):
@@ -108,34 +106,37 @@ def voids():
      if up==1 and a in (4,10):
       if a==4:bow_services()
       continue
+     # The starboard tray is routed along the accessible tube wall.
+     if up==1 and s>0 and a in (16,22,25,27,34):continue
      if up==1 and a==50.8:
       # Run the full cable tray outside both tubs to the aft pressure
       # frame. The old inboard turn at the back of the hold crossed bay B.
-      hinge=SPEC['stations'][-1]
+      hinge=SPEC['stations'][-1];rise=SPEC['freight']['crownRise']
       for k in range(4):
        x=1.261+.198*k;z=z0+.326+k%2*.079
        hose([(x,a,z),(x,50.966,z),(x+1.027,51.412,z),(x+1.182,52.276,z),
-             (x+1.182,hinge-.238,z),(x+1.182,hinge-.143,z)],.091,'cu' if k==2 else 'metal',12,6)
-       ring((x+1.182,hinge-.178,z),.098,.089,.094,'brass',Y,16,.004)
-      box((2.747,hinge-.088,2.935),(.904,.141,.5),'iron',.018)
+             (x+1.182,53.22,z),(x+1.182,55.77,z+rise),(x+1.182,hinge-.238,z+rise),(x+1.182,hinge-.143,z+rise)],.091,'cu' if k==2 else 'metal',12,6)
+       ring((x+1.182,hinge-.178,z+rise),.098,.089,.094,'brass',Y,16,.004)
+      box((2.747,hinge-.088,2.935+rise),(.904,.141,.5),'iron',.018)
       for y in (51.376,53.92,56.536,59.066,61.85,64.325,66.765,68.985,hinge-.256):
-       box((2.935,y,3.105),(1.462,.165,.128),'metal',.02)
-       box((3.527,y,4.04),(.161,.162,2.021),'iron',.012)
-       bar((3.491,y,3.177),(2.237,y,4.988),.151,.122,'steel',.017)
+       r=rise if y>55 else 0
+       box((2.935,y,3.105+r),(1.462,.165,.128),'metal',.02)
+       box((3.527,y,4.04+r),(.161,.162,2.021),'iron',.012)
+       bar((3.491,y,3.177+r),(2.237,y,4.988+r),.151,.122,'steel',.017)
       for k in range(14):
-       box((2.705,52.056+1.37*k,4.354),(.873,1.293,.745),'iron',.041,.068)
+       box((2.705,52.056+1.37*k,4.354+(rise if k>2 else 0)),(.873,1.293,.745),'iron',.041,.068)
       # Power distribution cabinets move to the gap between sockets.
       first,last=[module_station(v['station']) for v in SHIP['missionBays']]
       centre=(first+last)*.5
       for bay in (-1,1):
-       y=centre+bay*2.095
-       box((1.488,y,4.293),(.962,3.887,1.517),'metal',.066,.115)
-       box((.992,y,4.284),(.135,3.707,1.218),'iron',.025,.082)
+       y=centre+bay*1.818+.673
+       box((1.589,y,4.293+rise),(.765,3.26,1.517),'metal',.066,.115)
+       box((1.217,y,4.284+rise),(.135,3.19,1.218),'iron',.025,.082)
        for k in range(5):
-        v=y+.712*(k-2)
-        box((.907,v,4.282),(.092,.677,1.132),'steel',.018,.053)
-        box((.856,v,4.66),(.013,.264,.043),'safety' if k==0 else 'rim',.004)
-        bar((1.314,v,3.548),(1.879,v,2.677),.134,.129,'iron',.013)
+        v=y+.61*(k-2)
+        box((1.191,v,4.282+rise),(.092,.578,1.132),'steel',.018,.053)
+        box((1.143,v,4.66+rise),(.013,.264,.043),'safety' if k==0 else 'rim',.004)
+        bar((1.314,v,3.548+rise),(1.879,v,2.677+rise),.134,.129,'iron',.013)
       continue
      if up==1 and a==57:continue
      if up<0:
@@ -153,6 +154,11 @@ def voids():
       cyl((x,(a+b)/2,z),.091,b-a,'cu' if k==2 else 'metal',Y,12)
      for k in range(n):
       y=a+l*(k+.5)
+      # The ventral frames behind the lift sit on the inclined chine.
+      # Use the shallow outboard end of each frame, leaving the centre
+      # clear for W01 and the full cable run on both sides.
+      if a in (4,10,16) and up<0:
+       h=sample([(4,.89),(5.5,1.095),(7,1.23),(8.5,1.34),(10,1.435),(16,1.72),(22,1.89)],a+k*l)
       with frame((0,y,z0),m=basis(X,Y,Z*up)):
        box((1.337,0,h*.74),(1.198,l-.132,h*.294),'iron',.042,.076)
        box((2.018,0,h*.711),(.273,l-.209,h*.249),'metal',.031,.059)
@@ -164,9 +170,10 @@ def voids():
        if up<0:
         box((.551,0,.292),(1.019,l-.073,.192),'blueblk',.024,.076)
         ring((.546,0,.389),.381,.354,.046,'cu',n=16)
-   for y in [12,18,28.1,31,34.84,50.997]:
+   for y in [18,31,34.84,50.997]:
     for j in range(3):
      x=.31+.283*j
+     if s>0 and x>.7 and y<35:continue
      box((x,y,3.297),(.252,.866,.979),'iron',.028,.039)
      box((x,y,3.792),(.236,.782,.064),'rim',.009,.022)
 def stern_ribs():
@@ -175,19 +182,22 @@ def stern_ribs():
  # inside the transom's inner plate, clear of its light recesses.
  end=67.+SPEC['hullHalfWidths'][-1][0]-SPEC['stations'][-1]-.42
  for i in [-1,1]:
-  for x in [.475,1.847]:
+  # Narrow twin webs inboard and a deeper outer truss. Put the
+  # service boxes on the truss web, outside the two tank liners.
+  for x in [.392,1.959]:
+   rib=.079 if x<1 else .142
    x*=i
    for y1,y2,z1,z2 in [(67.4,71.5,2.676,1.278),(71.5,74.7,1.278,2.639),(74.7,end,2.639,3.977)]:
     top=4.73
     mid=(y1+y2)/2
-    bar((x,y1,top),(x,y2,top),.171,.146,'metal',.017)
-    bar((x,y1,z1),(x,y2,z2),.174,.171,'steel',.022)
+    bar((x,y1,top),(x,y2,top),rib,.146,'metal',.017)
+    bar((x,y1,z1),(x,y2,z2),rib,.171,'steel',.022)
     for y,z in [(y1,z1),(y2,z2)]:
-     bar((x,y,z),(x,mid,top),.142,.139,'silt',.023)
-    bar((x,y1,z1),(x,y1,top),.131,.114,'metal',.011)
-    if x<0 and y2<75:
-     box((x+.034,mid,4.255),(.373,y2-y1-.469,.536),'iron',.026,.111)
-     box((x-.139,mid,4.272),(.059,y2-y1-.788,.136),'orange',.011)
+     bar((x,y,z),(x,mid,top),rib,.139,'silt',.023)
+    bar((x,y1,z1),(x,y1,top),rib,.114,'metal',.011)
+    if x<-.9 and y2<75:
+     box((x,mid,4.255),(.196,y2-y1-.469,.536),'iron',.026,.111)
+     box((x-.099,mid,4.272),(.028,y2-y1-.788,.136),'orange',.011)
 def stern():
  with frame((0,SPEC['stations'][-1]-67,0)):stern_ribs()
 def build():

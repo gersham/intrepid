@@ -2,29 +2,40 @@ import geometry from './deck.json' with { type: 'json' };
 
 // The baked loops are already inset by the walker's radius. Index by metre
 // of ship length so even a sprint touches only the local wall segments.
-const rows = [];
-const edges = [];
-for (const loop of geometry.rings) {
-  const first = edges.length;
-  for (let i = 0; i < loop.length; i += 2) {
-    const j = (i + 2) % loop.length;
-    const x = loop[i] / 1000, z = loop[i + 1] / 1000;
-    const endX = loop[j] / 1000, endZ = loop[j + 1] / 1000;
-    const length = Math.hypot(endX - x, endZ - z);
-    const tx = (endX - x) / length, tz = (endZ - z) / length;
-    const edge = { x, z, endX, endZ, length, tx, tz, nx: -tz, nz: tx };
-    edges.push(edge);
-    for (let row = Math.floor(Math.min(z, endZ)); row <= Math.max(z, endZ); row++) {
-      (rows[row] ??= []).push(edge);
+function buildIndex(rings) {
+  const rows = [];
+  const edges = [];
+  for (const loop of rings) {
+    const first = edges.length;
+    for (let i = 0; i < loop.length; i += 2) {
+      const j = (i + 2) % loop.length;
+      const x = loop[i] / 1000, z = loop[i + 1] / 1000;
+      const endX = loop[j] / 1000, endZ = loop[j + 1] / 1000;
+      const length = Math.hypot(endX - x, endZ - z);
+      const tx = (endX - x) / length, tz = (endZ - z) / length;
+      const edge = { x, z, endX, endZ, length, tx, tz, nx: -tz, nz: tx };
+      edges.push(edge);
+      for (let row = Math.floor(Math.min(z, endZ)); row <= Math.max(z, endZ); row++) {
+        (rows[row] ??= []).push(edge);
+      }
+    }
+    for (let i = first; i < edges.length; i++) {
+      edges[i].prev = edges[i === first ? edges.length - 1 : i - 1];
+      edges[i].next = edges[i + 1] ?? edges[first];
     }
   }
-  for (let i = first; i < edges.length; i++) {
-    edges[i].prev = edges[i === first ? edges.length - 1 : i - 1];
-    edges[i].next = edges[i + 1] ?? edges[first];
-  }
+  return {rows,edges};
 }
 
-export function inside(x, z) {
+const layouts = new Map([['apc', buildIndex(geometry.rings)]]);
+function index(load) {
+  if (!geometry.layouts?.[load]) return layouts.get('apc');
+  if (!layouts.has(load)) layouts.set(load, buildIndex(geometry.layouts[load]));
+  return layouts.get(load);
+}
+
+export function inside(x, z, load) {
+  const {rows} = index(load);
   const row = rows[Math.floor(z)];
   if (!row) return false;
   let inBounds = false;
@@ -39,8 +50,9 @@ export function inside(x, z) {
 // Only needed on arrivals and leaving free flight. A point under the high
 // landing can be closer to the hold than to the landing directly overhead.
 // Compare heights locally without changing a valid authored starting pose.
-export function place(p, feet) {
-  const onDeck = inside(p.x, p.z);
+export function place(p, feet, load) {
+  const {edges} = index(load);
+  const onDeck = inside(p.x, p.z, load);
   const end = geometry.stairs.aft ?? geometry.stairs.end;
   const split = Number.isFinite(feet) && p.z > geometry.bayFore - 3 && p.z < end + 1;
   const height = split ? floorHeight() : null;
@@ -69,7 +81,7 @@ export function place(p, feet) {
   for (let step = .035 / Math.hypot(nx, nz); step > 1e-10; step *= .25) {
     p.x = x + nx * step;
     p.z = z + nz * step;
-    if (inside(p.x, p.z)) return;
+    if (inside(p.x, p.z, load)) return;
   }
   // A projection within floating-point error of an endpoint.
   p.x = (hit.x + hit.endX) * .5 + hit.nx * 1e-6;
@@ -78,7 +90,8 @@ export function place(p, feet) {
 
 // Sweep to the first outward crossing, then use only the tangential
 // component of the remaining motion. A long frame can't cross a thin wall.
-export function move(p, dx, dz, gates) {
+export function move(p, dx, dz, gates, load) {
+  const {rows} = index(load);
   for (let contact = 0; contact < 6; contact++) {
     const length = Math.hypot(dx, dz);
     if (length < 1e-8) break;
@@ -86,7 +99,7 @@ export function move(p, dx, dz, gates) {
     const to = Math.min(rows.length - 1, Math.floor(Math.max(p.z, p.z + dz)));
     let hit, time = 1;
     for (let row = from; row <= to; row++) {
-      for (const e of rows[row]) {
+      for (const e of rows[row] ?? []) {
         const speed = -(dx * e.nx + dz * e.nz);
         if (speed <= 1e-12) continue;
         const x = p.x - e.x, z = p.z - e.z;
@@ -134,7 +147,7 @@ export function move(p, dx, dz, gates) {
     }
     const travel = hit ? Math.max(0, time - .0001 / length) : 1;
     const x = p.x + dx * travel, z = p.z + dz * travel;
-    if (!inside(x, z)) break;
+    if (!inside(x, z, load)) break;
     p.x = x;
     p.z = z;
     if (!hit) break;

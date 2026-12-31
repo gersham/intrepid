@@ -84,54 +84,12 @@ def corridor(x,a,b,w,doorsL=(),doorsR=(),industrial=False):
    # Leave the chamber cheeks clear. The two chequered threshold strips
    # and the amber interlock lamps on the jambs identify the pressure zone.
 
-def rescue():
- # True hole in the junction overhead, a pressure barrel to the outer lid,
- # and a recessed handwheel with three red dogs on the cabin face.
- from atelier import skin,flat,rect
- y=SPEC['crossroads']['rescue']
- with frame((0,y,0)):
-  hole=[(.523*cos(j*tau/64),.523*sin(j*tau/64)) for j in range(64)]
-  skin(rect(0,0,10.6,1.55,.004),flat,2.605,2.5,'iron',.003,[hole],.28)
-  from atelier_hull_service import RESCUE_LID,RESCUE_RADIUS
-  upper=RESCUE_LID-.4
-  ring((0,0,(upper+2.53)*.5),.548,.502,upper-2.53,'metal',Z,64,.006)
-  ring((0,0,upper-.034),RESCUE_RADIUS+.039,.502,.072,'steel',Z,64,.005)
-  for k in range(7):
-   z=2.641+k*.282
-   bar((-.216,.432,z),(.216,.432,z),.033,.03,'safety',.006)
-   for t in (-1,1):bar((t*.209,.433,z),(t*.209,.497,z),.034,.039,'iron',.003)
-  for h in [2.686,upper-.228]:
-   ring((0,0,h),.553,.455,.089,'rubber',Z,64,.007)
-  for h,r,t,l,mat in [(2.471,.636,.50,.106,'iron'),(2.412,.601,.558,.056,'titanium'),
-                         (2.411,.552,.534,.044,'safety'),(2.427,.517,.476,.064,'rubber')]:
-   ring((0,0,h),r,t,l,mat,Z,64,.005)
-  cyl((0,0,2.46),.487,.107,'navy',Z,64,.012)
-  cyl((0,0,2.387),.438,.046,'metal',Z,48,.008)
-  ring((0,0,2.356),.381,.362,.028,'black',Z,64,.004)
-  for j in range(12):
-   with frame(turn=j*30):
-    fastener((.58,0,2.379),-Z,.019)
-    if j%4==3:
-     fbox((.484,0,2.362),.168,.052,.119,'ember',.009,.017)
-     cyl((.46,0,2.329),.028,.011,'steel',Z,12)
-    if j%4==0:
-     bar((.072,0,2.298),(.236,0,2.298),.036,.028,'titanium',.004)
-  cyl((0,0,2.345),.092,.128,'black',Z,28,.007)
-  cyl((0,0,2.274),.059,.033,'safety',Z,16,.004)
-  ring((0,0,2.298),.248,.21,.037,'ember',Z,56,.009)
-  for sign in [-1,1]:
-   with frame(turn=180 if sign<0 else 0):
-    fillet((.92,0,2.458),.423,1.047,.09,.042,'black',.008)
-    label('ESCAPE',(.85,0,2.411),.084,'sign',-Y,X,1,.21)
-    label('RESCUE   /   01',(.996,0,2.411),.042,'safety',-Y,X,1,.194)
-    for k in [-1,1]:
-     fillet((.933,.436*k,2.408),.189,.028,.008,.01,'amberL',.002)
-  for i in (-1,1):light('Rescue wheel',(i*.697,-.184,1.979),(0,.031,2.36),4.3,WW if i<0 else CW,.164,.09)
 def junction():
+ import rooflift
  part('Crew deck / Transit / Lock junction')
- flatdeck([(-5.3,25),(5.3,25),(5.3,26.55),(-5.3,26.55)],ceiling=None,mat='carbon')
- floorfield(-5.3,5.3,25,26.55,mat='deck',busy=True)
- rescue()
+ rooflift.platform()
+ rooflift.lock()
+ part('Crew deck / Transit / Lock junction')
  wall((-5.3,25),(5.3,25),[(5.3,1.55,'02   /   HABITATION',True)],dark=True)
  wall((5.3,26.55),(-5.3,26.55),[(.75,1.34,'STBD',True),(9.85,1.34,'PORT',True)],dark=True)
  for i in [-1,1]:
@@ -139,7 +97,7 @@ def junction():
   for j in range(3):
    x=i*(1.36+j*1.46)
    if j==1:ceilinglight(x,25.78,2.378,.877,.149,'softL',14,WW if i<0 else DAY)
-   for y in [25.364,26.204]:box((x,y,2.41),(1.373,.317,.119),'metal',.017,.058)
+   for y in [25.364,26.204]:box((x+(.168*i if not j else 0),y,2.39),((1.037 if not j else 1.373),.317,.106),'metal',.017,.058)
   for y in [25.31,26.19]:
    box((i*2.59,y,.005),(3.139,.010,.012),'safety')
   for j in range(3):

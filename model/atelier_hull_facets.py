@@ -11,6 +11,7 @@ from stations import SHIP, local, physical
 from radome import FORE_EDGE, brow
 from atelier_hull_service import rescue_crown
 
+RISE = SHIP['freight']['crownRise']
 CANT = SHIP['stabilizers']['cant']
 CHAMFER = tan(radians(CANT))  # rise/run on a shallow 32 degree face
 STEEP = 1 / CHAMFER           # 32 degrees from vertical on the return
@@ -128,6 +129,14 @@ def mantle():
       (65.,[(0,5.4),(4.2,5.4),(6.5,4.76),(7.77,4.06),(15.48,3.27),(19.82,2.61),(22.45,2.0)]),
       (70.8,[(0,5.4),(4.2,5.4),(6.5,4.70),(7.60,4.0),(14.50,3.23),(18.48,2.60),(21.79,2.0)]),
       (73.42,[(0,5.4),(4.2,5.4),(6.5,4.65),(7.60,3.95),(12.9,3.24),(16.50,2.52),(18.6,2.0)])])
+    # The outer chine follows the new freight return and then drops to
+    # the outboard wing at the same seam as before.
+    rows.insert(-4,(59.4,[(0,5.46),(4.3,5.46),(6.62,4.86),(8.,4.16),(14.13,3.41),(18.2,2.74),(19.8,2.)]))
+    for y,row in rows:
+        if y<59:continue
+        for j in (1,2,3):
+            x,z=row[j]
+            row[j]=(x+(1.04 if j==3 else 0),z+RISE+(.62 if j==3 else .28 if j==2 else 0))
     surface=Folded(rows,edge=.022,pitch=.56)
     # Keep the stock assembled wing thickness transform sampled closely
     # under the decals, especially at the 14.42 metre change of section.
@@ -156,10 +165,14 @@ def longeron():
             (6.2,1.65,.44,3.96,4.40),
             (19.6,2.41,.75,4.39,4.98),
             (43.8,5.31,1.40,4.9,6.65),
-            (60.,5.62,1.68,4.55,6.65),
+            (53.95,5.51,1.57,4.66,6.65),
+            (59.6,5.62,1.68,4.55,6.65),
             (70.5,5.62,1.68,4.32,6.65),
             (77.4,5.62,1.68,4.32-.02*6.9/11.9,6.65-1.39*6.9/11.9),
             (82.4,5.34,1.11,4.30,5.26)):
+        if y>=59.6:
+            low+=RISE
+            high+=RISE
         # Leave a flat landing for the after access lid between fin shoe and ramp.
         cap=.51+.13*max(0.,min(1.,(y-60.)/10.5))
         rows.append((y,[(x-w,low),(x-.92*w,high-.42*w*STEEP),
@@ -180,6 +193,7 @@ def bonnet():
             (59.6,11.30,2.60,2.7,5.445),
             (69.6,11.30,2.67,2.5,5.445),
             (76.02,11.4,2.86,2.3,3.74)):
+        x+=SHIP['engine']['offset']-11.3
         shoulder=min(w*.36,(hi-lo)*.79/STEEP)
         rows.append((y,[(x-w,lo),(x-.94*w,hi-shoulder*STEEP),
                         (x-.94*w+shoulder,hi),(x-.245*w,hi),(x+.305*w,hi),
@@ -191,7 +205,7 @@ def heat_shield():
     rows=[]
     # The stern shield rises behind the aft pack, starting on the ramp frame.
     aft=SHIP['stations'][-1]
-    for y,w,lo,hi in [(aft,2.51,5.05,5.512),(aft+2.4,2.60,5.,6.54),
+    for y,w,lo,hi in [(aft,2.51,5.05+RISE,5.512+RISE),(aft+2.4,2.60,5.+RISE,6.54+RISE),
                       (86.,1.86,4.93,5.695)]:
         cut=(hi-lo)*.79*CHAMFER
         rows.append((y,[(-w,lo),(-.93*w,hi-.79*(hi-lo)),(-.93*w+cut,hi),
@@ -244,6 +258,8 @@ def trough(tail):
     rows=[]
     for station,points in sections:
         p=np.array(points,dtype=float)
+        if station>51.4:
+            p[:,1]+=RISE
         p[1:3,1]=max(p[1:3,1])
         rows.append((physical(station),p))
     return Folded(rows,edge=.016)

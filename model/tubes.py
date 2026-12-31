@@ -1,4 +1,4 @@
-"""Two dog-legged maintenance runs and their four through-deck ladders."""
+"""Open grating above and below the machinery deck, with a bow trunk and two rising stern runs."""
 from interior import *
 from grating import cassette
 
@@ -19,7 +19,7 @@ def lamp(v,warm,side=1):
   box((0,0,-.047),(.071,.441,.012),'warmL' if warm else 'softL',.004,.023)
   for j in (-1,1):box((0,.165*j,-.056),(.123,.012,.009),'steel',.001)
   light('Service well',(0,0,-.074),(-x*1.47,.16,-.957),11.8 if warm else 8.6,WW if warm else CW,.081,.462)
-def trunk(span,sign,warm,index):
+def trunk(span,sign,warm,index,shallow=False):
  # Inboard valves carry the thermal circuit. Outboard conduits are
  # mechanically isolated from the hull on rubber-lined clips.
  length=span-.007
@@ -85,6 +85,11 @@ def trunk(span,sign,warm,index):
   lamp(length*((j+.5)/max(1,round(length/3.3))-.5),warm,sign*(-1)**j)
  for side in (-1,1):
   # Visible below the grate, with a metal catch pan under the lines.
+  if shallow:
+   # Flat copper feeders in the 115 mm sill over the aft ramp framing.
+   box((side*.24,0,-.087),(.257,length,.025),'cu' if side<0 else 'metal')
+   box((side*.24,0,-.055),(.026,length,.016),'tealL')
+   continue
   x=side*.235
   cyl((x,0,-.218),.046,length,'cu' if side<0 else 'steel',Y,12)
   for j in range(n):
@@ -92,13 +97,16 @@ def trunk(span,sign,warm,index):
    cyl((x,y,-.218),.061,.102,'iron',Y,12)
    if j%2==0:
     box((side*.382,y,-.113),(.036,p*.62,.02),'amberL' if warm else 'tealL')
- box((0,0,-.307),(W,span,.045),'blueblk')
-def run(a,b,sign,level,index):
- with frame((0,(a+b)/2,level)):
+ if shallow:box((0,0,-.124),(W,span,.018),'blueblk')
+ else:box((0,0,-.277),(W,span,.032),'blueblk')
+def run(a,b,sign,level,index,end=None,scale=1.,shallow=False):
+ # Shear the continuous flight so both ends mate with horizontal landings.
+ dz=(end-level) if end is not None else 0
+ with frame((0,(a+b)/2,level+dz*.5),m=basis(X,Y+Z*(dz/(b-a)),Z*scale)):
   length=b-a
   grid(length)
   box((0,0,H+.027),(W,length,.054),'carbon')
-  trunk(length,sign,level<0,index)
+  trunk(length,sign,level<0,index,shallow)
 
 def endplate(name,warm):
  fbox((0,-.017,H/2),W,H,.041,'iron',.005,.029)
@@ -115,7 +123,7 @@ def turnbay(sign,level):
  with frame((X0*sign,C,level)):
   grid(W)
   box((0,0,H+.027),(W,W,.054),'iron')
-  box((0,0,-.307),(W,W,.045),'iron')
+  box((0,0,-.277),(W,W,.032),'iron')
   with frame((0,-R,0)):endplate('AVIONICS',level<0)
   with frame((sign*R,0,0),turn=90*sign):endplate('PORT' if sign<0 else 'STBD',level<0)
   lamp(-.071,level<0,sign)
@@ -137,6 +145,13 @@ def ladder(side,y,j):
   for sign in (-1,1):
    # Bulkheads end at the service runs. No slab crosses either ladder path.
    with frame((0,sign*(R-.019),0),turn=180 if sign>0 else 0):
+    if sign==(1 if not j else -1):
+     # This face opens into the stores. Box the sill below the grate and
+     # the two narrow jambs so there is no second doorway to the corridor.
+     for z0,z1 in [(A+H,-.006),(2.112,B)]:
+      fbox((0,0,(z0+z1)/2),W,z1-z0,.043,'iron',.004,.01)
+     for k in (-1,1):box((k*(W+T['entry'])/4,0,1.055),((W-T['entry'])/2,.047,2.116),'steel',.004)
+     continue
     fbox((0,0,(A+H+B)/2),W,B-A-H,.043,'iron',.003,.012)
     fbox((0,.025,1.004),W-.19,2.648,.028,'metal',.006,.059)
     for u in (-.418,.418):
@@ -170,7 +185,7 @@ def ladder(side,y,j):
     label(mark,(-.409,.052,z+.044),.046,'paint',X,Z,1)
     box((-.409,.057,z-.062),(.084,.01,.016),'amberL' if z<0 else 'tealL')
   with frame((-side*R,0,0),turn=-side*90):
-   for z0,z1 in [(A,-.009),(2.093,B+H)]:
+   for z0,z1 in [(A,B+H)]:
     fbox((0,.002,(z0+z1)/2),W,z1-z0,.041,'iron',.005,.01)
    for lvl in (A,B):
     label('DECK   01',(0,.028,lvl+.6),.066,'sign',X,Z,1)
@@ -183,10 +198,50 @@ def ladder(side,y,j):
   box((0,.326,lamp_z),(.536,.104,.057),'iron',.011)
   box((0,.326,lamp_z-.032),(.468,.057,.014),'softL',.003)
 
+def junction(x,y,z,plates):
+ with frame((x,y,z)):
+  grid(W)
+  box((0,0,H+.027),(W,W,.054),'iron')
+  box((0,0,-.277),(W,W,.032),'iron')
+  for angle,title in plates:
+   with frame(turn=angle):
+    with frame((0,-R,0)):endplate(title,False)
+  lamp(0,False)
+
+def bow():
+ # This part has a single rigid datum. The run ahead of the junction is
+ # already in assembled metres, independent of the lofted cabin extension.
+ x=T['bowX'];y=T['bowBend']-SHIFT;start=T['bow']-SHIFT
+ with frame((0,C,0),turn=-90):
+  run(-X0+R,x-R,1,B,0)
+  run(x+R,X0-R,1,B,0)
+ junction(x,C,B,[(180,'STERN')])
+ with frame((x,0,0)):run(y+R,C-R,1,B,3,scale=.937)
+ with frame((0,0,B),m=basis(X,Y,Z*.937)):junction(x,y,0,[(0,'PROW'),(90,'STBD')])
+ with frame((0,y,0),turn=-90):run(R,x-R,1,B,4,scale=.937)
+ with frame((0,0,B),m=basis(X,Y,Z*.937)):junction(0,y,0,[(180,'PLANTS'),(-90,'PORT')])
+ run(start,y-R,1,B,5,scale=.937)
+ box((x,C-R,B+1.222),(W,.04,.107),'iron')
+ with frame((0,start,B)):endplate('SENSOR BUS',False)
+
+def stern(side):
+ # Walk over the workshop shoulder and the deep hoist beams, leaving
+ # both launch trays, stabilizer feet and the rail extension cassettes clear.
+ x=T['tailX'];y=T['tailBend'];z=T['elbowHeight'];h=T['tailHeight']
+ with frame((side*X0,0,0)):run(T['end'],y-R,side,B,6,z)
+ junction(side*X0,y,z,[(180,'AFT'),(side*90,'WING')])
+ with frame((0,y,0),turn=-90*side):run(x+R,X0-R,side,z,7)
+ junction(side*x,y,z,[(0,'FWD'),(-side*90,'INBOARD')])
+ with frame((side*x,0,0)):
+  run(y+R,T['tailRise'],side,z,8,h,T['tailScale'],True)
+  run(T['tailRise'],T['tail'],side,h,9,None,T['tailScale'],True)
+  with frame((0,T['tail'],h),m=basis(-X,-Y,Z*T['tailScale'])):endplate('TAIL FRAME',False)
+  box((0,y+R,z+H*.936),(W,.042,.203),'iron')
 def build():
  part('Crew deck / Jeffries tubes')
+ bow()
+ with frame((0,C,0),turn=-90):run(-X0+R,X0-R,1,A,0)
  for level in (A,B):
-  with frame((0,C,0),turn=-90):run(-X0+R,X0-R,1,level,0)
   for side in (-1,1):
    turnbay(side,level)
    u=C+R
@@ -194,14 +249,9 @@ def build():
     for j,y in enumerate(T['ladders']):
      run(u,y-R,side,level,j+1)
      u=y+R
-    # A short landing aft of the ladder terminates against the gear well.
-    v=T['end']
-    with frame((0,(u+v)/2,level)):
-     grid(v-u)
-     box((0,0,H+.027),(W,v-u,.054),'iron')
-     box((0,0,-.307),(W,v-u,.045),'iron')
-     for i in (-1,1):box((i*(R-.018),0,H/2),(.036,v-u,H+.026),'iron')
-    with frame((0,v,level),turn=180):endplate('GEAR  /  '+('P' if side<0 else 'S'),level<0)
+    run(u,T['end'],side,level,2)
+    if level==A:
+     with frame((0,T['end'],level),turn=180):endplate('GEAR  /  '+('P' if side<0 else 'S'),True)
  for side in (-1,1):
+  stern(side)
   for j,y in enumerate(T['ladders']):ladder(side,y,j)
-

@@ -1,6 +1,6 @@
 // All artwork is vector. The silhouettes come from the same flight projections as the plan.
 import {readFileSync} from 'node:fs'
-import {earth,moon,separation,routeCoords,burnCoords,loadPlan} from '../docs/field.mjs'
+import {earth,moon,separation,tracks,routeCoords,burnCoords,burnText,chartFloor,stepKm,fmt,loadPlan} from '../docs/field.mjs'
 
 const projection=JSON.parse(readFileSync(new URL('../airframe-data.js',import.meta.url),'utf8').split('const outerLines=')[1])
 const series=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
@@ -67,14 +67,14 @@ export function flowMap(){
     <text class="diagram-mark" x="70" y="567">Plant power</text>`,'data-stream="all"')
 }
 
-// Front elevation from the design. The recovery hose below it is a proposed fitting.
+// The pickup hose is drawn below the bow projection.
 export function waterRig(){
   const {paths,ppm,box}=projection.front
   const scale=446/(ppm*box[2])
   const plating=['#132839','#1a3447','#264458','#446177','#506e84','#f8b334']
   const vessel=paths.map((p,i)=>p?`<path d="${p}" fill="${plating[i]||'#d9e9f3'}" fill-rule="evenodd" stroke="${i?'#0a1824':'#b1cdda'}" stroke-width="${i?1.4:4}"/>`:'').join('')
   const wave=y=>`M-16 ${y}q15 -8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0`
-  return figure('hose',520,364,'Proposed hover pickup, bow elevation',
+  return figure('hose',520,364,'Raw water pickup in hover, bow elevation',
     'The hose hangs below the belly, away from engine wash. A submerged screen stays beneath the troughs while a reel takes up the changing distance to the surface.',
     `<g class="diagram-mark" fill="#b9cbd3"><text x="260" y="31">Bow elevation</text></g>
     <g transform="translate(37 5) scale(${scale})">${vessel}</g>
@@ -88,15 +88,15 @@ export function waterRig(){
     <g class="sketch-label"><text x="409" y="181">Reel + shutoff</text><text x="101" y="210">Air gap</text>
     <text x="112" y="304">Intake screen</text><text x="407" y="268">Wave trough</text></g>
     <path d="M389 251V236L385 242M389 236L393 242" stroke="#74e1d9" fill="none" stroke-width="1.5"/>
-    <text x="260" y="346" class="diagram-mark">Concept · hose length schematic</text>`)
+    <text x="260" y="346" class="diagram-mark">Hose payout varies with swell</text>`)
 }
 
 export function stepPlot(){
   const {paths,ppm,box}=projection.top
   const width=box[2]*ppm, height=box[3]*ppm
   const pos=i=>56+100*i
-  return figure('translations',512,193,'Five successive positions during four jump steps',
-    'Each outline is the same ship, translated sideways by the field. Upward arrows stay parallel and equal because the local velocity stays constant.',
+  return figure('translations',512,193,'Eastbound jump, first four pulses',
+    `Intrepid advances east by ${fmt(stepKm,7)} km per pulse. The arrows show a constant northward velocity of 20 km/s.`,
     `<defs><g id="scout" transform="scale(${74/height}) translate(${-width/2} ${-height/2})">
     <path stroke="currentColor" stroke-width="52" stroke-linejoin="round" fill="currentColor" fill-opacity=".3" d="${paths[0]}"/>
     <path d="M${width/2} 260V${height-200}" stroke="currentColor" stroke-width="32"/></g></defs>
@@ -109,9 +109,9 @@ export function stepPlot(){
 }
 
 export function transitPlot() {
-  const {from,to,y}=routeCoords('chord')
+  const {from,to,y}=routeCoords('lunar')
   return figure('transit',580,525,'Earth and Moon jump exclusion regions',
-    'The Moon is within Earth’s exclusion circle. The shortcut starts and ends outside both circles but crosses Earth’s exclusion.',
+    tracks.lunar.name+'. '+tracks.lunar.note,
     `<defs>
       <pattern id="shade" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V11" stroke="#587d96" stroke-width="1"/></pattern>
     </defs>
@@ -128,7 +128,7 @@ export function transitPlot() {
       <g id="arrival" transform="translate(${to} ${y})"><path d="M-11 -9 6 0 -11 9Z" fill="currentColor"/></g>
     </g>
     <path d="M20 477V486H70V477" stroke="#b3c5cf" stroke-width="2" fill="none"/>
-    <text x="20" y="508" style="text-anchor:start" class="diagram-mark">100,000 km</text>`,'data-track="chord"')
+    <text x="20" y="508" style="text-anchor:start" class="diagram-mark">100,000 km</text>`,'data-track="lunar"')
 }
 
 // Small typographic markers, not observational imagery.
@@ -195,16 +195,16 @@ export function bedSection(){
     <path d="M171 359H201V366H171Z" stroke="#69ddd1" stroke-width="1.5" fill="#192e40"/>
     <path d="M176 359V366M181 359V366M186 359V366M191 359V366M196 359V366" stroke="#69ddd1"/>
     <g class="diagram-mark"><text x="84" y="412">Meter</text><text x="186" y="412">Screen</text></g>
-    <text x="293" y="405" style="text-anchor:start" class="diagram-mark">Proposed section</text>`)
+    <text x="293" y="405" style="text-anchor:start" class="diagram-mark">Feed outlets</text>`)
 }
 
 export function burnPlot(){
-  const cursor=burnCoords(0)
-  const points=Array.from({length:241},(_,s)=>s).concat(loadPlan().flight.untilCap).sort((a,b)=>a-b).map(burnCoords)
+  const cursor=burnCoords(0), switchTime=loadPlan().flight.untilCap
+  const points=Array.from({length:241},(_,s)=>s).concat(switchTime).sort((a,b)=>a-b).map(burnCoords)
   const line=k=>'M'+points.map(p=>p.x.toFixed(2)+' '+p[k].toFixed(2)).join('L')
-  const change=burnCoords(loadPlan().flight.untilCap).x
+  const change=burnCoords(switchTime).x
   return figure('burn-plot',502,297,'Initial acceleration and combined thrust over four minutes',
-    'Acceleration rises to ten g after fifty-six seconds. From there, it stays constant while combined thrust falls with mass. The vertical cursor selects the time shown below.',
+    `The governor takes over at ${fmt(switchTime,2)} seconds. Acceleration holds at 10 g as combined thrust falls from 200 MN to ${burnText(240).burnForce} by the fourth minute.`,
     `<g class="diagram-mark">
       <text x="84" y="24" style="text-anchor:start" fill="#f8b334">Acceleration · g</text>
       <text x="84" y="154" style="text-anchor:start" fill="#69ddd1">Thrust · MN</text>
@@ -214,7 +214,7 @@ export function burnPlot(){
     <g fill="none" stroke="#456179" stroke-width="1.2"><path d="M468 44H84V104H468M468 175H84V247H468"/></g>
     <g font-size="15" fill="#c2cfd8" style="text-anchor:end">
       <text x="72" y="49">10.0</text><text x="72" y="109">9.5</text>
-      <text x="72" y="180">200</text><text x="72" y="252">170</text>
+      <text x="72" y="180">200</text><text x="72" y="252">${chartFloor}</text>
     </g>
     <path d="M${change} 36V116M${change} 166V253" stroke="#91a8b8" stroke-width="1.8" stroke-dasharray="4 4"/>
     <path d="${line('upper')}" stroke="#f8b334" stroke-width="3" fill="none"/>
