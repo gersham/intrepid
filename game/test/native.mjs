@@ -13,6 +13,7 @@ import {createHash} from 'node:crypto'
 import {createRequire} from 'node:module'
 import {playSurvey} from './play-survey.mjs'
 import {start} from '../runtime.mjs'
+import {loadStage} from '../graphics.mjs'
 import {saveGame,loadGame,step} from '../core.mjs'
 
 const W=Number(process.env.WIDTH||1280),H=Number(process.env.HEIGHT||Math.round(W*9/16))
@@ -113,7 +114,12 @@ const readBinary=async()=>{
   const b=readFileSync(process.env.GAME_MODEL)
   return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
 }
-const app=start(doc,{animate:false,readBinary,load:controlsOnly?testRig:undefined})
+async function loadTestStage(canvas,options){
+  const graphics=await loadStage(canvas,options)
+  trackRadiance(graphics.stage.renderer)
+  return graphics
+}
+const app=start(doc,{animate:false,readBinary,load:controlsOnly?testRig:loadTestStage})
 const get=()=>app.read().s
 const dispatch=(type,args={})=>app.dispatch({type,...args})
 const frame=(dt=.1)=>app.frame(dt)
@@ -214,6 +220,33 @@ function quayViews(graphics,s){
   }
 }
 
+// Inspect the resolved half-float image, before glow spreads a bad sample
+// through the lower-resolution levels. The 8-bit screenshot hides NaNs.
+let radiance,readback
+function trackRadiance(renderer){
+  const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
+  if(!hdr)return
+  const set=renderer.setRenderTarget
+  renderer.setRenderTarget=function(target,...args){
+    if(target?.texture.name==='Intrepid / radiance')radiance=target
+    return set.call(this,target,...args)
+  }
+}
+function verifyRadiance(id,renderer){
+  assert.ok(radiance,'Missing HDR target for '+id)
+  const {width,height}=radiance
+  assert.equal(radiance.texture.type,THREE.HalfFloatType)
+  const count=width*height*4
+  if(!readback||readback.length!==count)readback=new Uint16Array(count)
+  readback[0]=0x7e00 // fail if the driver skips the read
+  renderer.readRenderTargetPixels(radiance,0,0,width,height,readback)
+  for(let i=0;i<count;i++){
+    // A half with all five exponent bits set is infinity or NaN.
+    if((readback[i]&0x7c00)===0x7c00)
+      assert.fail(id+' non-finite radiance at '+((i>>2)%width)+','+(height-1-Math.floor(i/4/width))+' channel '+(i%4))
+  }
+}
+
 function checkFrame(id) {
   const {s,page,markers,graphics}=app.read()
   assert.notEqual(page,'fault')
@@ -228,6 +261,7 @@ function checkFrame(id) {
     compass(id,graphics,s)
   }
   sample(id,graphics)
+  if(process.env.CHECK_FINITE||(radiance&&id==='skim'))verifyRadiance(id,graphics.stage.renderer)
   const data=new Uint8Array(W*H*4)
   gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data)
   const pic=new PNG({width:W,height:H})

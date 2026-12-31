@@ -51,10 +51,10 @@ npm run controls --prefix game
 SURVEY_RUN=1 node game/build.mjs --test dock-feed skim moon-lab atmosphere-orchard
 SURVEY_RUN=1 SABLE=1 node game/build.mjs --test rings-entry rings-post registered brass-key
 SURVEY_RUN=1 COMPASS=1 node game/build.mjs --test interior-lab interior-lounge interior-bay mess
-SURVEY_RUN=1 CHECK_QUALITY=1 node game/build.mjs --test orbit-eva clerk inspector porter planter atmosphere-eva
+SURVEY_RUN=1 CHECK_QUALITY=1 CHECK_FINITE=1 node game/build.mjs --test orbit-eva clerk inspector porter planter skim atmosphere-eva
 ```
 
-The first command runs the unit and component tests serially. The second flies both expeditions with keyboard and click events against a simulated display. The third uses a real EGL renderer and the model, drawing only the requested inspection frames. Add `SABLE=1` to the controls or survey run to take the optional detour through the sorting room, complete the postal run and return to the lounge. The compass run records 60 frame hashes across four rooms and connecting spaces for visibility checks. Use the same driver, seed and resolution when comparing them. The final run switches lens settings, checks the exposure at Estuary and records eye-level views in the exchange. The native graphics driver is optional. Images and instrument layouts go under `renders/work/game`.
+The first command runs the unit and component tests serially. The second flies both expeditions with keyboard and click events against a simulated display. The third uses a real EGL renderer and the model, drawing only the requested inspection frames. Add `SABLE=1` to the controls or survey run to take the optional detour through the sorting room, complete the postal run and return to the lounge. The compass run records 60 frame hashes across four rooms and connecting spaces for visibility checks. Use the same driver, seed and resolution when comparing them. The final run switches lens settings, checks the exposure at Estuary and records eye-level views in the exchange. The fuel scoop check scans the resolved HDR image for non-finite pixels before the glow pass. With `CHECK_FINITE=1` the test requires HDR and scans every captured frame. The native graphics driver is optional. Images and instrument layouts go under `renders/work/game`.
 
 For an isolated browser check, install Python Playwright and its bundled Chromium in a test environment. The runner fulfils just the issued HTML and model requests from disk. No HTTP listener or existing browser profile is used.
 
