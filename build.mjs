@@ -285,6 +285,10 @@ for(const passage of [1.4,1.6,1.8]){
   const end=throat+s.engine.nozzle,wingEnd=s.hullHalfWidths[6][0]
   assert.equal(Math.max(...torch.vertices.map(v=>v[1])),end)
   close(end-wingEnd,3)
+  const lip=torch.vertices.filter(([,y])=>y===end).map(([x])=>Math.abs(x))
+  assert.equal(lip.length,2)
+  close(Math.max(...lip),offset+s.engine.exitWidth/2)
+  close(Math.min(...lip),offset-s.engine.exitWidth/2+s.engine.exitInset)
   assert(end+.42<s.cargoHatches.station)
   for(const [x,y] of torch.vertices){
    if(y<=wingEnd)assert(Math.abs(x)<beam(y))

@@ -49,7 +49,7 @@
  "outboardWing":{"root":14.42,"blend":1.55,"datum":1.25,"leadingScale":0.61,"trailingScale":0.29,"run":7.7,"flapChord":0.79},
  "stabilizers":{"root":[5.62,7.7],"cant":32,"sections":[[-1.05,61.6165,77.5289,0.731],[0,63.16,77.72,0.622],[1.55,65.4385,78.0021,0.457],[6.35,72.4945,78.8757,0.209],[8.34,75.4198,79.23788,0.109]]},
  "torchAccess":{"fore":55.15,"aft":57.62,"casing":[[54.5,1.7],[58,1.55]]},
- "engine":{"throat":71,"offset":12.3,"diameter":3.6,"length":19,"nozzle":8.5,"exitWidth":5.6,"exitHeight":2.25,"louvres":4},
+ "engine":{"throat":71,"offset":12.3,"diameter":3.6,"length":19,"nozzle":8.5,"exitWidth":5.6,"exitInset":0.5,"exitHeight":2.25,"louvres":4},
  "cargoEdge":8.56,
  "crewHeight":2.5,
  "mechanicalDepths":[[0,0.7],[4,1.45],[16,1.8833333333333333],[24.66666666666667,2.1],[29,2.26875],[42,3],[54,3],[61,2.9]],

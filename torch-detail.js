@@ -21,12 +21,15 @@ function torchDetails(){
   unit+=band(15.17,1.69,.72,copper)
   unit+=line('M-1.28 16.2L-.61 17.6V19M1.28 16.2L.61 17.6V19M0 16.2V19',ice,.075)
   unit+=band(17.76,.93,.25)+band(18.45,.93,.25)
-  const {exitWidth:w,louvres,nozzle,length}=s.engine
-  const r=w/2-.11,end=length+nozzle
-  unit+=plate(`M-.84 19H.84L${r} ${end-1.35}H${-r}Z`,'#142639',ice)
-  for(let j=-3;j<=3;j++)unit+=line(`M${j*.22} 19.2L${j*r*.29} ${end-1.38}`,steel,.064)
-  unit+=band(19.46,1.12,.22,copper)+band(end-1.3,r,1.2,copper)
+  const {louvres,nozzle,length}=s.engine
+  const {width,centre}=torchOutlet(sign)
+  const r=width/2-.11,end=length+nozzle,shift=centre-x
+  unit+=plate(`M-.84 19H.84L${shift+r} ${end-1.35}H${shift-r}Z`,'#142639',ice)
+  for(let j=-3;j<=3;j++)unit+=line(`M${j*.22} 19.2L${shift+j*r*.29} ${end-1.38}`,steel,.064)
+  unit+=band(19.46,1.12,.22,copper)
+  unit+=`<g transform="translate(${shift} 0)">`+band(end-1.3,r,1.2,copper)
   for(let j=0;j<louvres;j++)unit+=line(`M${.13-r} ${end-1.18+(j+.18)*1.03/louvres}h${2*r-.26}`,ice,.09)
+  unit+='</g>'
   out+=`<g transform="translate(${x} ${start})">${unit}</g>`
  }
  return out
