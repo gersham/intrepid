@@ -159,6 +159,14 @@ for (const z of [-.67, -.6, -.52, -.3, .1, 1]) {
   const on = seen([0, .5, stations.at(-1) + z], [0, .5, 40], { zone: 'ramp', ...down });
   assert.deepEqual(bay.filter(name => !on.has(name)), [], 'Part of the bay is off at the lip of the ramp');
 }
+// The pack over the front wall of the bay stops the sky at the joint in the
+// ceiling. The other packs are out of sight, and so are all of them forward.
+const packs = Object.keys(manifest.groups).filter(name => /^Machinery \/ Magazine [A-Z]$/.test(manifest.groups[name]));
+const over = packs.filter(name => manifest.bounds[name][0][2] < bayStairs.fore && manifest.bounds[name][1][2] > bayStairs.fore).map(name => manifest.groups[name]);
+assert(over.length === 1 && packs.length > 1);
+for (const [zone, z] of [['deck', 64.4], ['deck', 73.8], ['ramp', 74.4]])
+  assert.deepEqual([...seen([1, -.96, z], [1, 4, 61], { zone, ...down })].filter(name => /Magazine [A-Z]$/.test(name)), over);
+assert(!over.some(name => seen([0, 1.5, 30], [0, 1.5, 60], { zone: 'deck' }).has(name)));
 // The gap around the belly plug shows the fore lift from right underneath.
 const lift = 'Crew deck / Fore lift';
 assert(seen([0, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));

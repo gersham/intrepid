@@ -93,8 +93,9 @@ const outboard = /^(Airframe \/ (Magazine|Watch posts|Atmosphere processors|Orbi
 const beside = /^((Airframe|Machinery) \/ Escape |Airframe \/ Overhaul deck)/;
 // Keep unknown groups, the articulated stern, lower gear and underbody.
 // The latter are visible underneath the ramp on approach from the apron.
+// The ventral trays stay on: joints beside the stairs show them in a line.
 const upperWorks = /^(Roof lift \/|Crew deck \/ Fore lift)/;
-const underbody = /^Airframe \/ (Tip emitters|Ventral|Fuel covers|Boarding socket|Landing |Doors)/;
+const underbody = /^Airframe \/ (Tip emitters|Fuel covers|Boarding socket|Landing |Doors)/;
 const shell = /^(Airframe \/ (Hull|Stern)|Crew deck \/ Jeffries tubes|Machinery \/ (Deck services|Tanks \/ .+))$/;
 const rooms = /^(Crew deck \/ (Workshop|Transit \/ .+|Pressure frames)|Vehicle deck \/ (Hold|Survey APC))$/;
 // Compartments with no opening to the outside, seen only through an open
@@ -109,6 +110,9 @@ const storeroom = /^Crew deck \/ (Port|Starboard) stores$/;
 // the skyline from further along.
 const belly = -.6;
 const beneath = new Vector3(2, 8, 2), along = new Vector3(28, 8, 28), round = new Vector3(14, 8, 14);
+// The body of the mission pack over the front wall of the bay shuts out the
+// sky above the joint in the ceiling there.
+const pack = /^(Machinery \/ Magazine|Airframe \/ Survey) [A-Z]$/;
 // Stowed behind closed covers for as long as the ship flies.
 const stowed = /^Airframe \/ (Landing gear|Ramp actuator)/;
 const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
@@ -116,7 +120,7 @@ const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
 export function makeWalkView(ship, meta, apron) {
   const sliders = new Map((meta.gates ?? []).map(part => [part.name, part]));
   const frustum = new Frustum(), view = new Matrix4();
-  const bits = new Map();
+  const bits = new Map(), cover = new Set();
   let hold = -1, well = null;
   const fore = [], upper = [], lower = [], outer = [], near = [], closed = [], inner = [], lift = [], gear = [], pods = [];
   const doors = [], fixed = [], hidden = [], swapped = [], ports = [];
@@ -154,6 +158,7 @@ export function makeWalkView(ship, meta, apron) {
     if (!area) return;
     const slider = sliders.get(node.name), bounds = box(node.name);
     bits.set(node, sectionBit(node.name));
+    if (pack.test(area) && bounds?.min.z < bayStairs.fore && bounds.max.z > bayStairs.fore) cover.add(node);
     if (slider && bounds) {
       // The manifest box is at the exported rest pose. Include the entire
       // stroke, in either direction, without taking ownership of the door.
@@ -253,7 +258,7 @@ export function makeWalkView(ship, meta, apron) {
       // The baked table overrules the names: a later export may open a seam.
       const drop = node => { if (!cell || !inCell(cell, bits.get(node))) hide(node); };
       if (cell || above) {
-        for (const node of outer) drop(node);
+        for (const node of outer) if (!above || !cover.has(node)) drop(node);
         for (const { node, bounds } of near) if (above || !bounds.containsPoint(eye)) drop(node);
       }
       if (above) for (const node of upper) drop(node);

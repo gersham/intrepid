@@ -91,6 +91,7 @@ export function sightCheck({ship,stage,state,camera,action,model,controls},gl,ca
   }
   function save(label){
     mkdirSync(env.SIGHT_DIR,{recursive:true})
+    image(kept,true)  // The blame reuses this buffer.
     for(const [tag,pixels] of [['full',full],['kept',kept]]){
       const png=new PNG({width:W,height:H})
       for(let y=0;y<H;y++)png.data.set(pixels.subarray(y*W*4,(y+1)*W*4),(H-1-y)*W*4)
