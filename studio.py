@@ -121,7 +121,7 @@ def stills(opts):
             batch(OPTICS,'.16',lighting='survey')
             batch(POSTS,'.22','day')
             run(PY,'-Bu','model/render.py','payload','--stage','orbit','--lighting','polar','--width','2880',
-                '--samples','128','--out','final','--exposure','-.26',*opts.device,INTREPID_LOADOUT='missiles,survey')
+                '--samples','128','--out','final','--exposure','-.26',*opts.device,INTREPID_LOADOUT='missiles,survey,missiles')
         elif group == 'living':
             batch(COMMAND + ' ' + QUARTERS, '.19')
         elif group == 'inside':
@@ -205,9 +205,10 @@ def main():
     elif opts.task == 'geometry':
         for script in ('refit_check','gear_check','rock_check','mechanism_check','clearance','hold_check','freight_check','ramp_check','airframe_check','stern_check','maintenance_check','fuel_check','tank_check','lockcheck'):
             run(PY, '-Bu', f'model/{script}.py', *(['--full'] if script in ('lockcheck','fuel_check') else []))
-        # Cover both sockets and the optional shorter installation as well as
-        # the fitted pair, using the same bay locations as the rendered model.
-        run(PY, '-Bu', 'model/clearance.py', INTREPID_LOADOUT='survey,survey')
+        # Exercise the two limits of the interchangeable deck as well as
+        # the patrol fit above and the shorter commissioning installation.
+        for pack in ('survey','missiles'):
+            run(PY, '-Bu', 'model/clearance.py', INTREPID_LOADOUT=','.join([pack]*3))
         run(PY, '-Bu', 'model/clearance.py', INTREPID_MAGAZINE='16')
     elif opts.task == 'locations':
         run('node', 'site/build.mjs')

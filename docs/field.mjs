@@ -15,7 +15,7 @@ export function assay(planet, methanePercent=giants[planet].methane) {
 
 // Each propulsion tank has a screened pellet bed and a separate liquid pickup.
 // The packing limit leaves insufficient clearance for the tank fittings.
-export const refit={volume:1126.384132,crewWater:27.130566,bedFraction:.50,packing:.60,
+export const refit={volume:1116.124437,crewWater:27.130566,bedFraction:.50,packing:.60,
   waterFill:.98,graphiteDensity:1.70,waterDensity:.9982}
 export const example={loadCase:'reference',volume:300,planet:'neptune',methane:5,capture:90,
   waterYield:45,crew:false,payload:0}

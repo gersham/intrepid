@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {tankFigures} from './tanks.mjs'
+import {tankFigures,installedStores} from './tanks.mjs'
 import {flowMap,planetArt,waterRig,bedSection,burnPlot,stepPlot,transitPlot} from './field-figures.mjs'
 import {example,loadText,assay,giants,fmt,patrol,passageText,powerText,burnText,stepText,routeText,
   routeHours,earth,moon,power,torch,jump,reference,ratings,peakAllocation,jetTW,effectiveTW,torchLimits,passage,nominal,capacityKg} from '../docs/field.mjs'
@@ -91,7 +91,7 @@ function comparisons(icon){
 }
 
 export function publishGuides({put,stamp,icon,e,byId,register}) {
-  const installed=ratingText()
+  const installed={...ratingText(),...installedStores()}
   function photo(key,hero=false) {
     const p=byId.get(key)
     assert(p,'Unknown plate '+key)

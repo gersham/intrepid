@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {vessels} from '../viewer/tanks.js'
 import {viewRoute} from '../viewer/routes.js'
-import {fmt,refit} from '../docs/field.mjs'
+import {fmt,refit,loadPlan,example} from '../docs/field.mjs'
 
 const banks=[
   ['A','Upper hull','attictanks','atticcut',46],
@@ -52,6 +52,27 @@ export function tankRegister(file){
   assert(Math.abs(sum('volume')-refit.volume)<1e-6)
   assert(Math.abs(sum('water',true)-refit.crewWater)<1e-6)
   return {csv,groups,a23:byId.get('A23C'),sum}
+}
+
+// Use the same fitted load as the bridge calculator for the static copy.
+// Those figures must remain valid when the reader edits the planning case.
+export function installedStores(){
+  const {carbon,water,total,space,flight}=loadPlan()
+  const withCrew=loadPlan({...example,crew:true})
+  const dense=loadPlan({...example,loadCase:'bound'})
+  const cubic=v=>fmt(v,3)+' m³'
+  const tonnes=t=>fmt(t,3)+' t'
+  const litres=v=>fmt(v*1000,0)+' L'
+  return {
+    SOLIDS:cubic(space.solid), CARBON_MASS:tonnes(carbon),
+    TORCH_WATER:cubic(space.liquid), TORCH_WATER_MASS:tonnes(water),
+    TORCH_LITRES:litres(space.liquid), CREW_LITRES:litres(refit.crewWater),
+    ALL_LITRES:litres(space.liquid+refit.crewWater),
+    REFERENCE_MASS:tonnes(total), LINER_TOTAL:cubic(space.v),
+    BETWEEN:cubic(space.pores), OCCUPIED:cubic(space.solid+space.liquid),
+    HEADSPACE:cubic(space.margin), PACKED_MASS:tonnes(dense.total),
+    INITIAL_G:fmt(flight.acceleration,2)+' g', CREW_G:fmt(withCrew.flight.acceleration,2)+' g'
+  }
 }
 
 export function tankFigures(register,{e,icon,byId}){

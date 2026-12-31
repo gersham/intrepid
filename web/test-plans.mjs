@@ -88,10 +88,10 @@ assert.equal(picker.hidden,false)
 assert.equal(picker.querySelectorAll('optgroup').length,5)
 const options=[...picker.querySelectorAll('option')].filter(o=>o.value)
 assert.deepEqual(options.map(o=>o.value).sort(),tanks.map(c=>c.id).sort())
-assert.match(byID('area').textContent,/1,125\.391 t propellant/)
-assert.match(byID('info').textContent,/Reference load.*1,126\.384 m³.*574\.456 t graphite.*550\.935 t water.*27,131 L.*579,059 L/)
+assert.match(byID('area').textContent,/1,115\.140 t propellant/)
+assert.match(byID('info').textContent,/Reference load.*1,116\.124 m³.*569\.223 t graphite.*545\.917 t water.*27,131 L.*574,032 L/)
 assert.match(byID('plan').textContent,/30% GRAPHITE.*20% PORE WATER.*29% FREE WATER.*21% MARGIN/s)
-assert.match(byID('plan').textContent,/9\.596 g.*9\.475 g/s)
+assert.match(byID('plan').textContent,/9\.642 g.*9\.520 g/s)
 assert.equal(drawingHash({id:'tankage'}),'#tankage')
 const examples=new Map()
 for(const c of tanks){
@@ -274,7 +274,7 @@ assert.match(byID('spec').textContent,/450 c jump.*10 g limit/)
 assert.match(byID('ratings').textContent,/below 10⁻¹¹ s⁻² from entry through exit/)
 assert.match(byID('ratings').textContent,/days at cruise/)
 assert.match(byID('ratings').textContent,/90 days.*5\.2 kg of antimatter.*100× thrust.*360 GW.*450 GW apiece/)
-assert.match(byID('ratings').textContent,/2 × 100 MN.*200 MN.*9\.596 g.*9\.475 g/)
+assert.match(byID('ratings').textContent,/2 × 100 MN.*200 MN.*9\.642 g.*9\.520 g/)
 assert.match(byID('ratings').textContent,/matter–antimatter.*graphite pellets.*methane.*hydrogen/i)
 assert.match(evaluate("systemNote('scoopP')"),/No hydrogen is stored/)
 assert.match(evaluate("systemNote('tankP1')"),/flooded graphite bed/)
@@ -379,6 +379,21 @@ delete preRefit.engine.exitInset
 preRefit.engine.nozzle=5.5
 await loadPlan(preRefit)
 assert.deepEqual(currentPlan(),saved)
+// A plan saved between the nozzle extension and the sloped deck used a
+// scalar roof height and stepped the second pack up above the first.
+const stepped=structuredClone(saved)
+stepped.name='Meridian'
+stepped.overhaulDeck=6.06
+stepped.magazine={host:'eng',station:58,width:3.98,length:4.44,base:2.88,
+ roof:5.45,missileLength:2,doors:4,perDoor:9,doorSpan:[1.9,2.1],pitch:[.605,.665]}
+stepped.missionBays=[
+ {id:'A',station:58,rise:.207,default:'missiles',host:'eng'},
+ {id:'B',station:72.4,rise:1.6,default:'missiles',host:'bay'}
+]
+delete stepped.rooms.magazineC
+delete stepped.engine.exitInset
+await loadPlan(stepped)
+assert.deepEqual(currentPlan(),{...saved,name:'Meridian'})
 const legacy=structuredClone(saved)
 delete legacy.roofLift
 delete legacy.reactantPorts

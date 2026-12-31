@@ -4,7 +4,7 @@
       <div class="story">
         <h2 id="flow-title">Torch supplies</h2>
         <p class="standfirst">Before departure, check the graphite and torch water against the burn plan. Enter both plant feeds separately in the <a href="../power/#antimatter">plant log</a>.</p>
-        <p>The <a href="../power/#plants">two power plants</a> supply electricity. The torches use it to ionise the feed and accelerate the plasma aft. Each torch develops 100 MN. With the reference load aboard, Intrepid accelerates at 9.60 g before the <a href="../power/#thrust">10 g governor</a> takes over.</p>
+        <p>The <a href="../power/#plants">two power plants</a> supply electricity. The torches use it to ionise the feed and accelerate the plasma aft. Each torch develops 100 MN. With the reference load aboard, Intrepid accelerates at {{INITIAL_G}} before the <a href="../power/#thrust">10 g governor</a> takes over.</p>
         <p>The <a href="../power/#steps">jump drive</a> draws {{JUMP_DRAW}} from the plants for the entire crossing. The torch tanks stay at their entry levels until the next burn.</p>
         <h3>Stored and direct feeds</h3>
         <p>A <a href="#stores">screened basket</a> holds graphite pellets under water. Separate meters feed the vaporisers. During a scoop pass the separator and the methane cracker send hydrogen straight to the torches. The ship carries no hydrogen tanks.</p>
@@ -149,9 +149,9 @@
         <p>The basket occupies half the tank. At 60% packing, solid graphite takes up 30% of the liner volume. Water occupies 20% between the pellets and another 29% above the bed.</p>
         <p>The pellet meter drains entrained water back to the liquid circuit. Separate pumps keep water moving through the screen in free fall. The watch can vary the two feeds independently.</p>
         <dl class="values inventory">
-          <div><dt>Graphite</dt><dd>337.915 m³ · 574.456 t</dd></div>
-          <div><dt>Torch water</dt><dd>551.928 m³ · 550.935 t</dd></div>
-          <div><dt>Reference load</dt><dd>1,125.391 t</dd></div>
+          <div><dt>Graphite</dt><dd>{{SOLIDS}} · {{CARBON_MASS}}</dd></div>
+          <div><dt>Torch water</dt><dd>{{TORCH_WATER}} · {{TORCH_WATER_MASS}}</dd></div>
+          <div><dt>Reference load</dt><dd>{{REFERENCE_MASS}}</dd></div>
         </dl>
       </div>
       <figure>
@@ -163,7 +163,7 @@
       <div class="story">
         <span class="label">Upper hull &nbsp; / &nbsp; Centreline</span>
         <h3 id="cell-title">Inside A23C</h3>
-        <p class="standfirst">Tank A23C sits on the centreline above the main deck. Its screen separates the pellet bed from the water pickup.</p>
+        <p class="standfirst">A23C runs across the ship in the gap between mission bays A and B. A second tank, A24C, fills the gap between B and C. Each screen keeps the graphite pellets clear of the water pickup.</p>
         <p>A23C carries <strong>{{WATER}}</strong> of water at reference fill. Of that, {{FREE}} sits outside the bed and {{PORES}} fills the gaps between pellets.</p>
         <div class="actions">
           <a class="link" href="../viewer/#attictanks?tank=A23C">{{ICON:cube}} A23C in 3D {{ICON:upRight}}</a>
@@ -193,7 +193,7 @@
           <h3 id="register-title">Find a tank</h3>
           <p>The first letter identifies the bank. The last puts the tank to port (P), starboard (S) or on the centreline (C). Stations measure distance aft in metres. A wing tank appears on two levels of the plan and counts once.</p>
           <figure>{{photo:fuelcut}}
-            <figcaption><span>Plate D</span> Gold and teal mark the two propulsion feeds. The six blue tanks under the forward deck carry <strong>27,131 L</strong> for the crew.</figcaption>
+            <figcaption><span>Plate D</span> Gold and teal mark the two propulsion feeds. The six blue tanks under the forward deck carry <strong>{{CREW_LITRES}}</strong> for the crew.</figcaption>
           </figure>
         </div>
         <div class="tank-card">
@@ -219,12 +219,12 @@
     <div class="split lower">
       <div class="story">
         <h3>Liner volume</h3>
-        <p>The liners enclose <strong>1,126.384 m³</strong>. Water fills 225.277 m³ of space between the pellets. Count this volume once when reconciling the two feed inventories.</p>
-        <p>Graphite and water occupy 889.843 m³. Keep the remaining 236.541 m³ clear for fittings and expansion.</p>
+        <p>The liners enclose <strong>{{LINER_TOTAL}}</strong>. Water fills {{BETWEEN}} of space between the pellets. Count this volume once when reconciling the two feed inventories.</p>
+        <p>Graphite and water occupy {{OCCUPIED}}. Keep the remaining {{HEADSPACE}} clear for fittings and expansion.</p>
       </div>
       <div class="story">
         <h3>Packing limit</h3>
-        <p>The packing limit on the worksheet is <strong>1,406.738 t</strong>. At that density the bed takes up 62.5% of each liner. Only 1.25% of the volume remains clear, too little for the fittings.</p>
+        <p>The packing limit on the worksheet is <strong>{{PACKED_MASS}}</strong>. At that density the bed takes up 62.5% of each liner. Only 1.25% of the volume remains clear, too little for the fittings.</p>
         <p>Use the 50% bed for flight. Check the loaded mass against lift, trim and landing limits. Allow for the climb reserve before committing to a surface pickup.</p>
       </div>
     </div>
@@ -255,7 +255,7 @@
           <input type="range" name="waterYield" min="20" max="95" step="5" value="45"></label>
         <label class="adjust">Additional payload <b>{{read:payload}}</b>
           <input type="range" name="payload" min="0" max="300" step="5" value="0"></label>
-        <label class="check"><input type="checkbox" name="crew"><span>Include full crew water<br>27,131 L in six tanks</span></label>
+        <label class="check"><input type="checkbox" name="crew"><span>Include full crew water<br>{{CREW_LITRES}} in six tanks</span></label>
         <div class="quick">
           <span>{{read:total}} stored &nbsp;·&nbsp; {{read:acceleration}}</span>
           <span>Gas {{read:carbonTime}} &nbsp;·&nbsp; Water {{read:waterTime}}</span>
@@ -324,8 +324,8 @@
     <div class="split lower">
       <div class="story">
         <h3>Water inventory</h3>
-        <p>Enter water at 998.2 kg/m³ at 20 °C and graphite at 1,700 kg/m³. The reference load carries 551,928 L of torch water. Six separate forward tanks add 27,131 L for the crew, bringing the total to 579,059 L.</p>
-        <p>The planner adds crew water to departure mass only. Filling those six tanks lowers the initial acceleration from 9.60 g to 9.47 g before any cargo goes aboard.</p>
+        <p>Enter water at 998.2 kg/m³ at 20 °C and graphite at 1,700 kg/m³. The reference load carries {{TORCH_LITRES}} of torch water. Six separate forward tanks add {{CREW_LITRES}} for the crew, bringing the total to {{ALL_LITRES}}.</p>
+        <p>The planner adds crew water to departure mass only. Filling those six tanks lowers the initial acceleration from {{INITIAL_G}} to {{CREW_G}} before any cargo goes aboard.</p>
       </div>
       <div class="story">
         <h3>Processing time</h3>
