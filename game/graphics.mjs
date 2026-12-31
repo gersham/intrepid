@@ -137,16 +137,17 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   stage.scene.add(world,stream)
   const layers=[]
   const cached=new WeakSet()
-  const sight=sightlines(ship,meta,state,world,ground.parent)
+  const sight=sightlines(THREE,ship,meta,state,world,ground.parent)
   const light=orbitalLight(stage.scene)
   let display=null,berthLens=0,lit=false
   // The ship's two feeds normally only see things a few ship lengths away.
   // Extend those two frusta for this scene without altering the viewer.
-  stage.scene.onBeforeRender=(_renderer,_scene,cam)=>{
+  stage.scene.onBeforeRender=(renderer,_scene,cam)=>{
     pressure.set(cam===camera?alarm:0)
     if(cam===camera)light.before(state,lit,berthLens)
     landscape.before(cam)
-    sight.before(cam)
+    const shadow=renderer.shadowMap
+    sight.before(cam,shadow.autoUpdate||shadow.needsUpdate)
     if(cam.layers.mask===(1<<exteriorLayer)){
       if(cam.far<FAR){cam.far=FAR;cam.updateProjectionMatrix()}
       if(cam.aspect===4){
@@ -283,6 +284,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   function render(s,dt,{title=false,orbit=null,reduce=false,lens=null}={}){
     time+=dt
     shake*=Math.exp(-5*dt)
+    if(s.place==='berth'&&!title&&!reduce)yards.advance(dt)
     const track=landscape.sync(s,title)
     pose(dt,s,title,orbit,reduce,track)
     const aboard=!title&&s.view==='walk'&&!s.voyage.outside

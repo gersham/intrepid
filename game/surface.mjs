@@ -24,18 +24,36 @@ function octaves(size,random,first,last,sx=1,sy=1,ridge=false) {
       }
     }
   }
-  const order = Uint32Array.from(out,(_,i) => i).sort((a,b) => out[a]-out[b])
-  for (let i=0; i<order.length; i++) out[order[i]] = i/(order.length-1)
+  // The octave sum is in [0, 1/(1-.56)]. A histogram finer than
+  // the eight-bit output avoids sorting a quarter million samples at boot.
+  const bins = new Uint32Array(8192)
+  for (let i=0; i<out.length; i++) bins[Math.floor(out[i]*3584)]++
+  let total = 0
+  for (let i=0; i<bins.length; i++) {
+    const n = bins[i]
+    bins[i] = total+(n>>1)
+    total += n
+  }
+  for (let i=0; i<out.length; i++) out[i] = bins[Math.floor(out[i]*3584)]/(out.length-1)
   return out
 }
 
 // R broad stain, G pitting, B long vertical runs, A ridged fracture.
-export function grit(T) {
-  const size = 256, random = seedRandom(0x67726974), bytes = new Uint8Array(size*size*4)
+// The noise is identical for every port and moon. Share just its pixels,
+// giving each site its own GPU lifetime and sampler state.
+const gritSize = 256
+let fixedGrit
+function gritPixels(size) {
+  const random = seedRandom(0x67726974), bytes = new Uint8Array(size*size*4)
   const planes = [octaves(size,random,4,64),octaves(size,random,32,128),
     octaves(size,random,2,8,16,1),octaves(size,random,6,96,1,1,true)]
   for (let i=0; i<size*size; i++) for (let k=0; k<4; k++) bytes[4*i+k] = 255*planes[k][i]
-  const map = new T.DataTexture(bytes,size,size)
+  return bytes
+}
+
+export function grit(T) {
+  fixedGrit ??= gritPixels(gritSize)
+  const map = new T.DataTexture(fixedGrit,gritSize,gritSize)
   map.name = 'Surface wear'
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.magFilter = T.LinearFilter
@@ -82,7 +100,8 @@ export function soften(T,geometry,crease=.8) {
 // millimetres. Curved shells and irregular facets opt out of edge wear.
 export function edges(T,geometry) {
   const p = geometry.attributes.position, n = geometry.attributes.normal, index = geometry.index.array
-  const count = p.count, parent = Uint32Array.from({length:count},(_,i) => i)
+  const count = p.count, parent = new Uint32Array(count)
+  for (let i=0; i<count; i++) parent[i]=i
   const find = i => {
     while (parent[i]!==i) i = parent[i] = parent[parent[i]]
     return i
@@ -140,60 +159,83 @@ export function edges(T,geometry) {
 // each solar ray, green the highest point overhead. Every landing site uses
 // the sun at (80,48,-55), outside the ship's own moving shadow frustum.
 const drift = [-80/48,55/48]
-export function sunlight(T,meshes,[left,north,right,south],size=1024) {
+function bakeHeights(T,meshes,[left,north,right,south],size) {
   const sx = size/(right-left), sz = size/(south-north)
   const height = new Float32Array(2*size*size).fill(-9)
+  function trace(layer,x,y,z,i,j) {
+    const dx = x[j]-x[i], dz = z[j]-z[i], dy = y[j]-y[i]
+    const steps = Math.ceil(Math.max(Math.abs(dx),Math.abs(dz)))+1
+    for (let k=0; k<=steps; k++) {
+      const t = k/steps, u = Math.floor(x[i]+dx*t), v = Math.floor(z[i]+dz*t)
+      if (u<0 || v<0 || u>=size || v>=size) continue
+      const q = 2*(v*size+u)+layer
+      height[q] = Math.max(height[q],y[i]+dy*t)
+    }
+  }
   function raster(layer,x,y,z,a,b,c,thin) {
     const x0 = x[a], x1 = x[b], x2 = x[c], z0 = z[a], z1 = z[b], z2 = z[c]
     const area = (x1-x0)*(z2-z0)-(x2-x0)*(z1-z0)
     const lo = Math.max(0,Math.floor(Math.min(x0,x1,x2))), hi = Math.min(size-1,Math.ceil(Math.max(x0,x1,x2)))
     const top = Math.max(0,Math.floor(Math.min(z0,z1,z2))), end = Math.min(size-1,Math.ceil(Math.max(z0,z1,z2)))
-    const longest = Math.max(Math.hypot(x1-x0,z1-z0),Math.hypot(x2-x1,z2-z1),Math.hypot(x0-x2,z0-z2))
-    // Rails and wires are thinner than a texel. Trace their edges instead.
-    if (Math.abs(area)<1.3*longest) {
-      for (const [i,j] of [[a,b],[b,c],[c,a]]) {
-        const steps = Math.ceil(Math.max(Math.abs(x[j]-x[i]),Math.abs(z[j]-z[i])))+1
-        for (let k=0; k<=steps; k++) {
-          const t = k/steps, u = Math.floor(x[i]+(x[j]-x[i])*t), v = Math.floor(z[i]+(z[j]-z[i])*t)
-          if (u<0 || v<0 || u>=size || v>=size) continue
-          const q = 2*(v*size+u)+layer
-          height[q] = Math.max(height[q],y[i]+(y[j]-y[i])*t)
-        }
-      }
+    if (lo>hi || top>end) return
+    const span2 = Math.max((x1-x0)**2+(z1-z0)**2,(x2-x1)**2+(z2-z1)**2,(x0-x2)**2+(z0-z2)**2)
+    // Rails and wires are thinner than a texel. Avoid allocating three
+    // edge pairs for each of the thousands of thin or edge-on triangles.
+    if (area*area<=1.69*span2) {
+      trace(layer,x,y,z,a,b)
+      trace(layer,x,y,z,b,c)
+      trace(layer,x,y,z,c,a)
       return
     }
-    for (let v=top; v<=end; v++) for (let u=lo; u<=hi; u++) {
-      const s = ((x1-u-.5)*(z2-v-.5)-(x2-u-.5)*(z1-v-.5))/area
-      const t = ((x2-u-.5)*(z0-v-.5)-(x0-u-.5)*(z2-v-.5))/area
-      if (s<0 || t<0 || s+t>1) continue
-      // Foliage is mostly air. Its cards let through a stable dapple.
-      if (thin && ((Math.imul(Math.imul(u,0x9e3779b1)^Math.imul(v,0x85ebca6b),0xc2b2ae35)>>>27)&15)>thin) continue
-      const q = 2*(v*size+u)+layer
-      height[q] = Math.max(height[q],s*y[a]+t*y[b]+(1-s-t)*y[c])
+    const inverse = 1/area
+    const da = (z1-z2)*inverse, db = (z2-z0)*inverse
+    for (let v=top; v<=end; v++) {
+      // Barycentric weights are linear along each scan line.
+      let s = ((x1-lo-.5)*(z2-v-.5)-(x2-lo-.5)*(z1-v-.5))*inverse
+      let t = ((x2-lo-.5)*(z0-v-.5)-(x0-lo-.5)*(z2-v-.5))*inverse
+      for (let u=lo; u<=hi; u++,s+=da,t+=db) {
+        if (s < -1e-10 || t < -1e-10 || s+t > 1+1e-10) continue
+        // Foliage is mostly air. Its cards let through a stable dapple.
+        if (thin && ((Math.imul(Math.imul(u,0x9e3779b1)^Math.imul(v,0x85ebca6b),0xc2b2ae35)>>>27)&15)>thin) continue
+        const q = 2*(v*size+u)+layer
+        height[q] = Math.max(height[q],s*y[a]+t*y[b]+(1-s-t)*y[c])
+      }
     }
   }
   for (const {geometry,thin=0} of meshes.map(m => m.geometry ? {geometry:m.geometry,thin:m.thin} : {geometry:m})) {
     const p = geometry.attributes.position, index = geometry.index.array
-    const y = Float32Array.from({length:p.count},(_,i) => p.getY(i))
+    const x = new Float32Array(p.count), y = new Float32Array(p.count), z = new Float32Array(p.count)
+    for (let i=0; i<p.count; i++) y[i]=p.getY(i)
     for (const layer of [0,1]) {
-      const x = Float32Array.from(y,(h,i) => (p.getX(i)+(layer ? 0 : h*drift[0])-left)*sx)
-      const z = Float32Array.from(y,(h,i) => (p.getZ(i)+(layer ? 0 : h*drift[1])-north)*sz)
+      const dx = layer ? 0 : drift[0], dz = layer ? 0 : drift[1]
+      for (let i=0; i<p.count; i++) {
+        x[i] = (p.getX(i)+y[i]*dx-left)*sx
+        z[i] = (p.getZ(i)+y[i]*dz-north)*sz
+      }
       for (let i=0; i<index.length; i+=3) raster(layer,x,y,z,index[i],index[i+1],index[i+2],thin)
     }
   }
   const half = new Uint16Array(height.length)
   for (let i=0; i<half.length; i++) half[i] = T.DataUtils.toHalfFloat(height[i])
+  return half
+}
+
+export function sunlight(T,meshes,bounds,size=1024) {
+  const [left,north,right,south] = bounds
+  const sx = size/(right-left), sz = size/(south-north)
+  const half = bakeHeights(T,meshes,bounds,size)
   const map = new T.DataTexture(half,size,size,T.RGFormat,T.HalfFloatType)
   map.name = 'Site sun and sky'
   map.magFilter = map.minFilter = T.NearestFilter
   map.needsUpdate = true
   return {
     map,frame:new T.Vector4(left,north,1/(right-left),1/(south-north)),
-    // Used by tests and builders. 1 is open to the sun or to the sky.
+    // Read the same packed height the shader sees. Retaining the staging
+    // array for these occasional queries would cost 8 MiB per 1024² site.
     open(x,y,z,layer=0) {
       const u = Math.floor((x+(layer ? 0 : y*drift[0])-left)*sx), v = Math.floor((z+(layer ? 0 : y*drift[1])-north)*sz)
       if (u<0 || v<0 || u>=size || v>=size) return 1
-      return height[2*(v*size+u)+layer]>y+.16 ? 0 : 1
+      return T.DataUtils.fromHalfFloat(half[2*(v*size+u)+layer])>y+.16 ? 0 : 1
     },
     dispose() { map.dispose() },
   }
@@ -285,11 +327,11 @@ const coated = /* glsl */ `
     bolt = (1. - smoothstep(.011, .015 + px, head / surfaceScale.x)) * clamp(.03 * surfaceScale.x / (px + .0001), 0., 1.);
     edge = min(edge, gap + .016 * surfaceScale.x);
   }
-  float field = .47 * stain.r + .31 * fine.r + .22 * broad.a;
-  float exposed = field + .31 * exp2(-edge / surfaceScale.y) + .05 * low;
+  float field = .32 * stain.r + .33 * fine.r + .17 * broad.a + .18 * fine.g;
+  float exposed = field + .30 * exp2(-edge / surfaceScale.y) + .035 * low;
   float limit = 1. - surfaceWear.x;
   float chip = smoothstep(limit, limit + .035, exposed);
-  float blister = smoothstep(limit - .11, limit - .01, exposed) * (1. - chip);
+  float blister = smoothstep(limit - .088, limit - .01, exposed) * (1. - chip);
   float runs = textureGrad(surfaceGrit, vec2(sq.x * .31, sq.y * .034), vec2(sx.x * .31, sx.y * .034), vec2(sy.x * .31, sy.y * .034)).b;
   float grime = surfaceWear.y * clamp(
     upright * smoothstep(.52, .97, runs) * (.35 + .65 * stain.r)
@@ -304,12 +346,12 @@ const coated = /* glsl */ `
   // Sun-bleached patches lose chroma, and separate plates came in separate lots.
   pigment = mix(pigment, vec3(luma) * vec3(1.03, 1., .95), .13 + .3 * ledge * broad.r);
   pigment *= (.7 + .52 * broad.r) * (.87 + .22 * stain.r) * (.93 + .15 * plateTone) * (.94 + .12 * fine.g);
-  pigment = mix(pigment, vec3(.105, .043, .02) * (.55 + .9 * fine.r), blister * .72);
+  pigment = mix(pigment, vec3(.108, .067, .048) * (.55 + .9 * fine.r), blister * .55);
   vec3 steelTone = mix(vec3(.2, .19, .18), vec3(.4, .39, .37), fine.b);
   // Only a third of old scars are still bright. The rest have oxidised.
   float bright = smoothstep(.42, .75, stain.a);
-  pigment = mix(pigment, mix(vec3(.125, .057, .029) * (.6 + .8 * fine.g), steelTone, bright), chip);
-  pigment = mix(pigment, vec3(.034, .029, .023) + .16 * pigment, .78 * grime);
+  pigment = mix(pigment, mix(vec3(.122, .077, .051) * (.6 + .8 * fine.g), steelTone, bright), chip);
+  pigment = mix(pigment, vec3(.026, .024, .022) + .22 * pigment, .71 * grime);
   pigment = mix(pigment, surfaceSoil * (.7 + .5 * fine.r), dust);
   pigment *= 1. - .8 * joint;
   pigment = mix(pigment, vec3(.15, .145, .135) * (.6 + .6 * fine.g), .7 * bolt * (1. - dust));

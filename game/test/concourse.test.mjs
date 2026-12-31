@@ -74,6 +74,34 @@ test('four distinct ports have clear, enclosed routes and a bounded geometry cos
   assert.equal(planets.size,4)
 })
 
+test('The clerk, bonded crew and plants retain their own finish in the steel batches',t=>{
+  const group=new T.Group(),hall=createConcourse(T,group,'earth',8765)
+  t.after(hall.dispose)
+  const craft=group.getObjectByName('Trading hall / fittings')
+  const operator=group.getObjectByName('Port operations / fittings')
+  const clerk=group.getObjectByName('Exchange clerk / fittings')
+  for(const mesh of [craft,operator,clerk]){
+    assert.equal(mesh.material,craft.material)
+    const {rim,position,skinIndex}=mesh.geometry.attributes
+    let painted=0,matte=0,visor=0
+    for(let i=0;i<position.count;i++){
+      const flag=rim.getZ(i)
+      if(flag===-2000)visor++
+      else if(flag===-1000)matte++
+      else painted++
+      if(mesh===operator){
+        const bone=mesh.skeleton.bones[skinIndex.getX(i)].name
+        assert.equal(flag<0,/helmet|slate/.test(bone),bone)
+      }
+      if(mesh===craft&&Math.hypot(position.getX(i)+4,position.getZ(i)+54.5)<.44&&position.getY(i)>.74&&position.getY(i)<1.68)
+        assert.equal(flag,-1000,'living leaves')
+    }
+    assert.ok(visor>0&&matte>0,mesh.name)
+    assert.equal(painted>0,mesh!==clerk,mesh.name)
+    assert.ok(mesh.geometry.index.array instanceof Uint16Array)
+  }
+})
+
 test('the lift approach, shopkeeper, board and telescope are visible at eye level',()=>{
   const group=new T.Group(),hall=createConcourse(T,group,'orbit',42)
   group.updateMatrixWorld(true)

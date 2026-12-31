@@ -2,11 +2,12 @@
 // five-to-one repeaters in the GLB, so the same plot is seen on foot and
 // from the acceleration couch. These are instruments, never saved state.
 import {clamp,dot,len,sub,targetOf,unrotate} from './math.mjs'
+import {design,hullCentre,nozzleOffset,nozzleWidth,nozzleStation} from '../viewer/stage/stations.js'
 import {CAPACITY,hold} from './trade.mjs'
 import {rating} from './power.mjs'
 
-const paper='#d4f3f3',amber='#ffb153',cyan='#52d4de',ice='#7eabbc',good='#80dbab',alarm='#ff6e50'
-const line='#245466',trace='#437a8e',tau=Math.PI*2
+const paper='#e5eae4',amber='#ffb153',cyan='#85c8ce',ice='#93adb1',good='#9dcead',alarm='#ff6e50'
+const line='#25444e',trace='#4a717c',tau=Math.PI*2
 const names={orbit:'Caldera',berth:'Caldera 09',rings:'The rings',belt:'Outer belt',moon:'Nacre',earth:'Meridian',deep:'Lantern',jovian:'Pelagos',rocky:'Vesper',atmosphere:'Estuary'}
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(pad).join(':')
@@ -88,10 +89,22 @@ function display(c,w,h){
     text(label,x,y+.58*r,r*.265,ink,'center',r*1.6)
   }
   function deck(){
-    paint('#031626',0,0,w,h)
-    for(let x=0;x<=w;x+=36)paint('#092234',x,0,1,h)
-    for(let y=0;y<=h;y+=36)paint('#092234',0,y,w,1)
-    paint(cyan,0,0,w,3);paint(trace,0,h-3,w,3)
+    // An anti-glare surface catches the overhead strip along its lip.
+    // Dim the grid and keep the bright ink for the live needles.
+    const background=c.createLinearGradient(0,0,0,h)
+    if(background){
+      background.addColorStop(0,'#17272d')
+      background.addColorStop(.23,'#07141c')
+      background.addColorStop(1,'#050d14')
+    }
+    paint(background||'#08151d',0,0,w,h)
+    for(let x=0;x<=w;x+=36)paint('#15262c',x,0,1,h)
+    for(let y=0;y<=h;y+=36)paint('#15262c',0,y,w,1)
+    paint(trace,0,0,w,2)
+    for(const x of [0,w-54]){
+      paint(cyan,x,0,54,4)
+      paint(trace,x,h-4,54,4)
+    }
   }
   return {paint,text,path,arc,ticks,meter,deck}
 }
@@ -107,17 +120,32 @@ function plot(c,pen,s,r){
   path(trace,1.8,0,-126,0,126)
   for(const k of [-1,1])path(line,1.6,-94,k*94,94,-k*94)
   if(s.landed||s.voyage.docked){
-    // Ground interlock. Amber shoes surround the hull in the berth.
+    // Follow the current hull stations, including the projecting nose
+    // and the line of each torch. A dock lock is forward. A landed ship
+    // rests on three sets of shoes.
+    const project=z=>(z-hullCentre)*2.42
     for(const side of [-1,1]){
-      path(cyan,4,side*21,-76,side*30,-19,side*66,44,side*61,63,side*21,71,0,62)
-      path(cyan,3,side*23,-70,side*8,-92,side*4,-92,0,-91)
-      path(ice,2,side*10,-70,side*22,34,side*24,62)
-      for(const y of [-34,43]){
-        const x=side*(y>0?78:41)
-        path(amber,5,x+side*12,y-12,x,y-12,x,y+12,x+side*12,y+12)
+      const x=metres=>side*metres*2.42
+      const outline=design.hullHalfWidths.flatMap(([z,w])=>[x(w),project(z)])
+      const fore=project(-design.bow.projection)
+      path(cyan,3,0,fore,x(design.bow.faceWidth*.5),fore,...outline,0,outline.at(-1))
+      for(const sign of [-1,1]){
+        const edge=x(nozzleOffset+sign*nozzleWidth*.5)
+        path(ice,1.9,edge,project(design.engine.throat-12),edge,project(nozzleStation))
+      }
+      path(amber,4.3,x(nozzleOffset-nozzleWidth*.5),project(nozzleStation),
+        x(nozzleOffset+nozzleWidth*.5),project(nozzleStation))
+      path(trace,1.8,x(5.8),project(23),x(6.2),project(44),x(17),project(67))
+      if(s.voyage.docked){
+        path(amber,5,side*9,fore-7,side*21,fore-7,side*21,fore+7)
       }
     }
-    path(good,3,-12,-7,0,5,23,-27)
+    if(s.voyage.docked)path(good,4,-12,-7,0,5,23,-27)
+    else for(const [x,z] of design.landingGear){
+      const {halfPad,halfLength}=x?design.mainGear:design.noseGear
+      const w=halfPad*4.84,h=halfLength*4.84
+      paint(good,x*2.42-w/2,project(z)-h/2,w,h)
+    }
   }else if(s.approach.active||s.scoop.active){
     const a=s.approach,q=s.scoop
     const x=q.active?(q.targetX-q.x)/44:-a.offset[0]/Math.max(a.tolerance,.2)
@@ -185,7 +213,7 @@ function consoleFace(c,s,r){
   for(let i=0;i<CAPACITY;i++){
     const x=1094+40*i
     paint(i<sealed?amber:i<CAPACITY-free?cyan:line,x,66,35,39)
-    if(i>=CAPACITY-free)paint('#061b29',x+2.5,69,30,33)
+    if(i>=CAPACITY-free)paint('#08171e',x+2.5,69,30,33)
   }
   for(const [i,label,value] of [[0,'Hull',r.hull],[1,'Shield',r.shield]]){
     const y=157+i*51
@@ -195,8 +223,9 @@ function consoleFace(c,s,r){
     text(pct(value)+'%',1408,y,21,paper,'right')
   }
   for(const [x,label] of [[26,'N   /   CHART'],[1093,'P   /   SYSTEMS']]){
-    paint('#0b3546',x,265,319,61)
-    paint(cyan,x,265,4,61)
+    paint('#122930',x,265,319,61)
+    paint(trace,x,265,319,1.5)
+    paint(amber,x,265,4,61)
     text(label,x+18,296,22,cyan)
     text('›',x+299,294,38,paper,'right')
   }

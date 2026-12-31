@@ -152,6 +152,30 @@ function sableLighting(shader, noise, fault, lock) {
     #include <opaque_fragment>`)
 }
 
+// Extinction in impact-darkened ice is much stronger than in exposed
+// bright veins. Use local coordinates so the cuts rotate with each mass
+// and don't show the split in spherical texture coordinates at the poles.
+function fracture(shader) {
+  shader.vertexShader='varying vec3 vCrag;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvCrag=position;')
+  shader.fragmentShader='varying vec3 vCrag;\n'+shader.fragmentShader
+    .replace('#include <map_fragment>',`
+      #include <map_fragment>
+      vec2 shelf = vec2(vCrag.x-.65*vCrag.z, vCrag.y+.21*vCrag.x);
+      float rubble = texture2D(map,1.93*shelf).r;
+      float strat = texture2D(map,vec2(1.57,6.24)*shelf+.14*rubble).r;
+      float cleft = smoothstep(.642,.912,strat*.68+rubble*.32);
+      float frost = smoothstep(.768,.912,.5*strat+.5*rubble);
+      diffuseColor.rgb *= .18+.84*cleft;
+      diffuseColor.rgb += vec3(.08,.092,.108)*frost*frost;
+    `)
+    .replace('#include <aomap_fragment>',`
+      #include <aomap_fragment>
+      reflectedLight.indirectDiffuse *= .17+.35*cleft;
+      reflectedLight.indirectSpecular *= .19+.28*frost;
+    `)
+}
+
 function materials(T) {
   const {grain,height} = plating(T)
   const hull = new T.MeshStandardMaterial({ vertexColors:true, metalness:.16, roughness:.71,
@@ -159,6 +183,9 @@ function materials(T) {
   const yard = hull.clone()
   yard.onBeforeCompile = yardLighting
   const rock = mineral(T)
+  const stone = new T.MeshStandardMaterial({vertexColors:true,roughness:.87,map:rock,bumpMap:rock,bumpScale:1.2})
+  stone.name = 'Fractured minerals'
+  stone.onBeforeCompile = fracture
   const lamp = () => new T.MeshBasicMaterial({ vertexColors:true })
   const sable = hull.clone(), breach = lamp(), transfer = lamp()
   sable.name = 'Sable plating'
@@ -168,13 +195,13 @@ function materials(T) {
   // The same wear at architectural scale. Chips are decimetres across and
   // run-off crosses several plates below each ledge and coupling.
   const wear = grit(T)
-  for (const [material,limit,grime] of [[hull,.14,.68],[yard,.17,.82],[sable,.24,.85]]) {
+  for (const [material,limit,grime] of [[hull,.14,.68],[yard,.112,.735],[sable,.24,.85]]) {
     weather(T,material,{ grit:wear,wear:limit,grime,dust:0,splash:0,scale:7,edge:.13,relief:.8 })
   }
   return {
     grain, height, rock, wear, hull, yard, sable, breach, transfer,
     paper:new T.MeshStandardMaterial({ vertexColors:true, roughness:.92, side:T.DoubleSide }),
-    stone:new T.MeshStandardMaterial({ vertexColors:true, roughness:.94, map:rock, bumpMap:rock, bumpScale:.76 }),
+    stone,
     steady:lamp(), ping:lamp(), reply:lamp(), fault:lamp(),
     runway:new T.MeshBasicMaterial(),
     gas:new T.MeshBasicMaterial({ vertexColors:true, side:T.DoubleSide, forceSinglePass:true,
@@ -1393,8 +1420,8 @@ function gallery(b, port) {
   fairing(b,steel,0,29.4,56,63,5.4,9,2,.48)
   fairing(b,port.trim,0,30.9,56.28,55,.86,1,.34,.11)
   fairing(b,slate,0,25.9,57,57,3.7,9,1.4,.44)
-  stencil(b,chalk,port.sign,-14.8,29.12,56.08,1.54)
-  stencil(b,tin,'SC-07',18,29.12,56.09,1.26)
+  stencil(b,0xeae3ce,port.sign,-15.7,29.12,56.08,1.9)
+  stencil(b,0xc4c4b8,'SC-07',18,29.12,56.09,1.56)
   for (const s of sides) {
     const x = s*19
     box(carbon,x,24.6,56.92,9,1.5,1.24)
@@ -1728,9 +1755,9 @@ function outcrop(T, rng, basalt, detail) {
   const p = new T.Vector3(), n = new T.Vector3()
   const axis = () => new T.Vector3(rng()-.5,rng()-.5,rng()-.5).normalize()
   const scar = axis(), phase = rng()*tau
-  const cuts = Array.from({length:6}, () => [axis(), .74+rng()*.19])
-  const dark = new T.Color(basalt ? 0x423538 : 0x344654)
-  const frost = new T.Color(basalt ? 0x99846c : 0xc0d9da)
+  const cuts = Array.from({length:6}, () => [axis(), .605+rng()*.29])
+  const dark = new T.Color(basalt ? 0x352826 : 0x263135)
+  const frost = new T.Color(basalt ? 0x9c846a : 0xa2afae)
   const color = new T.Color()
   for (let i = 0; i < position.count; i++) {
     p.fromBufferAttribute(position,i)
@@ -1738,19 +1765,20 @@ function outcrop(T, rng, basalt, detail) {
     const vein = sin(19*y+6*z+phase+1.7*cos(7*x))
     const ridge = sin(7*x-4*z+phase)*cos(6*y+2*x)
     const d = 1-scar.dot(p)
-    let r = .93 + .074*ridge + .028*vein + .034*cos(13*x+9*y+5*z)
+    const fold = sin(2.83*x+2.41*z+phase)*cos(3.8*y-phase)
+    let r = .9 + .10*fold + .068*ridge + .047*vein + .044*cos(13*x+9*y+5*z)
     for (const [dir,offset] of cuts) r = Math.min(r,offset/Math.max(.1,p.dot(dir)))
     r += .054*Math.exp(-((d-.136)**2)*450) - .17*Math.exp(-d*17)
     r = Math.min(1,r)
-    position.setXYZ(i,x*r,y*r*.89,z*r)
-    const ice = Math.min(1, .09 + .47*r**5 + .22*ridge + .37*Math.max(0,vein)**5)
+    position.setXYZ(i,x*r,y*r*(.695+.144*cos(phase)),z*r*(.872+.103*sin(phase)))
+    const ice = Math.min(1, .026 + .38*r**5 + .18*ridge + .4*Math.max(0,vein)**5)
     color.copy(dark).lerp(frost,Math.max(0,ice)).toArray(rgb,i*3)
     uv.setXY(i,uv.getX(i)*16,uv.getY(i)*8)
   }
   geo.computeVertexNormals()
   for (let i = 0; i < position.count; i++) {
     p.fromBufferAttribute(position,i).normalize()
-    n.fromBufferAttribute(normal,i).lerp(p,.29).normalize()
+    n.fromBufferAttribute(normal,i).lerp(p,.13).normalize()
     normal.setXYZ(i,n.x,n.y,n.z)
   }
   geo.setAttribute('color',new T.BufferAttribute(rgb,3))
@@ -1769,7 +1797,7 @@ function iceField(T, paint, parent, state, rocks) {
     field.add(mesh)
     return mesh
   }
-  const bodies = Array.from({length:Math.min(4,rocks.length)}, () => batch(7, Math.ceil(rocks.length/4)))
+  const bodies = Array.from({length:Math.min(4,rocks.length)}, () => batch(8, Math.ceil(rocks.length/4)))
   const splinters = batch(0,rocks.length*24)
   const spins = new Map()
   let j = 0

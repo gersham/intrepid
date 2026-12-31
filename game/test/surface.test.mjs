@@ -60,6 +60,41 @@ test('A roof casts one shadow along the sun and covers the floor from the sky', 
   assert.equal(sun.open(300,0,300),1,'open ground beyond the map')
 })
 
+test('Two sites share the wear pixels but own their texture lifetimes', geometry, () => {
+  const left=grit(T), right=grit(T)
+  assert.notEqual(left,right)
+  assert.equal(left.image.data,right.image.data)
+  let disposed=false
+  right.addEventListener('dispose',()=>disposed=true)
+  left.dispose()
+  assert.equal(disposed,false)
+  right.dispose()
+  assert.equal(disposed,true)
+})
+
+test('The height field preserves subpixel rails, overlap and either face winding', geometry, t => {
+  const ramp=new T.BufferGeometry()
+  ramp.setAttribute('position',new T.Float32BufferAttribute([-4,2,-4, 4,6,-4, -4,2,4, 4,6,4],3))
+  // Opposite windings on the two halves of an inclined four-metre rise.
+  ramp.setIndex([0,1,2, 2,3,1])
+  const rail=slabs([9,.03,.018,0,6.312,.04])
+  const floor=slabs([13,.1,13,0,1,0])
+  const sun=sunlight(T,[ramp,rail,floor],[-8,-8,8,8],128)
+  t.after(()=>{sun.dispose();for(const g of [ramp,rail,floor])g.dispose()})
+  for(const [x,z] of [[-2,-3],[2,3],[0,2]]){
+    const surface=4+x*.5
+    assert.equal(sun.open(x,surface-.25,z,1),0)
+    assert.equal(sun.open(x,surface,z,1),1)
+  }
+  for(const x of [-3,0,3]){
+    assert.equal(sun.open(x,6,.04,1),0)
+    assert.equal(sun.open(x,6.5,.04,1),1)
+    assert.equal(sun.open(x,6,.35,1),1)
+  }
+  for(const [x,z] of [[-8.01,2],[8,1],[.1,-8.01],[.1,8]])
+    assert.equal(sun.open(x,-1,z,1),1)
+})
+
 test('Weathering keeps separate programs for separate finishes', geometry, t => {
   const wear = grit(T)
   t.after(() => wear.dispose())

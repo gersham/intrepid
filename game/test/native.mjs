@@ -158,7 +158,9 @@ function sample(id,graphics){
 }
 function compass(id,graphics,s){
   // Human-height views in every direction, independent of the HUD.
-  const {camera}=graphics
+  // The suit camera owns the viewpoint outside. The main lens copies
+  // from it every draw, so turning only that lens repeats the same view.
+  const camera=s.voyage.outside?graphics.landscape.camera:graphics.camera
   const at=camera.position.clone(),q=camera.quaternion.clone()
   const file=dir+'/'+prefix+id+'-directions.json'
   const hashes=[]
@@ -187,14 +189,44 @@ function compass(id,graphics,s){
     graphics.render(s,0)
   }
 }
+// Deliberate portrait distances around the port counter. Leave the
+// pilot's route, live camera and serialized position intact.
+function quayViews(graphics,s){
+  const camera=graphics.landscape.camera
+  const original=camera.clone()
+  try{
+    for(const [id,x,z,tx,ty,tz] of [
+      ['clerk',4,-58.95,4.43,1.53,-61.47],
+      ['inspector',6.64,-60.39,7.56,1.38,-58.83],
+      ['porter',10.39,-71.66,11.98,1.48,-72.07],
+      ['planter',-2.9,-52.94,-4.11,1.02,-54.62]
+    ]){
+      if(!requested.includes(id))continue
+      camera.position.set(x,1.68,z)
+      camera.lookAt(tx,ty,tz)
+      camera.updateMatrixWorld()
+      graphics.render({...s,shore:{...s.shore,p:[x,1.68,z]}},0)
+      checkFrame(id)
+    }
+  }finally{
+    camera.copy(original)
+    graphics.render(s,0)
+  }
+}
+
 function checkFrame(id) {
   const {s,page,markers,graphics}=app.read()
   assert.notEqual(page,'fault')
   assert(!errors.length,errors[0])
   assert.ok(markers.every(m=>[m.x,m.y,m.angle,m.range].every(Number.isFinite)))
   assert.equal(loadGame(saveGame(s)).place,s.place)
+  if(gl&&id==='orbit-eva'&&requested.some(k=>['clerk','inspector','porter','planter'].includes(k)))quayViews(graphics,s)
   if(!shouldCapture(id)||!gl)return
-  if(process.env.COMPASS)compass(id,graphics,s)
+  if(process.env.COMPASS){
+    // Let the lift finish its move before comparing shadow refreshes.
+    if(s.voyage.outside)for(let j=0;j<24;j++)graphics.render(s,.1)
+    compass(id,graphics,s)
+  }
   sample(id,graphics)
   const data=new Uint8Array(W*H*4)
   gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data)
@@ -208,6 +240,16 @@ function checkFrame(id) {
   console.log(id,page||s.view,s.place,s.target,Math.round(10*tone)/10,'mean green',meter.triangles,'triangles',meter.calls,'calls',status)
   assert.equal(status,gl.NO_ERROR)
   assert.ok(tone>.6&&tone<245,id+' blank')
+  // A missing albedo input can leave the marsh black while the clouds,
+  // puddles and structures still give a perfectly good whole-frame mean.
+  if(id==='atmosphere-eva'&&Math.abs(W/H-16/9)<.02){
+    let samples=0,exposed=0
+    for(let y=Math.floor(.76*H);y<.94*H;y+=4)for(let x=Math.floor(.04*W);x<.31*W;x+=4){
+      samples++
+      if(pic.data[4*(y*W+x)+1]>14)exposed++
+    }
+    assert.ok(exposed>samples/2,'The marsh below the lift is underexposed')
+  }
   const path=dir+'/'+prefix+id
   writeFileSync(path+'.png',PNG.sync.write(pic,{deflateLevel:3}))
   writeFileSync(path+'-hud.png',hud.toBuffer('image/png'))

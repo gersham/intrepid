@@ -289,8 +289,8 @@ function finishes(T,seed) {
   }
   // Pressurised rooms collect hand grease and scuffed dust. The baked lamps
   // keep their own light transport and simply fall on a worked surface.
-  const room={grit:surface,soil:0x5d5a57,wear:.18,grime:.66,dust:.3,splash:.24,edge:.011}
-  for (const layer of ['cabin','impeller','specimen']) weather(T,materials[layer],layer==='cabin'?room:{...room,splash:0,dust:.1})
+  const room={grit:surface,soil:0x5d5a57,wear:.142,grime:.54,dust:.29,splash:.24,edge:.009}
+  for (const layer of ['cabin','impeller','specimen']) weather(T,materials[layer],layer==='cabin'?room:{...room,splash:0,dust:.1,wear:.054})
   return {materials, glyphs, power, surface, dispose(){
     surface.dispose()
     for (const m of Object.values(materials)) m.dispose()
@@ -2055,7 +2055,7 @@ export function createOutpost(THREE, group, place, seed=7) {
   // the wing across its own legs before the moonlight fill is applied.
   const shell=root.getObjectByName('Nacre / shell')
   const sun=sunlight(THREE,[shell],[-56,-126,30,-46])
-  weather(THREE,shell.material,{grit:paint.surface,sun,soil:0x5b5c61,wear:.16,grime:.5,dust:.62,
+  weather(THREE,shell.material,{grit:paint.surface,sun,soil:0x5b5c61,wear:.115,grime:.42,dust:.54,
     splash:.7,panel:1.6,edge:.02,relief:1.1})
   groundShadow(THREE,root,paint.materials)
   const duct=returnDuct(THREE,root,paint.materials)

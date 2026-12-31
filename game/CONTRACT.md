@@ -35,6 +35,10 @@ The flight camera has three quality settings. Balanced and High use the shared v
 
 `graphics.mjs` attaches the ship, exterior layers and two in-world camera feeds to the Three.js stage. `visibility.mjs` temporarily excludes hidden compartments per camera. Restore visibility after each pass, including the bridge and lounge feeds. Changes to the game should leave the standalone viewer controls and camera presets intact.
 
+The flight stage opts into its own sky and lens. `penumbra.mjs` renders the planet and ring shadow. `hull.mjs` binds a seeded plate texture to the moving hull. `optics.mjs` reuses the reduced highlight buffer to shade near-surface contacts on Balanced and High. Fast and jump transit skip the exterior depth pass. None of these changes rewrite the model, camera presets or inspection materials in the standalone viewer.
+
+`surface.mjs` bakes two height fields from the site's fixed geometry when the pilot goes ashore. The moving ship casts its own shadows. `concourse.mjs` batches port equipment and workers together. The steel shader reads rectangular face extents in millimetres, with negative widths reserved for cloth and plants (−1000) and curved visors (−2000). These tags also follow the moving helmet and slate assemblies.
+
 `walk.mjs` operates the ship interior. `landscape.mjs` owns one surface or port at a time. Site builders return points of interest, static collision rectangles and a disposable scene. In this frame the ground is Y = 0, the ship is centred over the origin and the forward lift exits toward −Z. The EVA controller routes around obstacles, checks reach and line of sight, and exposes the same directions to the field map and suit visor. Position and heading survive a reload.
 
 The game adds a pressure warning to the shared lamp field through `pressure.mjs`. It touches only the interior camera pass. `command-deck.mjs` operates the helm, overhead repeaters and the two displays in the workshop. Leaving the workshop restores the original reactor texture used in avionics.
@@ -47,9 +51,10 @@ npm run controls --prefix game
 SURVEY_RUN=1 node game/build.mjs --test dock-feed skim moon-lab atmosphere-orchard
 SURVEY_RUN=1 SABLE=1 node game/build.mjs --test rings-entry rings-post registered brass-key
 SURVEY_RUN=1 COMPASS=1 node game/build.mjs --test interior-lab interior-lounge interior-bay mess
+SURVEY_RUN=1 CHECK_QUALITY=1 node game/build.mjs --test orbit-eva clerk inspector porter planter atmosphere-eva
 ```
 
-The first command runs the unit and component tests serially. The second flies both expeditions with keyboard and click events against a simulated display. The third uses a real EGL renderer and the model, drawing only the requested inspection frames. Add `SABLE=1` to the controls or survey run to take the optional detour through the sorting room, complete the postal run and return to the lounge. The last command records 60 frame hashes across four rooms and connecting spaces for visibility checks. Use the same driver, seed and resolution when comparing them. The native graphics driver is optional. Images and instrument layouts go under `renders/work/game`.
+The first command runs the unit and component tests serially. The second flies both expeditions with keyboard and click events against a simulated display. The third uses a real EGL renderer and the model, drawing only the requested inspection frames. Add `SABLE=1` to the controls or survey run to take the optional detour through the sorting room, complete the postal run and return to the lounge. The compass run records 60 frame hashes across four rooms and connecting spaces for visibility checks. Use the same driver, seed and resolution when comparing them. The final run switches lens settings, checks the exposure at Estuary and records eye-level views in the exchange. The native graphics driver is optional. Images and instrument layouts go under `renders/work/game`.
 
 For an isolated browser check, install Python Playwright and its bundled Chromium in a test environment. The runner fulfils just the issued HTML and model requests from disk. No HTTP listener or existing browser profile is used.
 

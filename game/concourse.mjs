@@ -55,6 +55,74 @@ function texture(T,size,pixel){
   return map
 }
 
+// The same batch carries fabric, faces, foliage and curved safety glass.
+// A negative width can never be a rectangular wear face. Reuse that lane
+// so even the moving crew have a clean finish without another draw call.
+function workwear(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+    bool softSurface = vRim.z < -.5;
+    bool glassShield = vRim.z < -1.5;
+    if (softSurface) {
+      normal = normalize(vNormal);
+      diffuseColor.rgb = vColor.rgb * (.81 + .27*fine.g + .1*stain.g);
+      metalnessFactor = 0.;
+      roughnessFactor = .87;
+      surfaceSky = .81;
+      if (glassShield) {
+        // Reflect the port's long ceiling boxes in the double-curved visor.
+        vec3 ray = reflect(-normalize(vViewPosition),normal) * mat3(viewMatrix);
+        float strip = 1.-smoothstep(.011,.049,abs(ray.y-.46));
+        float rail = 1.-smoothstep(.015,.061,abs(ray.y+.04));
+        float panel = smoothstep(.39,.71,abs(sin(4.7*ray.x+3.1*ray.z)));
+        vec3 ceiling = vec3(.29,.44,.52) * (strip+.33*rail) * (.21+.79*panel);
+        totalEmissiveRadiance += ceiling + vec3(.019,.043,.058)*max(ray.y,0.);
+        metalnessFactor = .61;
+        roughnessFactor = .21;
+      }
+    }
+    #include <lights_physical_fragment>
+  `).replace('#include <aomap_fragment>',`
+    #include <aomap_fragment>
+    if (softSurface && !glassShield) {
+      reflectedLight.indirectSpecular *= .12;
+      reflectedLight.directSpecular *= .19;
+    }
+  `)
+}
+
+// Scuffed traffic lane beneath the arch lights. Project the worn enamel
+// along its reflected sight line to the overhead strip. Keep it in the
+// original deck pass so a second camera is unnecessary.
+function trafficFilm(shader) {
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+    vec2 lane = vSurface.xz;
+    float panel = texture2D(bumpMap,vBumpMapUv).r;
+    vec2 bevel = abs(fract(vBumpMapUv+.5)-.5);
+    vec2 aa = max(vec2(.0001),fwidth(vBumpMapUv));
+    float seam = max(1.-smoothstep(.001,.002+aa.x,bevel.x),
+                     1.-smoothstep(.001,.002+aa.y,bevel.y));
+    seam *= 1.-smoothstep(.014,.087,max(aa.x,aa.y));
+    vec2 mark = texture2D(surfaceGrit,lane*vec2(.64,.13)).rg;
+    float brush = texture2D(surfaceGrit,lane*vec2(2.42,.11)).b;
+    float polish = smoothstep(.29,.79,mark.r*.4+brush*.24+mark.g*.36);
+    float path = 1.-smoothstep(.84,1.65,abs(lane.x));
+    float stroke = clamp(1.+1.26*(panel-.84)-.5*seam+.18*(brush-.5),.18,1.21);
+    diffuseColor.rgb *= stroke;
+    roughnessFactor = mix(roughnessFactor,.26+.17*mark.g,.28*path+.49*polish);
+    vec3 eye = vViewPosition * mat3(viewMatrix);
+    vec2 aperture = lane-8.11*eye.xz/max(.12,eye.y);
+    aperture += vec2(.74,1.8)*(mark-.5);
+    float span = 1000.;
+    ${bays.map(z=>'span = min(span,abs(aperture.y+'+Math.abs(z).toFixed(2)+'));').join('\n    ')}
+    float spanGlow = exp2(-.021*span*span);
+    vec2 off = aperture.x-vec2(-2.8,5.3);
+    vec2 flood = exp2(-.37*off*off)*spanGlow;
+    float glint = (1.-seam)*(.18+.67*polish+.19*path)*stroke;
+    totalEmissiveRadiance += glint*(vec3(.039,.112,.159)*flood.x+vec3(.156,.08,.037)*flood.y);
+    #include <lights_physical_fragment>
+  `)
+}
+
 function finishes(T){
   const rng=seedRandom(1509)
   const streaks=Float32Array.from({length:128},rng)
@@ -76,15 +144,17 @@ function finishes(T){
     return 192+streaks[y%128]*12+rng()*32-(grip?16:0)
   })
   const metal=new T.MeshStandardMaterial({vertexColors:true,map:grain,roughness:.61,metalness:.08,emissive:0x040607})
-  const deck=new T.MeshStandardMaterial({vertexColors:true,bumpMap:plate,bumpScale:.019,
+  const deck=new T.MeshStandardMaterial({vertexColors:true,bumpMap:plate,bumpScale:.031,
     roughness:.5,metalness:.12,emissive:0x030405})
   const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const pane=new T.MeshStandardMaterial({color:0xaedbea,roughness:.13,metalness:.24,transparent:true,
-    opacity:.056,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
+    opacity:.032,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
   // A working port. Trolleys strip the lower edges, condensation runs down
   // the ribs, and the deck is polished along the queue but dull at the walls.
   const wear=grit(T)
-  weather(T,metal,{grit:wear,soil:0x3d3932,wear:.19,grime:.76,dust:.4,splash:.34,edge:.014,panel:1.9})
+  metal.onBeforeCompile=workwear
+  weather(T,metal,{grit:wear,soil:0x3d3932,wear:.11,grime:.66,dust:.29,splash:.34,edge:.009,panel:1.9,relief:.245})
+  deck.onBeforeCompile=trafficFilm
   weather(T,deck,{grit:wear,soil:0x2f2c28,wear:.03,grime:.72,dust:.3,splash:0,edge:.004,relief:.7})
   return {metal,deck,lit,pane,grain,plate,wearMask:wear}
 }
@@ -112,7 +182,7 @@ function template(g){
 function workshop(T,paint){
   const templates=new Map(),colours=new Map()
   const cube=template(new T.BoxGeometry()),sphere=template(new T.SphereGeometry(1,12,8))
-  const detail=template(new T.SphereGeometry(1,8,5)),globe=template(new T.SphereGeometry(1,24,16))
+  const detail=template(new T.SphereGeometry(1,7,4)),globe=template(new T.SphereGeometry(1,24,16))
   const v=new T.Vector3(),up=new T.Vector3(0,1,0),q=new T.Quaternion()
   const euler=new T.Euler(),matrix=new T.Matrix4()
   function build(parent,name,draw){
@@ -134,6 +204,32 @@ function workshop(T,paint){
       if(!colours.has(c) && c!==glass)
         colours.set(c,Array.isArray(c)?c:new T.Color(c).toArray().map(v=>Math.round(65535*v)))
       return batches.get(m)
+    }
+    const uncoated=[]
+    function fabric(fn){
+      const b=batch(steel),start=b.xyz.length/3
+      const result=fn()
+      uncoated.push([start,b.xyz.length/3])
+      return result
+    }
+    // Samples run up the garment, with elliptical cross sections. Sharing
+    // adjacent rings gives a continuous silhouette and soft fabric folds.
+    function tailor(c,rows,n=10,visor=false){
+      const {xyz,rgb,faces}=batch(c),start=xyz.length/3
+      const stride=visor?n+1:n,paint=colours.get(c)
+      for(const [j,[y,rx,rz,z=0,shade=1]] of rows.entries()){
+        for(let i=0;i<stride;i++){
+          const a=visor?(2*i/n-1)*1.36:turn*i/n
+          v.set(rx*sin(a),y,z+rz*cos(a)).applyMatrix4(frame)
+          xyz.push(v.x,v.y,v.z)
+          for(const value of paint)rgb.push(Math.min(65535,Math.round(value*shade)))
+          if(j && i<n){
+            const last=start+(j-1)*stride,left=last+i,right=last+(i+1)%stride
+            faces.push(left,right,left+stride,left+stride,right,right+stride)
+          }
+        }
+      }
+      if(visor)uncoated.push([start,xyz.length/3,-2000])
     }
     function stamp(c,shape,x,y,z,w,h,d){
       const {xyz,rgb,faces}=batch(c),base=xyz.length/3
@@ -185,6 +281,22 @@ function workshop(T,paint){
       }
       faces.push(i,i+1,i+2,i,i+2,i+3)
     }
+    // A double-sided blade uses two indexed strips. Reuse the vertices at
+    // each bend and keep the darker underside's normals independent.
+    function blade(colour,points){
+      for(const back of [false,true]){
+        const c=back?0x2d4233:colour,{xyz,rgb,faces}=batch(c)
+        for(const [j,pair] of points.entries()){
+          const i=xyz.length/3
+          for(const side of [0,1]){
+            v.fromArray(pair[back?1-side:side]).applyMatrix4(frame)
+            xyz.push(v.x,v.y,v.z)
+            rgb.push(...colours.get(c))
+          }
+          if(j)faces.push(i-2,i-1,i+1,i-2,i+1,i)
+        }
+      }
+    }
     function face(c,x,y,z,w,h){
       const u=w/2,v=h/2
       quad(c,[x-u,y-v,z],[x+u,y-v,z],[x+u,y+v,z],[x-u,y+v,z])
@@ -222,7 +334,7 @@ function workshop(T,paint){
       text(c,word,0,0,0,h,max)
       frame=old
     }
-    draw({at,box,beam,ball,rod,tube,ring,quad,face,text,stencil,link})
+    draw({at,box,beam,ball,rod,tube,ring,quad,face,text,stencil,link,fabric,tailor,blade})
     for(const [material,{xyz,rgb,faces}] of batches){
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
@@ -238,6 +350,11 @@ function workshop(T,paint){
         }
         g.setAttribute('uv',new T.BufferAttribute(uv,2))
         edges(T,g)
+        // Apply the outer garment first, then its inset visor.
+        for(let j=uncoated.length-1;j>=0;j--){
+          const [start,end,finish=-1000]=uncoated[j]
+          for(let i=start;i<end;i++)g.attributes.rim.setZ(i,finish)
+        }
       }
       let mesh
       if(links.length && material===paint.metal){
@@ -568,7 +685,9 @@ function shell(b,p,lights,rng){
     b.box(recess,17.62,7.43,z,2.48,.22,w)
     if(w<4)continue
     // Small engraved dashes at the sight rail, well below the panorama.
-    for(let j=0;j<9;j++)b.box(j===4?chalk:pewter,-8.01,.56,z+(j-4)*.19,.025,j===4 ? .15 : .063,.022)
+    b.at(-7.997,0,z,half,()=>{
+      for(let j=-4;j<=4;j++)b.face(j===0?chalk:pewter,j*.19,.56,0,.022,j===0 ? .15 : .063)
+    })
     b.at(18.37,0,z,-half,()=>{
       b.box(steel,0,1.91,0,w-.6,3.82,.45)
       b.box(ink,0,1.66,.255,w-1.22,3.32,.17)
@@ -579,7 +698,11 @@ function shell(b,p,lights,rng){
       for(const sign of [-1,1]){
         const x=sign*(w/2-.74)
         b.box(enamel,x,1.75,.39,.24,3.48,.22)
-        for(let j=0;j<6;j++)b.box(p.paint,x,.19+j*.24,.51,.23,.115,.04,0,0,.38)
+        for(let j=0;j<6;j++){
+          const y=.19+j*.24
+          b.quad(p.paint,[x-.115,y-.104,.505],[x+.115,y-.012,.505],
+            [x+.115,y+.104,.505],[x-.115,y+.012,.505])
+        }
       }
       // Inhabited upper windows with uneven blinds and mullions.
       b.box(ink,0,5.77,-.04,w-.94,2.55,.37)
@@ -588,8 +711,8 @@ function shell(b,p,lights,rng){
         const x=(j-(count-1)/2)*(w-1.1)/count
         const bright=rng()
         const colour=bright<.26?recess:bright<.55?[.26,.44,.53]:[.92,.59,.33]
-        b.box(colour,x,5.79,.17,(w-1.4)/count-.075,1.68,.08)
-        b.box(steel,x,6.51,.23,(w-1.4)/count,.17+rng()*.79,.09)
+        b.face(colour,x,5.79,.21,(w-1.4)/count-.075,1.68)
+        b.face(steel,x,6.51,.275,(w-1.4)/count,.17+rng()*.79)
       }
       b.box(pewter,0,5.42,.25,w-.95,.07,.09)
     })
@@ -692,7 +815,7 @@ function casework(b,c,x,y,z,w,h,d){
 function bottle(b,c,x,y,z,r,h){
   b.tube(c,[x,y,z],[x,y+.8*h,z],r,r,6)
   b.tube(c,[x,y+.8*h,z],[x,y+.91*h,z],r,r*.49,6)
-  b.rod(steel,[x,y+.91*h,z],[x,y+h,z],r*.49,r*.49,6)
+  b.rod(steel,[x,y+.91*h,z],[x,y+h,z],r*.49,r*.49,5)
   b.tube(enamel,[x,y+.58*h,z],[x,y+.68*h,z],r*1.03,r*1.03,6)
 }
 
@@ -721,11 +844,11 @@ function samples(b,p){
         b.box(brass,x,1.815,0,.167,.048,.076)
       }else if(p===ports.earth){
         b.rod(wood,[x,1.334,0],[x,1.454,0],.094,.129)
-        b.rod(leaf,[x,1.442,0],[x,h+.134,0],.016)
+        b.rod(leaf,[x,1.442,0],[x,h+.134,0],.016,.016,5)
         for(const s of [-1,1]){
           const y=h+.07*s
           const blade=[[x,y,0],[x+.115*s,y+.03,.07],[x+.21*s,y+.136,0],[x+.08*s,y+.12,-.08]]
-          b.quad(s>0?0x9ac249:leaf,...(s>0?blade:blade.reverse()))
+          b.fabric(()=>b.quad(s>0?0x9ac249:leaf,...(s>0?blade:blade.reverse())))
         }
       }else{
         const y=h-.07
@@ -761,11 +884,13 @@ function booth(b,p,market,rng,block){
       b.box(steel,u,1.95,-4.05,.17,3.9,.34)
     }
     // Scalloped cloth shades, a rolled leading edge and brass stays.
-    for(let i=0;i<12;i++){
-      const u=(i-5.5)*w/12,c=i%3?market?p.cloth:wood:enamel
-      b.box(c,u,3.51,-1.47,w/12-.008,.08,5.67,.126)
-      b.box(c,u,3.036,1.32,w/12-.011,.26,.061)
-    }
+    b.fabric(()=>{
+      for(let i=0;i<12;i++){
+        const u=(i-5.5)*w/12,c=i%3?market?p.cloth:wood:enamel
+        b.box(c,u,3.51,-1.47,w/12-.008,.08,5.67,.126)
+        b.box(c,u,3.036,1.32,w/12-.011,.26,.061)
+      }
+    })
     b.rod(brass,[-w*.51,3.17,1.365],[w*.51,3.17,1.365],.066)
     b.box(warm,0,2.94,.05,w-.5,.073,.19)
     b.box(ink,0,3.22,1.5,w-.18,.92,.2)
@@ -815,12 +940,31 @@ function booth(b,p,market,rng,block){
     for(const side of [-1,1])b.box(pewter,cell+side*.197,1.46,0,.046,.4,.073)
     b.box(ink,cell,.55,.66,1.34,.42,.073)
     b.text(chalk,'SURVEY CELL',cell,.55,.709,.1)
-    b.box(steel,-.86,1.24,.22,.82,.26,.54)
-    b.box(ink,-.86,1.54,.085,.79,.54,.16)
-    b.box(recess,-.86,1.54,.174,.71,.47,.044)
-    b.text(blue,'TRADE',-.86,1.62,.208,.094)
-    for(let i=0;i<5;i++)b.box(i<4?blue:amber,-1.1+i*.118,1.43,.206,.069,.039,.018)
-    for(let i=0;i<8;i++)b.box(i===7?p.paint:pewter,-1.16+i*.087,1.382,.361,.07,.024,.112)
+    // Recessed terminal with a separate keyshelf, receipt slot and a
+    // two-sided reader mat for the clerk's freight tickets.
+    b.box(ink,-.86,1.128,.191,.76,.057,.544)
+    b.box(steel,-.86,1.212,.084,.232,.141,.163)
+    b.box(pewter,-.86,1.512,.064,.814,.562,.088)
+    b.box(ink,-.86,1.512,.12,.77,.522,.049)
+    b.fabric(()=>b.face(0x0d181c,-.86,1.52,.146,.705,.458))
+    b.text([.68,.99,1.03],'TRADE',-.98,1.663,.148,.073)
+    b.text(p.light,p.code,-.598,1.667,.148,.032)
+    b.face([.21,.43,.46],-.86,1.597,.149,.63,.006)
+    for(let i=0;i<5;i++){
+      const y=1.558-i*.05,m=.074+.18*(.5+.5*sin(i*2.1+p.name.length))
+      b.face([.21,.37,.4],-1.089,y,.149,.133,.009)
+      b.face(i===2?[1.14,.54,.13]:[.28,.72,.79],-.979+m/2,y,.149,m,.013)
+      for(let j=0;j<3;j++)b.face([.36,.46,.48],-.615+.014*j,y,.149,.006,.019)
+    }
+    b.box(steel,-.86,1.157,.321,.714,.057,.201,.17)
+    for(let j=0;j<2;j++)for(let i=0;i<8;i++)
+      b.box(i===7?p.paint:recess,-1.154+i*.084,1.201-.017*j,.273+.09*j,.073,.019,.069,.17)
+    b.box(recess,-1.713,1.108,-.049,.635,.018,.81)
+    b.face(ink,-.86,1.129,.465,.534,.019)
+    b.box(brass,-1.717,1.126,.33,.409,.014,.026)
+    b.box(0xcac0a4,-1.686,1.122,-.12,.201,.008,.341,0,-.19)
+    for(let j=0;j<6;j++)
+      b.box(0x61574c,-1.676-.006*j,1.127,-.189+j*.032,.098+j%3*.025,.002,.006,0,-.19)
     samples(b,p)
   })
 }
@@ -892,60 +1036,119 @@ function board(b,p,block){
 
 // Local +Z is forward. The stance sets the hip height and the reach of the hands.
 function traveller(b,coat,pose,helmet=false,skin=0xb27050){
+  b.fabric(()=>suit(b,coat,pose,helmet,skin))
+}
+
+function suit(b,coat,pose,helmet,skin){
   const seated=pose==='sit',operator=pose==='operator',hips=seated ? .56 : .925
+  const officer=pose==='clerk'||pose==='sell',working=pose==='read'||operator
+  const trousers=helmet?0x323c44:0x343737
   for(const side of [-1,1]){
-    const x=side*.104,knee=[x,.484,seated ? .393 : side*.075+.054]
+    const x=side*.104,knee=[x,.478,seated ? .398 : side*.075+.054]
     const foot=[x*1.26,.12,seated ? .48 : side*.096]
-    b.rod(recess,[x,hips,0],knee,.099,.073)
-    b.rod(steel,knee,foot,.079,.061)
-    b.box(rubber,foot[0],.072,foot[2]+.035,.146,.142,.243)
-    const shoulder=[side*.202,hips+.435,0]
-    const elbow=[side*.247,hips+.173,pose==='read'||operator ? .15 : .044]
+    b.tube(trousers,[x,hips,0],knee,.104,.08)
+    b.tube(trousers,knee,foot,.083,.056)
+    b.tube(ink,[x,.51,knee[2]],[x,.417,knee[2]],.081,.079)
+    b.box(0x45433c,x,.47,knee[2]+.065,.113,.117,.054,.12)
+    b.at(foot[0],0,foot[2],side*.12,()=>{
+      b.tailor(0x222221,[[.005,.076,.148,.049,.44],[.043,.078,.151,.049,.82],
+        [.055,.074,.141,.049],[.093,.068,.127,.044],[.135,.068,.079],
+        [.214,.074,.075,0,.6],[.222,.049,.05]],8)
+      b.tube(0x625647,[0,.165,0],[0,.184,0],.077,.077,6)
+    })
+    const shoulder=[side*.197,hips+.432,0]
+    const elbow=[side*.247,hips+.173,working ? .15 : .044]
     const hand=pose==='read'?[side*.141,hips+.326,.334]:
-      pose==='sell'||pose==='clerk'?[side*.24,hips+.228,.343]:seated?[side*.165,hips+.033,.28]:
+      officer?[side===1 ? .104 : -.184,hips+.225,side===1 ? .464 : .359]:seated?[side*.165,hips+.033,.28]:
         [side*.266,hips-.039,.13]
-    b.rod(coat,shoulder,elbow,.087,.063)
+    b.tube(coat,shoulder,elbow,.087,.064)
+    b.ball(coat,...shoulder,.088,.079,.095)
+    b.ball(coat,...elbow,.071,.069,.071)
     if(!operator){
-      b.rod(coat,elbow,hand,.071,.047)
-      b.ball(rubber,...hand,.055,.068,.061)
+      b.tube(coat,elbow,hand,.074,.042)
+      b.ball(rubber,...hand,.05,officer ? .031 : .063,officer ? .079 : .054)
+      if(officer)b.ball(0x403b2e,hand[0]-side*.037,hand[1]+.004,hand[2]+.023,.022,.026,.037)
     }
-    b.tube(enamel,[side*.218,hips+.349,.013],[side*.225,hips+.307,.024],.087)
+    // Retroreflective braid follows the arm, including the raised sleeves.
+    const cuff=t=>shoulder.map((a,i)=>a+(elbow[i]-a)*t)
+    b.tube(helmet?pewter:0xb6a889,cuff(.31),cuff(.406),.084,.081)
+    b.tube(recess,cuff(.428),cuff(.473),.081,.08,6)
   }
-  b.rod(coat,[0,hips-.06,0],[0,hips+.472,0],.163,.207,10)
-  b.rod(rubber,[0,hips+.015,0],[0,hips+.088,0],.183)
-  b.box(steel,0,hips+.302,-.172,.27,.343,.117)
-  b.box(enamel,-.075,hips+.357,.19,.129,.042,.025)
-  b.rod(ink,[0,hips+.45,0],[0,hips+.595,0],.106)
+  b.at(0,hips,0,0,()=>{
+    b.tailor(trousers,[[-.105,.127,.074],[-.062,.183,.127,0,.65],[.07,.16,.109]])
+    b.tailor(coat,[[.042,.16,.113,0,.49],[.118,.177,.137,0,.83],
+      [.127,.164,.129,0,.62],[.178,.17,.139],[.343,.207,.154,.008],
+      [.437,.216,.134],[.477,.184,.122,-.003],[.512,.098,.082]])
+    b.tailor(ink,[[.018,.184,.129],[.073,.182,.133],[.08,.168,.12]])
+    b.box(0x726a59,0,.049,.133,.073,.049,.018)
+    b.box(steel,-.16,.036,-.044,.091,.129,.114)
+    b.tailor(0x272623,[[.464,.133,.125],[.502,.139,.125],[.549,.124,.106],
+      [.558,.093,.086,0,.5],[.594,.072,.069,0,.56]])
+    for(const side of [-1,1]){
+      b.beam(recess,[side*.145,.47,.086],[side*.107,.321,.139],.045,.019)
+      b.beam(rubber,[side*.107,.321,.139],[side*.071,.078,.123],.044,.023)
+      b.box(pewter,side*.109,.337,.151,.047,.03,.013)
+    }
+    b.beam(recess,[0,.111,.135],[0,.36,.165],.014,.011)
+    b.box(0x83785c,-.066,.367,.163,.084,.028,.012)
+    if(!officer){
+      b.tailor(0x353934,[[.128,.12,.05,-.16,.65],[.177,.156,.078,-.164],
+        [.446,.139,.071,-.164],[.493,.104,.029,-.16]],8)
+      b.box(ink,0,.248,-.235,.224,.086,.032)
+      b.box(0xaba480,0,.396,-.235,.19,.019,.013)
+    }
+  })
   if(pose==='read')b.box(ink,0,hips+.343,.333,.297,.197,.034,-.5)
   if(operator){
-    b.rod(steel,[0,1.391,0],[0,1.477,0],.158,.138,12)
-    b.box(ink,0,1.191,-.224,.276,.332,.138)
-    b.face(amber,-.067,1.202,.207,.088,.03)
+    b.tube(steel,[0,1.421,0],[0,1.491,0],.153,.128,12)
+    b.face(amber,-.059,1.202,.16,.068,.014)
     for(const side of [-1,1]){
-      b.rod(steel,[side*.112,1.085,-.236],[side*.112,1.324,-.236],.051)
+      b.rod(steel,[side*.112,1.085,-.236],[side*.112,1.324,-.236],.046)
       b.box(brass,side*.154,1.008,-.046,.073,.109,.097)
     }
   }else if(pose!=='clerk')b.at(0,hips+.55,0,0,()=>portrait(b,coat,helmet,skin))
 }
 
-function portrait(b,coat,helmet,skin,visor=blue){
+function portrait(b,coat,helmet,skin){
   if(helmet){
-    b.ball(enamel,0,.15,0,.155,.182,.168)
-    b.ball(ink,0,.159,.077,.15,.102,.126)
-    b.box(visor,0,.186,.196,.103,.011,.009)
-    for(const side of [-1,1])b.box(steel,side*.148,.13,.003,.033,.108,.087)
-  }else{
-    b.ball(skin,0,.153,.022,.118,.15,.123)
-    b.ball(rubber,0,.242,-.008,.13,.083,.139)
-    b.ball(coat,0,.25,.09,.135,.019,.13)
-    b.ball(skin,0,.142,.142,.021,.034,.022)
-    b.box(0x4b2e23,0,.093,.132,.052,.008,.008)
+    // Rolled seal, painted composite shell and one continuous face shield.
+    b.tailor(0x817f70,[[-.024,.099,.098],[.025,.13,.148,.016,.48],
+      [.056,.139,.153,.016],[.173,.146,.162],[.229,.129,.143],
+      [.276,.087,.097,-.01],[.294,.004,.005,-.016]],12)
+    b.tailor(ink,[[.06,.141,.167,.015],[.097,.152,.171,.015],
+      [.187,.149,.171,.012],[.206,.143,.168,.012]],12)
+    b.tailor(0xc8ad74,[[.21,.144,.17,.012],[.223,.138,.158,.012]],12)
+    b.tailor(0x192727,[[.071,.148,.18,.012],[.119,.157,.189,.012],
+      [.164,.155,.185,.012],[.197,.147,.171,.012]],12,true)
+    b.box(0x574e3d,0,.035,.164,.094,.037,.029)
+    b.box(steel,0,.234,.147,.083,.039,.042,.44)
+    b.box(0x1a2027,0,.234,.165,.064,.022,.015,.44)
     for(const side of [-1,1]){
-      b.box(ink,side*.044,.175,.136,.029,.011,.008)
-      b.rod(steel,[side*.114,.159,0],[side*.136,.159,0],.046)
+      b.tube(recess,[side*.12,.119,-.019],[side*.158,.119,-.019],.061)
+      b.rod(pewter,[side*.154,.119,-.019],[side*.166,.119,-.019],.044)
     }
-    b.rod(steel,[.128,.15,0],[.071,.099,.134],.006)
-    b.ball(ink,.071,.099,.134,.015,.012,.013)
+  }else{
+    // Dockhands wear sealed goggles, a half-mask and a low pressure cap.
+    // Allow the jaw and cheeks to show between the mask and the headset.
+    b.tailor(skin,[[.002,.045,.052,.022,.48],[.036,.062,.082,.035,.75],
+      [.084,.083,.106,.021],[.151,.094,.109,.009],
+      [.212,.087,.096,.004,.71],[.238,.048,.054]],12)
+    b.tailor(0x242725,[[.111,.101,.118,.009],[.175,.103,.12,.008],
+      [.182,.093,.107,.008]],12)
+    b.tailor(0x292017,[[.115,.103,.125,.01],[.139,.107,.132,.01],
+      [.17,.104,.125,.008]],10,true)
+    b.tailor(0x393b34,[[.013,.054,.044,.082,.47],[.04,.068,.055,.086],
+      [.077,.066,.057,.09],[.118,.034,.033,.112]],8)
+    b.rod(ink,[0,.065,.134],[0,.065,.155],.029,.025)
+    b.tailor(0x252827,[[.16,.102,.125,-.004,.58],[.2,.107,.127,-.007],
+      [.244,.091,.109,-.01],[.265,.053,.055,-.016],[.269,.005,.006,-.016]],12)
+    b.tailor(coat,[[.182,.104,.076,.092,.45],[.192,.107,.083,.092],[.197,.082,.06,.073]],10)
+    for(const side of [-1,1]){
+      b.tube(ink,[side*.075,.115,-.018],[side*.113,.115,-.018],.052)
+      b.rod(steel,[side*.108,.115,-.018],[side*.124,.115,-.018],.039,.032)
+    }
+    b.rod(steel,[.115,.1,-.012],[.064,.065,.133],.005,.005,5)
+    b.ball(ink,.064,.065,.133,.016,.012,.013)
   }
 }
 
@@ -957,17 +1160,22 @@ const onDuty=p=>p===ports.deep?[operators[0]]:operators
 
 // Boots and upper arms are planted. The forearms pivot together around the
 // elbows when the inspector brings a manifest up to their visor.
-function manifestReader(b,{name,x,z,yaw,coat}){
-  const head=b.link(name+' / helmet',()=>portrait(b,coat,true,null,pewter))
+function manifestReader(b,worker){
+  return b.fabric(()=>readerRig(b,worker))
+}
+function readerRig(b,{name,x,z,yaw,coat}){
+  const head=b.link(name+' / helmet',()=>portrait(b,coat,true))
   const arms=b.link(name+' / slate',()=>{
     for(const side of [-1,1]){
       const hand=[side*.141,.153,.184]
       b.rod(coat,[side*.247,0,0],hand,.071,.047)
-      b.ball(rubber,...hand,.055,.068,.061)
+      b.ball(rubber,...hand,.05,.058,.049)
+      b.ball(0x403b2e,hand[0]-side*.032,.132,.22,.019,.025,.033)
     }
     b.box(ink,0,.17,.183,.327,.21,.034,-.5)
     b.box(pewter,0,.178,.16,.249,.16,.011,-.5)
-    b.box(brass,0,.162,.202,.192,.024,.009,-.5)
+    b.box(steel,0,.162,.202,.2,.154,.009,-.5)
+    b.box(brass,0,.148,.213,.158,.016,.01,-.5)
   })
   head.position.set(x,1.475,z)
   arms.position.set(x+.15*sin(yaw),1.098,z+.15*cos(yaw))
@@ -980,28 +1188,27 @@ function manifestReader(b,{name,x,z,yaw,coat}){
 
 function planter(b,rng,x,z,block){
   block(x,z,1.04,1.04)
-  b.rod(steel,[x,0,z],[x,.68,z],.38,.51,12)
+  b.tube(steel,[x,0,z],[x,.68,z],.38,.51,12)
   b.rod(brass,[x,.63,z],[x,.71,z],.52,.52,12)
   b.rod(rubber,[x,.701,z],[x,.726,z],.45,.45,12)
-  // Curved, tapering leaves with darker undersides. The outer leaves
-  // turn down over the lip while the young shoots stand nearly upright.
-  for(let i=0;i<12;i++){
-    const a=i*2.4+.29*rng(),d=.22+.036*i,h=1.02-.049*i+.22*rng()
-    const colour=i%4===0?0x9fb55c:i%2?leaf:0x619752
-    let l,r
-    for(let j=0;j<=3;j++){
-      const t=j/3,w=[.009,.077,.116,.004][j],u=.076+d*t**1.42
-      const y=.71+h*(1.85*t-(.83+i*.06)*t*t)
-      const left=[x+cos(a)*u+w*sin(a),y+w*.28,z+sin(a)*u-w*cos(a)]
-      const right=[x+cos(a)*u-w*sin(a),y-w*.28,z+sin(a)*u+w*cos(a)]
-      if(j){
-        b.quad(colour,l,r,right,left)
-        b.quad(0x305645,r,l,left,right)
+  // The station grows hardy bromeliads. Each double-sided leaf bends
+  // under its own weight, twists along the ribs and narrows at the tip.
+  b.fabric(()=>{
+    for(let i=0;i<12;i++){
+      const a=i*2.4+.29*rng(),d=.135+.037*i,h=.96-.044*i+.19*rng()
+      const colour=i%4===0?0x87914b:i%2?leaf:0x506a40
+      const points=[]
+      for(let j=0;j<=5;j++){
+        const t=j/5,w=[.017,.055,.073,.062,.042,.001][j],u=.043+d*t**1.57
+        const y=.71+h*(1.84*t-(.79+i*.074)*t*t)
+        const angle=a+.18*t,twist=sin(i-t*2.7)*w*.59
+        const left=[x+cos(angle)*u+w*sin(angle),y+twist,z+sin(angle)*u-w*cos(angle)]
+        const right=[x+cos(angle)*u-w*sin(angle),y-twist,z+sin(angle)*u+w*cos(angle)]
+        points.push([left,right])
       }
-      l=left
-      r=right
+      b.blade(colour,points)
     }
-  }
+  })
 }
 
 function bench(b,x,z,yaw,block){
@@ -1031,7 +1238,7 @@ function pallet(b,p,x,z,block,tall){
     for(const side of [-1,1])for(const k of [-1,1]){
       const u=side*.934,v=.61*k
       b.rod(rubber,[u-.084,.145,v],[u+.084,.145,v],.143)
-      b.rod(steel,[u-.097,.145,v],[u+.097,.145,v],.076)
+      b.rod(steel,[u-.097,.145,v],[u+.097,.145,v],.076,.076,6)
     }
     b.box(pewter,0,.304,0,2.55,.16,1.6)
     b.box(bronze,0,.303,.814,2.53,.11,.05)
@@ -1054,7 +1261,7 @@ function bazaar(b,p,rng,block,lights){
   const reader=({x,z,yaw,coat})=>person(x,z,yaw,coat,'operator',true)
   for(const x of [7.1,8.6,10.1]){
     block(x,-84.8,.94,1.17)
-    b.rod(pewter,[x,.06,-84.8],[x,.69,-84.8],.061)
+    b.tube(pewter,[x,.06,-84.8],[x,.69,-84.8],.061)
     b.rod(steel,[x,0,-84.8],[x,.078,-84.8],.293,.24)
     b.rod(p.cloth,[x,.68,-84.8],[x,.783,-84.8],.251,.259,12)
     b.ring(pewter,x,.29,-84.8,.449,.023,half)
@@ -1372,7 +1579,7 @@ export function createConcourse(T,group,place,seed=7){
   planets.position.set(-.64,5.53,-64)
   const freight=kit.build(root,'Overhead freight',b=>carrier(b,p))
   const traffic=portTraffic(kit,root,p,lights)
-  const merchant=kit.build(root,'Exchange clerk',b=>portrait(b,p.paint,false,0xbd7958))
+  const merchant=kit.build(root,'Exchange clerk',b=>b.fabric(()=>portrait(b,p.paint,false,0xbd7958)))
   merchant.position.set(4.43,1.475,-61.47)
   const signal=kit.build(root,'Five taps',b=>{
     b.ball(blue,...sight(128),.72)

@@ -6,8 +6,9 @@ const { PI, sin, cos } = Math, tau = 2*PI
 const span = 256
 export const spray = { fir:0,sedge:1,fern:2,vine:3 }
 
-function specimens(T) {
-  const random = seedRandom(0x666972), size = 2*span
+let specimensSheet
+function press(size) {
+  const random = seedRandom(0x666972)
   const rgb = new Float32Array(size*size*3), cover = new Uint8Array(size*size)
   const lerp = (a,b,t) => a+(b-a)*t
   // Tapered stroke, lit along one shoulder so a blade has a rib at 1:1.
@@ -118,7 +119,13 @@ function specimens(T) {
       bytes[4*i+3] = cover[i]
     }
   }
-  const map = new T.DataTexture(bytes,size,size)
+  return bytes
+}
+
+function specimens(T) {
+  const size = 2*span
+  specimensSheet ??= press(size)
+  const map = new T.DataTexture(specimensSheet,size,size)
   map.name = 'Pressed foliage'
   map.colorSpace = T.SRGBColorSpace
   map.magFilter = T.LinearFilter
@@ -174,7 +181,7 @@ export function foliageMaterial(T,sunPars,sun) {
     #if UNROLLED_LOOP_INDEX == 0
       directLight.color *= leafSun;
       // Thin blades pass a little warm light through from the far side.
-      reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(.115, .1, .028)
+      reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(.074, .083, .026)
         * (.4 + .6 * pow(max(0., dot(-normalize(vViewPosition), directLight.direction)), 3.));
     #endif`)
   material.onBeforeCompile = shader => {
@@ -198,7 +205,10 @@ export function foliageMaterial(T,sunPars,sun) {
       .replace('#include <aomap_fragment>',`
         #include <aomap_fragment>
         reflectedLight.indirectDiffuse *= leafSky;
-        reflectedLight.indirectSpecular *= .35 * leafSky;
+        // Many needles share one normal. Suppress the broad Fresnel
+        // reflection from the otherwise flat underside of each spray.
+        reflectedLight.directSpecular *= .12;
+        reflectedLight.indirectSpecular *= .085 * leafSky;
       `)
   }
   material.customProgramCacheKey = () => 'surface-foliage'

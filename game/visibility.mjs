@@ -2,7 +2,6 @@
 // the ship's nose all see different subsets of the same GLB. A viewer
 // cutaway could expose these spaces, but the flight camera never cuts
 // through the shell. Never change transforms or drop a controller node.
-import {BufferAttribute,BufferGeometry,Vector3} from 'three'
 import {cellAt,inCell,sectionBit} from '../viewer/stage/sight.js'
 import {exteriorLayer} from '../viewer/stage/worlds.js'
 
@@ -15,7 +14,8 @@ const isJoined=name=>name.startsWith('Joined / ')
 // hiding the hull outright would expose the sky. Keep the forward shell
 // through the full breadth of the junction, plus straddling triangles.
 // The compact index shares the model's quantized positions and normals.
-function forwardShell(mesh){
+function forwardShell(T,mesh){
+  const {BufferAttribute,BufferGeometry,Vector3}=T
   const g=mesh.geometry,src=g.index?.array
   if(!src||src.length<3000||g.groups.length||g.drawRange.start||Number.isFinite(g.drawRange.count))return
   const pos=g.getAttribute('position'),past=new Uint8Array(pos.count)
@@ -39,9 +39,11 @@ function forwardShell(mesh){
   return {mesh,g,close}
 }
 
-export function sightlines(ship,meta,state,world,apron){
+export function sightlines(T,ship,meta,state,world,apron){
+  const {Box3,Frustum,Matrix4,Vector3}=T
   const concealed=[],behindPanel=[],inside=[],magazine=[],airborne=[],survey=[],hidden=[]
   const shell=[],restored=[],service=[]
+  const hullBounds=new Map(),suitView=new Frustum(),projection=new Matrix4()
   const doorIDs={orb:[],lid:[]}
   for(const gate of state.gates){
     if(gate.id.startsWith('orb'))doorIDs.orb.push(gate.id)
@@ -51,9 +53,15 @@ export function sightlines(ship,meta,state,world,apron){
     if(isJoined(o.name)){behindPanel.push(o);return}
     const area=meta.groups[o.name]
     if(!area)return
+    // These three groups are fixed in metre coordinates. Keep all moving
+    // doors, mechanisms, their parents and shadow passes independent.
+    if(/^Airframe \/ (Hull|Stern|Ventral)$/.test(area)&&meta.bounds?.[o.name]){
+      const [lo,hi]=meta.bounds[o.name]
+      hullBounds.set(o,new Box3(new Vector3(...lo),new Vector3(...hi)).expandByScalar(.04))
+    }
     if(area==='Airframe / Hull')o.traverse(mesh=>{
       if(!mesh.isMesh||mesh.isSkinnedMesh)return
-      const part=forwardShell(mesh)
+      const part=forwardShell(T,mesh)
       if(part)shell.push(part)
     })
     if(area==='Crew deck / Jeffries tubes')service.push({node:o,bit:sectionBit(o.name)})
@@ -71,8 +79,15 @@ export function sightlines(ship,meta,state,world,apron){
     if(o.visible){hidden.push(o);o.visible=false}
   }
   function omit(list){for(const o of list)hide(o)}
-  function before(camera){
+  function before(camera,refreshShadow=true){
     const feed=camera.layers.mask===1<<exteriorLayer
+    if(!feed&&!refreshShadow&&state.mode==='orbit'&&state.zone==='apron'){
+      // At the foot of the lift the long hull's *sphere* still crosses
+      // the near plane even with the whole ship behind the observer.
+      suitView.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),
+        camera.coordinateSystem,camera.reversedDepth)
+      for(const [node,bounds] of hullBounds)if(!suitView.intersectsBox(bounds))hide(node)
+    }
     if(state.mode==='walk'&&state.seat&&!feed){
       // The seat is bolted to the deck. Every line of sight in front of
       // the commander terminates on the wraparound display or a bulkhead.

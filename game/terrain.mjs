@@ -385,30 +385,41 @@ const skyFragment = /* glsl */ `
         sky += vec3(.90, .615, .38) * light * (.42 + .7 * maria.g + .19 * maria.b) * coverage;
       }
     #endif
-    // Two wind layers, with sheared contours and thin, sunlit lower edges.
-    vec2 uv = ray.xz / (.068 + h);
-    #ifdef VESPER
-      uv *= vec2(.061, .19);
-    #else
-      uv *= vec2(.128, .16);
-    #endif
-    uv.x -= .0017 * seconds;
-    vec3 curl = texture2D(weather, uv * .49 + .05 * ray.zy).rgb - .5;
-    vec2 flow = uv + .22 * curl.rg;
-    vec3 body = texture2D(weather, flow).rgb;
-    float wisps = texture2D(weather, flow * 2.75 + .23 * body.gb - .0009 * seconds).g;
-    float density = .57 * body.r + .19 * body.g + .24 * wisps + .25 * curl.r;
     #ifdef ESTUARY
-      // A broken marine layer. The light has a direction but no blue-sky fill.
-      float cover = smoothstep(.31, .6, density);
+      // A ragged cloud base, with a softer layer above. Sample toward
+      // the sun to keep the silver lining on the illuminated edge only.
+      vec2 wind = vec2(.0019,.00013)*seconds;
+      vec2 base = ray.xz * vec2(.162,.279) / (.053+h) - wind;
+      vec2 mass = texture2D(weather,base*.53).rg;
+      vec2 underflow = base + .042*(mass-.5);
+      vec3 veil = texture2D(weather,underflow).rgb;
+      vec2 fray = texture2D(weather,underflow*3.83+.048*veil.rg-wind*.8).gb;
+      vec3 edge = texture2D(weather,underflow + sun.xz*.028).rgb;
+      float cloud = .38*mass.x+.38*veil.r+.15*veil.g+.09*fray.g;
+      float occlusion = smoothstep(.32,.72,cloud);
+      float silver = smoothstep(.018,.245,veil.r-edge.r+.09*(fray.x-.5));
+      vec3 diffuse = mix(vec3(.46,.51,.56),under*.63,occlusion);
+      vec3 light = diffuse + (lining*.47 + glow*scatter)*silver*(.68+.46*veil.g);
+      float highLayer = smoothstep(.29,.68,mass.g+.38*(fray.x-.5));
+      sky = mix(sky,horizon*.81+glow*scatter,highLayer*.72);
+      sky = mix(sky,light+glow*scatter*.43,
+                smoothstep(.026,.16,h)*smoothstep(.25,.53,cloud));
+      return sky;
     #else
-      float cover = smoothstep(.426, .67, density);
+      // Two wind layers with sheared contours above the desert.
+      vec2 uv = ray.xz / (.068+h) * vec2(.061,.19);
+      uv.x -= .0017*seconds;
+      vec3 curl = texture2D(weather,uv*.49+.05*ray.zy).rgb-.5;
+      vec2 flow = uv+.22*curl.rg;
+      vec3 body = texture2D(weather,flow).rgb;
+      float wisps = texture2D(weather,flow*2.75+.23*body.gb-.0009*seconds).g;
+      float density = .57*body.r+.19*body.g+.24*wisps+.25*curl.r;
+      float cover = smoothstep(.426,.67,density);
+      float edge = exp2(-125.*(density-.525)*(density-.525));
+      vec3 cloud = mix(under,lining,edge*(.38+.49*wisps));
+      cloud += glow*scatter*(.49+edge*.71);
+      return mix(sky,cloud,cover*.84*smoothstep(.016,.16,h));
     #endif
-    float edge = exp2(-125. * (density - .525) * (density - .525));
-    vec3 cloud = mix(under, lining, edge * (.38 + .49 * wisps));
-    cloud += glow * scatter * (.49 + edge * .71);
-    sky = mix(sky, cloud, cover * .84 * smoothstep(.016, .16, h));
-    return sky;
   }
   #endif
 
@@ -471,7 +482,10 @@ function landscape(THREE, place, noise) {
         h += 15*ridge(bowl, .96, .25) - 42*Math.max(0, 1 - 1.18*bowl*bowl)
       } else {
         const pass = v < 0 ? .56 + .44*smooth(.04, .56, Math.abs(u + .09)) : 1
-        h = 1670*divide*crest*pass + 219*hills*(.34 + .82*crest)
+        // Separate the high cirque from its lower, rounded shoulders.
+        // Keep fine erosion local instead of multiplying it by peak height.
+        const cirque = .26+.53*shoulder+.28*peaks+.16*broad+.061*fold
+        h = 1690*divide*cirque*pass+180*hills*(.34+.68*cirque+.24*joint)
         h += ledge*(56*joint + 29*fine - 21) - 7.4 + 9*(fine-.43) + 3*scree
         h += 27*smooth(.42, .94, Math.abs(u))*smooth(6, 112, d)*broad
       }
@@ -879,14 +893,38 @@ const terrainFragment = /* glsl */ `
         bed *= 1. - .37 * marks.g;
         meadow = mix(bed, meadow, smoothstep(3.,44.,p.y));
       #endif
-      albedo = mix(meadow, slate, max(cliff, smoothstep(360., 730., p.y)));
-      float snow = smoothstep(780., 1230., p.y + 477. * (broad.r - .51)) * smoothstep(.42, .92, n.y);
-      albedo = mix(albedo, vec3(.83, .89, .94), snow);
+      #ifdef LANDING_PLAIN
+        // Beyond the flats, reveal layered rock under steep mossy fans.
+        // Folds run down the mountainsides. Snow collects on shelves.
+        float hills = smoothstep(21.,116.,p.y);
+        vec2 run = vec2(dot(p.xz,vec2(.0038,.0042))+.0006*p.y,
+                        p.y*.0017)+.084*(broad.rg-.5);
+        vec3 flutes = texture2D(weather,run).rgb;
+        float shale = smoothstep(.28,.66,.44*soil.r+.56*flutes.g);
+        float stand = smoothstep(.39,.56,.56*soil.r+.25*broad.g+.26*flutes.r);
+        vec3 timber = mix(vec3(.07,.071,.045),vec3(.012,.026,.022),stand);
+        float rock = smoothstep(.69,.85,1.-n.y+.78*flutes.r+.19*(soil.r-.51));
+        float scree = max(rock,smoothstep(236.,701.,p.y+237.*(flutes.r-.5)));
+        vec3 crag = mix(vec3(.041,.046,.046),vec3(.28,.295,.305),shale);
+        albedo = mix(meadow,mix(timber,crag,scree),hills);
+        grain *= 1.+hills*(.83*(flutes.g-.5)+.35*(soil.g-.5));
+        light *= 1.-hills*(.32*(1.-shale)+.17*stand);
+        float snow = smoothstep(722.,934.,p.y+462.*(broad.r-.51)+513.*(flutes.r-.5))
+                   * smoothstep(.46,.8,n.y+.49*(soil.r-.45));
+        albedo = mix(albedo,vec3(.83,.89,.94),snow);
+      #else
+        albedo = mix(meadow,slate,cliff);
+      #endif
       direct = vec3(1.36, 1.22, .97);
       fill = vec3(.235, .272, .315);
       mist = mix(vec3(.335, .405, .425), vec3(.565, .61, .59), backlight);
       haze = 1. - exp2(-.00055 * range - .24 * smoothstep(310., 1670., range));
-      haze *= 1. - .28 * smoothstep(410., 1500., p.y);
+      haze *= 1. - .41 * smoothstep(242., 1270., p.y);
+      #ifdef LANDING_PLAIN
+        float ceiling = 221.+141.*(broad.b-.5)+97.*(flutes.g-.5);
+        float valley = (1.-smoothstep(24.,ceiling,p.y))*smoothstep(160.,616.,range);
+        haze += (1.-haze)*valley*(.24+.41*broad.r);
+      #endif
     #endif
     #ifdef LANDING_PLAIN
       light *= visibleSun;
@@ -1316,7 +1354,7 @@ const sedgeVertex = /* glsl */ `
     vec2 foot = instanceMatrix[3].xz;
     float phase = dot(foot, vec2(.86, .27)) + seconds * 1.44;
     float seed = sin(dot(foot, vec2(55.3, 122.7)));
-    tint = .76 + .3 * seed;
+    tint = (.45 + .23 * seed) * (.66+.34*position.y);
     blade = vec2((uv.x + floor(fract(seed * 17.) * 4.)) * .25, uv.y);
     p.xz += vec2(1., .47) * (.13 * sin(phase) + .11) * p.y * position.y;
     vec4 eye = modelViewMatrix * vec4(p, 1.);
@@ -1332,7 +1370,7 @@ const sedgeFragment = /* glsl */ `
   void main() {
     vec4 leaf = texture2D(sedge, blade);
     if (leaf.a < .39) discard;
-    gl_FragColor = vec4(leaf.rgb * tint / leaf.a, 1.);
+    gl_FragColor = vec4(leaf.rgb * vec3(.87,1.,.91) * tint / leaf.a, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -1355,11 +1393,11 @@ function tussocks(THREE, material, random, plain) {
   let used = 0
   function clump(cx,cz) {
     for (let i = 0; i < 10 && used < limit; ++i) {
-      const a = 2.4*i, r = .17*Math.sqrt(i)*(.51+random())
+      const a = 2.4*i, r = .25*Math.sqrt(i)*(.51+random())
       const x = cx + Math.cos(a)*r*1.7, z = cz + Math.sin(a)*r
       if (z > -49 || !plain.clear(x,z)) continue
       if (clearings.some(([l,b,h,t]) => x > l-.4 && x < h+.4 && z > b-.4 && z < t+.4)) continue
-      const w = .2 + .36*random(), h = .11 + .23*random()
+      const w = .16 + .34*random(), h = .085 + .265*random()**1.54
       pose.position.set(x,0,z)
       pose.rotation.y = random()*tau
       pose.scale.set(w,h,w)
