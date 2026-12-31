@@ -40,6 +40,27 @@
   <div id="market" class="panel" hidden></div>
   <div id="reader" class="panel" hidden></div>
   <div id="fieldmap" class="panel" hidden></div>
+  <section id="photo" class="panel" aria-label="Survey camera" role="dialog" aria-modal="true" tabindex="-1" hidden>
+    <div class="thirds" aria-hidden="true" hidden></div>
+    <div class="camera-head glass-controls">
+      <div class="kicker">Survey camera <span></span></div>
+      <button data-lens="exit">Back <kbd>Esc</kbd></button>
+    </div>
+    <footer>
+      <div class="camera-note" role="status"></div>
+      <div class="glass-controls">
+        <button data-lens="view"><span>Exterior</span> <kbd>V</kbd></button>
+        <button data-lens="grid" aria-pressed="false">Grid <kbd>R</kbd></button>
+        <button data-lens="hide">Hide <kbd>H</kbd></button>
+        <div class="zoom-ring">
+          <button data-lens="out" aria-label="Zoom out">−</button>
+          <button data-lens="reset" aria-label="Reset camera" title="Reset camera (0)">1.0×</button>
+          <button data-lens="in" aria-label="Zoom in">+</button>
+        </div>
+        <button class="main" data-lens="save">Save PNG <kbd>Enter</kbd></button>
+      </div>
+    </footer>
+  </section>
   <div id="menus" class="panel" hidden></div>
   <section id="loader">
     <div class="process">

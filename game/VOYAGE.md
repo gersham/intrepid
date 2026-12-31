@@ -25,7 +25,14 @@ Captain, the signal came in at 03:17. I had to turn down the receiver to be sure
 | Read the log, reassign power, open the flight manual | L, P, F1 |
 | Leave or return to the chair | C |
 | Walk, look, inspect | WASD, drag or arrow keys, I |
+| Survey camera, save a still | F2, Enter |
 | Quiet the intercom, suspend the watch | M, Escape |
+
+## Aboard Intrepid
+
+Mara has the watch whenever you leave the chair. **L** lists the crew stations. You can walk the decks or go straight to a station from there. Once the survey cell is aboard, check the lounge. Three of us drew rations this morning. The printer has a different count. Press **I** to examine anything unusual. Your case file keeps the original numbers.
+
+**F2** holds the current scene for photography. You can also select **Survey camera** on the pause screen. Drag or use the arrows to frame the shot. In flight, **V** switches between the bridge and the ship’s exterior. On foot, the lens stays at eye level. Scroll or use **+** and **−** to zoom. **0** restores the original framing. **R** shows a grid, **H** hides the controls, and **Enter** saves the image to your local terminal as a PNG. Guides and instruments stay off the photograph. **Esc** returns control to you.
 
 ## Cargo and gas
 

@@ -8,6 +8,29 @@ button,a{color:inherit;font:inherit}button{cursor:pointer}button:disabled{cursor
 :focus-visible{outline:2px solid var(--gilt);outline-offset:4px}
 #scene,#instruments,#chrome,#loader,#curtain,.panel{position:absolute;inset:0;width:100%;height:100%}
 #scene{touch-action:none;outline:0}
+
+/* The survey camera's framing guides are separate from the photographic plate. */
+#photo{position:absolute;inset:0;overflow:hidden;user-select:none;touch-action:none;cursor:grab;outline:none;--margin:clamp(12px,2.5vmin,40px)}
+#photo:active{cursor:grabbing}
+#photo .thirds{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#fffe 1px,transparent 1px) 0 0 / calc(100% / 3) 100%,linear-gradient(#fffe 1px,transparent 1px) 0 0 / 100% calc(100% / 3);opacity:.44;filter:drop-shadow(0 1px 1px #0006)}
+#photo .camera-head{position:absolute;top:var(--margin);left:var(--margin);right:var(--margin);justify-content:space-between;pointer-events:none}
+#photo button{pointer-events:auto}
+#photo .kicker{background:var(--glass);padding:11px 15px;border-left:2px solid var(--cyan)}
+#photo .kicker span{color:var(--cyan);margin-left:10px;letter-spacing:.04em}
+#photo footer{position:absolute;left:0;right:0;bottom:calc(var(--margin) + env(safe-area-inset-bottom,0px));pointer-events:none}
+#photo footer .glass-controls{flex-wrap:wrap;justify-content:center;pointer-events:none;padding:0 8px}
+#photo .camera-note{font:12px/1.4 Arial,sans-serif;color:#effbff;text-shadow:0 1px 4px black;background:#040c15ce;margin:0 auto 9px;padding:5px 12px;border-radius:2px;width:fit-content;max-width:92%;text-align:center}
+#photo .zoom-ring{display:flex;gap:1px;align-items:center}
+#photo .zoom-ring button{font:16px var(--game-mono);padding:0 11px;background:var(--glass)}
+#photo .zoom-ring button[data-lens=reset]{font-size:12px;color:var(--cyan);padding:0 7px}
+#photo.clean>*{display:none}
+#photo.clean{cursor:none}
+@media(max-width:620px){
+ #photo kbd{display:none}
+ #photo .glass-controls button{padding:0 9px}
+ #photo .kicker{font-size:10px;padding:9px}
+ #photo .kicker span{display:block;margin:3px 0 0}
+}
 #instruments,#chrome,#curtain{pointer-events:none}
 #chrome{--edge:clamp(15px,2.4vw,50px);--top:calc(var(--edge) * .8);user-select:none}
 #chrome:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#020a1370,transparent 20%,transparent 80%,#03091290),radial-gradient(ellipse at center,transparent 55%,#01071366);z-index:-1}

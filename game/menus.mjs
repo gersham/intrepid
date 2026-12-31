@@ -82,7 +82,7 @@ function pause(s) {
       <p class="drm-leg"></p>
       <p class="drm-objective"></p>
     </div>
-    ${choices(['resume', 'Resume'], help, s?.mode==='sandbox'&&!s.charter&&['sandbox','New free play'], mainMenu)}
+    ${choices(['resume', 'Resume'], ['photo', 'Survey camera · F2'], help, s?.mode==='sandbox'&&!s.charter&&['sandbox','New free play'], mainMenu)}
   </div><footer>${settings}</footer>`
 }
 
@@ -169,7 +169,7 @@ const controls = [
   ]],
   ['Ship systems', [
     ['Enter', 'Context action'], ['L', 'Ship’s log'], ['P', 'Power'],
-    ['H', 'Repair robot'], ['M', 'Mute'], ['Esc', 'Pause']
+    ['H', 'Repair robot'], ['M', 'Mute'], ['F2', 'Survey camera'], ['Esc', 'Pause']
   ]]
 ]
 
@@ -326,6 +326,7 @@ export function createMenus(root, dispatch, onSelect = null) {
     let shortcut
     if (key === 'Escape') shortcut = back
     else if (key === 'm' || key === 'M' || key === 'KeyM') shortcut = 'mute'
+    else if (key === 'F2' && page === 'pause') shortcut = 'photo'
     else if (key === 'F1' && ['title', 'pause', 'help'].includes(page)) shortcut = 'help'
     if (shortcut) {
       e.preventDefault()

@@ -170,7 +170,7 @@ test('Help opens on flight controls from Pause and returns without resuming flig
     Jump: 'J', 'Hold to scan · 1.5 km': 'F', 'Probe · 6 km': 'B',
     'Chase / cockpit': 'V', 'Orbit in chase': 'Right-drag', 'Walk / take seat': 'C',
     'Move on foot': 'W A S D', 'Look around': 'Mouse', 'Inspect / board': 'I Enter',
-    'Context action': 'Enter', 'Ship’s log': 'L', Power: 'P', 'Repair robot': 'H', Mute: 'M', Pause: 'Esc'
+    'Context action': 'Enter', 'Ship’s log': 'L', Power: 'P', 'Repair robot': 'H', Mute: 'M', 'Survey camera': 'F2', Pause: 'Esc'
   })
   assert.match(get('.drm-notes').textContent, /Dock to trade.*Exchange.*I or Enter.*inspect/s)
   assert.match(get('.drm-notes').textContent, /G.*flight.*approaches.*skimming/s)

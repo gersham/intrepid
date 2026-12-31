@@ -12,6 +12,8 @@ Kit Vale is overdue. Her suit is sending five taps from the far side of Pelagos.
 
 Press **Enter** for the highlighted action. **N** opens the chart, **G** engages flight guidance, **V** changes cameras and **C** leaves the chair. Use **I** to inspect a find and **L** to review transmissions. The flight recorder keeps a local checkpoint. Free flight leaves that record intact.
 
+Press **F2** for the survey camera at any point in a flight or ground excursion. **Enter** saves a clean photograph. There is something else to look for aboard Intrepid. Check the galley orders in the lounge once you have a survey cell.
+
 After debriefing, **Keep flying** carries your ship, cargo and crew into *Low Water*. A missing skiff is still filing tide reports from a dry riverbed. See the [captain’s field guide](game/VOYAGE.md) for flight controls and charter procedures.
 
 ## Field guides

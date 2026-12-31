@@ -222,6 +222,36 @@ function flyFor(seconds){
   frame()
 }
 
+function plate(id) {
+  const {s,graphics}=app.read()
+  const time=s.time, view=s.view
+  tap('F2')
+  frame()
+  assert.equal(app.read().page,'photo')
+  assert.ok(doc.getElementById('chrome').hidden)
+  const eye=graphics.camera.quaternion.clone()
+  const gameZoom=graphics.camera.zoom
+  const press=code=>{tap(code);frame()}
+  press('KeyV')
+  press('KeyR')
+  assert.equal(doc.querySelector('[data-lens=grid]').getAttribute('aria-pressed'),'true')
+  tap('Equal')
+  tap('ArrowUp')
+  for(let k=0;k<8;k++)tap('ArrowRight')
+  frame()
+  checkFrame(id)
+  press('KeyH')
+  assert.ok(doc.getElementById('photo').classList.contains('clean'))
+  assert.equal(s.time,time)
+  assert.equal(s.view,view)
+  assert.equal(graphics.camera.zoom,gameZoom)
+  if(view==='walk')assert.ok(eye.equals(graphics.camera.quaternion))
+  tap('Escape')
+  assert.equal(app.read().page,'')
+  frame()
+  assert.equal(s.view,view)
+}
+
 async function test(){
   assert.ok(await app.ready,errors[0])
   assert.equal(app.read().page,'title')
@@ -245,6 +275,7 @@ async function test(){
   frame()
   assert.equal(get().view,'cockpit')
   checkFrame('station-bridge')
+  plate('plate-exterior')
   tap('KeyN')
   frame()
   assert.equal(app.read().page,'nav')
@@ -266,6 +297,7 @@ async function test(){
   frame()
   assert.equal(get().view,'walk')
   checkFrame('mess')
+  plate('plate-cabin')
   action('station-bay')
   checkFrame('hold')
   action('station-engineering')
@@ -280,6 +312,13 @@ async function test(){
   const flightTime=get().time
   frame()
   assert.equal(flightTime,get().time)
+  doc.querySelector('#menus [data-action="photo"]').click()
+  frame()
+  assert.equal(app.read().page,'photo')
+  assert.equal(flightTime,get().time)
+  tap('F2')
+  assert.equal(app.read().page,'')
+  action('pause')
   action('title')
   assert.ok(doc.querySelector('#menus [data-action="continue"]'))
   action('continue')

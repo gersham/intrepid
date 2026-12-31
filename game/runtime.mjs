@@ -21,11 +21,12 @@ import {createWalk} from './walk.mjs'
 import {loadStage} from './graphics.mjs'
 import {instruments} from './instruments.mjs'
 import {findAboard} from './shipboard.mjs'
+import {surveyCamera} from './photo.mjs'
 import {makeInput} from './input.mjs'
 import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
-const PANELS=['nav','engineering','logbook','reader','market','fieldmap']
+const PANELS=['nav','engineering','logbook','reader','market','fieldmap','photo']
 const builders={terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
@@ -47,7 +48,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   sounds.mute(options.muted)
   let replace='',s=createGame('campaign'),page='loading',helpFrom='title',inMenu=true
-  let graphics,input,menus,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
+  let graphics,input,photo,menus,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
   let accum=0,queued=[],markers=[],pendingStation='',controller=null
   let lastSave=0,pausedDraw=true,warning=false,dirty=true,blink,bootTimer
   const read=()=>({s,page,markers,graphics})
@@ -87,6 +88,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     const dpr=win.devicePixelRatio||1
     graphics.resize(w,h,dpr)
     hud.resize(w,h,dpr)
+    if(page==='photo')photo.update()
     pausedDraw=dirty=true
   }
   function save(checkpoint=false){
@@ -110,6 +112,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next&&!modals.has(next))return
     const old=page
     if(next==='help'&&old!=='help')helpFrom=old||'pause'
+    const fromLens=next==='photo'?{...input.orbit}:null
     if(old==='reader'&&old!==next)reader.hide()
     page=next
     s.paused=!!next
@@ -127,6 +130,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next==='engineering')engineering.update(s)
     if(next==='logbook')hud.log(s,file)
     if(next==='market')market.update(s)
+    if(next==='photo')photo.open(s,fromLens)
     if(next==='fieldmap')plotSite(el('fieldmap'),s,graphics.landscape.load(s),dispatch)
     if(!next)canvas.focus({preventScroll:true})
     if(next&&next!=='title'&&!inMenu)save()
@@ -230,6 +234,11 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     let type=action.type
     if(type==='reload'){win.location.reload();return}
     if(page==='loading'||page==='fault')return
+    if(page==='photo')return
+    if(type==='photo'){
+      if(!page||page==='pause')pageTo('photo')
+      return
+    }
     if(type==='charter'){
       if(page==='won'&&signCharter(s)){
         pageTo()
@@ -299,7 +308,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       let id=type==='panel'?action.id:type
       if(id==='nav'&&s.voyage.outside)id='fieldmap'
       if(id==='market'&&(!s.voyage.docked||(s.voyage.outside&&s.shore?.near!=='exchange')))return
-      if(id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
+      if(id==='photo'||id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
       if(PANELS.includes(id))pageTo(page===id?'':id,action.file)
       return
     }
@@ -384,12 +393,16 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     }
     sounds.update(s,dt)
     if(!page||pausedDraw||title){
-      graphics.render(s,(!page||title)?dt:0,{title,orbit:input.orbit,reduce:reduced})
-      const flare=title?0:groundTrack(s)?.flare||0
+      // A survey plate has its own lens. Never move the pilot or write
+      // a temporary camera angle into the flight recorder.
+      const lens=page==='photo'?photo.lens:null
+      const subject=lens&&lens.view!==s.view?{...s,view:lens.view}:s
+      graphics.render(subject,(!page||title)?dt:0,{title,orbit:lens?.orbit||input.orbit,reduce:reduced,lens})
+      const flare=title||lens?0:groundTrack(s)?.flare||0
       const veil=el('transition')
       if(veil.dataset.world!==s.place)veil.dataset.world=s.place
       veil.style.opacity=String(flare)
-      markers=title||s.voyage.docked||s.approach.active?[]:graphics.project(s)
+      markers=title||lens||s.voyage.docked||s.approach.active?[]:graphics.project(s)
       pausedDraw=false
     }
     if(!page)hud.draw(s,markers,controller,input.scanning())
@@ -419,7 +432,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     win.clearTimeout(bootTimer)
     win.clearTimeout(blink)
     for(const off of listeners)off()
-    for(const x of [walk,shore,reader,market,input,menus,chart,engineering,sounds,graphics])x?.dispose()
+    for(const x of [walk,shore,reader,market,photo,input,menus,chart,engineering,sounds,graphics])x?.dispose()
   }
   const ready=(async()=>{
     try{
@@ -441,6 +454,11 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       chart=createChart(el('nav'),dispatch)
       engineering=createEngineering(el('engineering'),dispatch)
       menus=createMenus(el('menus'),dispatch,audioEvent)
+      photo=surveyCamera(el('photo'),canvas,{
+        draw(){pausedDraw=true;frame(0)},
+        redraw(){pausedDraw=true},
+        exit(){if(page==='photo')pageTo()}
+      })
       input=makeInput({doc,canvas,read,dispatch,unlock:()=>sounds.unlock(),pick})
       on(win,'resize',resize)
       on(doc,'visibilitychange',()=>{

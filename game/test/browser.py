@@ -7,6 +7,7 @@ The fixture intercepts just the two local release files without a web server.
 import argparse
 import json
 from math import radians
+from struct import unpack
 import re
 from pathlib import Path
 import sys
@@ -49,6 +50,25 @@ def run(options, browser):
     page.set_default_timeout(12000)
     page.on("pageerror", lambda error: errors.append(str(error)[:400]))
     page.on("console", lambda msg: errors.append(msg.text[:400]) if msg.type == "error" else None)
+    # A silent metering branch observes actual Web Audio output. It never
+    # feeds the destination and is isolated to the temporary test context.
+    page.add_init_script("""(() => {
+      const connect = AudioNode.prototype.connect
+      AudioNode.prototype.connect = function(...args){
+        const result = connect.apply(this, args)
+        if (args[0] === this.context.destination) {
+          const meter = this.context.createAnalyser()
+          meter.fftSize = 4096
+          connect.call(this, meter)
+          window.sampleOutput = () => {
+            const samples = new Float32Array(meter.fftSize)
+            meter.getFloatTimeDomainData(samples)
+            return Math.max(...samples.map(Math.abs))
+          }
+        }
+        return result
+      }
+    })()""")
     press = page.keyboard.press
 
     def shown(selector, timeout=12000):
@@ -81,6 +101,44 @@ def run(options, browser):
         record = page.evaluate("localStorage.getItem('intrepid.dead-reckoning.v1.resume')")
         assert record, "No voyage in the recorder"
         return json.loads(json.loads(record)["state"])
+
+    def audible():
+        page.wait_for_function("window.sampleOutput?.() > 0.0001")
+        peak = page.evaluate("window.sampleOutput()")
+        assert 0 < peak <= 1, peak
+        print("Audio peak", round(peak, 4))
+
+    def photograph():
+        # Use a real download. A nonblank frame is larger than an empty
+        # WebGL buffer, even if a browser writes all four channels.
+        press("F2")
+        shown("#photo [data-lens=save]")
+        paused = resume_slot()
+        click("#photo [data-lens=grid]")
+        width, height = page.viewport_size["width"], page.viewport_size["height"]
+        page.mouse.move(width * .48, height * .55)
+        page.mouse.down()
+        page.mouse.move(width * .76, height * .65, steps=5)
+        page.mouse.up()
+        page.mouse.wheel(0, -64)
+        shot("composing")
+        press("h")
+        shown("#photo.clean")
+        with page.expect_download(timeout=14000) as shutter:
+            press("Enter")
+        result = shutter.value
+        assert result.suggested_filename.endswith(".png")
+        plate = result.path().read_bytes()
+        assert plate[:8] == b"\x89PNG\r\n\x1a\n"
+        expected = page.evaluate("() => { const c = document.getElementById('scene'); return [c.width,c.height] }")
+        assert list(unpack(">II", plate[16:24])) == expected
+        assert len(plate) > 45000
+        if options.capture:
+            (OUT / (options.capture + "-plate.png")).write_bytes(plate)
+        assert resume_slot()["time"] == paused["time"]
+        print("Photograph", expected, len(plate), "bytes", result.suggested_filename)
+        press("Escape")
+        shown("#actions [data-do=market]")
 
     def shipboard_watch():
         # Solve the locker with the two references printed on the slips.
@@ -243,6 +301,7 @@ def run(options, browser):
             shot(name + "-down")
             step_out()
             shot(name + "-walk")
+            audible()
             for site in sites:
                 inspect(site)
             board()
@@ -441,6 +500,8 @@ def run(options, browser):
         press("g")
         shown("#actions [data-do=market]", 65000)
         shot("dock")
+        audible()
+        photograph()
         press("Enter")
         shown("#market [data-cmd=cell]")
         click("#market [data-cmd=cell]")

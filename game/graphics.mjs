@@ -255,7 +255,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     }
     previous=view
   }
-  function render(s,dt,{title=false,orbit=null,reduce=false}={}){
+  const eyeDirection=new Quaternion()
+  function render(s,dt,{title=false,orbit=null,reduce=false,lens=null}={}){
     time+=dt
     shake*=Math.exp(-5*dt)
     const track=landscape.sync(s,title)
@@ -294,7 +295,26 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     // The berth uses a fixed hangar camera and has a static refresh policy.
     const flightLens=track?.active&&state.mode==='walk'
     const draw=flightLens?{...state,landed:false,manoeuvred:true,environment:s.place}:state
-    stage.render(dt,draw)
+    if(!lens)return stage.render(dt,draw)
+    // Shore and cabin controllers own this camera between render calls.
+    // Apply the survey optics just for the photograph, after terrain sync.
+    const zoom=camera.zoom
+    eyeDirection.copy(camera.quaternion)
+    try{
+      camera.zoom=zoom*lens.zoom
+      if(lens.view!=='chase'){
+        camera.rotateOnWorldAxis(up,-lens.yaw)
+        camera.rotateX(lens.pitch)
+      }
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld(true)
+      stage.render(dt,draw)
+    }finally{
+      camera.quaternion.copy(eyeDirection)
+      camera.zoom=zoom
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld(true)
+    }
   }
   const pos=new Vector3(),scr=new Vector3(),viewDir=new Vector3()
   function project(s){

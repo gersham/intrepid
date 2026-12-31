@@ -23,6 +23,7 @@ The game build bundles the page, fonts, license notices and code into `docs/game
 - `core.mjs` advances the ship in ticks of 1/60 s. Distances are metres, velocities are m/s, quaternions are XYZW and the hull points down local −Z. Jump arrival establishes a new sector origin before the distance tally runs. Only one of normal flight, an approach or a gas pass owns motion at a time.
 - `sector.mjs` supplies the contacts for each location. `navigation.mjs`, `flight.mjs`, `approach.mjs` and `scoop.mjs` run the helm. The reactor, drive and fuel ratings live in `power.mjs`. Ship damage and a voluntary free-flight exercise use the same repair and power systems as the voyage.
 - `campaign.mjs` advances the rescue. `evidence.mjs` tracks the seven physical sites. `low-water.mjs` tracks the follow-on charter and mutually exclusive survey offers. The port ledger in `trade.mjs` owns the hold, locked freight, quotes and settlement. The panel code shows those values without keeping a second balance.
+- `shipboard.mjs` derives both printed references from the existing flight seed. The case file and debrief use the same ledger. `photo.mjs` owns a paused, temporary lens. It saves just the current WebGL image at the renderer’s resolution without running a second renderer or preserving buffers between frames.
 - `step` returns single-use events for the log, sound, visual effects and checkpoint recorder. Saves contain data only. `loadGame` validates the state before use. `recorder.mjs` keeps a resume record and a safe checkpoint per flight. Choosing **Keep flying** carries the primary voyage into open flight. An independent free-play voyage has separate keys. The recorder is local to the origin and browser profile.
 
 ## Compartments and exterior
@@ -37,9 +38,10 @@ The game build bundles the page, fonts, license notices and code into `docs/game
 npm test --prefix game
 npm run controls --prefix game
 SURVEY_RUN=1 node game/build.mjs --test dock-feed skim moon-lab atmosphere-orchard
+SURVEY_RUN=1 COMPASS=1 node game/build.mjs --test interior-lab interior-lounge interior-bay mess
 ```
 
-The first command runs the unit and component tests serially. The second flies both expeditions with keyboard and click events against a simulated display. The third uses a real EGL renderer and the model, drawing only the requested inspection frames. Its native graphics driver is optional. Images and instrument layouts go under `renders/work/game`.
+The first command runs the unit and component tests serially. The second flies both expeditions with keyboard and click events against a simulated display. The third uses a real EGL renderer and the model, drawing only the requested inspection frames. The last command records 60 frame hashes across four rooms and connecting spaces for visibility checks. Use the same driver, seed and resolution when comparing them. The native graphics driver is optional. Images and instrument layouts go under `renders/work/game`.
 
 For an isolated browser check, install Python Playwright and its bundled Chromium in a test environment. The runner fulfils just the issued HTML and model requests from disk. No HTTP listener or existing browser profile is used.
 
@@ -49,4 +51,4 @@ python game/test/browser.py --voyage --capture expedition
 python game/test/browser.py --resume expedition nacre --capture replay
 ```
 
-The short flight covers undocking preparations, a trade, a contract, a real page reload and a walk aboard. The longer flight uses the same visible buttons, map directions and prompts as a pilot. Recorded leg files contain only the isolated test profile's browser storage. The replay example requires the longer flight to have reached Nacre.
+The short flight covers undocking preparations, a trade, a contract, the camera download, a real page reload and a walk aboard. A detached Web Audio analyser measures the final output in the isolated test page. The longer flight uses the same visible buttons, map directions and prompts as a pilot. Recorded leg files contain only the isolated test profile's browser storage. The replay example requires the longer flight to have reached Nacre.

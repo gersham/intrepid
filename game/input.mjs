@@ -4,7 +4,7 @@ const bindings={
   KeyG:'assist',KeyT:'objectiveTarget',KeyV:'view',KeyC:'walk',KeyI:'interact',KeyJ:'jump',
   KeyR:'missile',KeyB:'probe',KeyH:'repair',KeyY:'isolate',KeyK:'skirmish',KeyZ:'defence',
   KeyN:'nav',KeyP:'engineering',KeyL:'logbook',KeyM:'mute',Backquote:'logbook',
-  Tab:'cycle',Enter:'primary',NumpadEnter:'primary',Escape:'pause',F1:'help'
+  Tab:'cycle',Enter:'primary',NumpadEnter:'primary',Escape:'pause',F1:'help',F2:'photo'
 }
 const flightKeys=new Set(['KeyW','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyA','KeyD','KeyQ','KeyE',
   'ShiftLeft','ShiftRight','KeyX','KeyF','Space','ControlLeft','ControlRight','KeyU','KeyO','KeyD','KeyA'])
@@ -57,7 +57,7 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
     }
     const type=bindings[e.code]
     if(!type)return
-    if(!active&&!['pause','walk','interact','nav','logbook','engineering','mute','repair','isolate','help','primary'].includes(type))return
+    if(!active&&!['pause','walk','interact','nav','logbook','engineering','mute','repair','isolate','help','primary','photo'].includes(type))return
     e.preventDefault()
     if(!e.repeat)dispatch({type})
   }
