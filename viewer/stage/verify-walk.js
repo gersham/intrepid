@@ -161,13 +161,19 @@ for (const z of [-.67, -.6, -.52, -.3, .1, 1]) {
 const lift = 'Crew deck / Fore lift';
 assert(seen([0, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));
 assert(!seen([40, -4, 2], [0, 0, 2.2], { zone: 'apron', ...down }).has(lift));
+// An open docking port shows some of the sealed rooms, on its own side.
+const command = 'Crew deck / Command';
+const abeam = outerP => seen([-24.5, -3.46, 34.1], [0, 5, 34.1], { zone: 'apron', landed: true, gateIndex: { outerP: { progress: outerP } } });
+assert(abeam(1).has(command) && !abeam(0).has(command));
+assert(!seen([24.5, -3.46, 34.1], [0, 5, 34.1], { zone: 'apron', landed: true, gateIndex: { outerP: { progress: 1 } } }).has(command));
 // The stair doors show the stores from up the ramp, with the stern open.
 const stores = 'Crew deck / Port stores';
 assert(seen([-bayStairs.entry, 1.6, stations.at(-1) + 1], [-bayStairs.entry, 1.6, 40], { zone: 'ramp', ...down }).has(stores));
 assert(!seen([0, -3, 140], [0, 0, 40], { zone: 'apron' }).has(stores));
 // The load follows the table, on both sides of the junction.
 const hold = sectionBit(Object.keys(manifest.groups).find(name => manifest.groups[name] === 'Vehicle deck / Hold'));
-const load = all(/^Load \//);
+const load = all(/^Load \//), sliding = new Set(manifest.gates.map(part => part.name));
+const sections = Object.keys(manifest.groups).filter(name => !sliding.has(name));
 let ahead = 0, without = 0;
 for (const [key, cell] of Object.entries(visibility.cells)) {
   const at = [(key % 64 - 32 + .5) / 2, 1.5, (Math.floor(key / 64) + .5) / 2];
@@ -176,6 +182,9 @@ for (const [key, cell] of Object.entries(visibility.cells)) {
   assert.equal(load.every(name => on.has(name)), inCell(cell, hold));
   if (inCell(cell, hold)) ahead += at[2] < crossroads.rescue;
   else ++without;
+  // No rule by name may take what the table shows. This holds the rules to
+  // the ship after a new export or another stowage.
+  for (const n of sections) if (inCell(cell, sectionBit(n))) assert(on.has(manifest.groups[n]), manifest.groups[n] + ' is off but in sight at ' + at);
 }
 assert(ahead > 0 && without > 100, 'The load must both show and cull from the crew deck');
 sight.dispose();
