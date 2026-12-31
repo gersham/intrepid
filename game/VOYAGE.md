@@ -73,4 +73,6 @@ If you have both a charter and a postal run, choose which one to follow in **L â
 
 **Free play** has its own recording. To pick up the charter there, check a port notice or visit Estuary. Only **K** requests a weapons exercise in open flight. Flight order 42 and the survey charter require no combat.
 
+If the outside feed stutters, pause and cycle **Quality** to **Fast**. This lightens the load on the flight camera and keeps the chart and instrument overlay at full detail. **High** gives the clearest survey photographs.
+
 The recorder saves locally. Return on the same console and at the same address to resume. Pause before closing the console to record the latest watch.

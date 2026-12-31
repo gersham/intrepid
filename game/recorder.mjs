@@ -1,3 +1,4 @@
+import {qualityOf} from './quality.mjs'
 import {loadGame,saveGame} from './core.mjs'
 
 // A campaign has a safe checkpoint in addition to its resumable flight.
@@ -37,7 +38,7 @@ export function recorder(storage){
   }
   return {
     write,read,durable:()=>durable,available:(free=false)=>!!(read('resume',free)||read('checkpoint',free)),
-    preferences:()=>({muted:get('muted')==='1',quality:get('quality')==='high'?'high':'balanced'}),
+    preferences:()=>({muted:get('muted')==='1',quality:qualityOf(get('quality'))}),
     configure:(muted,quality)=>{put('muted',muted?'1':'0');put('quality',quality)}
   }
 }

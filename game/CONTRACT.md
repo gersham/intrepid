@@ -29,6 +29,8 @@ The game build bundles the page, fonts, license notices and code into `docs/game
 
 ## Compartments and exterior
 
+The flight camera has three quality settings. Balanced and High use the shared viewer’s original budgets. Fast caps the 3D pass at 921,600 pixels, preserving aspect ratio and keeping the panel layout and HUD independent. The ship viewer has its own preferences. A survey photograph uses the flight camera’s current resolution.
+
 `graphics.mjs` attaches the ship, exterior layers and two in-world camera feeds to the Three.js stage. `visibility.mjs` temporarily excludes hidden compartments per camera. Restore visibility after each pass, including the bridge and lounge feeds. Changes to the game should leave the standalone viewer controls and camera presets intact.
 
 `walk.mjs` operates the ship interior. `landscape.mjs` owns one surface or port at a time. Site builders return points of interest, static collision rectangles and a disposable scene. In this frame the ground is Y = 0, the ship is centred over the origin and the forward lift exits toward −Z. The EVA controller routes around obstacles, checks reach and line of sight, and exposes the same directions to the field map and suit visor. Position and heading survive a reload.

@@ -6,6 +6,7 @@ import {createEffects} from './effects.mjs'
 import {createAudio} from './audio.mjs'
 import {createChart} from './chart.mjs'
 import {createEngineering} from './engineering.mjs'
+import {nextQuality,sceneRatio} from './quality.mjs'
 import {createMenus} from './menus.mjs'
 import {createMarket} from './market.mjs'
 import {createReader} from './field-console.mjs'
@@ -94,7 +95,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(!graphics||disposed)return
     const w=canvas.clientWidth||win.innerWidth,h=canvas.clientHeight||win.innerHeight
     const dpr=win.devicePixelRatio||1
-    graphics.resize(w,h,dpr)
+    graphics.resize(w,h,sceneRatio(options.quality,w,h,dpr))
     hud.resize(w,h,dpr)
     if(page==='photo')photo.update()
     pausedDraw=dirty=true
@@ -302,7 +303,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(type==='mute'||type==='quality'){
       if(type==='mute'){options.muted=!options.muted;sounds.mute(options.muted)}
       else{
-        options.quality=options.quality==='balanced'?'high':'balanced'
+        options.quality=nextQuality(options.quality)
         graphics.viewerState.quality=options.quality
         resize()
       }

@@ -261,6 +261,22 @@ async function test(){
   assert.ok(await app.ready,errors[0])
   assert.equal(app.read().page,'title')
   checkFrame('title')
+  if(process.env.CHECK_QUALITY){
+    for(const value of ['high','fast','balanced']){
+      doc.querySelector('#menus [data-action="quality"]').click()
+      frame()
+      const g=app.read().graphics
+      assert.equal(g.viewerState.quality,value)
+      assert.equal(doc.querySelector('#menus [data-action="quality"]').dataset.quality,value)
+      if(gl){
+        const size=g.stage.renderer.getDrawingBufferSize(new THREE.Vector2())
+        console.log('Flight camera',value,size.x,size.y)
+        if(value==='fast')assert.ok(size.x*size.y <= 1280*720)
+        else if(W*H<=2500000)assert.deepEqual(size.toArray(),[W,H])
+        assert.equal(gl.getError(),gl.NO_ERROR)
+      }
+    }
+  }
   doc.querySelector('#menus [data-action="start"]').click()
   frame()
   assert.equal(app.read().page,'')

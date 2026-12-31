@@ -1,4 +1,6 @@
 // Deep Survey Service · SC-07. The ship and all lighting behind this overlay are live.
+import {nextQuality,qualityOf} from './quality.mjs'
+
 const insignia = `<svg class="drm-crest" viewBox="0 0 56 52" aria-hidden="true" fill="none">
   <path d="M9 30a20 20 0 0 1 26-23M47 22a20 20 0 0 1-26 23" stroke="currentColor" stroke-width="2"/>
   <path d="M39 12C47 9 52 9 53 11C56 18 9 46 3 41C1 39 4 35 12 29" stroke="currentColor" stroke-width="2"/>
@@ -306,10 +308,10 @@ export function createMenus(root, dispatch, onSelect = null) {
       sound.querySelector('b').textContent = muted ? 'Off' : 'On'
       sound.title = muted ? 'Enable sound' : 'Mute sound'
       const graphics = frame.querySelector('[data-action="quality"]')
-      const high = info.quality === 'high'
-      graphics.dataset.quality = high ? 'high' : 'balanced'
-      graphics.querySelector('b').textContent = high ? 'High' : 'Balanced'
-      graphics.title = high ? 'Switch to balanced quality' : 'Switch to high quality'
+      const quality = qualityOf(info.quality)
+      graphics.dataset.quality = quality
+      graphics.querySelector('b').textContent = quality[0].toUpperCase() + quality.slice(1)
+      graphics.title = 'Switch to ' + nextQuality(quality) + ' quality'
     }
   }
 
@@ -605,6 +607,7 @@ const styles = `
 .drm-settings svg { width: 1.5em; margin-right: .2em; color: var(--drm-ice) }
 .drm-settings :is(svg, b, .drm-detail, .drm-wave) { transition: color .15s, opacity .2s, transform .2s }
 .drm-settings [data-quality="balanced"] .drm-detail { opacity: .28 }
+.drm-settings [data-quality="fast"] .drm-detail { opacity: 0 }
 .drm-settings button:hover .drm-wave { transform: translateX(1px) }
 .drm-settings button:hover .drm-detail { opacity: 1; transform: translateY(1px) }
 .drm-settings [aria-pressed="false"] :is(svg, b) { color: var(--drm-fog) }

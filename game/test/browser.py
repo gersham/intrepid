@@ -53,6 +53,18 @@ def run(options, browser):
     # A silent metering branch observes actual Web Audio output. It never
     # feeds the destination and is isolated to the temporary test context.
     page.add_init_script("""(() => {
+      // Report the display cadence of the recent uninterrupted frames.
+      const times = []
+      const watch = t => {
+        times.push(t)
+        if(times.length > 90)times.shift()
+        requestAnimationFrame(watch)
+      }
+      requestAnimationFrame(watch)
+      window.cadence = () => {
+        const tail = times.filter(t => times.at(-1) - t < 1400)
+        return tail.length > 6 ? Math.round((tail.length-1)*1000/(tail.at(-1)-tail[0])) : null
+      }
       const connect = AudioNode.prototype.connect
       AudioNode.prototype.connect = function(...args){
         const result = connect.apply(this, args)
@@ -82,6 +94,8 @@ def run(options, browser):
             raise AssertionError(errors[:4])
         # Give the game one frame for its new view and the adjacent HUD.
         page.wait_for_timeout(370)
+        if name in ("approach", "quay-orbit", "hydrophone", "wreck", "sable", "orchard", "hold", "darkroom"):
+            print("Recent Chromium rAF", name, page.evaluate("window.cadence()"))
         if options.capture:
             page.screenshot(path=OUT / (options.capture + "-" + name + ".png"), timeout=15000)
         print(f"{monotonic()-started:5.1f}s  {name}", page.locator("#directive").inner_text()[:80])
@@ -587,6 +601,14 @@ def run(options, browser):
             check()
             return
         shot("title")
+        for mode in ("high", "fast", "balanced"):
+            click("#menus [data-action=quality]")
+            shown("#menus [data-quality=" + mode + "]")
+            if mode == "fast":
+                page.wait_for_function("""() => {
+                  const c = document.getElementById('scene')
+                  return c.width * c.height <= 1280*720
+                }""")
         click("#menus [data-action=start]")
         shown("#actions [data-do=takeoff]")
         shot("bridge")
