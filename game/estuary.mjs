@@ -1,4 +1,6 @@
 import { add, clamp, cross, dot, mul, norm, seedRandom, sub } from './math.mjs'
+import { edges, glaze, grit, groundShade, soften, sunlight, sunPars, weather } from './surface.mjs'
+import { foliageMaterial, fronds, spray } from './foliage.mjs'
 
 // Estuary. The tide runs down the west side of the clearing. All three
 // sampling positions are on the dry side, just outside the machinery.
@@ -9,10 +11,13 @@ const stops = [
 ]
 const { PI, cos, sin } = Math, tau = PI*2
 const Y = [0,1,0], Z = [0,0,1], sides = [-1,1]
-const carbon = 0x17212a, blue = 0x304751, iron = 0x50676a, nickel = 0x9bb5b5
-const bone = 0xeadfc4, salt = 0xbdcabb, orange = 0xe96229, ochre = 0xf7b037
-const rust = 0x974d2f, copper = 0xc28b56, verdigris = 0x438381, black = 0x08171f
-const warm = [4.6,1.59,.21], mint = [.13,3.25,2.65], pearl = [2.7,3.6,3.5], rose = [3.8,.49,.23]
+// Coastal paint after decades outdoors: chalked whites, oxide primer under a
+// dead orange, and zinc. The only saturated colour left is in working lamps.
+const carbon = 0x1f2122, blue = 0x343d3f, iron = 0x565b5a, nickel = 0x858983
+const bone = 0xaca794, salt = 0x8b8d81, orange = 0x8a4a2e, ochre = 0xa37a34
+const rust = 0x69402b, copper = 0x806045, verdigris = 0x4a6259, black = 0x0b0d0e
+const warm = [2.9,1.12,.24], mint = [.3,1.75,1.42], pearl = [1.35,1.62,1.55], rose = [2.7,.36,.17]
+const timber = [0x5d5243,0x4d463b,0x665b4a]
 const mix = (a,b,t) => add(a,mul(sub(b,a),t))
 const up = (p,h) => [p[0],p[1]+h,p[2]]
 const radial = (p,angle,r,h=0) => [p[0]+r*cos(angle),p[1]+h,p[2]+r*sin(angle)]
@@ -191,7 +196,7 @@ function trail(f) {
           l.face(warm,[[s*.19,-.144],[0,.017],[0,.145],[s*.19,-.016]].map(([x,z]) => point(x,y+.011,z)))
         }
       },step++,p)
-      pool(f.spill,up(p,-.007),.86,.62,warm,.065)
+      pool(f.spill,up(p,-.007),.86,.62,warm,.03)
       pool(f.shade,up(p,-.014),.61,.38,black,.85)
     }
   }
@@ -205,21 +210,24 @@ function foliage(f,anchor,scale,build,drop=false) {
   f.breezes.push({ start,end:f.leaf.count,base:anchor[1],scale,drop,phase:anchor[0]*.38+anchor[2]*.23 })
 }
 
+// Understorey. Each clump is a few crossed cards from the specimen sheet,
+// tipped outward so there is depth from the path and from standing height.
+const greens = [[.92,.95,.84],[.8,.86,.78],[1.12,1.02,.78],[.98,.88,.66]]
 function rosette(f,p,size,count=10) {
-  const { random } = f, phase = random()*tau
+  const { random } = f, phase = random()*tau, cards = Math.max(3,Math.round(count*.42))
+  const tile = random()<.24 ? spray.fern : spray.sedge
   foliage(f,p,size,leaf => {
-    for (let i=0; i<count; i++) {
-      const a = phase+i*2.4, span = size*(.33+.66*random()), h = size*(.48+.71*random())
-      const side = mul([sin(a),0,-cos(a)],size*(.044+.075*random()))
-      const root = radial(p,a,.02,.015)
-      const mid = radial(p,a,span*.43,h*.68), spine = up(mid,size*.07)
-      const tip = radial(p,a,span,h-.61*span)
-      const colour = i%3 ? 0x377d54 : 0x6e943d, edge = i%3 ? 0x95c569 : 0xe2d473
-      for (const s of sides) {
-        const wing = add(mid,mul(side,s))
-        leaf.face(0x164332,[root,wing,spine],1,colour)
-        leaf.face(colour,[spine,wing,tip],1,edge)
+    for (let i=0; i<cards; i++) {
+      const a = phase+i*PI/cards+.3*(random()-.5), lean = size*(.12+.24*random())*(i%2 ? 1 : -1)
+      const w = size*(.43+.24*random()), h = size*(.74+.5*random())
+      const u = [cos(a),0,sin(a)], out = [-sin(a),0,cos(a)]
+      const row = (t,wide) => {
+        const mid = add(p,[out[0]*lean*t*t,h*(t-.13*t*t)-.03,out[2]*lean*t*t])
+        return [sub(mid,mul(u,w*wide)),add(mid,mul(u,w*wide))]
       }
+      const tint = greens[Math.floor(random()*greens.length)], k = .72+.5*random()
+      leaf.card(tile,[row(0,.94),row(.55,1),row(1,1.06)],tint.map(c => c*k),
+        norm([out[0]*Math.sign(lean)*.45,1,out[2]*Math.sign(lean)*.45]),.3)
     }
   })
 }
@@ -227,13 +235,14 @@ function rosette(f,p,size,count=10) {
 function creeper(f,p,h) {
   const { random } = f, phase = random()*tau
   foliage(f,p,h,leaf => {
-    const path = samples(7,i => add(p,[.12*sin(phase+i*1.41)*i/6,-h*i/6,.09*sin(i*1.17)]))
-    for (let i=1; i<path.length; i++) {
-      const a = path[i-1], b = path[i]
-      leaf.face(0x476635,[a,b,add(b,[.026,0,0]),add(a,[.026,0,0])])
-      const w = (.11+.14*random())*(i%2 ? 1 : -1)
-      const mid = add(a,[w*.54,-.056,.11]), tip = add(a,[w,-.16,.12])
-      for (const s of sides) leaf.face(i%2 ? 0x669333 : 0x377350,[a,up(mid,.066*s),tip],1,0xc3d674)
+    const w = .15+.11*random(), k = .66+.42*random()
+    for (const turn of [0,PI*.46]) {
+      const a = phase+turn, u = [cos(a)*w,0,sin(a)*w]
+      const rows = samples(4,i => {
+        const t = i/3, c = add(p,[.13*sin(phase+t*4)*t,-h*t,.1*sin(phase*2+t*5)*t])
+        return [sub(c,u),add(c,u)]
+      })
+      leaf.card(spray.vine,rows,[.92*k,.95*k,.8*k],norm([-sin(a),.65,cos(a)]),.8)
     }
   },true)
 }
@@ -282,7 +291,7 @@ function skiff(f) {
     metal.tube(carbon,[point(s*1.36,2.98,.09),point(s*1.94,2.46,1.32),point(x,2.31,2.12),point(s*1.38,1.89,3.98)],.086)
     paint.beam(orange,point(s*1.58,2.03,3.5),point(s*.74,1.66,4.76),.36,.13,Y)
     const nav = x+s*.59
-    light.rod(s>0 ? mint : rose,point(nav,1.61,3.02),point(nav,1.61,3.23),.094)
+    light.rod(s>0 ? mint : rose,point(nav,1.61,3.02),point(nav,1.61,3.23),.05)
   }
 
   // Wreck 12. The six empty flotation collars are still buckled to their
@@ -318,7 +327,7 @@ function skiff(f) {
   for (const [c,z,r,d] of [[nickel,5.05,.495,.09],[carbon,5.14,.431,.19],[copper,5.33,.37,.046],[black,5.38,.335,.087]]) {
     lens(metal,c,.34,1.73,z,r,d,24)
   }
-  lens(metal,0x195361,.34,1.73,5.47,.285,.028,24)
+  lens(metal,0x18292c,.34,1.73,5.47,.285,.028,24)
   lens(metal,black,.34,1.73,5.5,.19,.014)
   for (let i=0; i<18; i++) {
     const a = tau*i/18
@@ -334,16 +343,16 @@ function skiff(f) {
   for (const s of sides) {
     paint.face(s===1 ? orange : bone,[point(-.54,1.916,5.179),point(-.444,1.916,5.179),point(-.492+s*.047,1.916+s*.153,5.179)])
   }
-  glass.face(0x96ecec,samples(12,i => point(-.492+.214*sin(tau*i/12),1.916+.214*cos(tau*i/12),5.187)),.34)
+  glass.face(0xa9bdb8,samples(12,i => point(-.492+.214*sin(tau*i/12),1.916+.214*cos(tau*i/12),5.187)),.34)
   signal(f,'skiff',l => {
-    lens(l,mint,.34,1.73,5.52,.107,.016)
-    for (let i=0; i<3; i++) lens(l,warm,-.78+i*.21,1.59,5.089,.048,.034,8)
+    lens(l,mint,.34,1.73,5.52,.052,.016)
+    for (let i=0; i<3; i++) lens(l,warm,-.78+i*.21,1.59,5.089,.021,.034,8)
   })
   lens(light,pearl,.221,1.87,5.516,.034,.014,8)
   for (const s of sides) {
     for (const y of [1.45,1.98]) lens(metal,nickel,s*.957,y,5.062,.047,.044,6)
     const pane = [point(s*.84,3.79,1.45),point(s*.7,3.17,2.61),point(s*.06,3.17,2.61),point(s*.06,3.79,1.45)]
-    glass.face(0x4fcfc8,pane,.71)
+    glass.face(0x2f4744,pane,.78)
     metal.tube(iron,pane,.041,5,false)
   }
   // A single wet trail disappears up the windscreen and over the roof.
@@ -351,7 +360,7 @@ function skiff(f) {
     const t = i/64, x = .29+.126*sin(11*t)+.13*sin(66*t)
     const centre = t<.54 ? point(x,3.2+1.15*t,2.63-2.15*t) : point(x,3.895,1.13-(t-.54)*2.06)
     const h = .019+.016*cos(25*t)
-    paint.face(i%4 ? 0xb19465 : 0x68533d,rectangle(centre,[.019,0,0],t<.54 ? [0,h,-h] : [0,0,h]))
+    paint.face(i%4 ? 0x6d604a : 0x453a2d,rectangle(centre,[.019,0,0],t<.54 ? [0,h,-h] : [0,0,h]))
   }
   // Bent survey spar and a fractured folding collector still wired to it.
   const hinge = point(-1.13,2.43,-2.81), knee = point(-1.75,5.42,-3.24), top = point(-2.62,8.86,-3.04)
@@ -368,7 +377,7 @@ function skiff(f) {
   for (let i=0; i<6; i++) for (let j=0; j<5; j++) {
     if (i+j>8 || (i===4 && j===2)) continue
     const chip = (u,v) => up(panel((i+u)/6,(j+v)/5),.032)
-    metal.face((i+j)%3 ? 0x1f424e : 0x316275,[chip(.02,.03),chip(.98,.03),chip(.98,.97),chip(.02,.97)])
+    metal.face((i+j)%3 ? 0x141d24 : 0x1c2a33,[chip(.02,.03),chip(.98,.03),chip(.98,.97),chip(.02,.97)])
   }
   for (const u of [0,.5,1]) metal.rod(copper,panel(u,0),panel(u,1),.076)
   for (const v of [0,1]) paint.rod(orange,panel(0,v),panel(1,v),.081)
@@ -382,7 +391,7 @@ function skiff(f) {
     rosette(f,point(x,2.85,1.58+random()*.93),.38+random()*.87,7)
     if (i<6) creeper(f,point(-.79+x*.143,2.37,5.29),.42+random()*.8)
   }
-  rosette(f,point(-1.43,2.8,-2.08),3.25,14)
+  rosette(f,point(-1.43,2.8,-2.08),2.1,14)
   for (let i=0; i<7; i++) creeper(f,panel(1,random()),1.2+random()*1.76)
 }
 
@@ -495,7 +504,7 @@ function hydrophone(f) {
     metal.face(blue,[radial(well,a,1.91,.239),radial(well,a+.23,1.91,.239),tip])
     if (i%3===0) light.rod(mint,radial(well,a,2.44,.478),radial(well,a,2.76,.48),.034)
   }
-  pool(f.spill,level(.254),1.91,1.91,mint,.18)
+  pool(f.spill,level(.254),1.91,1.91,mint,.1)
   // Bed-mounted acoustic preamplifier, braided lead and exposed level meters.
   const x = 5.72, z = -94.08
   metal.box(carbon,[x,.52,z],.94,1.02,.67)
@@ -536,13 +545,13 @@ function hydrophone(f) {
     const row = (t,r,y,w) => [-w,0,w].map(s => radial([0,y,0],a+t+s,r*(s===0 ? 1.14 : 1)))
     const rows = [row(0,.31,1.06,.19),row(.43,.87,.53,.27),row(1,.96,-.26,.23),row(1.62,.51,-.97,.18),row(2,.26,-1.39,.02)]
     for (let j=1; j<rows.length; j++) for (let s=0; s<2; s++) {
-      tackle.face(s ? 0x2e8681 : 0x256071,[rows[j-1][s],rows[j-1][s+1],rows[j][s+1],rows[j][s]])
+      tackle.face(s ? 0x3d5450 : 0x2c3d40,[rows[j-1][s],rows[j-1][s+1],rows[j][s+1],rows[j][s]])
     }
-    pulse.tube(i%3 ? mint : warm,rows.map(r => r[1]),[.015,.036,.022,.016,.008],5,false)
+    pulse.tube(i%3 ? mint : warm,rows.map(r => r[1]),[.004,.011,.008,.006,.003],5,false)
     const end = rows[4][1]
     tackle.tube(verdigris,[end,radial(end,a,.17,-.19),radial(end,a+.51,.21,-.36-i*.036)],[.037,.018,.003],5,false)
   }
-  pulse.tube(pearl,[[0,.85,0],[0,.19,0],[0,-.36,0],[0,-.99,0]],[.06,.72,.61,.044],16)
+  pulse.tube(pearl.map(c => c*.62),[[0,.85,0],[0,.45,0],[0,.19,0],[0,-.1,0],[0,-.36,0],[0,-.72,0],[0,-.99,0]],[.05,.31,.46,.5,.43,.21,.03],18)
   for (const y of [-.49,0,.49]) tackle.hoop(copper,[0,y,0],Y,1.078-.55*y*y,.038)
 }
 
@@ -607,7 +616,7 @@ function works(f) {
     paint.box(salt,[x,2.84,-82.16],2.23,4.62,.22)
     metal.box(carbon,[x,3.36,-82.02],1.91,2.24,.15)
     for (let j=0; j<7; j++) metal.box(iron,[x,2.58+j*.257,-81.91],1.79,.12,.18)
-    light.box(warm,[x,1.36,-82.024],.92,.088,.09)
+    light.box(warm,[x,1.36,-82.024],.62,.045,.09)
   }
   for (let i=0; i<2; i++) {
     const z = -87.7+2.52*i, x = -15.74-i*2.76, y = 2.64-i*.84
@@ -648,24 +657,24 @@ function works(f) {
 // luminous clapper share a pivot but not the same material.
 function chime(f,p,length,r,i) {
   const { bell, thread } = f, start = bell.count, first = thread.count
-  const colour = [0x72eee1,0x91d6ff,0xffb783,0x94ffd0][i%4]
+  const colour = [0x9db5ab,0xa3b0b4,0xb59d82,0x94a894][i%4]
   const flame = i%4===2 ? warm : mint, at = t => up(p,-length*t)
-  thread.rod(flame,p,at(.98),r*.062,5)
+  thread.rod(flame,p,at(.98),r*.021,5)
   const rings = [[.16,.15],[.23,.94],[.32,.71],[.74,.62],[.89,1.04]]
     .map(([t,w]) => circle(at(t),Y,r*w,8))
   for (let j=1; j<rings.length; j++) {
     const a = rings[j-1], b = rings[j]
     for (let k=0; k<8; k++) {
       const next = (k+1)%8
-      bell.face(k%3===0 ? bone : colour,[a[k],a[next],b[next],b[k]],j===3 ? .42 : .78)
+      bell.face(k%3===0 ? bone : colour,[a[k],a[next],b[next],b[k]],k%3===0 ? .5 : j===3 ? .2 : .32)
     }
   }
   for (let k=0; k<8; k+=2) {
-    thread.tube(k===2 ? pearl : flame,rings.map(row => row[k]),r*.028,4,false)
+    thread.tube(k===2 ? pearl.map(c => c*.3) : flame.map(c => c*.2),rings.map(row => row[k]),r*.013,4,false)
     const tip = radial(at(.99),-tau*(k+.5)/8,1.19*r)
-    bell.face(colour,[rings[4][k],rings[4][k+1],tip],.83)
+    bell.face(colour,[rings[4][k],rings[4][k+1],tip],.42)
   }
-  thread.rod(flame,at(.915),at(.964),r*.36,7)
+  thread.rod(flame,at(.92),at(.958),r*.2,9)
   bell.rod(copper,at(.113),at(.171),.44*r,8)
   f.swings.push({ start, end:bell.count, first, last:thread.count, y:p[1], phase:p[0]*.56+p[2]*.34 })
 }
@@ -700,6 +709,23 @@ function helmet(f) {
   f.bubble = { origin,start,end:bell.count,first,last:thread.count }
 }
 
+// Old wood between the grafted glass. A spline through the same joints with
+// burls and a slight wander, so no limb reads as a turned cone.
+function limb(wood,c,joints,radii,n,phase) {
+  const last = joints.length-1, count = last*4
+  const at = i => joints[clamp(i,0,last)]
+  const path = samples(count+1,k => {
+    const u = k/4, i = Math.min(last-1,Math.floor(u)), t = u-i
+    const [a,b,c1,d] = [at(i-1),at(i),at(i+1),at(i+2)]
+    return b.map((v,q) => v+.5*t*(c1[q]-a[q]+t*(2*a[q]-5*v+4*c1[q]-d[q]+t*(3*(v-c1[q])+d[q]-a[q]))))
+  })
+  // Keep both ends on the exact joints used by the chimes and helmet lead.
+  wood.tube(c,path,path.map((_,k) => {
+    const u = k/4, i = Math.min(last-1,Math.floor(u)), t = u-i
+    return (radii[i]+(radii[i+1]-radii[i])*t)*(1+.13*sin(k*2.3+phase)+.08*sin(k*5.1+phase*3))
+  }),n)
+}
+
 function orchard(f) {
   const { paint,metal,glass,light,random,wood } = f
   // The roof follows a sequence of shell ribs, with missing panes on the
@@ -723,7 +749,7 @@ function orchard(f) {
       if (j%2===0) metal.rod(iron,a,b,.1)
       if (j<1 || (j>=7 && j<=8) || j===15 || (j<6 && (j+i*5)%4===1)) continue
       const c = rib(i+1,j+1), d = rib(i,j+1)
-      glass.face(j%3 ? 0x62c3bb : 0x94d8cc,[a,b,c,d],[.26,.31,.19,.14])
+      glass.face(j%3 ? 0x5d6f69 : 0x7b8a82,[a,b,c,d],[.24,.28,.2,.17])
       if ((j+i)%3===0) metal.rod(nickel,a,c,.041,5)
       if (i===0 && j%2===0) light.rod(mint,add(a,[0,0,.3]),add(d,[0,0,.3]),.035)
     }
@@ -766,19 +792,19 @@ function orchard(f) {
     const p = radial(bed,a,2.87,.68), trunk = radial(bed,a+.52,1.01,h*.34)
     const joint = radial(bed,a+1.1,2.16,h*.78), end = radial(bed,a+1.49,spread,h)
     const tip = radial(end,a+1.61,.88,.94)
-    wood.tube(i%3 ? 0x36645a : copper,[p,trunk,joint,end,tip],[.42,.34,.22,.119,.025],8)
+    limb(wood,timber[i%3],[p,trunk,joint,end,tip],[.4,.31,.2,.105,.02],9,i)
     for (const s of sides) {
       const elbow = radial(mix(joint,end,.63),a+s*.91,1.36,.96)
-      wood.rod(verdigris,mix(joint,end,.51),elbow,.107,6,.044)
+      limb(wood,timber[(i+1)%3],[mix(joint,end,.51),mix(mix(joint,end,.57),elbow,.55),elbow],[.1,.068,.03],6,i+s)
       const fan = radial(elbow,a+s*.42,1.28,.89)
-      glass.face(s>0 ? 0xb6f4a4 : 0x83d5af,[joint,elbow,fan],.59)
+      glass.face(s>0 ? 0x8d9a7c : 0x7f9488,[mix(joint,elbow,.45),elbow,fan],.3)
       chime(f,elbow,Math.min(elbow[1]-2.72,2.57+random()*2.47),.153+random()*.131,i*2+(s>0 ? 1 : 0))
     }
     chime(f,end,Math.min(h-2.72,3.28+random()*3.18),.27+random()*.13,i)
   }
   // The low branch presents one full-size instrument at visor height.
   const fork = [33.1,5.36,-127.42]
-  wood.tube(0x37665a,[[36,.64,-131.4],[34.92,3.25,-130.38],[33.66,5.93,-128.75],fork],[.31,.24,.135,.058],9)
+  limb(wood,timber[0],[[36,.64,-131.4],[34.92,3.25,-130.38],[33.66,5.93,-128.75],fork],[.3,.22,.125,.05],9,3)
   chime(f,fork,4.61,.44,0)
   const twig = [31.15,3.36,-127.38]
   wood.tube(verdigris,[fork,[32.26,3.36,-127.38],twig],[.046,.044,.019])
@@ -792,46 +818,68 @@ function orchard(f) {
   })
 }
 
-// The high tide leaves shelves of salt on the old trunks. Saw-toothed fans
-// of needles overlap, opening small skylights between successive whorls.
+// Sitka on the storm line. The lower trunk is bare with broken stubs, then
+// uneven whorls of drooping boughs close over a dark core. Each bough is a
+// bent spray with a second hanging spray beneath it.
 function pine(f,x,z,h) {
-  const { wood,random } = f
-  const lean = h*(.023+random()*.064), width = .028*h, root = [x,0,z]
-  const stem = t => [x+lean*t*t,h*t,z-.32*sin(t*3)]
+  const { wood,fir,random } = f
+  const lean = h*(.012+random()*.034), width = .0205*h, root = [x,0,z], wander = random()*tau
+  const stem = t => [x+lean*t*t+.012*h*sin(t*5+wander)*t,h*t,z-.3*sin(t*3)]
   const angles = samples(7,i => i*tau/7+.28*random())
-  wood.tube(0x443d32,[root,stem(.17),stem(.51),stem(.82),stem(1)],[width*1.44,width,.63*width,.27*width,.02],8)
+  wood.tube(timber[1],[0,.06,.17,.34,.51,.68,.82,.94,1].map(stem),
+    [1.42,1.1,1,.84,.63,.42,.25,.11,.03].map(t => width*t),10)
   for (const a of angles) {
-    wood.rod(0x554934,radial(root,a,1.27,-.13),stem(.126),.179,5,width*.71)
-    const p = stem((1.79+.23*sin(a*3))/h)
-    const edge = samples(6,i => radial(p,a-.38+i*.152,width*(1.15+.49*sin(PI*i/5)),-.078))
-    const back = radial(p,a,width*.82)
-    for (let i=1; i<edge.length; i++) wood.face(0x878566,[back,edge[i-1],edge[i]],1,0xd6ce9d)
+    // Buttress roots enter the silt well inside the collision footprint.
+    const reach = 1.06+.16*random()
+    wood.tube(timber[2],[radial(root,a,reach,-.12),radial(root,a+.09,.62,.1),radial(root,a,width*.9,.42),stem(.075)],
+      [.05,.12,.17,width*.62],6,false)
   }
   f.colliders.push([x-1.44,z-1.45,x+1.44,z+1.45])
-  shadow(f,x,z,width*6.72,width*6.3,h*.67)
-  for (let j=0; j<8; j++) {
-    const t = .38+.082*j, p = stem(t)
-    const span = (.077+.29*(1-t))*h
-    const basal = j<4 ? 0x14372d : 0x235440
-    for (const angle of angles) {
-      const a = angle+j*1.673, r = span*(.58+.47*random())
-      const q = radial(p,a,r*.56,-r*.17), tip = radial(p,a,r,-r*(.37+random()*.22))
-      const tint = random()>.59 ? 0x609254 : 0x387b5c
-      const spine = up(q,.19*r), side = mul([sin(a),0,-cos(a)],r*.317)
-      for (const s of sides) {
-        const edge = add(up(q,-r*.21),mul(side,s))
-        wood.face(basal,[p,edge,spine],1,tint)
-        wood.face(basal,[edge,spine,tip],1,tint)
-        const spike = add(mix(q,tip,.74),mul(side,.92*s))
-        wood.face(basal,[edge,spine,up(spike,-r*.23)],1,tint)
+  shadow(f,x,z,width*7,width*6.6)
+  // Dead snags below the live crown.
+  for (let i=0; i<7; i++) {
+    const p = stem(.2+.022*i), a = i*2.4+wander, l = .5+random()*1.25
+    if (p[1]<3) continue
+    wood.tube(timber[0],[p,radial(p,a,l*.6,-.05),radial(p,a+.15,l,-.24*l)],[.055,.032,.008],5,false)
+  }
+  const whorls = Math.round(12+h*.23)
+  for (let j=0; j<whorls; j++) {
+    const s = j/(whorls-1), t = .27+.7*s, n = s>.82 ? 5 : s>.5 ? 6 : 7
+    // A crown shades itself. Keep only the sunward shell light in tone.
+    const reach = (.055+.205*(1-s)**.86)*h
+    for (let i=0; i<n; i++) {
+      if (s<.6 && random()<.13) continue
+      const a = i*tau/n+j*1.13+.45*(random()-.5), p = stem(t+.018*(random()-.5))
+      const r = reach*(.62+.5*random()), droop = r*(.2+.3*random())*(1-.55*s), lift = r*(s>.8 ? .5 : .1)
+      const across = [-sin(a),0,cos(a)], w = r*(.33+.1*random())
+      const at = (k,side,drop=0) => {
+        const c = add(p,[r*k*cos(a),lift*k-droop*k*k-drop,r*k*sin(a)])
+        const q = add(c,mul(across,w*side))
+        q[1] = Math.max(2.72,q[1]-.17*w*side*side)
+        return q
+      }
+      const tone = (.6+.5*random())*(.78+.3*s), warmth = random()<.12 ? 1.25 : 1
+      const tint = [tone*warmth,tone*1.01,tone*.9]
+      const normal = [[cos(a)*.35,.94,sin(a)*.35],[cos(a)*.6,.8,sin(a)*.6],[cos(a)*.85,.52,sin(a)*.85]].map(norm)
+      fir.card(spray.fir,[.02,.52,1.03].map(k => [at(k,-1),at(k,1)]),tint,normal,.34)
+      if (s<.86) {
+        // Secondary branchlets hang from the same limb.
+        const under = k => [at(k,0,w*.62),at(k,0,-.1*w)]
+        fir.card(spray.fir,[.08,.55,.94].map(under),tint.map(c => c*.72),normal,.3)
       }
     }
+  }
+  const top = stem(.985)
+  for (const a of [wander,wander+PI/2]) {
+    const u = [cos(a)*.036*h,0,sin(a)*.036*h]
+    fir.card(spray.fir,[[sub(up(top,-.07*h),u),add(up(top,-.07*h),u)],[sub(up(top,.03*h),u),add(up(top,.03*h),u)]],
+      [.95,1,.82],[0,1,0],.5)
   }
   if (z>-90) {
     for (let i=0; i<5; i++) {
       const a = angles[i]
-      rosette(f,radial(root,a,1.16,.04),.84+random()*1.79)
-      creeper(f,radial(stem(.38),a,.41),h*(.12+.12*random()))
+      rosette(f,radial(root,a,1.16,.04),.84+random()*1.4)
+      if (i<3) creeper(f,radial(stem(.34),a,width*.9),h*(.1+.1*random()))
     }
   }
 }
@@ -858,14 +906,14 @@ function banks(f) {
       const p = radial([x,0,z],i*2.4,random()*2.25), r = size*(.41+random()*.73)
       rosette(f,p,r,8)
       if (i%3) continue
-      foliage(f,p,r,leaf => {
-        const a = random()*tau
-        const mid = radial(p,a,.18*r,r*1.12), end = radial(mid,a,.46*r,r*.38)
-        leaf.tube(0x88ad4f,[p,mid,end],[.025,.019,.009],4,false)
-        for (let k=0; k<6; k++) {
-          const o = mix(mid,end,k*.185), q = radial(o,k*2.4,.145,.21)
-          leaf.face(0xc67c26,[o,add(q,[.066,-.056,0]),up(q,.09),add(q,[-.066,-.056,0])],1,0xffdf68)
+      // Last season's stand, gone to straw and leaning with the wind.
+      foliage(f,p,r*1.5,leaf => {
+        const a = random()*tau, u = [cos(a)*r*.34,0,sin(a)*r*.34], k = .8+.3*random()
+        const row = t => {
+          const c = add(p,[.34*r*t*t,r*1.55*t,.16*r*t*t])
+          return [sub(c,u),add(c,u)]
         }
+        leaf.card(spray.sedge,[row(0),row(.5),row(1)],[1.28*k,1.03*k,.66*k],norm([.2,1,.1]),.34)
       })
     }
   }
@@ -907,7 +955,7 @@ function air(T,root,random,materials,haze) {
     return [1,Math.max(0,1-x*x-y*y)**2*(.82+.117*drift+.09*random())]
   }) : texture(T,48,(x,y) => {
     const r = x*x+y*y
-    return [1,(Math.exp(-r*36)+.23*Math.exp(-r*5)+.42*Math.exp(-950*x*x)+.27*Math.exp(-890*y*y))*(1-r)]
+    return [1,Math.max(0,1-r)**2*(.45+.55*Math.exp(-r*9))]
   })
   const sprites = []
   function addSprite(p,w,h,c,gain,drift=0,hoisted=false) {
@@ -915,10 +963,10 @@ function air(T,root,random,materials,haze) {
   }
   if (haze) {
     for (const [x,z,w] of [[-20,-87,18],[-35,-82,14],[-39,-110,24],[-13,-127,21],[16,-142,26],[48,-108,17]]) {
-      for (let i=0; i<3; i++) addSprite([x,1.13+i*1.66,z-i*1.67],w,2.84+i,0xc8e8e1,.25,4.8)
+      for (let i=0; i<3; i++) addSprite([x,1.13+i*1.66,z-i*1.67],w,2.84+i,0xaab6b4,.29,4.8)
     }
     for (const [x,y,z,r] of [[-30.9,17.01,-93.65,2.8],[-38.8,12.88,-91.4,2.1],[4,.44,-97.2,1.06]]) {
-      for (let i=0; i<6; i++) addSprite([x+i*r*.39,y+i*r*.39,z],r*(1+i*.22),r*.82,0xcaeee5,.214-i*.021,r*.46)
+      for (let i=0; i<6; i++) addSprite([x+i*r*.39,y+i*r*.39,z],r*(1+i*.22),r*.82,0xb3bcb8,.2-i*.021,r*.46)
     }
   } else {
     for (const [x,y,z,r] of [[-8,2,-63,11],[10,1,-64,8],[-17,1,-84,12],[4,3,-97,9],[34,6,-130,10],[22,1,-107,12]]) {
@@ -926,14 +974,14 @@ function air(T,root,random,materials,haze) {
         const p = radial([x,y,z],random()*tau,r*random(),(random()-.23)*4.82)
         p[1] = Math.max(.79,p[1])
         const size = .064+random()*.153
-        addSprite(p,size*.76,size,random()>.43 ? pearl : [3.8,2.96,.71],.8,1.63+random()*1.84)
+        addSprite(p,size*.21,size*.26,random()>.43 ? [.62,.6,.5] : [.72,.6,.36],.5,1.63+random()*1.84)
       }
     }
     for (let i=0; i<22; i++) {
-      addSprite(radial([35,0,-131.8],i*2.4,random()*4.61,1.82+random()*8.2),.51,.54,mint,1.17)
+      addSprite(radial([35,0,-131.8],i*2.4,random()*4.61,1.82+random()*8.2),.17,.18,mint,.16)
     }
-    addSprite([-7.56,1.54,-62.85],.33,.31,mint,.69)
-    addSprite([4,2.56,-96.03],1.95,1.95,mint,.42,0,true)
+    addSprite([-7.56,1.54,-62.85],.27,.25,mint,.2)
+    addSprite([4,2.56,-96.03],1.5,1.5,mint,.11,0,true)
   }
   const geometry = new T.BufferGeometry(), uv = [], indices = []
   const pos = new T.BufferAttribute(new Float32Array(12*sprites.length),3).setUsage(T.DynamicDrawUsage)
@@ -980,7 +1028,7 @@ function air(T,root,random,materials,haze) {
       const z = p[2]+drift*.31*cos(a*.86)
       const range = eye ? Math.hypot(x-eye.x,y-eye.y,z-eye.z) : 80
       const fade = clamp((range-.62)/Math.max(w,1.86),0,1)*clamp((138-range)/48,0,1)
-      const glint = haze ? .92+.08*sin(a) : (.5+.5*cos(a*3.1))**(drift ? 2 : 12)
+      const glint = haze ? .92+.08*sin(a) : .62+.38*cos(a*1.7)
       for (let k=0; k<4; k++) {
         const u = k===0 || k===3 ? -w : w, v = k<2 ? -h : h
         pos.setXYZ(i*4+k,x+right.x*u+vertical.x*v,y+right.y*u+vertical.y*v,z+right.z*u+vertical.z*v)
@@ -1038,7 +1086,7 @@ export function createEstuary(T,group,place='atmosphere',seed=7) {
   ]
   const f = {
     random,colliders,signals:[],swings:[],breezes:[],
-    paint:batch(T),metal:batch(T),wood:batch(T),leaf:batch(T),glass:batch(T,true),
+    paint:batch(T),metal:batch(T),wood:batch(T),leaf:fronds(T),fir:fronds(T),glass:batch(T,true),
     shade:batch(T,true),spill:batch(T,true),light:batch(T),bell:batch(T,true),
     thread:batch(T),tackle:batch(T),pulse:batch(T),
   }
@@ -1049,24 +1097,43 @@ export function createEstuary(T,group,place='atmosphere',seed=7) {
   orchard(f)
   banks(f)
 
-  const map = patina(T,random)
-  const materials = new Set([map])
+  const map = patina(T,random), wear = grit(T)
+  const materials = new Set([map,wear])
   const make = (type,params={}) => {
     const material = new type({ vertexColors:true,side:T.DoubleSide,forceSinglePass:true,...params })
     materials.add(material)
     return material
   }
-  const paint = make(T.MeshStandardMaterial,{ metalness:.22,roughness:.59,map,bumpMap:map,bumpScale:.043 })
-  const metal = make(T.MeshStandardMaterial,{ metalness:.53,roughness:.39 })
-  const wood = make(T.MeshStandardMaterial,{ metalness:.04,roughness:.82 })
+  // Enamel and zinc have very different highlights. Keep a coating dielectric
+  // and let the wear mask expose metal, instead of tinting plastic with gloss.
+  const paint = make(T.MeshStandardMaterial,{ metalness:.02,roughness:.62,map })
+  const metal = make(T.MeshStandardMaterial,{ metalness:.62,roughness:.52 })
+  const wood = make(T.MeshStandardMaterial,{ metalness:0,roughness:.92 })
   const clear = { transparent:true,depthWrite:false }
-  const glass = make(T.MeshStandardMaterial,{ ...clear,roughness:.16,metalness:.23 })
+  const glass = glaze(T,make(T.MeshStandardMaterial,{ ...clear,roughness:.11,metalness:0,envMapIntensity:1.35 }),{ grit:wear,film:.46 })
   const light = make(T.MeshBasicMaterial)
   const lumen = make(T.MeshBasicMaterial)
   const resonance = make(T.MeshBasicMaterial)
-  f.paint.mount(root,'Estuary / Enamel',paint)
-  f.metal.mount(root,'Estuary / Fittings',metal)
-  f.wood.mount(root,'Estuary / Salt pines',wood)
+  const coat = f.paint.mount(root,'Estuary / Enamel',paint)
+  const fittings = f.metal.mount(root,'Estuary / Fittings',metal)
+  const trunks = f.wood.mount(root,'Estuary / Salt pines',wood)
+  for (const mesh of [coat,fittings]) edges(T,soften(T,mesh.geometry,.82))
+  // The cage hangs from a moving hoist, so its own shadow is left to the
+  // contact pool. Everything rigid is measured once from its real triangles.
+  const fir = f.fir.mount(root,'Estuary / Spruce boughs',wood)
+  const sun = sunlight(T,[coat,fittings,trunks,{ geometry:fir.geometry,thin:9 }],[-94,-153,58,-38])
+  materials.add(sun)
+  const needles = foliageMaterial(T,sunPars,sun)
+  materials.add(needles).add(needles.map)
+  fir.material = needles
+  const soil = 0x51493a
+  weather(T,paint,{ grit:wear,sun,soil,wear:.2,grime:.78,dust:.5,splash:.62,panel:1.45,edge:.026 })
+  weather(T,metal,{ grit:wear,sun,soil,wear:.13,grime:.7,dust:.52,splash:.5,edge:.018 })
+  weather(T,wood,{ grit:wear,sun,finish:'bark',grime:.9,splash:.9,relief:1 })
+  const cast = groundShade(T,sun,{ tint:0x0b0f10,strength:.6,sky:.42 })
+  cast.name = 'Estuary / Sun shadow'
+  root.add(cast)
+  materials.add(cast.material)
   f.glass.mount(root,'Estuary / Glazing',glass).renderOrder = 3
   f.shade.mount(root,'Estuary / Ground shade',make(T.MeshBasicMaterial,clear)).renderOrder = 1
   f.spill.mount(root,'Estuary / Reflected lights',make(T.MeshBasicMaterial,{ ...clear,blending:T.AdditiveBlending })).renderOrder = 2
@@ -1074,8 +1141,12 @@ export function createEstuary(T,group,place='atmosphere',seed=7) {
   bells.renderOrder = 3
   const chimes = movable(T,bells)
   const strings = movable(T,f.thread.mount(root,'Estuary / Filaments',resonance))
-  const leaves = movable(T,f.leaf.mount(root,'Estuary / Epiphytes',wood))
-  const rig = movable(T,f.tackle.mount(catchFrame,'Estuary / Hydrophone cage',metal))
+  const leaves = movable(T,f.leaf.mount(root,'Estuary / Epiphytes',needles))
+  const hung = weather(T,make(T.MeshStandardMaterial,{ metalness:.55,roughness:.5 }),
+    { grit:wear,wear:.2,grime:.8,dust:.1,splash:0,edge:.02 })
+  const cage = f.tackle.mount(catchFrame,'Estuary / Hydrophone cage',hung)
+  edges(T,cage.geometry)
+  const rig = movable(T,cage)
   f.pulse.mount(catchFrame,'Estuary / Pearl',lumen)
   const lamps = f.light.mount(root,'Estuary / Beacons',light)
   const colours = lamps.geometry.attributes.color.setUsage(T.DynamicDrawUsage)

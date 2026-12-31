@@ -2,13 +2,14 @@
 // The spine is sighted on the landing lights. Left and right at the lit
 // cross-passage are the crew berths and the cold lab. The far end is Control.
 import { seedRandom } from './math.mjs'
+import { edges, grit, sunlight, weather } from './surface.mjs'
 
 const pi = Math.PI, half = pi / 2, tau = 2 * pi
 const sides = [-1,1]
-const soot = 0x111a21, rubber = 0x202a30, iron = 0x35434a, slate = 0x50616a
-const zinc = 0x879399, bone = 0xd8d1bc, tile = 0xa6aaa0, chalk = 0xede7ce
-const oxide = 0xa0442b, rust = 0x713e30, ochre = 0xe6a33b, petrol = 0x21646b
-const ice = 0x92ebe0, amber = 0xffb251, ivory = 0xffecc9, coral = 0xff5531
+const soot = 0x15181a, rubber = 0x222627, iron = 0x383f42, slate = 0x4e565a
+const zinc = 0x7d8384, bone = 0xb0aa98, tile = 0x92948c, chalk = 0xcfc9b5
+const oxide = 0x7d412d, rust = 0x5e3a2b, ochre = 0xab8241, petrol = 0x345459
+const ice = 0xa6d9d0, amber = 0xf2b26a, ivory = 0xf7e6c8, coral = 0xf0573a
 const light = (hex, gain = 1, layer = 'light') => ({hex, gain, layer})
 const white = light(ivory,1.4), cold = light(ice,1.6), warm = light(amber,1.6)
 const alarm = light(coral,1.9,'fault'), failing = light(0xc5e2d9,1.45,'fault')
@@ -238,6 +239,7 @@ function finishes(T,seed) {
       shadow[k+3]=255*Math.min(1,a*1.8)**2
     }
   }
+  const surface=grit(T)
   const grain=texture(T,n,n,plate), halo=texture(T,n,n,spot), shade=texture(T,n,n,shadow)
   grain.wrapS=grain.wrapT=T.RepeatWrapping
   const {map,glyphs}=stencil(T), sheet=printSheet(T,seed)
@@ -276,7 +278,7 @@ function finishes(T,seed) {
     return m
   }
   const materials = {
-    shell:new T.MeshStandardMaterial({vertexColors:true, map:grain, metalness:.23, roughness:.72}),
+    shell:new T.MeshStandardMaterial({vertexColors:true, map:grain, metalness:.05, roughness:.68}),
     cabin:indoor(), specimen:indoor(), impeller:indoor(), lettering:basic({map, alphaTest:.31}),
     inlay:indoor(true), takeup:indoor(true),
     shade:basic({map:shade, transparent:true, depthWrite:false, opacity:.78}),
@@ -285,7 +287,12 @@ function finishes(T,seed) {
     light:basic(), echo:basic(), fault:basic(),
     airlock:basic(), quarters:basic(), lab:basic(), recorder:basic(), lift:basic()
   }
-  return {materials, glyphs, power, dispose(){
+  // Pressurised rooms collect hand grease and scuffed dust. The baked lamps
+  // keep their own light transport and simply fall on a worked surface.
+  const room={grit:surface,soil:0x5d5a57,wear:.18,grime:.66,dust:.3,splash:.24,edge:.011}
+  for (const layer of ['cabin','impeller','specimen']) weather(T,materials[layer],layer==='cabin'?room:{...room,splash:0,dust:.1})
+  return {materials, glyphs, power, surface, dispose(){
+    surface.dispose()
     for (const m of Object.values(materials)) m.dispose()
     for (const t of new Set(Object.values(materials).map(m=>m.map))) t?.dispose()
   }}
@@ -1034,7 +1041,7 @@ function surface(b) {
       box(oxide,s*3.21,1.66,-66.939,.97,2.69,.17)
       box(soot,s*3.21,2.292,-66.823,.67,1.15,.1)
       box(white,s*3.21,2.292,-66.735,.16,.86,.087)
-      cast(amber,s*3.21,2.292,-66.65,2,3.7,.32)
+      cast(amber,s*3.21,2.292,-66.65,1.5,2.7,.15)
       caution(b,s*3.21,.7,-66.822,.808,.129)
       pipe(zinc,[s*3.12,5.5,-68.2],[s*3.12,6.05,-68.2],.073)
       ballBeacon(b,s*3.12,6.1,-68.2)
@@ -1049,7 +1056,7 @@ function surface(b) {
         const z=-66.2+2.69*j, x=s*(2.35+.16*j)
         box(iron,x,.018,z,.31,.046,.63)
         box(guide('airlock'),x,.049,z,.105,.019,.475)
-        cast(amber,x,.062,z,1.47,1.73,.18,-half)
+        cast(amber,x,.062,z,1.3,1.5,.1,-half)
       }
     }
     for (let i=0;i<3;i++) {
@@ -1099,8 +1106,8 @@ function surface(b) {
           const x=i*2.03, y=s*1.06
           box(slate,x,y,0,2.024,2.11,.142)
           if (i===-1 && s<0) { grille(b,x,y,.11,1.7,1.93); continue }
-          for (let j=-2;j<=2;j++) box(0x213955,x+j*.39,y,.084,.367,2.02,.049)
-          for (let j=-1;j<=1;j++) box(0x556676,x,y+j*.598,.117,1.96,.022,.011)
+          for (let j=-2;j<=2;j++) box(0x161e2b,x+j*.39,y,.084,.367,2.02,.049)
+          for (let j=-1;j<=1;j++) box(0x5c6368,x,y+j*.598,.117,1.96,.022,.011)
         }
       },-.41)
       conduit(b,rubber,.049,[-2.65,4.6,.93],[-2.55,3.24,.84],[-1.48,2.65,.72],
@@ -1132,6 +1139,38 @@ function surface(b) {
       }
       shadow(-.58,.51,6.71,4.31,.015)
     })
+    // Later repairs over the original lock house. Shield plates stand off
+    // the pressure wall on visible brackets, with the services run outside.
+    for (const s of sides) {
+      for (let j=0;j<4;j++) {
+        const z=-68.62-j*1.72
+        for (let k=0;k<2;k++) {
+          if (s<0&&j===2&&k) continue
+          box((j+k)%3?tile:zinc,s*3.985,1.02+k*1.62,z,.05,1.5,1.6)
+          for (const u of sides) for (const v of sides) box(iron,s*3.95,1.02+k*1.62+v*.6,z+u*.66,.1,.09,.09)
+        }
+      }
+      // Hooded floodlight arms, their conduits and an exposed breaker box.
+      box(iron,s*2.42,3.79,-66.6,.16,.14,.82)
+      box(rubber,s*2.42,3.71,-66.2,.42,.12,.33)
+      box(white,s*2.42,3.645,-66.2,.3,.022,.2)
+      conduit(b,rubber,.028,[s*2.42,3.86,-66.86],[s*2.42,3.95,-66.8],[s*3.7,3.95,-66.8],[s*3.7,.35,-66.8])
+      box(iron,s*3.7,1.3,-66.83,.2,.44,.14)
+      box(zinc,s*3.7,1.3,-66.75,.15,.37,.03)
+      // Continuous grab rail, bolted at a gloved hand's height.
+      for (const y of [.94,1.72]) box(iron,s*2.62,y,-66.86,.07,.07,.2)
+      pipe(ochre,[s*2.62,.82,-66.77],[s*2.62,1.84,-66.77],.021)
+      // Parapet drains, roof plant and folded maintenance steps.
+      for (let j=0;j<3;j++) {
+        const z=-69-j*1.9
+        box(iron,s*2.5,5.72,z,1.45,.36,1.1)
+        for (let k=0;k<5;k++) box(slate,s*2.5,5.92,z-.42+k*.21,1.3,.05,.1,.5)
+      }
+      pipe(iron,[s*3.78,5.6,-67.1],[s*3.78,5.6,-74.9],.035)
+      for (let j=0;j<6;j++) pipe(iron,[s*3.78,5.5,-67.1-j*1.56],[s*3.78,6.42,-67.1-j*1.56],.028)
+      for (const y of [6.02,6.42]) pipe(zinc,[s*3.78,y,-67.1],[s*3.78,y,-74.9],.024)
+    }
+    for (let i=0;i<9;i++) box(i%2?iron:slate,-3.4+i*.85,3.68,-66.94,.06,.13,.19)
     for (const [x,z,h] of [[-2.26,-73,12.1],[15,-89,9.5],[5.69,-106,15.2]]) {
       const y=x<0?5.5:x>10?4.65:5.88
       pipe(slate,[x,y,z],[x,h,z],.122,.043)
@@ -2011,6 +2050,13 @@ export function createOutpost(THREE, group, place, seed=7) {
   reliquary(b)
   control(b)
   b.finish()
+  for (const layer of ['cabin','impeller','specimen','shell']) edges(THREE,root.getObjectByName('Nacre / '+layer).geometry)
+  // Airless sun has no haze to soften it. Cast the dish across the lock and
+  // the wing across its own legs before the moonlight fill is applied.
+  const shell=root.getObjectByName('Nacre / shell')
+  const sun=sunlight(THREE,[shell],[-56,-126,30,-46])
+  weather(THREE,shell.material,{grit:paint.surface,sun,soil:0x5b5c61,wear:.16,grime:.5,dust:.62,
+    splash:.7,panel:1.6,edge:.02,relief:1.1})
   groundShadow(THREE,root,paint.materials)
   const duct=returnDuct(THREE,root,paint.materials)
   function pivot(layer,p) {
@@ -2067,6 +2113,7 @@ export function createOutpost(THREE, group, place, seed=7) {
     root.removeFromParent()
     for (const mesh of root.children) mesh.geometry.dispose()
     root.clear()
+    sun.dispose()
     paint.dispose()
   }
   update({},0)

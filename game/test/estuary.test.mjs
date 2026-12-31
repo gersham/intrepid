@@ -250,7 +250,7 @@ check('the same seed produces the same batched meshes and all local resources re
     assets.add(node.material)
     if (node.material.map) assets.add(node.material.map)
   })
-  assert.ok(draws<=16 && triangles<72000)
+  assert.ok(draws<=16 && triangles<80000)
   for (const asset of assets) asset.addEventListener('dispose',() => disposed++)
   a.dispose()
   a.dispose()

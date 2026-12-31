@@ -1,15 +1,16 @@
 // All distances below are metres. The flight shell owns the transform from
 // inertial coordinates to the ship, as well as the sun, sky and camera.
 import { seedRandom } from './math.mjs'
+import { edges, grit, weather } from './surface.mjs'
 
 const tau = 2 * Math.PI
 const { sin, cos } = Math
 const sides = [-1, 1]
-const chalk = 0xb9b9af, tin = 0x83939b, slate = 0x435666, steel = 0x263744
-const carbon = 0x111c28, navy = 0x19384a, glass = 0x102137, cell = 0x234272
-const brass = 0xa4774e, orange = 0xbd5029, gold = 0xc18b3d, teal = 0x246572
+const chalk = 0x9b9a90, tin = 0x767c7d, slate = 0x474e52, steel = 0x2d3437
+const carbon = 0x15191c, navy = 0x25323a, glass = 0x111a23, cell = 0x18233a
+const brass = 0x876a4b, orange = 0x86442c, gold = 0x937442, teal = 0x35565a
 // Lamp colours are linear radiance. The stage handles exposure and bloom.
-const aqua = [.47,3.6,4.1], warm = [3.1,1.77,.85], red = [4,.19,.05]
+const aqua = [.62,2.35,2.6], warm = [3.1,1.77,.85], red = [4,.19,.05]
 const glow = [4.8,1.16,.12], pulse = [1,1,1], mint = [.26,4.2,1.96]
 const cabin = [1.15,.78,.51], frost = [.55,1.06,1.37], sodium = [2.4,.83,.22]
 
@@ -54,28 +55,44 @@ function mineral(T) {
   })
 }
 
-// Sixteen metres of cladding. Stagger the service plates, give each a slightly
-// different finish and scour the edges of recessed panels and fasteners.
+// Sixteen metres of fabricated plate. Cut sheets to unequal sizes around the
+// frames instead of laying them in courses. Seams are hairlines and most of the
+// tone comes from replacement sheets, weld heat and long run-off stains.
 function plating(T) {
-  const rng = seedRandom(0x5c07)
-  const streak = Float32Array.from({length:256},rng)
-  const plates = Float32Array.from({length:32},rng)
-  const relief = new Uint8Array(256*256)
-  const grain = tile(T,256,(x,y) => {
-    const row = y>>5, u = (x+row*23)&255, v = y&31
-    const plate = plates[4*row+(u>>6)]
-    const dx = Math.min(u&63,63-(u&63)), dy = Math.min(v,31-v)
-    const d = Math.min(dx,dy,dx+dy-3)
-    const bolt = (dx === 4 || dx === 5) && (dy === 4 || dy === 5)
-    const slot = plate < .14 && dx > 16 && dy > 6 && v%4 < 2
-    const edge = d === 1 && rng() < .87
-    const noise = rng()*22 + 13*streak[y] + 8*streak[x]
-    const grime = (1-dy/16)*(12+28*streak[x]) + (rng() < .01 ? 55 : 0)
-    relief[y*256+x] = d <= 0 || slot ? 40 : bolt ? 91 : edge ? 207 : 163+noise*.6
-    return Math.max(22, Math.min(255, 159 + plate*47 + noise - grime
-      + (d <= 0 ? -97 : bolt || slot ? -81 : edge ? 44 : 0)))
+  const rng = seedRandom(0x5c07), size = 256
+  const sheet = new Uint16Array(size*size), sheets = []
+  function cut(x,y,w,h,depth) {
+    const long = Math.max(w,h)
+    if (long>24 && (long>112 || depth<3 || rng()<.42)) {
+      const at = Math.round(long*(.34+.32*rng())/4)*4
+      if (w>h || (w===h && rng()<.5)) {
+        cut(x,y,at,h,depth+1)
+        cut(x+at,y,w-at,h,depth+1)
+      } else {
+        cut(x,y,w,at,depth+1)
+        cut(x,y+at,w,h-at,depth+1)
+      }
+      return
+    }
+    const id = sheets.push({ x,y,w,h,tone:rng(),vent:rng()<.07 && w>26 && h>26,patch:rng()<.1 })-1
+    for (let j=y; j<y+h; j++) sheet.fill(id,j*size+x,j*size+x+w)
+  }
+  cut(0,0,size,size,0)
+  const streak = Float32Array.from({length:size},() => rng()**3)
+  const relief = new Uint8Array(size*size)
+  const grain = tile(T,size,(x,y) => {
+    const p = sheets[sheet[y*size+x]], u = x-p.x, v = y-p.y
+    const dx = Math.min(u,p.w-1-u), dy = Math.min(v,p.h-1-v), d = Math.min(dx,dy)
+    const pitch = (d===dx ? v : u)%7, bolt = d===3 && pitch===3
+    const slot = p.vent && dx>7 && dy>7 && v%5<2
+    // The bluish heat line beside a weld fades before the middle of a sheet.
+    const heat = 13*Math.exp(-((d-2.4)**2)*.5), noise = 15*rng()
+    const stain = 34*streak[x]*(1-v/p.h)+(rng()<.004 ? 46 : 0)
+    relief[y*size+x] = d===0 ? 72 : slot ? 48 : (p.patch ? 192 : 150)+(bolt ? 40 : 0)+noise*.7
+    return Math.max(24,Math.min(255,184+34*(p.tone-.5)+(p.patch ? 17 : 0)+noise-heat-stain
+      -(d===0 ? 66 : slot ? 88 : bolt ? 24 : 0)))
   })
-  const height = tile(T,256,(x,y) => relief[y*256+x])
+  const height = tile(T,size,(x,y) => relief[y*size+x])
   grain.anisotropy = height.anisotropy = 4
   return {grain,height}
 }
@@ -137,7 +154,7 @@ function sableLighting(shader, noise, fault, lock) {
 
 function materials(T) {
   const {grain,height} = plating(T)
-  const hull = new T.MeshStandardMaterial({ vertexColors:true, metalness:.44, roughness:.76,
+  const hull = new T.MeshStandardMaterial({ vertexColors:true, metalness:.16, roughness:.71,
     map:grain, roughnessMap:grain, bumpMap:height, bumpScale:.09 })
   const yard = hull.clone()
   yard.onBeforeCompile = yardLighting
@@ -148,8 +165,14 @@ function materials(T) {
   breach.name = 'Emergency bus'
   transfer.name = 'Transfer hatch'
   sable.onBeforeCompile = shader => sableLighting(shader,rock,breach.color,transfer.color)
+  // The same wear at architectural scale. Chips are decimetres across and
+  // run-off crosses several plates below each ledge and coupling.
+  const wear = grit(T)
+  for (const [material,limit,grime] of [[hull,.14,.68],[yard,.17,.82],[sable,.24,.85]]) {
+    weather(T,material,{ grit:wear,wear:limit,grime,dust:0,splash:0,scale:7,edge:.13,relief:.8 })
+  }
   return {
-    grain, height, rock, hull, yard, sable, breach, transfer,
+    grain, height, rock, wear, hull, yard, sable, breach, transfer,
     paper:new T.MeshStandardMaterial({ vertexColors:true, roughness:.92, side:T.DoubleSide }),
     stone:new T.MeshStandardMaterial({ vertexColors:true, roughness:.94, map:rock, bumpMap:rock, bumpScale:.76 }),
     steady:lamp(), ping:lamp(), reply:lamp(), fault:lamp(),
@@ -276,6 +299,7 @@ function assembly(T, paint, parent, name) {
           }
         }
         geo.setAttribute('uv', new T.BufferAttribute(uv,2))
+        edges(T,geo)
       }
       const mesh = copies ? new T.InstancedMesh(geo,material,copies) : new T.Mesh(geo,material)
       if (copies) mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -359,28 +383,66 @@ function array(b, x,y,z, w,h, columns) {
 
 function jumpBeacon(b, place) {
   const { box, band, tube } = b
-  // A clear bore framed by three widely separated range-finding heads.
-  band(steel,0,0,-3,72,79,8)
-  band(ports[place]?.trim ?? teal,0,0,1,68,72,6)
-  band(aqua,0,0,4,68.2,69.2,1.2)
-  band(aqua,0,0,-2,68.2,69.2,1.2)
-  for (let i = 0; i < 24; i++) {
-    const t = i*tau/24, x = cos(t), y = sin(t)
+  // A clear bore framed by three widely separated range-finding heads. The
+  // coil is bolted to an open truss, and some covers were never put back.
+  const trim = ports[place]?.trim ?? teal
+  const hoop = (r,t,z) => [r*cos(t),r*sin(t),z]
+  band(steel,0,0,-2,71,77,7)
+  band(carbon,0,0,1,69,71.4,5,0,tau,72)
+  band(aqua,0,0,3.7,69.1,69.5,.5,0,tau,72)
+  band(slate,0,0,-15,73.4,75.6,2.2,0,tau,48)
+  band(brass,0,0,-7,79.1,80,1,0,tau,60)
+  band(carbon,0,0,-9.3,79,80.4,1.3,0,tau,60)
+  for (let i = 0; i < 36; i++) {
+    const t = i*tau/36, x = cos(t), y = sin(t)
     const at = (r,z) => [r*x,r*y,z]
-    band(i%4 ? chalk : slate,0,0,3,72.5,80,8,t-.121,.242,3)
-    box(i%4 ? navy : gold,...at(76,7.3),5,2.6,1,t)
-    box(i%2 ? aqua : warm,...at(70,4.5),1.6,5,1.3,t)
-    if (i%8 !== 2) continue
-    box(carbon,...at(80,0),24,20,18,t)
-    box(orange,...at(87,1),13,21,19,t)
-    box(chalk,...at(79,11),23,14,5,t)
-    box(steel,...at(77,14),16,10,2,t)
-    tube(steel,at(76,14),at(76,26),4.5,2.8)
-    tube(pulse,at(76,26),at(76,28),2.65)
-    for (const s of sides) {
-      box(tin,90*x-s*11*y,90*y+s*11*x,0,5,2,25,t)
-      box(glow,90*x-s*11*y,90*y+s*11*x,13,4,1.5,1.5,t)
+    const bare = i%12 === 5 || i%12 === 6 || i === 21
+    if (bare) {
+      // Three windings, their former and the clips that held the cover.
+      band(brass,0,0,2.6,72.4,73.6,2,t-.085,.17,3)
+      band(tin,0,0,2.6,74.2,75.3,2,t-.085,.17,3)
+      band(brass,0,0,2.6,75.9,77,2,t-.085,.17,3)
+      for (const d of [-.05,.05]) box(slate,...hoop(74.7,t+d,3),6.4,.9,2.6,t+d)
+    } else {
+      band(i%9 === 1 ? trim : i%5 ? chalk : tin,0,0,2.6,72,78.4,5.6,t-.081,.162,3)
+      box(slate,...at(75.2,5.7),3.4,6.6,.7,t)
+      box(i%4 ? carbon : gold,...at(75.2,6.2),1.5,4.6,.5,t)
+      for (const d of [-.066,.066]) for (const r of [73,77.4]) box(steel,...hoop(r,t+d,5.6),.7,.7,.5,t+d)
     }
+    if (i%3 === 0) box(i%2 ? frost : warm,...at(70.3,3.9),.7,2.4,.5,t)
+    box(steel,...at(79.4,-8),2.6,1.6,5,t)
+    tube(slate,at(74.6,-15),hoop(74.6,t+tau/72,-5),.55,.55,6)
+    tube(slate,hoop(74.6,t+tau/72,-5),hoop(74.6,t+tau/36,-15),.55,.55,6)
+  }
+  for (let i = 0; i < 3; i++) {
+    const t = (8*i+2)*tau/24, x = cos(t), y = sin(t)
+    const at = (r,z,d=0) => [r*x-d*y,r*y+d*x,z]
+    // Reactor casing, with the optical head carried forward of its shock mount.
+    box(carbon,...at(80,-3),19,20,17,t)
+    box(steel,...at(81,-3),14,23,13,t)
+    box(slate,...at(86.6,-2),8,17,15,t)
+    box(orange,...at(86,-2),3,17.6,15.6,t)
+    box(chalk,...at(79,7.6),15,13,4,t)
+    box(slate,...at(79,10),12,10,1.6,t)
+    for (const d of [-5.4,5.4]) for (const r of [73,85]) box(tin,...at(r,10,d),1.2,1.2,.8,t)
+    tube(steel,at(78,10),at(78,14),5.2,4.6,16)
+    tube(tin,at(78,14),at(78,15),4.9,4.9,16)
+    tube(carbon,at(78,15),at(78,21),3.8,3.3,16)
+    band(slate,78*x,78*y,22,1.7,3.8,3.4,0,tau,16)
+    tube(pulse,at(78,20),at(78,22),1.5,1.5,12)
+    for (const s of sides) {
+      // Radiator stack, coolant loop and tie rods into the rear truss.
+      for (let j = 0; j < 7; j++) box(j%3 ? slate : tin,...at(82.5,-9+2.1*j,s*13.6),10,5.4,.5,t)
+      box(steel,...at(82.5,-3,s*12),2.2,3,14,t)
+      tube(brass,at(76,5,s*8),at(76,5,s*12),.7,.7,8)
+      tube(brass,at(76,5,s*12),at(76,-7,s*17),.7,.7,8)
+      tube(tin,at(87,-8,s*7),at(75,-15,s*20),.8,.8,8)
+      tube(slate,at(82,8.6,s*4),at(78,15,s*4),.45,.45,6)
+      box(carbon,...at(89.6,6,s*6),1.8,3.8,2,t)
+      box(sodium,...at(89.6,7.2,s*6),.9,2.4,.6,t)
+    }
+    tube(tin,at(86,8),at(86,27),.34,.16,6)
+    for (const z of [18,22,25]) box(tin,...at(86,z),.3,5-(z-18)*.4,.3,t)
   }
   // Split the angle between the inbound fix and the launch point, so the
   // aperture reads clearly both on arrival and after leaving the port.
@@ -948,9 +1010,9 @@ function wreckSystems(T, paint, parent, seed) {
 // The yards share an axial docking standard. Their industrial superstructures
 // and skylines are specific to the work that happens at each port.
 const ports = {
-  orbit:  { sign:'CALDERA',  trim:0xb0672a, yaw:-.48 },
+  orbit:  { sign:'CALDERA',  trim:0x91572e, yaw:-.48 },
   jovian: { sign:'PELAGOS',  trim:0x247977, yaw:-.86 },
-  earth:  { sign:'MERIDIAN', trim:0x385f85, yaw:.28 },
+  earth:  { sign:'MERIDIAN', trim:0x43596d, yaw:.28 },
   deep:   { sign:'LANTERN',  trim:0x715977, yaw:.44 },
 }
 
@@ -1012,10 +1074,44 @@ function exchange(b, crane, rng) {
     beam(ports.orbit.trim,[s*155,-71,1],[s*108,129,0],5,6)
     tube(brass,[s*116,29,-9],[s*96,122,-4],2.6,2.1,8)
     tube(steel,[s*116,29,-9],[s*111,57,-7],4,3,8)
+    // The legs are bolted box sections with flanges, access plates, a caged
+    // ladder and the feeders for the travelling hoist.
+    const lean = s*.1734, leg = (t,u=0,z=-31) => [s*(152-38*t)+u*cos(lean),-82+217*t+u*sin(lean),z]
+    for (let i = 1; i < 12; i++) {
+      const t = i/12
+      box(i%4 ? slate : tin,...leg(t),20.8,1.5,27.6,lean)
+      box(i%3 ? carbon : slate,...leg(t-.041,0,-37),19.8,8,7,lean)
+      box(i%3 ? tin : carbon,...leg(t-.041,0,-26),19.7,5.4,5,lean)
+      for (const z of [-42,-35,-27,-20]) box(steel,...leg(t+.0052,0,z),21.6,.8,1.2,lean)
+      if (i%4 === 2) box(sodium,...leg(t+.012,0,-24),21.8,.5,1.6,lean)
+    }
+    for (const [u,c,r] of [[10.7,brass,.62],[12,carbon,.8],[13.3,slate,.55]])
+      tube(c,leg(.04,s*u,-31),leg(.93,s*u,-31),r,r,8)
+    for (const u of [-3.1,3.1]) tube(tin,leg(.36,u,-15.4),leg(.95,u,-15.4),.23,.23,6)
+    for (let i = 0; i < 40; i++) box(tin,...leg(.37+i*.0147,0,-15.4),6.2,.24,.24,lean)
+    // Vented machinery rooms close the two ends of the working deck.
+    box(carbon,s*181,-22,-27,1.6,14,27)
+    for (let i = 0; i < 7; i++) box(i%3 ? slate : steel,s*181.8,-27.6+i*1.9,-27,1.2,.8,25,0,0,0)
+    box(tin,s*181.3,-13.4,-27,1.4,.9,33)
+    box(sodium,s*182,-14.8,-16,.7,.6,3)
     // Flight control and workshop windows tucked beneath the cantilever.
     fairing(b,slate,x,68,6,34,59,36,13,2.6)
     fairing(b,steel,x,64,14,32,32,13,8,1.35)
     fairing(b,ports.orbit.trim,x,60,15,29,5,4,1.6,.4)
+    // The outboard wall carries the plant that keeps this crew alive.
+    const wall = x+s*17.1
+    box(steel,wall,68,-13,.7,34,29)
+    for (const [y,z,h,d] of [[78,-20,11,11],[78,-6,11,13],[61,-21,14,9]]) {
+      box(tin,wall+s*.4,y,z,.7,h,d)
+      box(carbon,wall+s*.7,y,z,.6,h-1.6,d-1.6)
+    }
+    for (let i = 0; i < 6; i++) box(slate,wall+s*1.1,73.9+i*1.65,-6,.9,.7,10.8)
+    box(slate,wall+s*.8,61,-9,1.4,13,8)
+    box(cabin,wall+s*1.6,64,-9,.3,1.6,3.2)
+    box(tin,wall+s*1.9,54,-9,4,.6,11)
+    for (const z of [-14,-4]) tube(tin,[wall+s*3.7,54,z],[wall+s*3.7,58,z],.22,.22,6)
+    tube(tin,[wall+s*3.7,58,-14],[wall+s*3.7,58,-4],.22,.22,6)
+    for (const z of [-27,-25.4]) tube(z < -26 ? brass : slate,[wall+s*1,48,z],[wall+s*1,88,z],.6,.6,8)
     fairing(b,carbon,x,80,17,35,12,14,4.7,.7)
     fairing(b,tin,x,86,19,33,3,15,1.1,.4)
     for (let i = -4; i <= 4; i++) {

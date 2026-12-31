@@ -348,20 +348,20 @@ const skyFragment = /* glsl */ `
     float h = max(0., ray.y);
     #ifdef VESPER
       vec3 sun = normalize(vec3(.53, .155, -1.));
-      vec3 horizon = vec3(.60, .174, .090);
-      vec3 midway = vec3(.174, .073, .155);
-      vec3 high = vec3(.008, .019, .072);
-      vec3 glow = vec3(1.8, .63, .15);
-      vec3 under = vec3(.094, .044, .10);
-      vec3 lining = vec3(.99, .27, .095);
+      vec3 horizon = vec3(.51, .211, .121);
+      vec3 midway = vec3(.158, .094, .105);
+      vec3 high = vec3(.014, .018, .037);
+      vec3 glow = vec3(1.62, .74, .28);
+      vec3 under = vec3(.086, .058, .069);
+      vec3 lining = vec3(.83, .35, .18);
     #else
       vec3 sun = normalize(vec3(.8, .48, -.55));
-      vec3 horizon = vec3(.52, .74, .76);
-      vec3 midway = vec3(.107, .391, .615);
-      vec3 high = vec3(.016, .105, .32);
-      vec3 glow = vec3(1.08, .97, .64);
-      vec3 under = vec3(.26, .402, .53);
-      vec3 lining = vec3(1.48, 1.31, 1.09);
+      vec3 horizon = vec3(.55, .61, .60);
+      vec3 midway = vec3(.23, .325, .395);
+      vec3 high = vec3(.063, .115, .185);
+      vec3 glow = vec3(.86, .8, .62);
+      vec3 under = vec3(.245, .29, .325);
+      vec3 lining = vec3(1.12, 1.07, .97);
     #endif
     float sunDist = length(ray - sun);
     float scatter = exp2(-4.3 * sunDist);
@@ -398,7 +398,12 @@ const skyFragment = /* glsl */ `
     vec3 body = texture2D(weather, flow).rgb;
     float wisps = texture2D(weather, flow * 2.75 + .23 * body.gb - .0009 * seconds).g;
     float density = .57 * body.r + .19 * body.g + .24 * wisps + .25 * curl.r;
-    float cover = smoothstep(.426, .67, density);
+    #ifdef ESTUARY
+      // A broken marine layer. The light has a direction but no blue-sky fill.
+      float cover = smoothstep(.31, .6, density);
+    #else
+      float cover = smoothstep(.426, .67, density);
+    #endif
     float edge = exp2(-125. * (density - .525) * (density - .525));
     vec3 cloud = mix(under, lining, edge * (.38 + .49 * wisps));
     cloud += glow * scatter * (.49 + edge * .71);
@@ -651,9 +656,9 @@ const terrainFragment = /* glsl */ `
   vec3 tidalSky(vec3 ray) {
     vec3 cloud = textureLod(weather, .69 * ray.xz + .27 * ray.y, 1.4).rgb;
     float ridge = .068 + .18 * cloud.r;
-    vec3 bank = mix(vec3(.026, .077, .074), vec3(.21, .355, .33), cloud.g);
-    vec3 sky = mix(vec3(.64, .78, .81), vec3(.073, .29, .52), smoothstep(.09, .72, ray.y));
-    sky = mix(sky, vec3(.83, .88, .84), .74 * smoothstep(.38, .72, cloud.g));
+    vec3 bank = mix(vec3(.026, .042, .036), vec3(.19, .235, .215), cloud.g);
+    vec3 sky = mix(vec3(.47, .53, .53), vec3(.13, .205, .27), smoothstep(.09, .72, ray.y));
+    sky = mix(sky, vec3(.6, .63, .61), .74 * smoothstep(.38, .72, cloud.g));
     float sun = max(0., dot(ray, key));
     return mix(bank, sky, smoothstep(ridge-.036, ridge+.036, ray.y)) +
            vec3(1., .93, .71) * (.38 * pow(sun, 67.) + 2.4 * pow(sun, 690.));
@@ -669,10 +674,10 @@ const terrainFragment = /* glsl */ `
     vec2 chop = .27 * (wave.rg - .5) + .13 * (ripple - .5);
     vec3 n = normalize(vec3(chop.x, 1., chop.y));
     float fresnel = pow(1. - clamp(dot(eye, n), 0., 1.), 4.);
-    vec3 bed = mix(vec3(.124, .281, .223), vec3(.009, .101, .137), smoothstep(.0, .78, depth));
+    vec3 bed = mix(vec3(.098, .125, .094), vec3(.011, .047, .058), smoothstep(.0, .78, depth));
     float foam = (1. - smoothstep(.0, .14, depth)) * smoothstep(.33, .62, ripple.x + .36 * (wave.g - .5));
     vec3 water = mix(bed, tidalSky(reflect(-eye, n)), .15 + .61 * fresnel);
-    return water + vec3(.39, .47, .42) * foam;
+    return water + vec3(.32, .35, .32) * foam;
   }
   #endif
 
@@ -693,7 +698,7 @@ const terrainFragment = /* glsl */ `
       float web = 1. - smoothstep(.03, .24, abs(d - w * brace));
       float deck = 1. - smoothstep(.23, .56, min(abs(h-6.8), abs(h-15.3)));
       result = mix(result, vec3(.036, .078, .094), max(.68 * web, deck * (1.-smoothstep(2.6,3.,d))));
-      result = mix(result, vec3(.65, .128, .034), strut);
+      result = mix(result, vec3(.255, .092, .046), strut);
     }
     vec3 axis = normalize(vec3(-.56, .48, .79));
     vec3 dish = vec3(-2.86-p.x, 23.23, -95.73-p.y) + 1.56 * axis;
@@ -705,7 +710,7 @@ const terrainFragment = /* glsl */ `
       float a = atan(dot(q, cross(axis, u)), dot(q, u) + .0001);
       float rim = 1. - smoothstep(.11, .49, abs(r-6.98));
       float ribs = smoothstep(.88, .999, cos(24. * a));
-      vec3 paint = mix(vec3(.76,.69,.53), vec3(.78,.177,.051), smoothstep(.82,.99,cos(5.*a)));
+      vec3 paint = mix(vec3(.4,.38,.31), vec3(.26,.095,.05), smoothstep(.82,.99,cos(5.*a)));
       paint *= 1. - .68 * max(rim, ribs);
       paint = mix(vec3(.039,.092,.107), paint, smoothstep(.81,1.4,r));
       result = mix(result, paint, 1. - smoothstep(6.92,7.63,r));
@@ -720,8 +725,8 @@ const terrainFragment = /* glsl */ `
       vec2 hit = (vec2(p.x - 34., -.61) + ray.xy * ((-118.5 - p.y) / ray.z)) / vec2(11.66,16.4);
       float arc = length(hit);
       float rib = 1. - smoothstep(.018,.056,min(abs(arc-1.), abs(arc-.86)));
-      result = mix(result, vec3(.051,.34,.33), .34 * (1. - smoothstep(.9,1.,arc)));
-      result = mix(result, vec3(.63,1.01,.91), .8 * rib);
+      result = mix(result, vec3(.09,.15,.14), .34 * (1. - smoothstep(.9,1.,arc)));
+      result = mix(result, vec3(.31,.38,.34), .8 * rib);
     }
     return result;
   }
@@ -820,17 +825,17 @@ const terrainFragment = /* glsl */ `
     float haze;
     #ifdef NACRE
       float rays = smoothstep(.41, .84, mineral + .28 * (broad.g - .5));
-      albedo = mix(vec3(.102, .106, .127), vec3(.44, .464, .48), rays);
+      albedo = mix(vec3(.098, .097, .099), vec3(.405, .398, .383), rays);
       albedo *= mix(1., .46 + .29 * soil.b, cliff);
       // Bluish planetshine in the bowls, warm raking light on the rims.
       albedo *= 1. + weight.y * (.31 * chips.a * crust.a - .16);
-      direct = vec3(1.14, .94, .82);
-      fill = vec3(.103, .156, .271);
+      direct = vec3(1.26, 1.13, 1.);
+      fill = vec3(.062, .078, .115);
       mist = mix(vec3(.035, .065, .117), vec3(.11, .153, .224), broad.g);
       haze = .31 * smoothstep(195., 4400., range);
     #elif defined(VESPER)
       float sand = smoothstep(.34, .78, mineral + .12 * (soil.b - .5));
-      vec3 clay = mix(vec3(.227, .091, .064), vec3(.636, .309, .136), sand);
+      vec3 clay = mix(vec3(.196, .094, .064), vec3(.535, .305, .172), sand);
       vec3 oxide = mix(vec3(.129, .044, .037), vec3(.42, .16, .086), broad.r);
       // Irregular beds of iron and pale ash, interrupted by vertical joints.
       float fold = dot(p, vec3(.00061, .009, -.00042)) + .31 * broad.r + .026 * soil.r;
@@ -840,17 +845,17 @@ const terrainFragment = /* glsl */ `
       oxide *= .58 + .56 * layers.r + .31 * soil.g - .24 * joint - .21 * seam;
       oxide += vec3(.171, .084, .051) * smoothstep(.51, .81, layers.r + .23 * (layers.b - .5));
       albedo = mix(clay, oxide, max(cliff, .83 * smoothstep(9., 49., p.y)));
-      direct = vec3(1.18, .679, .353);
-      fill = vec3(.178, .192, .354);
+      direct = vec3(1.2, .77, .47);
+      fill = vec3(.152, .158, .226);
       float sundown = max(0., dot(-eye, normalize(vec3(.53, .155, -1.))));
       float lowDust = smoothstep(65., 430., range) * exp2(-.016 * max(0., p.y));
-      mist = mix(vec3(.263, .095, .14), vec3(.61, .231, .115), backlight);
+      mist = mix(vec3(.236, .126, .118), vec3(.57, .275, .158), backlight);
       mist += vec3(.48, .182, .077) * pow(sundown, 21.) + vec3(.11, .043, .021) * lowDust;
       haze = 1. - exp2(-.00073 * range - lowDust * (.18 + .35 * broad.g));
       haze *= .99 - .23 * smoothstep(190., 1200., p.y);
     #else
       float moss = smoothstep(.28, .70, .47 * soil.g + .42 * broad.r + .19 * dust.r);
-      vec3 meadow = mix(vec3(.049, .107, .046), vec3(.292, .42, .121), moss);
+      vec3 meadow = mix(vec3(.038, .05, .027), vec3(.148, .156, .078), moss);
       vec3 slate = mix(vec3(.117, .118, .102), vec3(.308, .291, .245), mineral);
       #ifdef LANDING_PLAIN
         // Old channels leave dark green fans between drier, straw-coloured
@@ -862,13 +867,13 @@ const terrainFragment = /* glsl */ `
                        (1. - smoothstep(.21,2.3,p.y + .41 + .96 * (soil.g - .5)));
         float wash = max(margin, smoothstep(.08,.97,marks.b + .56 * scatter));
         float dry = smoothstep(.48,.76,.68 * broad.r + .32 * soil.b + .25 * (dust.r - .5));
-        vec3 reed = mix(vec3(.033,.111,.077), vec3(.224,.32,.081), moss);
-        reed = mix(reed, vec3(.418,.322,.094), .74 * dry);
-        reed = mix(reed, vec3(.019,.089,.078), .66 * damp);
+        vec3 reed = mix(vec3(.034,.045,.026), vec3(.121,.127,.06), moss);
+        reed = mix(reed, vec3(.262,.212,.119), .74 * dry);
+        reed = mix(reed, vec3(.024,.031,.023), .66 * damp);
         vec3 silt = mix(vec3(.092,.065,.046), vec3(.385,.283,.158),
                         smoothstep(.29,.76,soil.g + .21 * (dust.b - .5)));
         vec3 bed = mix(reed, silt, smoothstep(.22,.98,wash + scatter) * .89);
-        bed = mix(bed, vec3(.044,.157,.069) + vec3(.212,.24,.044) * litter.b, leaves);
+        bed = mix(bed, vec3(.026,.036,.017) + vec3(.092,.101,.041) * litter.b, leaves);
         vec3 clay = silt * (.83 + .28 * chips.b - .26 * track) + vec3(.034,.03,.024);
         bed = mix(bed, clay, path);
         bed *= 1. - .37 * marks.g;
@@ -877,9 +882,9 @@ const terrainFragment = /* glsl */ `
       albedo = mix(meadow, slate, max(cliff, smoothstep(360., 730., p.y)));
       float snow = smoothstep(780., 1230., p.y + 477. * (broad.r - .51)) * smoothstep(.42, .92, n.y);
       albedo = mix(albedo, vec3(.83, .89, .94), snow);
-      direct = vec3(1.41, 1.22, .87);
-      fill = vec3(.31, .405, .53);
-      mist = mix(vec3(.251, .478, .574), vec3(.567, .74, .743), backlight);
+      direct = vec3(1.36, 1.22, .97);
+      fill = vec3(.235, .272, .315);
+      mist = mix(vec3(.335, .405, .425), vec3(.565, .61, .59), backlight);
       haze = 1. - exp2(-.00055 * range - .24 * smoothstep(310., 1670., range));
       haze *= 1. - .28 * smoothstep(410., 1500., p.y);
     #endif
@@ -912,15 +917,16 @@ const terrainFragment = /* glsl */ `
         vec2 film = .023 * (dust.rg - .5) + .017 * (chips.rg - .5) + .021 * (gust - .5);
         vec3 mirror = reflect(-eye, normalize(vec3(film.x, 1., film.y)));
         float sheen = .42 + .35 * pow(1. - clamp(eye.y, .0, 1.), 4.);
-        colour = mix(colour, relay(q, mirror), sheen * glaze);
+        // Peat-stained water keeps the mud's darkness beneath its reflection.
+        colour = mix(colour * (1. - .55 * glaze), relay(q, mirror) * vec3(.74, .73, .68), sheen * glaze);
       }
       // The waterline lies below the walking plane. A band of pale shells
       // traces the high tide above a dark lip of soaking mud.
       float wrack = p.y + .19 + .16 * (soil.b - .5) + .1 * scatter;
       float salt = 1. - smoothstep(.014,.083,abs(wrack));
       colour *= 1. - .48 * (1. - smoothstep(-.26,.025,p.y));
-      colour += vec3(.26,.254,.188) * salt * (.4 + .6 * dust.g);
-      colour = mix(colour, vec3(.19,.348,.264), 1. - smoothstep(-.39,-.31,p.y));
+      colour += vec3(.19,.184,.148) * salt * (.4 + .6 * dust.g);
+      colour = mix(colour, vec3(.125,.17,.142), 1. - smoothstep(-.39,-.31,p.y));
       float veil = (1. - smoothstep(2.,21.,p.y)) * smoothstep(94.,255.,range);
       haze += (1. - haze) * veil * (.029 + .091 * broad.g);
     #endif
@@ -932,7 +938,7 @@ const terrainFragment = /* glsl */ `
     vec3 eye = toEye / range;
     #ifdef OPEN_WATER
       vec3 colour = tide(surfacePoint.xz, eye);
-      colour = mix(colour, vec3(.29, .53, .61), 1. - exp2(-.00053 * range));
+      colour = mix(colour, vec3(.375, .435, .445), 1. - exp2(-.00053 * range));
     #else
       vec3 colour = rock(eye, range);
     #endif
@@ -1079,12 +1085,12 @@ function scatter(THREE, material, random, shade, contacts, moon) {
 // through its beds of sandstone and a broken, resistant cap.
 function formations(THREE, random) {
   const positions = [], indices = [], pigments = []
-  function column(x, y, z, width, height, depth, profile, sides, pigment) {
+  function column(x, y, z, width, height, depth, profile, sides, pigment, ragged = 0) {
     const start = positions.length / 3, bearing = random()*tau
     const lean = (random() - .5)*.38
     for (let i = 0; i < sides; ++i) {
       const a = bearing + (i + .2*random()) * tau / sides
-      const r = .86 + random()*.22
+      const r = (.86 + random()*.22) * (i % 2 ? 1 : 1 - ragged)
       const rx = Math.sin(a)*r, rz = -Math.cos(a)*r
       const rise = .969 + random()*.061
       for (let j = 0; j < profile.length; ++j) {
@@ -1145,6 +1151,8 @@ function buttes(THREE, random, elevation) {
 const treeVertex = /* glsl */ `
   attribute float pigment;
   varying vec3 colour;
+  varying vec2 grain;
+  varying float haze;
   uniform float seconds;
   void main() {
     vec3 p = (instanceMatrix * vec4(position, 1.)).xyz;
@@ -1153,18 +1161,26 @@ const treeVertex = /* glsl */ `
                                        .11 * sin(3.1 * seconds + 2. * phase));
     vec4 eye = modelViewMatrix * vec4(p, 1.);
     vec3 n = normalize(mat3(instanceMatrix) * normal);
-    vec3 leaf = mix(vec3(.014, .052, .038), vec3(.203, .323, .083), pigment);
+    vec3 leaf = mix(vec3(.011, .017, .011), vec3(.071, .083, .04), pigment);
+    grain = position.xz * 1.7 + position.y * vec2(.9, 1.4) + instanceMatrix[3].xz * .013;
     float sun = max(0., dot(n, vec3(.737, .442, -.507)));
     leaf *= .55 + .83 * sun + .17 * sin(phase);
-    colour = mix(leaf, vec3(.251, .478, .574), 1. - exp2(-.00067 * length(eye.xyz)));
+    haze = 1. - exp2(-.00067 * length(eye.xyz));
+    colour = leaf;
     gl_Position = projectionMatrix * eye;
   }
 `
 
 const treeFragment = /* glsl */ `
+  uniform sampler2D weather;
   varying vec3 colour;
+  varying vec2 grain;
+  varying float haze;
   void main() {
-    gl_FragColor = vec4(colour, 1.);
+    // Gaps between boughs. The darkest clumps hide the shape of each skirt.
+    vec3 bough = texture2D(weather, grain).rgb;
+    vec3 leaf = colour * (.3 + 1.25 * smoothstep(.28, .7, .6 * bough.g + .4 * bough.b));
+    gl_FragColor = vec4(mix(leaf, vec3(.335, .405, .425), haze), 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -1172,11 +1188,15 @@ const treeFragment = /* glsl */ `
 
 function grove(THREE, material, random, elevation, shade) {
   const pine = formations(THREE, random)
-  const crown = [[0, .35], [.16, 1], [.53, .86], [1, .22]]
+  // Ragged skirts overlap into a conifer profile. Every other spoke is cut
+  // back so the edge stays broken when a tree is only a few pixels wide.
+  const skirt = [[0, 1], [1, .07]]
   pine.column(0, -.18, 0, .048, 1.08, .048, [[0, 1.36], [1, .32]], 5, .01)
-  pine.column(-.061, .39, .013, .29, .31, .247, crown, 7, .36)
-  pine.column(.073, .55, -.028, .271, .32, .225, crown, 8, .60)
-  pine.column(0, .74, 0, .21, .29, .17, crown, 7, .86)
+  for (let i = 0; i < 6; ++i) {
+    const t = i/5
+    pine.column(.012*Math.sin(i*2.4), .15 + .67*t, .012*Math.cos(i*2.4), .235*(1-.76*t), .25 - .07*t,
+      .225*(1-.76*t), skirt, 8, .16 + .5*t, .42)
+  }
   const mesh = new THREE.InstancedMesh(pine.finish(), material, 296)
   const pose = new THREE.Object3D()
   let used = 0
@@ -1188,7 +1208,7 @@ function grove(THREE, material, random, elevation, shade) {
       if (clearance(x, z) < 15) continue
       const y = elevation(x, z)
       if (y < .04 || y > 95) continue
-      const h = 5 + 14*random()**1.5, w = h*(.69 + .62*random())
+      const h = 5 + 14*random()**1.5, w = h*(.62 + .3*random())
       pose.position.set(x, y, z)
       pose.rotation.set(.086*random(), random()*tau, -.13*random())
       pose.scale.set(w, h, w)
@@ -1274,9 +1294,11 @@ function sedgeMap(THREE, random) {
         for (let u = Math.max(3,Math.ceil(x-r)); u <= Math.min(124,x+r); ++u) {
           const i = 4*(tile*128+u+y*512)
           const light = (.29 + .71*t) * tint * (u < x ? .79 : 1.15)
-          data[i] = light*(head ? 221 : 42 + 61*t)
-          data[i+1] = light*(head ? 177 : 86 + 62*t)
-          data[i+2] = light*(head ? 78 : 57 + 13*t)
+          // Two seasons in one tuft: bleached straw behind olive growth.
+          const straw = j%3 === 0
+          data[i] = light*(head ? 128 : straw ? 98 + 62*t : 46 + 50*t)
+          data[i+1] = light*(head ? 101 : straw ? 83 + 50*t : 56 + 46*t)
+          data[i+2] = light*(head ? 64 : straw ? 52 + 32*t : 30 + 21*t)
           data[i+3] = 255
         }
       }
@@ -1337,7 +1359,7 @@ function tussocks(THREE, material, random, plain) {
       const x = cx + Math.cos(a)*r*1.7, z = cz + Math.sin(a)*r
       if (z > -49 || !plain.clear(x,z)) continue
       if (clearings.some(([l,b,h,t]) => x > l-.4 && x < h+.4 && z > b-.4 && z < t+.4)) continue
-      const w = .24 + .43*random(), h = .047 + .09*random()
+      const w = .2 + .36*random(), h = .11 + .23*random()
       pose.position.set(x,0,z)
       pose.rotation.y = random()*tau
       pose.scale.set(w,h,w)

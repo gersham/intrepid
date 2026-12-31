@@ -1,26 +1,27 @@
 import {seedRandom} from './math.mjs'
+import {edges,grit,weather} from './surface.mjs'
 
 // All fittings are in metres relative to the passenger lift. The ship, sun
 // and sky belong to the scene outside this layer.
 const pi=Math.PI, half=pi/2, turn=pi*2
 const {sin,cos,abs}=Math
-const ink=0x101b26, recess=0x192b38, steel=0x435768, pewter=0x92a5ac, enamel=0xe1ddcb
-const bronze=0xb27844, brass=0xe0ae69, rubber=0x202329, wood=0x965d3d, leaf=0x3c775f
+const ink=0x15191c, recess=0x22292d, steel=0x454e53, pewter=0x7c8485, enamel=0xaeaa9a
+const bronze=0x82603f, brass=0xa5814f, rubber=0x222324, wood=0x664835, leaf=0x3b5136
 const chalk=[1.14,1.08,.91], blue=[.31,1.95,2.35], amber=[2.8,1.14,.23]
 const warm=[3.4,2.1,1.14], red=[2.8,.13,.045], glass=Symbol('glass')
 const ports={
-  orbit:{name:'CALDERA',suffix:'EXCHANGE',code:'C09',cargo:'REFINERY',bar:'CITRUS',paint:0xc35226,
+  orbit:{name:'CALDERA',suffix:'EXCHANGE',code:'C09',cargo:'REFINERY',bar:'CITRUS',paint:0x8c462c,
     post:'ASSAY POST',stock:'ORE CORES',club:'KILN CLUB',
-    cloth:0x823327,light:[2.2,.85,.22],globe:0xd8893e,band:0xffbd67},
-  jovian:{name:'PELAGOS',suffix:'ANCHORAGE',code:'P16',cargo:'SKIMMERS',bar:'BRINE',paint:0x217d86,
+    cloth:0x65352b,light:[1.7,.78,.27],globe:0x9c6a3c,band:0xffbd67},
+  jovian:{name:'PELAGOS',suffix:'ANCHORAGE',code:'P16',cargo:'SKIMMERS',bar:'BRINE',paint:0x346065,
     post:'COLD CHAIN',stock:'ICE GAS',club:'DIVE MEET',
-    cloth:0x115365,light:[.25,1.95,1.66],globe:0xebbb8d,band:0xac5446},
-  earth:{name:'MERIDIAN',suffix:'STATION',code:'M01',cargo:'NURSERY',bar:'ORCHARD',paint:0x36856a,
+    cloth:0x264650,light:[.42,1.4,1.24],globe:0xebbb8d,band:0xac5446},
+  earth:{name:'MERIDIAN',suffix:'STATION',code:'M01',cargo:'NURSERY',bar:'ORCHARD',paint:0x43634f,
     post:'SEED VAULT',stock:'GRAFTS',club:'SEED SWAP',
-    cloth:0x28564d,light:[.69,2.2,1.33],globe:0x257ab4,band:0xa7d4b5},
-  deep:{name:'LANTERN',suffix:'DEPOT',code:'D05',cargo:'SALVAGE',bar:'NIGHT SHIFT',paint:0x745586,
+    cloth:0x34483d,light:[.72,1.5,1],globe:0x3b6076,band:0xa7d4b5},
+  deep:{name:'LANTERN',suffix:'DEPOT',code:'D05',cargo:'SALVAGE',bar:'NIGHT SHIFT',paint:0x594b5e,
     post:'DEAD LETTERS',stock:'ARCHIVE',club:'NIGHT NET',
-    cloth:0x473655,light:[1.5,.85,2.4],globe:0x58456c,band:0xa285b9},
+    cloth:0x413744,light:[1.2,.82,1.7],globe:0x58456c,band:0xa285b9},
 }
 
 // Station sign enamel is cut from the same single-line lettering as the
@@ -74,13 +75,18 @@ function finishes(T){
     const grip=u>16 && v>16 && ((x+y)%9<2 || (256+x-y)%9<2)
     return 192+streaks[y%128]*12+rng()*32-(grip?16:0)
   })
-  const metal=new T.MeshStandardMaterial({vertexColors:true,map:grain,roughness:.57,metalness:.34,emissive:0x080d11})
+  const metal=new T.MeshStandardMaterial({vertexColors:true,map:grain,roughness:.61,metalness:.08,emissive:0x040607})
   const deck=new T.MeshStandardMaterial({vertexColors:true,bumpMap:plate,bumpScale:.019,
-    roughness:.53,metalness:.31,emissive:0x070a0d})
+    roughness:.5,metalness:.12,emissive:0x030405})
   const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const pane=new T.MeshStandardMaterial({color:0xaedbea,roughness:.13,metalness:.24,transparent:true,
     opacity:.056,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
-  return {metal,deck,lit,pane,grain,plate}
+  // A working port. Trolleys strip the lower edges, condensation runs down
+  // the ribs, and the deck is polished along the queue but dull at the walls.
+  const wear=grit(T)
+  weather(T,metal,{grit:wear,soil:0x3d3932,wear:.19,grime:.76,dust:.4,splash:.34,edge:.014,panel:1.9})
+  weather(T,deck,{grit:wear,soil:0x2f2c28,wear:.03,grime:.72,dust:.3,splash:0,edge:.004,relief:.7})
+  return {metal,deck,lit,pane,grain,plate,wearMask:wear}
 }
 
 // Project the metal grain after assembly. That lets us share the UV seams
@@ -231,6 +237,7 @@ function workshop(T,paint){
           uv[2*i+1]=xyz[i*3+(abs(n.getY(i))>.7?2:1)]*.46
         }
         g.setAttribute('uv',new T.BufferAttribute(uv,2))
+        edges(T,g)
       }
       let mesh
       if(links.length && material===paint.metal){
@@ -363,7 +370,7 @@ function floor(T,root,paint,contacts,port,rng){
   const wearUV=uv.clone()
   g.setAttribute('uv1',wearUV)
   paint.wear=paint.deck.map=deckWear(T,contacts,rng)
-  const paintRGB=[.061,.087,.121],tungsten=[.49,.275,.12],sunlight=[.35,.25,.154],sill=[.04,.16,.23]
+  const paintRGB=[.052,.056,.06],tungsten=[.2,.132,.074],sunlight=[.15,.12,.085],sill=[.022,.05,.064]
   for(let i=0;i<position.count;i++){
     const x=position.getX(i),z=position.getZ(i)
     uv.setXY(i,(x+1.5)/3,(z+42)/3)

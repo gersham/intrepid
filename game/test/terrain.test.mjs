@@ -89,7 +89,7 @@ function checkMarsh(sedge, basin, seaLevel) {
     m.decompose(p,spin,size)
     const { x, y, z } = p
     const r = .54*size.x + .24*size.y
-    assert(y === 0 && z+r < -48 && size.y < .14, 'low growth beyond the lift')
+    assert(y === 0 && z+r < -48 && size.y < .36, 'knee-high growth beyond the lift')
     assert(sample(x,z,0) < 108 && sample(x,z,1) < 81 && sample(x,z,3) > 0, 'roots clear the treads and pools')
     for (const [l,b,h,t] of sites) assert(x+r < l || x-r > h || z+r < b || z-r > t, 'clear station')
   }
