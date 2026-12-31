@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix4, Mesh, Quaternion, Sphere, Vector3 } from 'three';
 
 // Fittings built from many small moving parts, each a node of its own with
 // up to a dozen materials. They hold still nearly all the time and show or
@@ -6,18 +6,22 @@ import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, Mesh, Quaternion, Ve
 // vertices of a part only when it moves. The parts stay in the graph, where
 // the controllers, bounds and picking use them. They move to a layer that no
 // camera draws: `visible` belongs to the controllers, and some parts are meshes.
-const sets = [
-  /^Airframe \/ Landing gear( \/|$)/,
-  /^Airframe \/ Watch posts( \/|$)/,
-  /^Airframe \/ Atmosphere processors( \/|$)/,
-  /^Airframe \/ Fuel covers( \/|$)/,
-];
+// Each leg and each side is a set of its own, to be culled out of a close view.
+const sets = /^Airframe \/ (Landing gear \/ (Nose|Port|Starboard)|Watch posts \/ .[PS]|Atmosphere processors \/ (Port|Starboard)|Fuel covers \/ (Port|Starboard)) /;
 
 export const joinedLayer = 30;
 
-const a = new Vector3(), scale = new Vector3(), origin = new Vector3();
-const turn = new Quaternion(), linear = new Matrix3(), rigid = new Matrix4();
-const snorm = v => Math.round(Math.max(-1, Math.min(1, v)) * 32767);
+const scale = new Vector3(), origin = new Vector3();
+const turn = new Quaternion(), rigid = new Matrix4();
+const snorm = v => Math.round(v * 32767);
+// The exported attributes are quantized, and may be interleaved.
+const units = new Map([[Int8Array, 127], [Uint8Array, 255], [Int16Array, 32767], [Uint16Array, 65535]]);
+const raw = attribute => {
+  const array = attribute.data?.array ?? attribute.array;
+  return { array, stride: attribute.data?.stride ?? attribute.itemSize, from: attribute.offset ?? 0,
+    unit: attribute.normalized ? 1 / units.get(array.constructor) : 1 };
+};
+const fields = ['position', 'normal', 'partOrigin', 'partTurn'];
 
 function join(meshes, owners) {
   const [{ material, geometry: { attributes: { color } } }] = meshes;
@@ -41,10 +45,12 @@ function join(meshes, owners) {
     for (let i = 0; i < n; ++i) index[corner++] = at + (own ? own.getX(i) : i);
     if (color) for (let i = 0; i < count; ++i) for (let k = 0; k < color.itemSize; ++k)
       geometry.attributes.color.setComponent(at + i, k, attributes.color.getComponent(i, k));
-    parts.push({ mesh, node: owners.get(mesh), at, count });
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    parts.push({ mesh, node: owners.get(mesh), at, count, sphere: new Sphere() });
     at += count;
   }
   geometry.setIndex(new BufferAttribute(index, 1));
+  geometry.boundingSphere = new Sphere();
   const joined = new Mesh(geometry, material);
   joined.matrixAutoUpdate = false;
   joined.name = 'Joined / ' + material.name;
@@ -52,31 +58,50 @@ function join(meshes, owners) {
   return { joined, parts };
 }
 
-function place({ mesh, at, count }, geometry) {
-  const { position, normal } = mesh.geometry.attributes;
-  const out = geometry.attributes;
+// This runs for every vertex of a moving part, on every frame that it moves.
+function place({ mesh, at, count, sphere }, geometry) {
   mesh.updateWorldMatrix(true, false);
   mesh.matrixWorld.decompose(origin, turn, scale);
-  linear.setFromMatrix4(rigid.makeRotationFromQuaternion(turn));
-  for (let i = 0; i < count; ++i) {
-    a.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
-    out.position.array.set([a.x, a.y, a.z], (at + i) * 3);
-    a.fromBufferAttribute(normal, i).applyMatrix3(linear);
-    a.divideScalar(Math.max(Math.abs(a.x), Math.abs(a.y), Math.abs(a.z), 1e-6));
-    out.normal.array.set([snorm(a.x), snorm(a.y), snorm(a.z)], (at + i) * 4);
-    out.partOrigin.array.set([origin.x, origin.y, origin.z], (at + i) * 3);
-    out.partTurn.array.set([snorm(turn.x), snorm(turn.y), snorm(turn.z), snorm(turn.w)], (at + i) * 4);
+  const m = mesh.matrixWorld.elements, r = rigid.makeRotationFromQuaternion(turn).elements;
+  const p = raw(mesh.geometry.attributes.position), n = raw(mesh.geometry.attributes.normal);
+  const { position, normal, partOrigin, partTurn } = geometry.attributes;
+  const points = position.array, normals = normal.array, origins = partOrigin.array, turns = partTurn.array;
+  const qx = snorm(turn.x), qy = snorm(turn.y), qz = snorm(turn.z), qw = snorm(turn.w);
+  for (let i = 0, a = p.from, b = n.from, three = at * 3, four = at * 4; i < count; ++i, a += p.stride, b += n.stride, three += 3, four += 4) {
+    let x = p.array[a] * p.unit, y = p.array[a + 1] * p.unit, z = p.array[a + 2] * p.unit;
+    points[three] = m[0] * x + m[4] * y + m[8] * z + m[12];
+    points[three + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+    points[three + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+    x = n.array[b]; y = n.array[b + 1]; z = n.array[b + 2];
+    const u = r[0] * x + r[4] * y + r[8] * z, v = r[1] * x + r[5] * y + r[9] * z, w = r[2] * x + r[6] * y + r[10] * z;
+    const k = 32767 / Math.max(Math.abs(u), Math.abs(v), Math.abs(w), 1e-6);
+    normals[four] = Math.round(u * k);
+    normals[four + 1] = Math.round(v * k);
+    normals[four + 2] = Math.round(w * k);
+    origins[three] = origin.x;
+    origins[three + 1] = origin.y;
+    origins[three + 2] = origin.z;
+    turns[four] = qx;
+    turns[four + 1] = qy;
+    turns[four + 2] = qz;
+    turns[four + 3] = qw;
   }
+  sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
 }
 
 export function makeJoins(ship, groups = {}, joinedMaterial) {
   const list = [];
   ship.updateMatrixWorld(true);
-  for (const pattern of sets) {
-    const nodes = [], buckets = new Map(), owners = new Map();
-    ship.traverse(node => {
-      if (!pattern.test(groups[node.name] ?? '')) return;
-      nodes.push(node);
+  const found = new Map();
+  ship.traverse(node => {
+    const key = sets.exec(groups[node.name] ?? '')?.[1].replace(/ .([PS])$/, ' $1');
+    if (!key) return;
+    if (!found.has(key)) found.set(key, []);
+    found.get(key).push(node);
+  });
+  for (const nodes of found.values()) {
+    const buckets = new Map(), owners = new Map();
+    for (const node of nodes) {
       node.traverse(mesh => {
         if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isSkinnedMesh || Array.isArray(mesh.material) || mesh.material.transparent) return;
         let owner = mesh;
@@ -88,7 +113,7 @@ export function makeJoins(ship, groups = {}, joinedMaterial) {
         if (!buckets.has(key)) buckets.set(key, []);
         buckets.get(key).push(mesh);
       });
-    });
+    }
     const batches = [];
     for (const meshes of buckets.values()) {
       if (meshes.length < 2) continue;
@@ -134,8 +159,10 @@ export function makeJoins(ship, groups = {}, joinedMaterial) {
             dirty = true;
           }
           if (!dirty) continue;
-          for (const name of ['position', 'normal', 'partOrigin', 'partTurn']) joined.geometry.attributes[name].needsUpdate = true;
-          joined.geometry.computeBoundingSphere();
+          for (const name of fields) joined.geometry.attributes[name].needsUpdate = true;
+          const { boundingSphere } = joined.geometry;
+          boundingSphere.makeEmpty();
+          for (const { sphere } of parts) boundingSphere.union(sphere);
         }
       }
     },
