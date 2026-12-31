@@ -26,7 +26,7 @@ The roof lift is a separate route. At `#rescue`, `L` starts a fourteen-second tr
 
 ## Freight and ship sound
 
-The default scene carries the APC. `#stowage` selects 24 containers. `#hoists` and `#gantry` share a loading position, including the four deck locks and four tier locks per stack. The centre positions occupy the carrier bay, so never display the carrier in freight trim. `HANDLING=1` in the offscreen rig checks the roof ride, gate sequence, unloading apron, both hoist views and return to the carrier.
+Patrol trim carries the APC and eight 20-foot containers. Each side hold has two forward stacks of two, leaving the cross-aisle doors clear. `#stowage` selects 24 containers, with six per side and twelve in the centre bay. `#hoists` and `#gantry` share a loading position, including the four deck locks and four tier locks per stack. The centre positions occupy the carrier bay, so never display the carrier in freight trim. `HANDLING=1` in the offscreen rig checks the roof ride, gate sequence, unloading apron, both hoist views and return to the carrier.
 
 Ship ambience starts on user input. Use `N` for sound and the volume control for level. On a change of compartment, crossfade the sound beds and update the machinery level. Underway the torch rumble follows flight state. Keep the cabin, maintenance and exterior zones distinct.
 
@@ -40,7 +40,7 @@ The plan uses `sealed` and `released`, while the 3D viewer uses `shut` and `open
 
 ## Mission equipment
 
-`control/mission.js` builds the mission controls from `ship.json`. Slots A and B have four covers apiece and default to matching missile cartridges. A swap must reset the selected bank and preserve the other. An unfitted cover cannot open. Close both pod hatches before separation and keep the capsule seated on the ground. A flight location clears the wing mounts.
+`control/mission.js` builds the mission controls from `ship.json`. The patrol fit places 36-cell magazines in A and C and the survey array in B. All three sockets take either cartridge. Keep four cover transforms per socket in the export. The patrol fit exposes eight working covers, and three magazines expose all twelve. A swap resets only the selected bank. A survey cartridge has no working launch covers. Close both pod hatches before separation and keep the capsule seated on the ground. A flight location clears the wing mounts.
 
 The six orbital probes live under the sloping bow skin, three to each side. Use the assembled stations directly. Odd numbers are port and even numbers starboard. The hatch unseats and slides aft first. The probe travels only on X until the bank is clear, then turns around its own centre. Keep `probeplan` above the vehicles and below the roof. A shared view restores explicit per-probe choices over the camera defaults. The eight atmospheric drones use a separate control and common foredeck opening.
 
@@ -66,7 +66,7 @@ The HTTP build fetches `payload/Intrepid.glb`. A local file can load the same by
 
 ## Checks
 
-`interface/test.mjs` covers search, routes, section-to-room transitions, keyboard focus, deployment controls and map markers. `motion.test.mjs` exercises independent, reversible hinges. `control/verify.mjs` checks sight lines and camera transitions against the packed mesh. `check.js` renders real frames through headless GLES and can exercise the same inputs as the interactive viewer.
+`interface/test.mjs` covers search, routes, section-to-room transitions, keyboard focus, deployment controls and map markers. `motion.test.mjs` exercises independent, reversible hinges. `control/verify.mjs` checks sight lines and camera transitions against the packed mesh. Keep the shallow probes at the fore lift, the drive casings, the locks and the ramp hinge. Compression can expose a join even when the original panels meet. `check.js` renders real frames through headless GLES and can exercise the same inputs as the interactive viewer.
 
 ## Wing intakes and optional bow fit
 
@@ -76,6 +76,6 @@ The twin turret is fitted by default. The viewer uses `turret` to control visibi
 
 ## Ground fuel ports
 
-The four ventral covers are independent. Port `fuelP` takes carbon and starboard `fuelS` takes water. `reactP` and `reactS` serve the two plant cartridges. Each cover has two leaves. The manifest expresses the inward and longitudinal vectors in world metres. Use the linear `time` fraction for the two smooth steps, with `release` as their common stop. The reversed motion brings the leaves together before seating them.
+The four ventral covers are independent. Port `fuelP` takes carbon and starboard `fuelS` takes water. `reactP` and `reactS` each serve one 5.2 kg synthetic diamond rod. Each cover has two leaves with overlapping seals along the centre joint. The manifest expresses the inward and longitudinal vectors in world metres. Use the linear `time` fraction for the two smooth steps, with `release` as their common stop. The reversed motion brings the leaves together before seating them.
 
 The ground-only links `#refuel?open=fuelS` and `#canisters?open=reactS` expose the starboard fittings separately. Use the same gate state for picking on the apron, the Doors panel and the corresponding plan. All four covers seal on departure.

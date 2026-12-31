@@ -19,7 +19,7 @@ function bowProfile(){
  return roomGroup('dome',out)
 }
 // One plane climbs from the seam ahead of the jump drive hatch to the level
-// deck around both cartridges. Both sections take their cut on this line.
+// deck around all three cartridges. Both sections take their cut on this line.
 function deckAt(y){
  const [[a,low],[b,high]]=s.overhaulDeck
  return low+(high-low)*Math.min(1,Math.max(0,(y-a)/(b-a)))
