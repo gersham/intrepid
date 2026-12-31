@@ -102,6 +102,8 @@ export function instruments(doc){
     }
   }
   function announcements(s){
+    const channel=s.view==='cockpit'?'bridge':s.view==='chase'&&!s.scoop.active&&!s.approach.active?'flight':'field'
+    if(radio.dataset.channel!==channel)radio.dataset.channel=channel
     if(!now||s.time>=now.until){
       now=queue.shift()
       radio.hidden=!now

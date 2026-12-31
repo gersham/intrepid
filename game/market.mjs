@@ -1,3 +1,5 @@
+import {rating} from './power.mjs'
+import {lot,reserve,pumpOrders,pumpPrices,tonnes} from './fuel.mjs'
 import {CAPACITY, CELL_PRICE, GOODS, PORTS, haulOffer, hold, rates, tradePort, tradeQuote} from './trade.mjs'
 
 const format = new Intl.NumberFormat('en-US')
@@ -64,7 +66,7 @@ function markup() {
         <path d="M10 30h9m-4-4 4 4-4 4m16 2 7-5m-7 5v-5m0 5h5"/>
       </svg>
       <div class="mx-place"><div class="mx-label" data-ui="desk"></div><h2 data-ui="station"></h2></div>
-      <div class="mx-total mx-earned" title="Realised cargo profit and paid hauls, before equipment and repairs">
+      <div class="mx-total mx-earned" title="Cargo profit, net propellant sales and paid hauls, before yard fees">
         <span class="mx-label">Trade net</span><b data-ui="profit"></b>
       </div>
       <div class="mx-total"><span class="mx-label">Balance</span><b data-ui="credits"></b></div>
@@ -87,18 +89,42 @@ function markup() {
         </svg>
       </section>
       <div class="mx-main">
-        <section class="mx-rates" aria-label="Freight prices">
+        <section class="mx-rates" aria-label="Freight and fuel prices">
           <div class="mx-tools">
-            <h3>Freight board</h3>
-            <div class="mx-lots" role="group" aria-label="Order quantity in TEU" title="One TEU is one twenty-foot container.">
+            <div class="mx-tabs" role="group" aria-label="Exchange counter">
+              <button type="button" data-cmd="freightTab" data-ui="freightTab">Freight</button>
+              <button type="button" data-cmd="fuelTab" data-ui="fuelTab">Fuel</button>
+            </div>
+            <span class="mx-label" data-ui="fuelTitle" hidden>Fuel pier · station rates in cr</span>
+            <div class="mx-lots" data-ui="lotsMenu" role="group" aria-label="Order quantity in TEU" title="One TEU is one twenty-foot container.">
               <span class="mx-label">Lot · TEU</span>
               ${lots.map(n => `<button type="button" data-lot="${n}" aria-label="${n} TEU">${n}</button>`).join('')}
             </div>
-            <label><span class="mx-label">Sell at</span>
+            <label data-ui="compare"><span class="mx-label">Sell at</span>
               <select data-ui="destination" aria-label="Compare sale at station"></select>
             </label>
           </div>
-          <div role="table" class="mx-table" aria-label="Local prices and projected sale in credits">
+          <section data-ui="pier" class="mx-pier" aria-label="Fuel pier" hidden>
+            <div class="mx-pump">
+              <div class="mx-line"><h3>Carbon &amp; water</h3><strong data-ui="inventory"></strong></div>
+              <div class="mx-meter" aria-hidden="true"><i data-ui="tankLevel"></i><b data-ui="floor"></b></div>
+              <div class="mx-line mx-key"><span>800 t protected</span><span data-ui="lots"></span></div>
+              <div class="mx-pair">
+                <button type="button" data-cmd="buyFuel" data-ui="buyFuel"></button>
+                <button type="button" data-cmd="sellFuel" data-ui="sellFuel"></button>
+              </div>
+              <p data-ui="pumpHint"></p>
+            </div>
+            <div class="mx-prices" aria-label="Fuel prices in credits per 50 tonnes">
+              <div class="mx-label"><span>Pier · 50 t</span><span>Buy</span><span>Sell</span></div>
+              ${Object.entries(PORTS).map(([key,port])=>`<div data-ui="rate-${key}"><span>${port.short}</span><span>${pumpPrices[key].ask}</span><span>${pumpPrices[key].bid}</span></div>`).join('')}
+            </div>
+            <div class="mx-rods">
+              <div><h3>Reactor cartridges</h3><p data-ui="reactant"></p></div>
+              <button type="button" data-cmd="replaceRods" data-ui="replaceRods"></button>
+            </div>
+          </section>
+          <div role="table" data-ui="table" class="mx-table" aria-label="Local prices and projected sale in credits">
             <div role="row" class="mx-row mx-heading mx-label">
               <div role="columnheader">Cargo</div><div role="columnheader">Stock</div>
               <div role="columnheader">Held</div><div role="columnheader">Buy here</div>
@@ -106,7 +132,7 @@ function markup() {
             </div>
             ${GOODS.map(row).join('')}
           </div>
-          <div class="mx-estimate">
+          <div class="mx-estimate" data-ui="estimate">
             <div><span aria-hidden="true">↗</span> <b data-ui="forecast"></b></div>
             <p data-ui="totals"></p>
           </div>
@@ -153,7 +179,7 @@ export function createMarket(root, dispatch) {
   const text = (key, value) => {
     if (ref[key].textContent !== String(value)) ref[key].textContent = value
   }
-  let s, place, destination, previousTrade, qty = 1, disposed = false
+  let s, place, destination, previousTrade, qty = 1, showFuel = false, disposed = false
 
   function ports() {
     const choices = s.mode === 'campaign' && place === 'orbit' ? ['jovian', 'earth']
@@ -242,6 +268,38 @@ export function createMarket(root, dispatch) {
       : `Board prices in cr for ${qty} TEU. Net compares buying here with selling at ${port}. Prices move with each load.`)
   }
 
+  function pier() {
+    const p = s.power
+    ref.fuelTab.hidden = !p
+    const fuel = !!(p && showFuel)
+    ref.freightTab.setAttribute('aria-pressed', String(!fuel))
+    ref.fuelTab.setAttribute('aria-pressed', String(fuel))
+    for (const key of ['lotsMenu','compare','table','estimate']) ref[key].hidden = fuel
+    ref.pier.hidden = !fuel
+    ref.fuelTitle.hidden = !fuel
+    if (!fuel) return
+    const count = Math.max(0, Math.floor((p.propellant - reserve) / lot))
+    text('inventory', tonnes(p.propellant))
+    text('lots', count + (count === 1 ? ' lot to sell' : ' lots to sell'))
+    ref.tankLevel.style.width = 100 * Math.min(1, p.propellant / rating.propellant) + '%'
+    ref.floor.style.left = 100 * reserve / rating.propellant + '%'
+    text('reactant', p.diamond.toFixed(2) + ' / ' + (2 * rating.rod).toFixed(2) + ' kg  ·  paired charge')
+    for (const key of Object.keys(PORTS)) ref['rate-'+key].setAttribute('aria-current', String(key===place))
+    const buy = tradeQuote(s,{type:'buyFuel'})
+    const sell = tradeQuote(s,{type:'sellFuel'})
+    const rods = tradeQuote(s,{type:'replaceRods'})
+    text('buyFuel', buy.kg ? 'Buy ' + tonnes(buy.kg) + ' · ' + buy.price + ' cr' : buy.reason)
+    text('sellFuel', 'Sell 50 t · ' + sell.price + ' cr')
+    text('replaceRods', rods.kg ? 'Exchange pair · ' + rods.price + ' cr' : rods.reason)
+    for (const [key,quote] of [['buyFuel',buy],['sellFuel',sell],['replaceRods',rods]]) {
+      ref[key].disabled = !!quote.reason
+      ref[key].title = quote.reason || ''
+    }
+    const extra = buy.kg && buy.reason || rods.kg && rods.reason || ''
+    text('pumpHint', extra || (count ? 'Only the surplus goes ashore. Check the next port’s bid before selling.'
+      : 'Skim at Pelagos to sell your surplus. Leave 800 t for flight. The pumps bypass the cargo hold.'))
+  }
+
   function services() {
     const t = s.trade
     const {sealed, freight, free} = hold(t)
@@ -295,11 +353,13 @@ export function createMarket(root, dispatch) {
       place = port
       panel.dataset.port = port
       qty = 1
+      showFuel = false
       ports()
       panel.scrollTop = 0
     }
     bulletin()
     board()
+    pier()
     services()
     if (place === 'orbit' && !s.trade.cell && !root.hidden && !panel.contains(doc.activeElement)) {
       ref.cell.focus({preventScroll: true})
@@ -312,6 +372,15 @@ export function createMarket(root, dispatch) {
     const {lot, cmd, id} = button.dataset
     if (cmd === 'close') return dispatch({type: 'close'})
     if (!place) return
+    if (cmd === 'fuelTab' || cmd === 'freightTab') {
+      showFuel = cmd === 'fuelTab'
+      pier()
+      return
+    }
+    if (pumpOrders.includes(cmd)) {
+      if (showFuel && e.detail <= 1) dispatch({type:cmd})
+      return
+    }
     if (lot) { qty = Number(lot); board(); return }
     if (cmd === 'cell') return dispatch({type: 'buy', id: 'cell'})
     if (cmd === 'buy' || cmd === 'sell') return dispatch({type: cmd, id, qty})
@@ -421,6 +490,42 @@ const styles = `
 .dr-market .mx-lots [aria-pressed=true] { background:#433221; border-color:var(--amber); color:var(--amber) }
 .dr-market select { display:block; color:var(--cyan); padding:5px 8px; min-width:115px }
 .dr-market select:disabled { opacity:1; cursor:default }
+.dr-market .mx-tabs { display:flex; gap:3px }
+.dr-market .mx-tabs button { border:0; border-bottom:2px solid transparent; background:none; border-radius:0; padding:4px 9px; color:var(--muted) }
+.dr-market .mx-tabs button[aria-pressed=true] { border-bottom-color:var(--cyan); background:#65e1e517; color:var(--cyan) }
+.dr-market .mx-pier { grid-row:2/4; display:grid; align-content:center; grid-template-columns:minmax(0,1.65fr) minmax(185px,1fr); gap:var(--px); padding-bottom:var(--py); border-top:1px solid var(--line) }
+.dr-market .mx-pump { align-self:center }
+.dr-market .mx-pump strong { color:var(--cyan); font:600 19px var(--mono) }
+.dr-market .mx-meter { position:relative; margin:17px 0 8px; height:28px; background:#08151e; border:1px solid #335467 }
+.dr-market .mx-meter i { display:block; height:100%; background:linear-gradient(90deg,#15565e,#71f2d6) }
+.dr-market .mx-meter::before { position:absolute; content:''; inset:0; background:repeating-linear-gradient(90deg,#05111b80 0 2px,transparent 2px 4%) }
+.dr-market .mx-meter b { position:absolute; inset-block:-5px; width:3px; background:var(--amber); box-shadow:0 1px 9px #091921 }
+.dr-market .mx-pump .mx-key span:first-child { color:var(--amber) }
+.dr-market .mx-pump .mx-key span:last-child { color:var(--cyan) }
+.dr-market .mx-pair { display:flex; gap:8px; margin:18px 0 12px }
+.dr-market .mx-pair button { flex:1; padding:9px 4px }
+.dr-market .mx-pair [data-cmd=sellFuel]:enabled { color:var(--amber); border-color:var(--amber); background:#33291e }
+.dr-market .mx-pump p { font-size:13px }
+.dr-market .mx-prices { display:grid; align-self:center; grid-template-rows:repeat(5,minmax(32px,5.6cqh)); background:#0016204d }
+.dr-market .mx-prices>div { display:grid; gap:6px; grid-template-columns:minmax(84px,1.8fr) 1fr 1fr; align-items:center; padding-inline:9px; border-bottom:1px solid var(--line) }
+.dr-market .mx-prices>div:not(:first-child) span:not(:first-child) { font:14px var(--mono) }
+.dr-market .mx-prices span:not(:first-child) { text-align:right }
+.dr-market .mx-prices [aria-current=true] { color:var(--cyan); background:#57d7da1a; box-shadow:inset 2px 0 var(--cyan) }
+.dr-market .mx-rods { grid-column:1/-1; display:flex; gap:10px; align-items:center; justify-content:space-between; padding-top:var(--py); border-top:1px solid var(--line) }
+.dr-market .mx-rods p { margin-top:3px }
+@container drmarket (max-width:1020px){
+  .dr-market .mx-pier { grid-template-columns:minmax(0,1.6fr) minmax(172px,1fr); gap:12px }
+  .dr-market .mx-pair { margin:12px 0 7px }
+  .dr-market .mx-pump .mx-line { flex-wrap:wrap; gap:4px }
+  .dr-market .mx-pair button,.dr-market .mx-rods button { font-size:12px }
+  .dr-market .mx-pump strong { font-size:16px }
+}
+@container drmarket (max-width:630px){
+  .dr-market .mx-tools { flex-wrap:wrap }
+  .dr-market .mx-pier { grid-template-columns:1fr; padding-top:9px }
+  .dr-market .mx-rods { flex-wrap:wrap }
+  .dr-market .mx-prices { grid-template-rows:repeat(5,29px) }
+}
 .dr-market .mx-table { display:grid; grid-template-rows:30px repeat(5,minmax(var(--row),1fr)) }
 .dr-market .mx-row {
   display:grid; grid-template-columns:minmax(0,1.65fr) .55fr .45fr minmax(85px,1fr) minmax(85px,1fr) minmax(102px,1.25fr);

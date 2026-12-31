@@ -46,6 +46,10 @@ The patrol fit leaves **eight TEU** free alongside the APC. Bonded cargo takes s
 
 At Pelagos, target the collection stream. Slow down, select **Scoop fuel**, then keep the indicator inside the collection band. **G** will fly the pass if the upper winds are too strong. To deliver a Caldera consignment, pick **Pelagos Anchorage** on the local chart and fly to the station before leaving the system.
 
+The **Fuel** counter takes propellant straight from the tanks. Compare the four bids before you sell. A steady pass through Pelagos can recover up to 200 t. The quay buys 50 t at a time and leaves at least 800 t aboard. Buy a smaller final fill if the tanks are nearly full. The paired reactor cartridges go back to the yard together. None of these transfers occupies a cargo lock.
+
+If you run critically low, return to the chair and **Call tender**. The tender can deliver propellant or emergency reactor cartridges. The Service covers any shortfall on its 90 cr fee.
+
 ## Fieldwork
 
 Over a surface beacon, choose **Land**. Line up the descent or call for guidance. Wait for all three struts, then select **Go outside**. The forward lift is your way home.

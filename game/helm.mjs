@@ -1,6 +1,7 @@
 // Enter always invokes the same command as the gold button. Keep the
 // current order reachable even when the pilot inspects a side contact.
 import {canCross,wreckKnown,dropAt} from './dead-letter.mjs'
+import {tenderQuote} from './fuel.mjs'
 import {fieldDone,reception} from './low-water.mjs'
 import {dist,targetOf} from './math.mjs'
 const common=[['view','V','Camera'],['walk','C','Leave seat'],['logbook','L','Log']]
@@ -49,6 +50,11 @@ export function controls(s){
     const buttons=[]
     if(!control.outbound)buttons.push(['assist','G',control.guided?'Hand fly':'Guide me'])
     return [...buttons,camera,log]
+  }
+  const relief=tenderQuote(s)
+  if(relief){
+    const tender=['tender','','Call tender · '+relief.price+' cr']
+    return [tender,...(v?.docked?[market]:[]),...common]
   }
   if(v?.docked){
     const loaded=s.trade.cell&&s.place==='orbit'&&!free
@@ -118,6 +124,8 @@ export function helmHint(s){
   if(s.view==='walk')return 'WASD to move · Drag to look · I to interact'
   if(s.nav.jumping)return 'Transit under way. Hold present course.'
   if(a?.active||q?.active)return (a?.active?a:q).hint
+  const relief=tenderQuote(s)
+  if(relief)return 'Low reserves. The relief tender can transfer '+relief.load+' for '+relief.price+' cr.'
   if(wreckKnown(s)&&s.target==='wreck')return canCross(s)
     ?'Enter crosses to Sable by tether. T returns to your orders.'
     :'G takes you within tether range of the wreck. Hold below 25 m/s.'

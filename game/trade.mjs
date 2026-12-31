@@ -1,3 +1,5 @@
+import {pumpOrders,fuelQuote,transferFuel,callTender} from './fuel.mjs'
+
 // The patrol fit leaves two stacks of two twenty-foot containers on each side.
 export const CAPACITY = 8
 export const CELL_PRICE = 120
@@ -94,6 +96,10 @@ export function tradeQuote(s, action) {
       ? '' : 'Home sales are available on the outbound survey.'}
   }
   if (!Number.isInteger(qty) || qty < 1 || qty > CAPACITY) return {reason: 'Choose a load of 1–8 TEU.'}
+  if (pumpOrders.includes(type)) {
+    if (qty !== 1) return {reason: 'One transfer at a time.'}
+    return fuelQuote(s, place, type)
+  }
   if (type === 'buy' && id === 'cell') {
     if (t.cell) return {reason: 'Survey cell already installed.'}
     if (place !== 'orbit') return {reason: 'Caldera Exchange supplies the survey cell.'}
@@ -177,8 +183,10 @@ function arrive(s, place) {
 
 function execute(s, action) {
   const t = s.trade, {type, id, qty = 1} = action
-  const {reason, good, price, contract} = tradeQuote(s, action)
+  const quote = tradeQuote(s, action)
+  const {reason, good, price, contract} = quote
   if (reason) return receipt(s, reason, 'warn')
+  if (pumpOrders.includes(type)) return receipt(s, transferFuel(s, type, quote))
   if (type === 'sellAtHome') {
     t.sellAtHome = action.enabled
     return receipt(s, action.enabled ? 'Meridian will buy your loose freight on docking.'
@@ -220,13 +228,14 @@ function execute(s, action) {
   receipt(s, `Loaded ${qty} TEU · ${good.name} · −${price} cr.`)
 }
 
-const commands = new Set(['buy', 'sell', 'haul', 'releaseHaul', 'dockRepair', 'sellAtHome'])
+const commands = new Set([...pumpOrders, 'buy', 'sell', 'haul', 'releaseHaul', 'dockRepair', 'sellAtHome'])
 
 export function tickTrade(s, dt, input) {
   if (s.paused || (s.mission?.result && s.mission.result !== 'playing')) return
   const place = tradePort(s)
   if (place && s.trade.lastPort !== place) arrive(s, place)
   for (const action of input?.actions ?? []) {
-    if (commands.has(action?.type)) execute(s, action)
+    if (action?.type === 'tender') callTender(s)
+    else if (commands.has(action?.type)) execute(s, action)
   }
 }

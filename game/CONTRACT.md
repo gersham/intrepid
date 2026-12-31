@@ -27,6 +27,8 @@ The game build bundles the page, fonts, license notices and code into `docs/game
 - `shipboard.mjs` derives both printed references from the existing flight seed. The case file and debrief use the same ledger. `photo.mjs` owns a paused, temporary lens. It saves just the current WebGL image at the renderer’s resolution without running a second renderer or preserving buffers between frames.
 - `step` returns single-use events for the log, sound, visual effects and checkpoint recorder. Saves contain data only. `loadGame` validates the state before use. `recorder.mjs` keeps a resume record and a safe checkpoint per flight. Choosing **Keep flying** carries the primary voyage into open flight. An independent free-play voyage has separate keys. The recorder is local to the origin and browser profile.
 
+Propellant sales move 50,000 kg from the live tanks to the exchange. The 800,000 kg sale floor keeps the opening load and emergency transfers out of the market. Propellant purchases and sales contribute to trade net. Cartridge exchange, relief and repairs count as operating costs. All pump orders are quoted again when the action reaches the simulation.
+
 ## Compartments and exterior
 
 The flight camera has three quality settings. Balanced and High use the shared viewer’s original budgets. Fast caps the 3D pass at 921,600 pixels, preserving aspect ratio and keeping the panel layout and HUD independent. The ship viewer has its own preferences. A survey photograph uses the flight camera’s current resolution.

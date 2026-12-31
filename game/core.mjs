@@ -9,6 +9,7 @@ import {initSector,loadSector,tickSector} from './sector.mjs'
 import {initContacts,tickContacts} from './contacts.mjs'
 import {initApproach,tickApproach} from './approach.mjs'
 import {initScoop,tickScoop} from './scoop.mjs'
+import {pumpOrders} from './fuel.mjs'
 import {initTrade,tickTrade,GOODS,PORTS,CAPACITY,hold} from './trade.mjs'
 import {initEvidence,tickEvidence} from './evidence.mjs'
 import {ESTUARY,readPort,fileSurvey,sounding} from './low-water.mjs'
@@ -26,7 +27,7 @@ const buttons=['boost','brake','fire','scan','focus']
 const surface=['rocky','moon','atmosphere']
 const pilots=new Set(['tether','jump','probe','assist','skirmish','interact','scoop','dock','undock','land','launch','takeoff','select','cycle','objectiveTarget'])
 const weapons=new Set(['skirmish','missile','defence'])
-const ashore=new Set(['trackRoute','inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
+const ashore=new Set([...pumpOrders,'trackRoute','inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
 const sites={rocky:['mast','fossil','resonator'],moon:['airlock','quarters','lab','recorder']}
 const portSites=['notice','scope']
 const record=x=>x!==null && typeof x==='object' && !Array.isArray(x)

@@ -377,6 +377,16 @@ def run(options, browser):
             press("Enter")
             click("#market [data-cmd=sell][data-id=filters]")
             shot("market-pelagos")
+            click("#market [data-cmd=fuelTab]")
+            shown("#market [data-cmd=sellFuel]:enabled")
+            shot("pier-pelagos")
+            before = resume_slot()
+            click("#market [data-cmd=sellFuel]")
+            after = resume_slot()
+            assert after["trade"]["credits"] == before["trade"]["credits"] + 24
+            assert after["trade"]["cargo"] == before["trade"]["cargo"]
+            assert after["power"]["propellant"] == before["power"]["propellant"] - 50_000
+            shot("fuel-sale")
             press("Escape")
             press("Escape")
             shown("#menus [data-action=resume]")
@@ -646,6 +656,10 @@ def run(options, browser):
         click("#market [data-cmd=buy][data-id=filters]")
         click("#market [data-cmd=haul]")
         shot("market")
+        click("#market [data-cmd=fuelTab]")
+        shown("#market [data-cmd=sellFuel]:disabled")
+        shot("fuel-pier")
+        click("#market [data-cmd=freightTab]")
         press("Escape")
         shown("#actions [data-do=undock]")
         press("Escape")
