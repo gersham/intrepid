@@ -91,7 +91,7 @@ def beam_leg(length,nose=False):
     box((i*r,j*(.708+k*.313),mid),(.055,.095,length-1.038),'rim',.015,.017)
    box((i*(r+.017),j*.694,mid),(.027,.361,length-1.428),'silt',.009)
    for k in [-1,1]:
-    for u in [-.767,.755-length]:fastener((i*(r+.025),j*(.695+k*.164),u),X*i,.032)
+    for u in [-.778,.778-length]:fastener((i*(r+.030),j*(.694+k*.134),u),X*i,.032)
    # Mustard wear band and high-contrast registration stripes.
    box((i*(r+.027),j*.694,mid+.075),(.023,.345,.369),'mustard',.007)
    for k in [-1,0,1]:
@@ -203,16 +203,23 @@ def girder(x0,x1,y,width=.22,height=.126):
   box((x,y,z),(l,width,.027),'steel',.006,.026)
 
 def rail(x,y,length,z=.372):
- # The replaceable end guard is supported by the cross beams behind it.
- box((x-.076,y,z),(.152,length,.163),'iron',.016,.049)
- box((x-.024,y,z+.005),(.046,length-.107,.116),'mustard',.011,.014)
+ # Recess the rail behind its two end keepers. The screw heads finish
+ # at x, the original limit of the shoe even when the leaves are folded.
+ # Fold the upper edge back out to the full clipped footprint.
+ rows=[(x-(.152+inset)/2+u,y+v,z+h)
+       for h,inset in ((-.0815,.018),(.053,.018),(.0815,0))
+       for u,v in cut(.152-inset,length,.049)]
+ geom(rows,sides(8)+[tuple(8+i for i in q) for q in sides(8)]+
+      [tuple(reversed(range(8))),tuple(range(16,24))],'iron',.008)
  for j in (-1,1):
   v=y+j*(length*.5-.158)
-  box((x-.061,v,z),(.122,.193,.154),'tungsten',.012,.034)
-  fastener((x-.012,v,z),X,.039)
+  box((x-.066,v,z-.009),(.112,.193,.131),'tungsten',.012,.034)
+  fastener((x-.0075,v,z),X,.039)
+ # A single short flash is legible above the separate tread markers.
+ plate([(x-.004,y+t,z+q) for t,q in cut(.526,.106,.017)],'mustard',.019,.003,X)
  for k in (-1,0,1):
-  v=y+k*.179
-  plate([(x,v+t,z+q) for t,q in [(-.078,-.028),(.013,-.028),(.069,.049),(-.023,.049)]],
+  v=y+k*.146
+  plate([(x-.001,v+t,z+q) for t,q in [(-.067,-.036),(.008,-.036),(.067,.036),(-.008,.036)]],
         'iron',.004,0,X)
 
 def crossdeck(d,side):
@@ -230,10 +237,12 @@ def crossdeck(d,side):
    if side:
     box((0,0,.298),(2*l-.274,.246,.026),'metal',.007,.043)
  for y in yy:
-  if not side or abs(y)<1.2:
-   girder(a,b,y,.368,.119)
-  else:
+  if side and abs(y)>=1.2:
    box(((a+b)*.5,y,.297),(b-a,.318,.027),'steel',.006)
+  else:
+   # Extend the two inner nose spars into the back of the guard.
+   reach=.117 if not side and abs(y)<1.2 else 0.
+   girder(a-reach,b+reach,y,.368,.119)
  if side:
   # Open central bay with triangular ribs running from hinge to spar.
   for j in (-1,1):
@@ -252,15 +261,15 @@ def crossdeck(d,side):
    bar((b-.365,j*1.947,.303),(b+.123,j*1.102,.303),.239,.031,'silt',.006)
    bar((b-.272,j*1.175,.379),(b+.062,j*1.039,.379),.17,.146,'metal',.013)
    box((b-.148,j*1.084,.371),(.489,.217,.158),'silt',.012,.052)
-   box((b-.407,j*1.955,.391),(.413,.187,.191),'metal',.016,.057)
+   box((b-.407,j*1.955,.388),(.413,.187,.184),'metal',.016,.057)
    bar((b-.163,j*1.045,.393),(b-.333,j*.677,.393),.20,.135,'steel',.012)
    box((.781,j*1.997,.352),(1.122,.152,.126),'metal',.014,.031)
    box((.864,j*1.162,.303),(.148,1.662,.03),'metal',.012,.027)
-   for x in (.323,1.272,b-.48):
-    fastener((x,j*1.989,.481),Z,.031)
+   # Seat each head on its own step: guard, girder flange, corner block.
+   for x,z in ((.323,.4535),(1.272,.4575),(b-.48,.480)):
+    fastener((x,j*2.001,z-.001),Z,.031)
    for x in xx:
     fastener((x,j*1.08,.441),Z,.046)
-    if x>1.25:fastener((x,j*1.955,.465),Z,.041)
  else:
   for j in (-1,1):
    with frame((j*d['halfPad'],0,0),mirror=j):
@@ -268,7 +277,7 @@ def crossdeck(d,side):
    with frame((0,j*l,0),turn=j*90):
     rail(0,0,2*d['halfPad']-1.221)
    for i in (-1,1):
-    bar((i*(b-.52),j*2.438,.359),(i*(b-.012),j*1.966,.359),.204,.123,'silt',.014)
+    bar((i*(b-.52),j*2.438,.359),(i*(b+.123),j*1.906,.359),.204,.123,'silt',.014)
     bar((i*.45,j*1.512,.353),(i*2.35,j*.13,.353),.173,.121,'steel',.014)
 
 def knuckles(d,leaf):
@@ -386,6 +395,18 @@ def brace(d,side,t,label):
    part(label+' stay')
    with frame(roll=math.degrees(a)):stays()
 
+def nose_support(l,p):
+ # A chamfered casting tapers from behind the trunnion flange down into
+ # the crossmember. Keep the face of the journal and both foot bolts clear.
+ y=l-.289
+ box((1.257,y,.486),(1.97,.462,.291),'tungsten',.02,.07)
+ for x in (.513,2.082):fastener((x,y,.633),Z,.052)
+ def section(x,centre,bottom,top,width):
+  return [(x,centre+v,(bottom+top)/2+h) for v,h in cut(width,top-bottom,.044)]
+ loft(section(.375,1.538,p-.117,p+.235,.302),
+      section(1.918,y,.509,.659,.336),'metal',.016)
+ bar((.31,1.553,p-.329),(.875,y,.531),.197,.169,'titanium',.016)
+
 def shoe(d,t=1):
  import kit
  # Fabricate relative to the ankle. The nose counter-rotates as a
@@ -399,10 +420,7 @@ def shoe(d,t=1):
    crossdeck(d,0)
    for i in (-1,1):
     for j in (-1,1):
-     box((i*1.257,j*(l-.289),.486),(1.97,.462,.291),'tungsten',.02,.07)
-     for u in [-.723,.723]:fastener((i*1.257+u,j*(l-.289),.637),Z,.052)
-     bar((i*.29,j*1.662,p+.088),(i*1.985,j*2.392,.544),.371,.384,'metal',.03)
-     bar((i*.302,j*1.664,p-.129),(i*.537,j*2.399,.482),.303,.26,'titanium',.018)
+     with frame(m=basis(i*X,j*Y,Z)):nose_support(l,p)
    for y in [-.896,0,.896]:
     box((-1.46,y,.447),(1.891,.252,.184),'tungsten',.024,.075)
     for x in [-2.181,-.719]:fastener((x,y,.541),Z,.044)
@@ -424,8 +442,12 @@ def shoe(d,t=1):
     prism([(a,.354),(b,.354),(b,.467),(.389,p+.138),(.24,p+.312),
            (-.24,p+.312),(-.389,p+.138),(a,.66)],-.111,.111,'silt',.028)
    if nose:
-    for x in [a,b]:
-     bar((math.copysign(.374,x),j*1.627,p+.121),(x,j*1.627,.452),.185,.125,'rim',.017)
+    # Follow the two different cheek slopes. Both ends of the rib land
+    # on the web, inboard of the heel and behind the bearing cap.
+    for x,h in ((a,.66),(b,.467)):
+     s=math.copysign(1,x)
+     edge=[(.398*s,p+.103),(x-.148*s,h-.007),(x-.258*s,h-.079),(.398*s,p-.037)]
+     plate([(u,j*1.651,v) for u,v in edge],'rim',.116,.012,Y*j)
    else:
     for i in [-1,1]:
      # Paired longitudinal load rails and tapered gussets seat the

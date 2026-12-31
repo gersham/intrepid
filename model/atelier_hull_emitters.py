@@ -20,21 +20,30 @@ THROAT=Loft([section(*r) for r in [(-.75,-.80,.94,.66,.56),(.5,-1.0,1.14,.92,.82
 JAW=[(0,.34),(1,.34),(2,-.62),(3,-.68),(4,.30),(5,.38),(6,-.34),(7,-.30),(8,.34)]
 def jaw(u):return np.interp(u,[a for a,_ in JAW],[b for _,b in JAW])
 def throat():
- us=np.unique(np.r_[np.linspace(0,8,65),THROAT.ulines])[:-1]
- v=jaw(us);outer=CASE.lift(np.column_stack([us,v]),-.025)
+ # Include the sharp breaks of the case as well as the rolled lens seat.
+ # Fold the leading edge back under the jaw and into its black liner.
+ us=np.unique(np.r_[np.linspace(0,8,33),CASE.ulines,THROAT.ulines])[:-1]
+ v=jaw(us);edge=np.column_stack([us,v]);seat=edge+[0,.078]
  core=np.array([.07,0,.03]);shape=THROAT.at(np.column_stack([us,np.full(len(us),.2)]))-[0,.2,0]-core
  def ring(sx,sz,y,follow):
   p=shape*[sx,0,sz]+core+[.09,0,0];p[:,1]=y+(v-.2)*follow;return p
- rows=[outer,ring(.85,.87,.26,.98),ring(.80,.81,.31,.80),ring(.755,.76,.47,.36),ring(.71,.70,.48,.34),ring(.69,.66,.60,.10),ring(.64,.60,.61,.08),ring(.62,.57,.82,0)]
- for a,b,m in zip(rows,rows[1:],['iron','titanium','steel','titanium','iron','steel','black']):
-  geom([tuple(p) for p in np.r_[a,b]],sides(len(us)),m)
- geom([tuple(p) for p in rows[-1]],[tuple(range(len(us)))],'carbon')
- # Baffle leaves sit inside the step shadow, never in the beam path. A thin status line
- # in the brow shows the charge state and picks out the depth of the throat.
- for s in (-1,1):
-  for j in range(9):
-   with frame((.16+(j-4)*.115,.54,.03+s*.525),pitch=-14*s):box((0,0,0),(.04,.17,.05),'tungsten',.006)
- box((.16,.40,.03+.60),(.86,.03,.016),'cyanL',.003)
+ brow=ring(.755,.76,.47,.36);ledge=ring(.71,.70,.48,.34)
+ rows=[CASE.lift(seat,-.108),CASE.lift(seat,-.035),CASE.lift(edge,-.047),
+       ring(.85,.87,.26,.98),ring(.80,.81,.31,.80),brow,ledge,
+       ring(.69,.66,.60,.10),ring(.64,.60,.61,.08),ring(.62,.57,.82,0)]
+ faces=[q[::-1] for q in sides(len(us))]
+ for a,b,m in zip(rows,rows[1:],['iron','steel','iron','titanium','steel','titanium','iron','steel','black']):
+  geom([tuple(p) for p in np.r_[a,b]],faces,m)
+ geom([tuple(p) for p in rows[-1]],[tuple(reversed(range(len(us))))],'carbon')
+ # Bed each comb on the flat of its step, short of the bevels at both ends.
+ for s,y,z in ((1,.535,.548),(-1,.558,-.473)):
+  for j in range(-2,3):
+   with frame((.112+j*.096,y,z),pitch=-12*s):
+    box((0,-.035,0),(.034,.137,.044),'tungsten',.005)
+ # Set the charge witness on the inclined face of the brow.
+ l,r=np.searchsorted(us,[2.25,2.75])
+ plate([V(lerp(brow[k],ledge[k],t))-Y*.002 for k,t in
+        ((l,.4),(r,.4),(r,.6),(l,.6))],'cyanL',.006,.001,-Y)
 def optic():
  # Local z looks forward out of the barrel.
  with frame((.16,.78,.03),pitch=90):
@@ -48,7 +57,7 @@ def optic():
   for j in range(9):box(((j-4)*.055,0,.084),(.012,.11,.026),'tungsten',.002)
   for s in (-1,1):
    box((0,s*.075,.078),(.54,.016,.014),'titanium',.003)
-   for t in (-1,1):fastener((s*.505,t*.335,.028),Z,.02)
+   for t in (-1,1):fastener((s*.545,t*.118,.027),Z,.014)
 def case(side):
  S=CASE;tag='1' if side<0 else '2'
  us=np.unique(np.r_[np.linspace(0,8,33),[a for a,_ in JAW]])
@@ -71,6 +80,8 @@ def build():
   part('Airframe / Tip emitters / '+('Port' if side<0 else 'Starboard'))
   with frame(mirror=side):
    with frame(AXIS):
-    case(side)
-    settle();CASE.prepare_casing()
-    throat();optic();settle()
+    case(side);settle()
+    # The raked lip and its armour share the same rigid section at the
+    # leading edge. The lens remains on the original optical bench.
+    throat();CASE.prepare_casing()
+    optic();settle()
