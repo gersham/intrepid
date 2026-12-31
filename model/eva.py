@@ -132,9 +132,28 @@ def ready(i):
  for u in (1.747,4.628):
   ceilinglight(i*6.272,b+u,2.357,.155,1.603,'softL',16,DAY)
  with frame(((edge-.507)*i,b+1.25,0),turn=90*i):
-  lockers(0,0,3,.565,'ARM',color='iron',keys=True)
-  for j in [-1,0,1]:
-   box((j*.565,.288,1.80),(.12,.004,.007),'orange')
+  lockers(0,0,3,.565,'ARM',color='slate',keys=True)
+  # The key socket and recessed pull stay clear. The indicator strip and
+  # paired hinge straps follow each individual leaf, including its reveal.
+  for j in range(3):
+   x=(j-1)*.565
+   with frame((x,0,0)):
+    label('%02d'%(j+1),(-.075,.290,1.849),.096,'paint',X,Z,1,.05,.18)
+    box((-.075,.291,1.773),(.124,.004,.009),'safety')
+    sbox((.114,.293,1.215),.122,.288,.024,'blueblk',.019,.003)
+    sbox((.114,.308,1.261),.097,.108,.012,'metal',.014,.002)
+    fbox((.114,.317,1.261),.080,.088,.010,'black',.002,.009)
+    box((.114,.323,1.283),(.051,.004,.006),'amberL')
+    for k in range(3):
+     box((.114,.323,1.250-k*.011),(.042,.004,.003),'rim')
+    label('SAFE',(.114,.307,1.129),.021,'tile',X,Z,1)
+    for z in (.503,1.680):
+     sbox((.247,.292,z),.046,.153,.025,'steel',.008,.003)
+     cyl((.270,.310,z),.013,.096,'rim',Z,12)
+  # Narrow downlight, set just forward of the number plates.
+  box((0,.398,2.348),(1.719,.276,.061),'blueblk',.010,.035)
+  box((0,.476,2.315),(1.605,.048,.009),'softL',.003)
+  light('Cabinet wash',(0,.485,2.282),(0,.265,1.338),9.5,(1,.856,.659),1.526,.045)
   fbox((0,.312,2.247),1.048,.141,.098,'navy',.021,.049)
   label('WEAPON   LOCKERS',(0,.365,2.252),.048,'paint',X,Z,1)
  with frame((i*5.473,b+1.232,0),turn=-i*90):

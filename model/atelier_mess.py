@@ -277,7 +277,7 @@ def lockers(x,y,n,w=.56,tag='LK',tall=2.214,color='wall',keys=False):
     fillet((-w*.275,tall*.525,.016),.009,tall*.12,.012,.004,'steel',.003,3)
     # Fine pressed swage across the upper leaf.
     skin(cham(-a+.05,a-.05,tall*.64,t2-.06,.03,.01),flat,.0262,.022,m,.002,(),.6)
-    plate_tag(-w*.14,t2-.1,.0262,tag+'  0'+str(j+1),'PERSONAL')
+    plate_tag(-w*.14,t2-.1,.0262,tag+'  0'+str(j+1),'ARMOURY' if tag=='ARM' else 'PERSONAL')
     plane((w*.26,t2-.1,.0265),X,Y,.03,.0035,'amberL' if keys else 'dim')
     if keys:lathe((-w*.29,tall*.655,.026),[(0,.017),(.005,.017),(.007,.013),(.0072,.004)],'titanium')
     for s in (-1,1):

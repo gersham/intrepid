@@ -128,7 +128,12 @@ test('EVA banks and surface party carry the same survey suit maps', () => {
       const surfaces = doc.meshes[node.mesh]?.primitives.filter(p => p.material === suit)
       if (!surfaces?.length) continue
       meshes.add(node.mesh)
-      for (const p of surfaces) assert.ok(p.attributes.TEXCOORD_0 != null)
+      for (const { attributes } of surfaces) {
+        assert.ok(attributes.TEXCOORD_0 != null)
+        const tangent = doc.accessors[attributes.TANGENT]
+        assert.equal(tangent?.type, 'VEC4', 'carry the fabric tangent basis into the viewer')
+        assert.equal(tangent.count, doc.accessors[attributes.POSITION].count)
+      }
       if (locker) {
         const instance = node.extensions.EXT_mesh_gpu_instancing.attributes
         copies += doc.accessors[instance.TRANSLATION].count

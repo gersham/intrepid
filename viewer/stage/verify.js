@@ -44,6 +44,7 @@ function pair(material, { clipped = false, reverse = false, hdr = true, spots = 
     envMapPMREM: !!material.isMeshStandardMaterial && hdr, doubleSided: material.side === DoubleSide,
     map: !!material.map, mapUv: material.map ? 'uv' : false,
     normalMap: !!material.normalMap, normalMapTangentSpace: !!material.normalMap,
+    vertexTangents: !!material.normalMap, flatShading: false,
     normalMapUv: material.normalMap ? 'uv' : false,
     metalnessMap: !!material.metalnessMap, metalnessMapUv: material.metalnessMap ? 'uv' : false,
     roughnessMap: !!material.roughnessMap, roughnessMapUv: material.roughnessMap ? 'uv' : false,

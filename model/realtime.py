@@ -137,6 +137,24 @@ def collect(objs,mat,origin,depsgraph):
   if textured:
    uv=attr(m.uv_layers[0].data,'uv',2,'<f4');uv[:,1]=1.-uv[:,1]
    channels.append(uv)
+   if mat==atelier_suit.FABRIC:
+    # Preserve Blender's MikkTSpace at mirrored UV seams. The axis change
+    # is a rotation, but flipping V reverses the bitangent in glTF.
+    m.calc_tangents(uvmap=m.uv_layers[0].name)
+    tangent=attr(m.loops,'tangent',3,'<f4')[:,(0,2,1)].copy()
+    tangent[:,2]*=-1
+    sign=attr(m.loops,'bitangent_sign',1,'<f4')
+    m.free_tangents()
+    # Degenerate UV triangles on a cuff or seam can return a zero vector
+    # or borrow a neighbour's tangent. Orthogonalise against the final normal.
+    tangent-=normals*np.sum(tangent*normals,axis=1,keepdims=True)
+    bad=np.linalg.norm(tangent,axis=1)<1e-4
+    if bad.any():
+     n=normals[bad]
+     axis=np.eye(3,dtype='<f4')[np.argmin(np.abs(n),axis=1)]
+     tangent[bad]=np.cross(n,axis)
+    tangent/=np.linalg.norm(tangent,axis=1,keepdims=True)
+    channels.extend([tangent,-sign[:,None]])
   pieces.append(np.concatenate(channels,axis=1))
   refs.append(tris+count)
   count+=len(verts)
@@ -162,6 +180,11 @@ def glb(destination,doc,buf):
   of.write(header)
   of.write(struct.pack('<II',len(buf),0x004e4942))
   of.write(buf)
+def attributes(vertices,accessor):
+ attrs=dict(POSITION=accessor(vertices[:,:3],True),NORMAL=accessor(vertices[:,3:6]))
+ if vertices.shape[1]>=8:attrs['TEXCOORD_0']=accessor(vertices[:,6:8])
+ if vertices.shape[1]==12:attrs['TANGENT']=accessor(vertices[:,8:12])
+ return attrs
 def instances(data,meta,protos,accessor,material,dg):
  """Add shared fittings as child nodes of the section that owns them. Each lists its copies in
  extras.placements (position, quaternion). viewer/instances.py makes them glTF instances after packing.
@@ -182,8 +205,7 @@ def instances(data,meta,protos,accessor,material,dg):
  for k,(users,prims) in enumerate(batches.items()):
   mesh=dict(name='Shared_%02d'%(k+1),primitives=[]);data['meshes'].append(mesh);tris=0
   for m,vertices,inds in prims:
-   attrs=dict(POSITION=accessor(vertices[:,:3],True),NORMAL=accessor(vertices[:,3:6]))
-   if vertices.shape[1]==8:attrs['TEXCOORD_0']=accessor(vertices[:,6:])
+   attrs=attributes(vertices,accessor)
    mesh['primitives'].append(dict(attributes=attrs,indices=accessor(inds,index=True),material=material(m)))
    tris+=len(inds)//3;unique+=len(vertices)
   points=np.concatenate([v[:,:3] for _,v,_ in prims]).astype(float)
@@ -342,8 +364,7 @@ def export(style,berth=False):
    vertices,inds=result
    vertcount+=len(vertices)
    mn=np.minimum(mn,vertices[:,:3].min(0)+origin);mx=np.maximum(mx,vertices[:,:3].max(0)+origin)
-   attrs=dict(POSITION=accessor(vertices[:,:3],True),NORMAL=accessor(vertices[:,3:6]))
-   if vertices.shape[1]==8:attrs['TEXCOORD_0']=accessor(vertices[:,6:])
+   attrs=attributes(vertices,accessor)
    mesh['primitives'].append(dict(attributes=attrs,indices=accessor(inds,index=True),material=material(m)))
    tris+=len(inds)//3
   meta['bounds'][slug]=[mn.tolist(),mx.tolist()]
