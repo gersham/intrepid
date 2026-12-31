@@ -2,6 +2,7 @@
 // field and curved bridge camera all use the very same inertial transform.
 import * as THREE from 'three'
 import {sightlines} from './visibility.mjs'
+import {createCurrent} from './current.mjs'
 import {createLandscape} from './landscape.mjs'
 import {parseShip,bindShip,meta} from '../viewer/model.js'
 import {createStage} from '../viewer/stage/index.js'
@@ -106,7 +107,14 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   world.name='External contacts'
   world.position.copy(centre)
   world.add(origin)
-  stage.scene.add(world)
+  // The atmospheric stream follows the flight reference frame, even
+  // when the distant orbital contacts have disappeared below the clouds.
+  const stream=new Group()
+  stream.name='Pelagos atmosphere'
+  stream.visible=false
+  stream.position.copy(centre)
+  let current
+  stage.scene.add(world,stream)
   const layers=[]
   const cached=new WeakSet()
   const sight=sightlines(ship,meta,state,world,ground.parent)
@@ -245,6 +253,11 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     landscape.update(s,dt,camera)
     if(s.voyage?.outside)state.position=camera.position.toArray()
     world.visible=!title&&!s.landed&&!s.nav.jumping&&!landscape.active&&!s.scoop?.active
+    stream.visible=!title&&!!s.scoop?.active
+    if(stream.visible){
+      current??=createCurrent(THREE,stream)
+      current.update(s,dt)
+    }
     world.quaternion.copy(state.attitude).invert()
     origin.position.fromArray(s.flight.p).negate()
     if(!title)for(const {g,api} of layers){
@@ -306,7 +319,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
   function dispose(){
     for(const {api} of layers)api.dispose?.()
     landscape.dispose()
-    stage.scene.remove(world)
+    current?.dispose()
+    stage.scene.remove(world,stream)
     stage.dispose()
     const resources=new Set()
     for(const obj of [ship,ground])obj.traverse(node=>{
