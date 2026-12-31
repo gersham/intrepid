@@ -200,7 +200,7 @@ test('the five survey legs take 360 ticks each with a locked course across saves
 
 // The standalone simulation suite has no DOM dependency. Also exercise the
 // actual chart and dispatch contract wherever the test DOM is available.
-const require = createRequire(import.meta.url)
+const require = createRequire(new URL('../../viewer/package.json',import.meta.url))
 let dom
 try { dom = require.resolve('happy-dom') } catch (e) {
   if (e.code !== 'MODULE_NOT_FOUND') throw e

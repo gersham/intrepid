@@ -174,7 +174,7 @@ test('matching velocity settles at the assist stop without towing the player, bo
 })
 
 test('Three geometry follows inertial contacts on layer 0 and releases owned resources', t => {
-  const require = createRequire(import.meta.url)
+  const require = createRequire(new URL('../../viewer/package.json',import.meta.url))
   let T
   try { T = require('three') } catch (error) {
     if (error.code !== 'MODULE_NOT_FOUND') throw error

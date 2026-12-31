@@ -180,7 +180,7 @@ test('reserve notices are edge triggered and spent rods cannot energize the bus'
 })
 
 // The viewer's existing DOM test tooling is optional for the pure game suite.
-const require = createRequire(import.meta.url)
+const require = createRequire(new URL('../../viewer/package.json',import.meta.url))
 function consoleFixture(t) {
   try { require.resolve('happy-dom') } catch {
     t.skip('Set NODE_PATH to the viewer dependencies to exercise the engineering panel')

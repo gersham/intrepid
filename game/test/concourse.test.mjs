@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {createConcourse} from '../concourse.mjs'
 
-// Use the viewer's copy of Three (on NODE_PATH for a source-only checkout).
-const T=createRequire(import.meta.url)('three')
+// Resolve the viewer’s installed copy of Three on a fresh checkout.
+const T=createRequire(new URL('../../viewer/package.json',import.meta.url))('three')
 
 function occupied(colliders,x,z,r=.38){
   return colliders.some(([l,b,u,t])=>x>=l-r && x<=u+r && z>=b-r && z<=t+r)
