@@ -126,3 +126,112 @@ test('the engineering monitor reads the live pressure and weld, then returns avi
   deck.dispose()
   assert.equal(mat.map,still)
 })
+
+test('helm is bow-relative, keeps aft fixes off the horizon and has no false polar heading',()=>{
+  const s=lift(),m=targetOf(s)
+  s.flight.q=[0,0,0,1]
+  s.flight.p=[0,0,0]
+  m.p=[55,11,-200]
+  let r=readings(s)
+  assert.equal(r.heading,0)
+  assert.ok(r.director.x>0&&r.director.y<0)
+  assert.ok(r.contacts.at(-1).selected&&r.contacts.at(-1).x>0&&r.contacts.at(-1).y<0)
+  m.p=[0,0,70]
+  assert.deepEqual(readings(s).director,{aft:true})
+  const a=Math.PI/12
+  s.flight.q=[0,0,-Math.sin(a),Math.cos(a)]
+  assert.ok(Math.abs(readings(s).bank-30)<1e-6)
+  s.flight.q=[0,-Math.SQRT1_2,0,Math.SQRT1_2]
+  assert.ok(Math.abs(readings(s).heading-90)<1e-6)
+  s.flight.q=[Math.SQRT1_2,0,0,Math.SQRT1_2]
+  r=readings(s)
+  assert.ok(Math.abs(r.pitch-90)<1e-6)
+  assert.equal(r.heading,null)
+  assert.equal(readings(s,true).pitch,0)
+  s.flight.v=[0,45.4,0]
+  assert.equal(readings(s).speed,45.4)
+})
+
+test('capture, scoop and jump suppress stale flight contacts and agree with the directors',()=>{
+  const s=lift(),m=targetOf(s)
+  const station=s.entities.find(e=>e.id!==m.id)
+  Object.assign(s.approach,{id:station.id,active:true,guided:false,phase:'settle',
+    closing:-.9,clearance:13.3,tolerance:2,offset:[2,1]})
+  let r=readings(s)
+  assert.equal(r.course,station.name.split(' · ')[0])
+  assert.deepEqual(r.offset,[1,-.5])
+  assert.equal(r.closing,-.9)
+  assert.ok(r.auto&&!r.director&&!r.contacts)
+  s.approach.active=false
+  Object.assign(s.scoop,{active:true,altitude:1300,targetAltitude:1329,x:44,targetX:0,
+    pitch:Math.PI/6,bank:-Math.PI/4,flow:2500,pressure:55})
+  r=readings(s)
+  assert.deepEqual(r.offset,[-1,-1])
+  assert.ok(Math.abs(r.bank+45)<1e-6&&Math.abs(r.pitch-30)<1e-6)
+  assert.equal(r.phase,'High')
+  assert.ok(!r.contacts)
+  s.scoop.active=false
+  Object.assign(s.nav,{jumping:true,destination:'earth',progress:.72})
+  r=readings(s)
+  assert.equal(r.course,'Earth')
+  assert.ok(!r.director&&!r.contacts&&!r.offset&&r.heading===null)
+})
+
+test('operations separates dispatched power from the breaker limits and shows the clamp',()=>{
+  const s=createGame(),r=readings(s)
+  assert.equal(r.routed,850)
+  assert.equal(r.watts,40)
+  Object.assign(s.power,{draw:140,drive:0,jump:100,returnDrive:360})
+  assert.equal(readings(s).routed,590)
+  Object.assign(s.damage,{breach:true,repair:.49,pressure:.74})
+  assert.equal(readings(s).seal,'AIR LOSS')
+  s.damage.repair=.5
+  assert.equal(readings(s).seal,'ISOLATED')
+  assert.ok(readings(s).breach)
+})
+
+test('a paused alarm repaints the bus and overhead without waking unrelated glass',()=>{
+  const s=createGame(), context=new Proxy({},{get:(o,k)=>o[k]||(()=>{})})
+  const maps=['console0','console3','console4','overhead','console1','limits','9','panorama'].map(key=>({name:'lcd.'+key,map:{}}))
+  const stills=maps.map(m=>m.map)
+  const T={CanvasTexture:class{version=0;set needsUpdate(v){if(v)this.version++}dispose(){}},Raycaster:class{},Vector2:class{}}
+  const doc={createElement:()=>({getContext:()=>context})}
+  const deck=createCommandDeck(T,{traverse(f){f({isMesh:true,material:maps})}},doc,()=>{})
+  const rev=()=>maps.map(m=>m.map.version??0)
+  deck.update(s,true)
+  assert.deepEqual(rev(),[1,1,1,1,0,0,0,0])
+  s.time=.204
+  deck.update(s,true)
+  assert.equal(rev()[3],1)
+  assert.equal(rev()[1],1)
+  s.damage.breach=true
+  deck.update(s,true)
+  assert.deepEqual(rev().slice(0,2),[1,2])
+  assert.equal(rev()[3],2)
+  s.damage.isolated=true
+  deck.update(s,true)
+  assert.equal(rev()[3],3)
+  deck.update(s,false)
+  assert.ok(maps.every((m,i)=>m.map===stills[i]))
+  deck.dispose()
+})
+
+test('a moored plot sleeps between manifest changes, including trades at the same clock time',()=>{
+  const s=createGame(),mat={name:'lcd.console4',map:{}}
+  const c=new Proxy({}, {get:(o,k)=>o[k]||(()=>{})})
+  const T={CanvasTexture:class{version=0;set needsUpdate(v){if(v)this.version++}dispose(){}},Raycaster:class{},Vector2:class{}}
+  const doc={createElement:()=>({getContext:()=>c})}
+  const deck=createCommandDeck(T,{traverse(f){f({isMesh:true,material:mat})}},doc,()=>{})
+  deck.update(s,true)
+  s.time+=3
+  deck.update(s,true)
+  assert.equal(mat.map.version,1)
+  s.trade.cargo.optics=2
+  deck.update(s,true)
+  assert.equal(mat.map.version,2)
+  s.trade.cargo.optics=0
+  s.trade.contract={qty:2}
+  deck.update(s,true)
+  assert.equal(mat.map.version,3)
+  deck.dispose()
+})

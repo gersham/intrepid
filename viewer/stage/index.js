@@ -395,8 +395,8 @@ export function createStage({ canvas, camera: eyes, state, opticsProfile, skies 
       lockPhase=current.lockProgress;
     }
     renderer.info.reset();
-    if (!inspection) displays?.update(camera, place, current.mode, seconds, high, displayCamera => {
-      sky.update(displayCamera.position, false, landed, place, seconds, high, true);
+    if (!inspection) displays?.update(camera, place, current.mode, seconds, high, (displayCamera, bridge) => {
+      sky.update(displayCamera.position, false, landed, place, seconds, high, true, bridge);
       belt?.update(place === 'belt', seconds);
       slipstream?.update(place, seconds, collecting);
       if (landed) rig.update('landed', high, 0, place, seconds, true);

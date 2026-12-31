@@ -37,6 +37,16 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     checkFrame(id)
     draw=false
   }
+  // Use the same camera switch as a pilot, preserving the exterior
+  // view on return. These moments test glass the chase view cannot see.
+  const bridgeShot=id=>{
+    if(!gl||!shouldCapture(id))return
+    const outside=s().view==='chase'
+    if(outside)press('KeyV')
+    assert.equal(s().view,'cockpit')
+    shot(id)
+    if(outside)press('KeyV')
+  }
   const diagnostic=()=>{
     const g=s()
     return [page(),g.place,g.target,g.mission.phase,g.approach.phase,g.mission.hint,g.shore?.hint,g.shore?.p].join(' / ')
@@ -77,6 +87,7 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     if(['dock','land'].includes(name)){
       wait(()=>s().approach.progress>.46)
       shot(dest+'-approach')
+      bridgeShot(dest+'-director')
       if(dest==='orbit')reload()
       wait(()=>s().approach.progress>.80)
       shot(dest+'-final')
@@ -94,7 +105,10 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
     rendezvous('gate')
     mainPress('jump')
     wait(()=>s().nav.progress>.4)
-    if(to==='jovian')shot('transit')
+    if(to==='jovian'){
+      shot('transit')
+      bridgeShot('field-bridge')
+    }
     wait(()=>!s().nav.jumping)
     assert.equal(s().place,to,diagnostic())
     frame()

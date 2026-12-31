@@ -361,8 +361,8 @@ def build(proof=False,web=False,photos=R/'final'):
         [('deck','Three active stations face a single wraparound display.'),
          ('jumpopen','Four seats deployed on the aft bulkhead behind the captain.')])
     b.quad('03    /    Flight stations','At the controls',[
-        ('command','From the captain’s couch, looking over the two recessed stations.'),
-        ('helm','The display turns 2.12 m aft around each side of the forward stations.'),
+        ('command','The captain’s plot carries the navigation fix to port and the freight board to starboard.'),
+        ('helm','At the helm the horizon banks behind the fixed amber wing. The main screen wraps 2.12 m aft.'),
         ('portdoor','Looking across the bridge from the port entrance to the starboard exit.'),
         ('jumpclosed','Both pairs fold up, keeping the side exits clear.')])
     b.spread('quarters-night','04    /    Accommodation','Private quarters',

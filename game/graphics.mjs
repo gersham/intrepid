@@ -288,7 +288,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     const track=landscape.sync(s,title)
     pose(dt,s,title,orbit,reduce,track)
     const aboard=!title&&s.view==='walk'&&!s.voyage.outside
-    deck.update(s,(!title&&s.view==='cockpit')||(aboard&&s.room==='bridge'),aboard&&s.room==='workshop')
+    deck.update(s,(!title&&s.view==='cockpit')||(aboard&&s.room==='bridge'),aboard&&s.room==='workshop',track?.active)
     alarm=title?0:pressureLevel(s,reduce)
     landscape.update(s,dt,camera)
     // Sable's only open apertures face starboard. Intrepid is behind

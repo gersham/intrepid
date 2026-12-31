@@ -129,6 +129,7 @@ function steer(q, band, dt, input) {
 
 const crossTrack = q => (q.targetX - q.x) / HALF_WIDTH
 const climb = q => (q.targetAltitude - q.altitude) / HALF_HEIGHT
+export const streamOffset = q => [crossTrack(q), -climb(q)]
 const deviation = q => Math.hypot(crossTrack(q), climb(q))
 const pressureError = q => Math.max(0, q.pressure - q.high, q.low - q.pressure)
 const spilling = q => q.pressure > q.high + 9

@@ -44,7 +44,11 @@ With a signed Tern Basin report, choose **L → Hearing** aboard ship while dock
 
 ## The command console
 
-Touch the left wing of the console for the chart and the right for ship systems. The centre plot looks ahead. The amber diamond marks your selected contact. As the clamps take over, keep the diamond in the green ring. Over Pelagos it follows the densest part of the stream.
+Touch **N** on the left side of the captain’s desk for the chart or **P** on the right for ship systems. The bow points up on the centre plot. The diamond marks your selected contact. A short vertical line shows how far it lies above or below the flight plane.
+
+On final approach the amber chevron is your ship. Ease it inside the centre ring and hold steady until the green arc closes. Up means higher at a docking collar and forward over a landing pad. During a Pelagos skim, fly towards the diamond to follow the stream.
+
+The helm shows pitch, bank and closing speed. At operations, **routed** is the power reserved for ship systems. **Bus draw** is what the two reactors are supplying now. If the overheads turn red, check the port feed and cabin pressure before you jump.
 
 The eight spaces on the cargo board each hold one TEU. Cyan marks our own goods. Amber marks a sealed consignment. The overhead gauges repeat hull integrity, propellant and reactor draw while the ship’s clock counts the seconds since we first took the chair.
 

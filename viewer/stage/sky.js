@@ -361,7 +361,7 @@ export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3(), prof
       uniforms.weather.value = weather;
       uniforms.hasMaps.value = true;
     },
-    update(eye, section, landed = false, place = 'earth', seconds = 0, high = false, display = false) {
+    update(eye, section, landed = false, place = 'earth', seconds = 0, high = false, display = false, bridge = false) {
       // Only the selected shader and its textures are prepared. An interior
       // camera can see another part of the same sky without duplicating it.
       const name = landed ? 'berth' : section ? 'earth' : place;
@@ -384,7 +384,9 @@ export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3(), prof
       uniforms.giantWeather.value = name === 'jovian';
       uniforms.ringsOn.value = name === 'rings';
       uniforms.luminosity.value = name === 'deep' ? 1.62 : name === 'moon' ? .56 : profiles[name]?.starlight ?? 1;
-      uniforms.scale.value = display ? .781 : pixelScale;
+      // The panoramic wall magnifies a texel several times from the two
+      // forward chairs. Keep stars pin-sized without changing the orbit view.
+      uniforms.scale.value = bridge ? (high ? .61 : .49) : display ? .781 : pixelScale;
       mask(uniforms.primaryMask.value, name === 'moon' ? moon : name === 'rings' ? giant : name === 'earth' ? earth : null);
       mask(uniforms.secondaryMask.value, name === 'moon' ? earthrise : null);
       stars.visible = !section && !landed && !weather && name !== 'warp' && name !== 'rocky';
