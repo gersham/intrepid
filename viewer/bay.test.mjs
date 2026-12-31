@@ -8,6 +8,8 @@ import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
+import {setFlagsFromString} from 'node:v8'
+import {runInNewContext} from 'node:vm'
 import {PNG} from 'pngjs'
 import {HalfFloatType,Mesh,OrthographicCamera,PlaneGeometry,ShaderMaterial,WebGLRenderTarget} from 'three'
 import {refreshGates} from './control/gates.js'
@@ -176,10 +178,15 @@ export function bayBenchmark(app,gl,canvas){
     assert.deepEqual(config,reference.config)
   }
   let worst=0,changed=0,pixels=0,absolute=0,peak=0,peakFrame
+  // One frame is over 10 MB. Reuse the buffers, and collect what the PNG
+  // library leaves behind, to keep the whole track in a few gigabytes.
+  setFlagsFromString('--expose-gc')
+  const collect=runInNewContext('gc')
+  const data=Buffer.alloc(width*height*4),frame=new PNG({width,height})
+  let captured=0
   function image(key){
-    const data=Buffer.allocUnsafe(width*height*4)
+    if(captured++%8===7)collect()
     gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data)
-    const frame=new PNG({width,height})
     for(let y=0;y<height;y++)frame.data.set(data.subarray(y*width*4,(y+1)*width*4),(height-1-y)*width*4)
     if(env.BAY_CAPTURE)writeFileSync(dir+'/'+key+'.png',PNG.sync.write(frame,{deflateLevel:1}))
     if(!reference)return
