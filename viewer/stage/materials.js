@@ -1,5 +1,6 @@
 import { DoubleSide, MeshBasicMaterial, Vector3, Vector4 } from 'three';
 import { lampPars, lampLighting } from './lamps.js';
+import { workLights } from './worklights.js';
 import { makeWear } from './wear.js';
 import { capturePars, captureLight } from './slipstream.js';
 import { metres, design, nozzleOffset, nozzleWidth } from './stations.js';
@@ -336,6 +337,7 @@ function finish(source, grain, lamps, time, anisotropy, screens, wearTile, captu
         Object.assign(shader.uniforms, lamps.uniforms, {
           surfaceTile: { value: grain }, finishFlags: { value: flags }, service: { value: service }, handlingMarks: { value: wearTile }, captureTime,
         });
+        workLights(shader);
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', '#include <common>\n' + coatingPars + lampPars + capturePars)
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + coating)

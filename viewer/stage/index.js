@@ -2,7 +2,7 @@ import {
   AgXToneMapping, Box3, Color, DirectionalLight, HemisphereLight, MathUtils, Matrix3, Matrix4, PCFShadowMap, Quaternion,
   Plane, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import visibility from '../payload/visibility.json' with { type: 'json' };
+import { cellAt, inCell, sectionBit } from './sight.js';
 import { makeEnvironment, makeGrain } from './textures.js';
 import { makeBerth } from './berth.js';
 import { makeSky } from './sky.js';
@@ -10,6 +10,7 @@ import { makeChase } from './chase.js';
 import { environmentFor, exteriorLayer, lighting as lightProfiles, sunlight } from './worlds.js';
 import { makeLamps } from './lamps.js';
 import { makeDepthPass } from './depth.js';
+import { makeWalkView } from './walk.js';
 import { finishShip } from './materials.js';
 import { makeOptics } from './optics.js';
 import { makeExhaust } from './exhaust.js';
@@ -159,7 +160,6 @@ function trackGroups(ship, meta, furniture) {
       if (name && !furniture.has(name)) return name;
     }
   }
-  const inCell = (cells, index) => index >= 0 && !!(cells[index >>> 5] & (1 << (index & 31)));
   let holdIndex = -1;
   ship.traverse(node => {
     const area = meta.groups?.[node.name] ?? node.userData.section;
@@ -191,27 +191,37 @@ function trackGroups(ship, meta, furniture) {
     const owner = dynamic ? enclosingRoom(area) : node.name;
     const box = meta.bounds?.[owner];
     if (!box) return;
-    const index = visibility.names.indexOf(owner);
+    const index = sectionBit(owner);
     if (area === 'Vehicle deck / Hold') holdIndex = index;
     groups.push({
-      area, index, extra: dynamic ? visibility.names.indexOf(node.name) : -1,
+      area, index, extra: dynamic ? sectionBit(node.name) : -1,
       node, visible: node.visible, bounds: new Box3(new Vector3(...box[0]), new Vector3(...box[1])),
       exterior: hatch || area.startsWith('Airframe /') || area.startsWith('Machinery / Magazine') || area === 'Machinery / Escape dock',
       shell: area === 'Airframe / Hull' || area === 'Airframe / Stern',
+      // The front wall of the bay, and what shows through its doorways.
+      backdrop: /^Crew deck \/ (Workshop|Transit \/|Pressure frames)/.test(area),
     });
+  });
+  // GLTFLoader has already evaluated the quantization matrices. The ship
+  // stays in deck coordinates, with all moving pivots owned by the driver.
+  // A moving parent still propagates its world matrix to every fixed child.
+  const fixed = [];
+  if (meta.groups) ship.traverse(node => {
+    if (articulated.has(node.name) || !node.matrixAutoUpdate || node.isBone || node.isSkinnedMesh) return;
+    node.matrixAutoUpdate = false;
+    fixed.push(node);
   });
   function update(eye, state, ramp, cargo) {
     // Ray-tested at eye height. Unknown cells, free flight, changed assets
     // and walk locations close to a section keep conservative visibility.
     const outside=state.landed&&state.mode==='walk'&&state.zone!=='deck'&&state.zone!=='tube'
-    const cells = state.mode === 'walk' && !outside && !state.seat && !state.climb && state.zone!=='tube' && state.zone!=='pod' && !state.ghost && Math.abs(eye.x) < 12
-      ? visibility.cells[Math.floor(eye.x * 2) + 32 + 64 * Math.floor(eye.z * 2)] : null;
+    const cells = cellAt(state, eye);
     // The visibility bake has a sealed stern. Include sightlines through
     // either hatch and the ramp from the hold, stairheads and workshop.
     const seesHold = cells && inCell(cells, holdIndex);
     const openStern = (ramp > 0 || cargo > 0) && (eye.z > design.bayStairs.fore - 1 || seesHold);
     const servicing=state.gates?.some(g => g.group==='Engineering access' && g.progress>0);
-    for (const { node, area, index, extra, visible, bounds, exterior, shell } of groups) {
+    for (const { node, area, index, extra, visible, bounds, exterior, shell, backdrop } of groups) {
       let show = true;
       if (state.mode === 'cutaway') show = bounds.min.y <= state.section + 0.01;
       else if (state.mode === 'orbit') show = exterior || bounds.distanceToPoint(eye) < 4.5;
@@ -222,6 +232,7 @@ function trackGroups(ship, meta, furniture) {
       if (state.mode === 'orbit' && /EVA/.test(area) && state.gates?.some(g=>g.kind==='external'&&g.progress>0)) show = true;
       if (state.landed) {
         if (exterior && (outside || openStern)) show = true;
+        if (backdrop && !cells && openStern && state.mode !== 'cutaway') show = true;
         if (area === 'Airframe / Landing covers') show=false;
         if (area === 'Crew deck / Dorsal well' && (state.roofUp || state.roofProgress)) show=true;
         if (area.startsWith('Crew deck / Fore lift') || area.startsWith('Vehicle deck /')) show=true;
@@ -246,6 +257,7 @@ function trackGroups(ship, meta, furniture) {
     update, articulated,
     dispose() {
       for (const group of groups) group.node.visible = group.visible;
+      for (const node of fixed) node.matrixAutoUpdate = true;
     },
   };
 }
@@ -266,6 +278,9 @@ export function createStage({ canvas, camera: eyes, state }) {
   // Keep the single-pass, sRGB path available on less capable WebGL 2 devices.
   const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   const scene = new Scene();
+  // The root is always identity. Recomputing it forces world-matrix
+  // multiplication for every primitive, even in invisible compartments.
+  scene.matrixAutoUpdate = false;
   const grain = makeGrain();
   const sunAxis = sunlight.clone();
   const axes = new Matrix3(), rotation = new Matrix4();
@@ -277,10 +292,10 @@ export function createStage({ canvas, camera: eyes, state }) {
   const plane = new Plane(new Vector3(0, -1, 0), 0);
   const eye = new Vector3(), forward = new Vector3();
   const size = new Vector2();
-  let lamps, finish, groups, tankCut, exhaust, previousMode, berth, lockPhase;
+  let lamps, finish, groups, walkView, tankCut, exhaust, previousMode, berth, lockPhase;
   let belt, slipstream, displays, rockfield;
   let high = state.quality === 'high', seconds = 0, previousPlace;
-  let width = canvas.width || 1, height = canvas.height || 1, dpr = 1;
+  let width = canvas.width || 1, height = canvas.height || 1, dpr = 1, filtered = true;
 
   function mount(ship, meta = {}, apron = null) {
     rockfield=meta.terrain;
@@ -297,6 +312,7 @@ export function createStage({ canvas, camera: eyes, state }) {
     depth.commit();
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     groups = trackGroups(ship, meta, furniture);
+    walkView = makeWalkView(ship, meta, apron);
     finish = finishShip(ship, grain, lamps, anisotropy, [plane], groups.articulated);
     tankCut = makeTankCut(ship, meta);
     displays = makeDisplays(ship, renderer, hdr);
@@ -363,10 +379,10 @@ export function createStage({ canvas, camera: eyes, state }) {
       finish.time.value += dt;
       finish.captureTime.value = mode === 'orbit' && collecting ? seconds : -1;
       exhaust?.update(mode === 'orbit');
+      if (landed) lamps.uniforms.lightBands.value.copy(berth.bands);
       lamps.update(eye, forward, cabin, high, cargo, ramp, current.gateIndex?.separate?.progress, landed, current.gateIndex?.guard?.progress);
       if (mode !== previousMode) finish.receiveSun(!cut && !indoors);
       const moved = groups.update(eye, current, ramp, cargo);
-      depth.update(indoors && !landed);
       if (cut || indoors) renderer.shadowMap.needsUpdate = false;
       else if (moved || mode !== previousMode || (landed && current.lockProgress!==lockPhase)) {
         renderer.shadowMap.needsUpdate = true;
@@ -390,8 +406,20 @@ export function createStage({ canvas, camera: eyes, state }) {
     rig.update(mode, high, cabin, place, seconds, false, indoors ? undefined : axes, face);
     if (cut || indoors) renderer.shadowMap.needsUpdate = false;
     if (!indoors || current.ghost) sky.prepareWeather(renderer, camera, size, high, hdr);
-    if (inspection && tankCut) tankCut.render(inspection, current.section, () => draw(camera, cabin), current.tank);
-    else draw(camera, cabin);
+    if (walkView && (current.mode === 'walk' || current.mode === 'orbit') && !inspection) {
+      try {
+        // Never filter casters when refreshing the shared exterior shadow.
+        if (filtered && !renderer.shadowMap.needsUpdate) walkView.prepare(camera, eye, current);
+        depth.update(current.mode === 'walk' && (indoors || current.zone === 'ramp' || (current.zone === 'apron' && eye.z > rampStation - 1)));
+        draw(camera, cabin);
+      } finally {
+        walkView.restore();
+      }
+    } else {
+      depth.update(false);
+      if (inspection && tankCut) tankCut.render(inspection, current.section, () => draw(camera, cabin), current.tank);
+      else draw(camera, cabin);
+    }
   }
 
   function dispose() {
@@ -401,6 +429,7 @@ export function createStage({ canvas, camera: eyes, state }) {
     slipstream?.dispose();
     belt?.dispose();
     groups?.dispose();
+    walkView?.dispose();
     tankCut?.dispose();
     finish?.dispose();
     lamps?.dispose();
@@ -415,5 +444,6 @@ export function createStage({ canvas, camera: eyes, state }) {
   }
 
   resize(width, height);
-  return { scene, renderer, mount, resize, render, dispose, setPlanet: sky.setPlanet };
+  // The regression test draws each view without the visibility filter too.
+  return { scene, renderer, mount, resize, render, dispose, setPlanet: sky.setPlanet, filter(on) { filtered = on; } };
 }

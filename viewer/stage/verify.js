@@ -21,6 +21,7 @@ import { environmentFor, exteriorLayer } from './worlds.js';
 import { makeOptics } from './optics.js';
 import { makeExhaust } from './exhaust.js';
 import { makeBerth } from './berth.js';
+import { workLights } from './worklights.js';
 import { hullCentre, nozzleStation, nozzleWidth, rampStation, rampToe, design } from './stations.js';
 import { makeGrain, makeEnvironment } from './textures.js';
 import { makeLamps } from './lamps.js';
@@ -220,6 +221,42 @@ const pad = scene.getObjectByName('Survey berth');
 const fixtures = pad.children.filter(n => n.isSpotLight);
 const spots = fixtures.length;
 assert.equal(spots, 15);
+// Switch the same material back to an already-compiled berth program.
+// Both view-space and cabin lamp arrays follow Three's light refresh.
+{
+  const source = { value: [], needsUpdate: false };
+  const uniforms = { spotLights: source, ambientLightColor: source, lampAim: { value: [] } };
+  const shader = { fragmentShader: '#include <lights_fragment_begin>', uniforms, numSpotLights: 0 };
+  workLights(shader);
+  assert(!uniforms.workSpots.needsUpdate && !uniforms.lampAim.needsUpdate);
+  assert.equal(uniforms.workSpots.value.length, 0);
+  const light = { position: new Vector3(1, 2, 3), distance: 4, direction: new Vector3(5, 6, 7), decay: 8,
+    color: new Color(9, 10, 11), coneCos: .5, penumbraCos: .75 };
+  source.value = [light, light];
+  source.needsUpdate = true;
+  assert(uniforms.workSpots.needsUpdate && uniforms.lampAim.needsUpdate);
+  assert.deepEqual([...uniforms.workSpots.value.slice(16)], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, .5, .75, 0, 0, 0]);
+  light.position.y -= 3;
+  assert.equal(uniforms.workSpots.value[1], -1);
+  for (const option of ['numSpotLightShadows', 'numSpotLightMaps']) {
+    const fallback = { ...shader, uniforms: { spotLights: source }, numSpotLights: 2, [option]: 1 };
+    workLights(fallback);
+    assert.equal(fallback.fragmentShader, '#include <lights_fragment_begin>');
+  }
+}
+// Sample the boundary of each real cone and its tip. A gap in the three
+// station ranges must never cut the long throw of an angled ramp lamp.
+const { x: foreEnd, y: keelStart, z: keelEnd, w: rampStart } = berth.bands;
+assert(foreEnd < keelStart && keelEnd < design.bayStairs.station && rampStart > design.bayStairs.station);
+for (const light of fixtures) {
+  const direction = light.target.position.clone().sub(light.position).normalize();
+  const edge = new Vector3(1, 0, 0).cross(direction).normalize();
+  for (let i = 0; i <= 64; ++i) {
+    const ray = direction.clone().applyAxisAngle(edge, light.angle).applyAxisAngle(direction, i * Math.PI / 32);
+    const z = light.position.z + ray.z * (i ? light.distance : 0);
+    assert(z <= foreEnd || z >= rampStart || (z >= keelStart && z <= keelEnd));
+  }
+}
 const reflected=fixtures.find(n=>n.position.y===design.groundElevation+.04);
 assert(reflected && reflected.target.position.y===-design.lift.keelDepth);
 for (const side of [-1, 1]) {
@@ -314,6 +351,16 @@ for (const name of ['hull.shell', 'hull.mustard', 'metal', 'glass', 'arc', 'lcd.
 // fragment shader receives its world-space point and normal.
 link(materialByName.get('metal'), { instancing: true, spots });
 link(materialByName.get('metal'), { instancing: true, clipped: true, reverse: true });
+assert.match(pair(materialByName.get('metal'), { spots }).frag, /if \(directLight\.visible\) \{\s+RE_Direct/);
+// Wear belongs to working equipment alone. The fourth component is a height.
+const wear = material => new Vector3().copy(pair(material).uniforms.service.value).length();
+assert.equal(wear(materialByName.get('metal')), 0);
+for (const prefix of ['bot.', 'truck.']) {
+  const part = [...materialByName.values()].find(m => m.name.startsWith(prefix) && m.isMeshStandardMaterial);
+  assert(wear(part) > 0);
+  link(part, { spots, instancing: true });
+  link(part, { hdr: false, reverse: true });
+}
 for (const [name, material] of materialByName) {
   if (name.startsWith('hull.')) {
     const { uniforms, frag } = pair(material);

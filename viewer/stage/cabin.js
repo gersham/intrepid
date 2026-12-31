@@ -29,7 +29,7 @@ function traceDeck(ship, groups, depth, furniture) {
   const a = new Vector3(), b = new Vector3(), c = new Vector3();
   const ab = new Vector3(), ac = new Vector3(), cross = new Vector3();
   const color = new Vector3(), placement = new Matrix4();
-  function triangle(A, B, C, glow, record, index) {
+  function triangle(A, B, C, glow, record, index, deck) {
     const ab2 = A.distanceToSquared(B), ac2 = A.distanceToSquared(C), bc2 = B.distanceToSquared(C);
     // Sweep from the vertex opposite the shortest edge to keep thin bevels cheap.
     if (ab2 < bc2 && ab2 <= ac2) { const t = A; A = C; C = t; }
@@ -38,7 +38,11 @@ function traceDeck(ship, groups, depth, furniture) {
     ac.subVectors(C, A);
     const area2 = cross.crossVectors(ab, ac).lengthSq();
     if (area2 < (glow ? 0.00000002 : 0.000006)) return;
-    if (record && area2 > 0.0036) record(index);
+    // Cover the broad tread and wall panels as well as the main slabs.
+    // Large faces on the stern and cargo rig can reject fragments too,
+    // but must never bake their movable silhouettes into the light field.
+    if (record && area2 > 0.000144) record(index);
+    if (!deck) return;
     const rows = Math.ceil(Math.sqrt(Math.max(ab2, ac2, bc2)) * voxels);
     const cols = Math.ceil(Math.sqrt(Math.min(ab2, ac2, bc2)) * voxels);
     const energy = glow ? Math.sqrt(area2) / ((rows + 1) * (cols + 2)) : 0;
@@ -82,7 +86,8 @@ function traceDeck(ship, groups, depth, furniture) {
       area = groups?.[node.name] ?? node.userData.section;
       section = node;
     }
-    if (!area?.startsWith('Crew deck /') && !area?.startsWith('Vehicle deck /')) return;
+    const deck = area?.startsWith('Crew deck /') || area?.startsWith('Vehicle deck /');
+    if (!deck && !/^(Load \/|Airframe \/ (Stern$|Swing ramp$|Cargo hatch \/))/.test(area)) return;
     const mat = mesh.material;
     if (Array.isArray(mat) || !mat.visible || !mesh.visible || mat.transparent || mat.name === 'glass') return;
     const glow = mat.emissive?.getHex() > 0;
@@ -96,7 +101,8 @@ function traceDeck(ship, groups, depth, furniture) {
     // proxy: it holds one transform per section.
     if (mesh.isInstancedMesh && !mesh.count) return;
     const copies = mesh.isInstancedMesh ? mesh.count : 0;
-    const record = !glow && !copies && depth?.collect(section, mesh);
+    const record = !glow && !copies && !/(^|\.)(glass|canopy)$/.test(mat.name) && depth?.collect(section, mesh);
+    if (!deck && !record) return;
     if (transformed.length < position.count * 3) transformed = new Float32Array(position.count * 3);
     for (let copy = 0; copy < Math.max(1, copies); ++copy) {
       placement.copy(mesh.matrixWorld);
@@ -111,7 +117,7 @@ function traceDeck(ship, groups, depth, furniture) {
         a.fromArray(transformed, (index ? index.getX(i) : i) * 3);
         b.fromArray(transformed, (index ? index.getX(i + 1) : i + 1) * 3);
         c.fromArray(transformed, (index ? index.getX(i + 2) : i + 2) * 3);
-        triangle(a, b, c, glow, record, i);
+        triangle(a, b, c, glow, record, i, deck);
       }
     }
   });

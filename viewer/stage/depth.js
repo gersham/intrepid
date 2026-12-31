@@ -12,7 +12,7 @@ export function makeDepthPass(scene) {
   function collect(section, mesh) {
     let batch = batches.get(section);
     if (!batch) {
-      batch = { vertices: [], matrix: mesh.matrixWorld.clone() };
+      batch = { vertices: [], matrix: mesh.matrixWorld.clone(), mesh };
       batches.set(section, batch);
     }
     // A section can contain multiple quantization transforms after a re-export.
@@ -35,6 +35,7 @@ export function makeDepthPass(scene) {
       const proxy = new Mesh(geometry, material);
       proxy.matrixAutoUpdate = false;
       proxy.matrix.copy(batch.matrix);
+      proxy.matrixWorldNeedsUpdate = true;
       proxy.renderOrder = -100;
       proxy.name = 'Early depth / ' + section.name;
       proxy.visible = false;
@@ -45,7 +46,17 @@ export function makeDepthPass(scene) {
   return {
     collect, commit,
     update(walk) {
-      for (const [section, batch] of batches) batch.proxy.visible = walk && section.visible;
+      for (const [section, { mesh, proxy }] of batches) {
+        proxy.visible = walk && section.visible;
+        if (!proxy.visible) continue;
+        // The pressure leaves and the fore car move as complete sections.
+        // Use this frame's transform, including the quantized child matrix.
+        mesh.updateWorldMatrix(true, false);
+        if (!mesh.matrixWorld.equals(proxy.matrix)) {
+          proxy.matrix.copy(mesh.matrixWorld);
+          proxy.matrixWorldNeedsUpdate = true;
+        }
+      }
     },
     dispose() {
       for (const { proxy } of batches.values()) {

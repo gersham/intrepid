@@ -97,6 +97,7 @@ export function makeLamps(metadata = [], ship, groups, depth, furniture, leaf) {
   const uniforms = {
     ...makeCabin(ship, groups, lights, depth, furniture),
     cabinLight: { value: 0 },
+    lightBands: { value: new Vector4(1e4, -1e4, 1e4, -1e4) },
     escapeDrop: {value:0}, apronWash: {value:0}, workLights: {value:0},
     cargoOpen: { value: 0 },
     rampOpen: { value: 0 },
@@ -175,6 +176,8 @@ export function makeLamps(metadata = [], ship, groups, depth, furniture, leaf) {
 
 export const lampPars = /* glsl */ `
   ${cabinPars}
+  #define SHIP_LIGHT_BANDS
+  uniform vec4 lightBands;
   uniform float cabinLight;
   uniform float cargoOpen, escapeDrop, apronWash, workLights;
   uniform float rampOpen, rampRise;

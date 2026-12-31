@@ -1,10 +1,37 @@
 """Build conservative potentially visible sets from the flight mesh and walkable floor.
 Store one bit per named part group per half-metre square. Nearby squares are unioned
 to cover the gaps between ray samples, in addition to a runtime near-field check.
+ The sliding leaves never block a ray. They are targets, over the whole stroke.
 """
 from occlusion import *
 import shapely as sh
 from collections import defaultdict
+
+def strokes(manifest):
+ """The box swept by every sliding leaf: its rest pose joined to the other end of the stroke."""
+ for part in manifest['gates']:
+  lo,hi=np.array(manifest['bounds'][part['name']])
+  far=np.array(part['delta'])*(-1 if part['rest'] else 1)
+  yield part['name'],np.minimum(lo,lo+far),np.maximum(hi,hi+far)
+
+def targets(lo,hi):
+ """Points just in front of both faces of a panel. The thinnest axis is the one it slides across."""
+ span=hi-lo;axis=int(np.argmin(span));rows=[]
+ for k in range(3):
+  if k==axis:rows.append(np.array([lo[k]-.03,hi[k]+.03]))
+  else:rows.append(lo[k]+span[k]*np.linspace(.04,.96,max(4,math.ceil(span[k]/.18)+1)))
+ return np.stack(np.meshgrid(*rows,indexing='ij'),-1).reshape(-1,3)
+
+def sightlines(scene,eyes,points,reach=70.):
+ """Which eyes see at least one of the points past the fixed structure."""
+ seen=np.zeros(len(eyes),bool)
+ near=np.flatnonzero(np.abs(eyes-points.mean(0)).max(1)<reach)
+ for chunk in np.array_split(near,max(1,math.ceil(len(near)*len(points)/4e6))):
+  pos=np.repeat(eyes[chunk],len(points),axis=0).astype('f')
+  ray=np.tile(points,(len(chunk),1)).astype('f')-pos
+  blocked=scene.run(pos,ray,dists=np.full(len(ray),.999,'f'),query='OCCLUDED')
+  seen[chunk]=(blocked.reshape(-1,len(points))<0).any(1)
+ return seen
 
 def trace():
  root,blob=read_glb(WORK/'Intrepid-raw.glb')
@@ -73,6 +100,13 @@ def trace():
   face=scene.run(pos,np.tile(directions,(len(lst),1)))
   seen=np.unique(ids[face[face>=0]])
   hits[key]=sum(1<<int(a) for a in seen)
+ # A closed leaf is thin and far away. Aim at it, rather than hope that a
+ # uniform ray finds the slit it shows between two frames.
+ eyes=np.concatenate([np.asarray(lst) for lst in cells.values()])
+ owner=[key for key,lst in cells.items() for _ in lst]
+ for name,lo,hi in strokes(manifest):
+  bit=1<<names.index(name)
+  for i in np.flatnonzero(sightlines(scene,eyes,targets(lo,hi))):hits[owner[i]]|=bit
  # Keep the immediate neighbours of the sight lines through the long, open
  # passages. A threshold can occupy less than one ray at the opposite end.
  bits={manifest['groups'][name]:1<<i for i,name in enumerate(names)}
@@ -91,7 +125,8 @@ def trace():
                   bits['Crew deck / Transit / Port']|bits['Crew deck / Transit / Starboard']))
  # One-metre guard band. Unknown/edited locations always fall back to normal visibility.
  field={}
- counts=[]
+ counts=[];doors=[]
+ leaves=[part['name'] for part in manifest['gates']]
  for k in cells:
   mask=0
   for dx in range(-2,3):
@@ -100,7 +135,9 @@ def trace():
    if mask&trigger:mask|=additional
   field[str(k[0]+32+k[1]*64)]=[(mask>>i)&0xffffffff for i in range(0,len(names),32)]
   counts.append(sum(manifest['meshStats'][key]['triangles'] for i,key in enumerate(names) if mask & (1<<i)))
- (HERE/'payload'/'visibility.json').write_text(json.dumps(dict(names=names,cells=field),separators=(',',':')))
+  doors.append(sum(1 for name in leaves if mask & bits[manifest['groups'][name]]))
+ (HERE/'payload'/'visibility.json').write_text(json.dumps(dict(names=names,leaves=True,cells=field),separators=(',',':')))
  print('Median geometry budget',np.median(counts),'triangles, 95th percentile',np.percentile(counts,95))
+ print('Leaves in sight: median',np.median(doors),'of',len(leaves),'95th percentile',np.percentile(doors,95))
 if __name__=='__main__':trace()
 

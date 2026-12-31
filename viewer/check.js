@@ -18,6 +18,8 @@ import {refreshGates} from './control/gates.js'
 import {meta} from './model.js'
 import {survey} from './survey.mjs'
 import {pilotTest} from './pilot.test.js'
+import {bayBenchmark} from './bay.test.mjs'
+import {sightCheck} from './sight.test.mjs'
 const dir='../renders/realtime'
 mkdirSync(dir,{recursive:true})
 const W=Number(process.env.WIDTH||1040),H=Number(process.env.HEIGHT||Math.round(W*9/16))
@@ -39,7 +41,9 @@ Object.assign(globalThis,{window,self:globalThis,document:doc,history:window.his
     const {width,height,data}=bytes[0]===255?jpeg.decode(bytes,{useTArray:true}):PNG.sync.read(bytes)
     return {width,height,data:new Uint8Array(data),close(){}}
   }})
-const attrs={width:W,height:H,majorVersion:3,minorVersion:0,alpha:false,antialias:true,preserveDrawingBuffer:true}
+const ratio=Number(process.env.BAY_DPR||1)
+if(process.env.BAY_BENCH||process.env.BAY_DPR)Object.defineProperty(window,'devicePixelRatio',{value:ratio})
+const attrs={width:Math.ceil(W*ratio),height:Math.ceil(H*ratio),majorVersion:3,minorVersion:0,alpha:false,antialias:true,preserveDrawingBuffer:true}
 const gl=createWebGLRenderingContext(attrs)
 console.log('GPU',gl.getParameter(gl.RENDERER))
 gl.canvas=canvas
@@ -132,6 +136,14 @@ async function test(){
  await new Promise(resolve=>setImmediate(resolve))
  if(!result)throw Error(doc.body.textContent.slice(-450))
  const {ship,state,stage,controls,camera,model,action}=result
+ if(process.env.BAY_BENCH||process.env.SIGHT){
+   if(process.env.SIGHT)sightCheck(result,gl,canvas)
+   else bayBenchmark(result,gl,canvas)
+   assert.equal(errors.length,0)
+   app.dispose()
+   window.close()
+   return
+ }
  const total=Object.values(meta.meshStats).reduce((n,m)=>n+m.triangles,0)
  let tri=0,primitive=0,screen=0
  ship.traverse(m=>{if(m.isMesh){

@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
 import {dirname, resolve} from 'node:path'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
-import {spawnSync} from 'node:child_process'
+import {execFileSync,spawnSync} from 'node:child_process'
 const dir=dirname(fileURLToPath(import.meta.url))
 process.chdir(dir)
 const require=createRequire(import.meta.url)
@@ -49,10 +49,22 @@ if(process.argv.includes('--single')) {
 console.log('Local viewer built',Buffer.byteLength(page),'bytes. GLB',blob.byteLength,'bytes.')
 if(qa){
  const out=resolve(root,'viewer-test.cjs')
- await esbuild.build({...options,entryPoints:['check.js'],outfile:out,platform:'node',format:'cjs',
+ // A/B the renderer with identical controls, payload, camera track and native GL.
+ // Only the offscreen test bundle can load a historical stage.
+ const ref=process.env.BAY_STAGE
+ const plugins=[]
+ if(ref){
+   if(!/^[0-9a-f]{7,40}$/.test(ref))throw Error('BAY_STAGE requires a commit hash')
+   plugins.push({name:'reference-stage',setup(build){
+     build.onLoad({filter:/\/viewer\/stage\/.*\.js$/},({path})=>({
+       contents:execFileSync('git',['show',ref+':viewer/'+path.slice(dir.length+1)]),loader:'js'
+     }))
+   }})
+ }
+ await esbuild.build({...options,plugins,entryPoints:['check.js'],outfile:out,platform:'node',format:'cjs',
    loader:{...options.loader,'.css':'empty'},external:['node-gles-webgl2','pngjs','happy-dom','gltf-validator']})
  const r=spawnSync(process.execPath,[out,...process.argv.slice(process.argv.indexOf('--test')+1)],{
-   stdio:'inherit',env:{...process.env,NODE_PATH:nodePaths.join(':'),EGL_PLATFORM:'surfaceless'}})
+   stdio:'inherit',env:{...process.env,NODE_PATH:[process.env.NODE_PATH,...nodePaths].filter(Boolean).join(':'),EGL_PLATFORM:'surfaceless'}})
  if(r.error) throw r.error
  if(r.status!==0){console.error('Test failed',r.signal||r.status);process.exit(1)}
 }
