@@ -15,6 +15,7 @@ const alarm = light(coral,1.9,'fault'), failing = light(0xc5e2d9,1.45,'fault')
 const signal = light(0xff653a,2.7,'echo')
 const panel = light(0x101f22), phosphor = light(0x42878a)
 const guide = id => light(0xffffff,1.1,id)
+const smooth = t => t<=0?0:t>=1?1:t*t*(3-2*t)
 
 // Station signwriter. Paths on a 6 × 8 drafting grid, top left first.
 // A single alpha atlas keeps the stencils sharp without a DOM, downloaded
@@ -71,6 +72,155 @@ function stencil(T) {
   return {map:texture(T,width,height,ink), glyphs}
 }
 
+// Prints, inlays and witness marks share one sheet. These are physical
+// surfaces, so a torch reveals the ink even after the room lamps fail.
+const prints = ['home','reel','dial','perforations','serial','caution','screw','scrape',
+  'sole','stain','webbing','paper','flaking','foil','meter','seal']
+const tileSize=128, gutter=3, printSize=tileSize-2*gutter, sheetSize=tileSize*4
+
+function printSheet(T,seed) {
+  const random=seedRandom(seed^0x4e414352)
+  const data=new Uint8Array(sheetSize*sheetSize*4)
+  function tile(name,pixel) {
+    const index=prints.indexOf(name), ox=(index%4)*tileSize, oy=(index>>2)*tileSize
+    for (let j=0;j<tileSize;j++) for (let i=0;i<tileSize;i++) {
+      // Three pixels of bleed keep the miniatures separate under minification.
+      const x=(2*i+1-tileSize)/printSize, y=(2*j+1-tileSize)/printSize, noise=random()
+      const c=pixel(x,y,noise)
+      if (c==null) continue
+      const k=4*(ox+i+sheetSize*(oy+j)), grain=1-.067*noise
+      data[k]=(c>>16)*grain
+      data[k+1]=((c>>8)&255)*grain
+      data[k+2]=(c&255)*grain
+      data[k+3]=255
+    }
+  }
+  function blend(a,b,f) {
+    f=Math.max(0,Math.min(1,f))
+    const g=1-f
+    return ((g*(a>>16)+f*(b>>16))<<16) | ((g*((a>>8)&255)+f*((b>>8)&255))<<8) |
+      (g*(a&255)+f*(b&255))|0
+  }
+  // A faded instant print from before the flight. Two figures on a
+  // breakwater, looking across a copper sea towards the distant ranges.
+  tile('home',(x,y,noise)=>{
+    const sun=-.38, dusk=0xffbd7e, water=-.134
+    const shore=-.69+.183*x+.034*Math.sin(13*x)+noise*.024
+    if (y<shore || (x>-.29&&y<-.536)) return 0x0c2028
+    for (const s of sides) {
+      const u=x-.142-.109*s, v=y+.30+s*.024
+      if (u*u+v*v<.0026 || (v<-.042 && v>-.3 && Math.abs(u)<.042-.1*v)) return 0x16232a
+    }
+    if (y<water) {
+      const light=Math.max(0,1-Math.abs(x-sun+(noise-.5)*.16)/(.093-.244*y))
+      return blend(0x2f586d,dusk,.41*(y+1)+light*(.67+.28*Math.sin(179*y))+.14*noise)
+    }
+    for (let i=0;i<3;i++) {
+      const a=x+i*1.17
+      const ridge=.219*Math.abs(x)+.108*i-.288+.083*Math.sin(6*a)+.036*Math.cos(19*a)+.042*noise
+      if (y<ridge) return [0x152f3e,0x345061,0x696a72][i]
+    }
+    const r=Math.hypot(x-sun,y-.321)
+    if (r<.154) return 0xfff6ca
+    const cloud=.068*Math.sin(34*y+2.4*x)+.058*Math.sin(41*y-1.5*x)
+    return blend(blend(0xffc686,0x315979,y+.06+cloud),0xffdc99,.038/(r+.015))
+  })
+  // A cutaway flange, five windows through to the windings and an
+  // eccentric orange index. Only the take-up reel is still running.
+  tile('reel',(x,y,noise)=>{
+    const r=Math.hypot(x,y), a=Math.atan2(x,y)
+    if (r>.99) return
+    if (r>.921||Math.abs(r-.306)<.027) return 0xdfe5db
+    if (r>.846||r<.112) return 0x172128
+    if (x>.68 && Math.abs(y)<.074) return ochre
+    if (r>.34&&r<.785&&Math.cos(5*a+.424)>-.14+12*(r-.572)**2) {
+      return blend(0x291e1d,0x895633,.32+.26*Math.sin(r*164)+.14*noise)
+    }
+    if (r<.26 && Math.cos(6*a)>.31) return 0x323c42
+    return blend(0x606d73,0xd6d8cf,.545+.3*Math.sin(2*a)+.15*Math.cos(142*r))
+  })
+  tile('dial',(x,y)=>{
+    const r=Math.hypot(x,y), a=Math.atan2(x,y)
+    if (r>.995) return
+    if (r>.928||r<.09) return rubber
+    if (Math.abs(a)<2.38 && r>.588 && r<.879) {
+      if (a<-1.69&&r>.687) return oxide
+      if (Math.cos(40*a)>.48&&(r>.721||Math.cos(8*a)>.92)) return soot
+    }
+    if (y<-.387&&y>-.514&&Math.abs(x)<.246) return slate
+    return 0xe2dec9
+  })
+  tile('perforations',(x,y)=>{
+    const v=(y+2)*9, u=(x+2)*10+.5*(Math.floor(v)%2)
+    const d=(u%1-.5)**2+(v%1-.5)**2
+    return d<.125?0x0a1419:d<.176&&v%1<.5?0x717c7e:iron
+  })
+  tile('serial',(x,y,noise)=>{
+    if (noise<.033 || Math.abs(y)>.925) return
+    if (x<-.617) return y>.52?soot:ochre
+    if (y>.535) return x>.54?oxide:iron
+    if (y<-.55) return Math.cos(127*x)>-.21?rubber:tile
+    return Math.sin(Math.floor(x*53)*37)>.02?soot:0xd2cdb8
+  })
+  tile('caution',(x,y)=>{
+    const border=Math.min((.937-y)*.535-Math.abs(x),y+.72)
+    if (border<0) return
+    if (border<.081 || (Math.abs(x)<.074 && Math.abs(y+.062)<.33) ||
+      x*x+(y+.51)**2<.0069) return soot
+    return ochre
+  })
+  tile('screw',(x,y)=>{
+    const r=x*x+y*y
+    if (r>1) return
+    if (r>.61||Math.abs(x*.77+y*.64)<.143) return soot
+    return blend(0x485459,0xc5c5b8,.55+.4*y-.23*x)
+  })
+  tile('scrape',(x,y,noise)=>{
+    const v=19*y+1.1*x+4*noise
+    if (x*x+y*y+noise*.44<1 && Math.sin(v)>.66 && Math.cos(x*31+v)>.11) return 0xc5b9a2
+  })
+  tile('sole',(x,y,noise)=>{
+    const edge=x*x*(y<-.38?1.6:1)+y*y*.74+noise*.34
+    if (edge>.974 || noise<.24 || (y<-.11&&y>-.31)) return
+    if (Math.abs(x)>.604 || Math.sin((y-.16*Math.abs(x))*29)>.16) return 0x978e80
+  })
+  tile('stain',(x,y,noise)=>{
+    const r=Math.hypot(x,y)
+    if (Math.abs(r-.74)<.041+.09*noise && x+.38*y<.71) return 0x44251b
+    if ((x+.48)**2+(y-.51)**2<.036*noise) return 0x6b3823
+  })
+  tile('webbing',(x,y)=>Math.abs(x)>.79?rubber:Math.sin(197*y+2*x)>.22?0x99a5ab:0x687981)
+  tile('paper',(x,y,noise)=>{
+    if (Math.abs(x)>.97+noise*.046 || y<-.91-noise*.128) return
+    const fold=.5+.4*Math.sin(y*5-x*4)+noise*.1
+    if (y>.677 && x<.345) return 0x898e84
+    if (Math.sin(y*43)>.74 && x>-.882&&x<.65+.214*Math.sin(8*y)) return 0x85867b
+    return blend(0xb6b09d,0xe4e0c9,fold)
+  })
+  tile('flaking',(x,y,noise)=>{
+    if (Math.abs(y)>.65+.257*Math.sin(25*x)+.241*noise || noise<.084) return
+    return Math.cos(16*x-1.75*y)>.15?0xffb444:0x212a2f
+  })
+  tile('foil',(x,y,noise)=>{
+    if (Math.abs(x)>.891+.11*noise||Math.abs(y)>.952+noise*.06) return
+    return blend(0x7d8789,0xd5d1bb,.5+.245*Math.sin(x*33+y*4)+.25*noise)
+  })
+  tile('meter',(x,y)=>{
+    if (x<-.94||y<-.7) return 0x627775
+    if (Math.abs(y-.58*Math.sin(18*x)*Math.cos(6*x))<.091) return ice
+    return Math.cos(34*x)>.96||Math.cos(14*y)>.95?0x436066:0x0c1e25
+  })
+  tile('seal',(x,y,noise)=>{
+    const r=Math.hypot(x,y)
+    if (r>.941 || noise<.122) return
+    if (Math.abs(r-.79)<.051 || Math.abs(y)<.182) return 0xb05937
+    return 0xc6c09f
+  })
+  const map=texture(T,sheetSize,sheetSize,data)
+  map.colorSpace=T.SRGBColorSpace
+  return map
+}
+
 function finishes(T,seed) {
   const random = seedRandom(seed)
   const n=128, plate=new Uint8Array(n*n*4), spot=new Uint8Array(n*n*4).fill(255)
@@ -90,7 +240,7 @@ function finishes(T,seed) {
   }
   const grain=texture(T,n,n,plate), halo=texture(T,n,n,spot), shade=texture(T,n,n,shadow)
   grain.wrapS=grain.wrapT=T.RepeatWrapping
-  const {map,glyphs}=stencil(T)
+  const {map,glyphs}=stencil(T), sheet=printSheet(T,seed)
   const basic = settings => new T.MeshBasicMaterial({vertexColors:true, ...settings})
   const flare = () => basic({map:halo, transparent:true, depthWrite:false, blending:T.AdditiveBlending})
   // The landscape's helmet spotlight must still rake across the walls.
@@ -98,27 +248,37 @@ function finishes(T,seed) {
   // light sources and substitute our local light bake for the sky fill.
   const indoorLights=T.ShaderChunk.lights_fragment_begin.replace(/NUM_(DIR|SUN|HEMI|POINT)_LIGHTS/g,'0')
   const power={value:1}
-  function indoor() {
-    const m=new T.MeshLambertMaterial({vertexColors:true, map:grain})
+  function indoor(ink=false) {
+    const m=new T.MeshLambertMaterial({vertexColors:true, map:ink?sheet:grain, alphaTest:ink ? .37 : 0})
     m.onBeforeCompile=shader=>{
       shader.uniforms.nacrePower=power
       shader.vertexShader=`
-        attribute vec3 nacreFixed, nacreFailing;
+        attribute vec3 nacreFixed, nacreFailing, nacreDirection;
         uniform float nacrePower;
-        varying vec3 vNacreLight;
+        varying vec3 vNacreLight, vNacreDirection;
       `+shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         vNacreLight = 8.0 * (nacreFixed*nacreFixed + nacrePower*nacreFailing*nacreFailing);
+        vNacreDirection = normalMatrix * nacreDirection;
       `)
-      shader.fragmentShader='varying vec3 vNacreLight;\n'+shader.fragmentShader
+      // A single broad lobe for the brushed metal. The direction is baked,
+      // but the highlight moves with the observer under each fixture.
+      shader.fragmentShader='varying vec3 vNacreLight, vNacreDirection;\n'+shader.fragmentShader
         .replace('#include <lights_fragment_begin>',indoorLights)
-        .replace('#include <lights_fragment_end>','reflectedLight.indirectDiffuse = diffuseColor.rgb * vNacreLight;')
+        .replace('#include <lights_fragment_end>',`
+          vec3 beam = vNacreDirection * inversesqrt(max(.001, dot(vNacreDirection,vNacreDirection)));
+          vec3 bisector = normalize(beam + 1.001 * normalize(vViewPosition));
+          float gleam = pow(max(0., dot(normal, bisector)), 32.) * max(0., dot(normal, beam));
+          reflectedLight.indirectDiffuse = diffuseColor.rgb * vNacreLight;
+          reflectedLight.indirectDiffuse += .087 * gleam * min(vec3(1.6), vNacreLight);
+        `)
     }
     return m
   }
   const materials = {
     shell:new T.MeshStandardMaterial({vertexColors:true, map:grain, metalness:.23, roughness:.72}),
-    cabin:indoor(), specimen:indoor(), impeller:indoor(), lettering:basic({map, alphaTest:.32}),
+    cabin:indoor(), specimen:indoor(), impeller:indoor(), lettering:basic({map, alphaTest:.31}),
+    inlay:indoor(true), takeup:indoor(true),
     shade:basic({map:shade, transparent:true, depthWrite:false, opacity:.78}),
     glass:basic({transparent:true, depthWrite:false, opacity:.13}),
     halo:flare(), flutter:flare(), response:flare(),
@@ -171,19 +331,25 @@ function groundShadow(T,root,materials) {
   root.add(mesh)
 }
 
-// Store the two power circuits separately, using a square root curve to
-// keep detail in the shadows at six bytes per vertex. The glow and the
-// light it casts die together, without modulating the suit's own beam.
+// Store the two power circuits separately, with a square root curve for
+// detail in the shadows and three signed bytes for the incident direction.
+// The glow and its light die together, independently of the suit's beam.
 const encode = value => Math.min(255,Math.round(255*Math.sqrt(value/8)))
-function illuminate(p,n,lamps,fixed,variable,i) {
+function illuminate(p,n,lamps,fixed,variable,direction,i) {
   const sky = .11+.055*n.y
   let r=sky*.72, g=sky, b=sky*1.16, dr=0, dg=0, db=0
+  let x=0, y=0, z=0
   for (const lamp of lamps) {
     const dx=lamp.x-p.x, dy=lamp.y-p.y, dz=lamp.z-p.z
     const d2=dx*dx+dy*dy+dz*dz
     if (d2 >= lamp.limit) continue
-    const dot=(n.x*dx+n.y*dy+n.z*dz)/Math.sqrt(d2+.04)
+    const inv=1/Math.sqrt(d2+.04)
+    const dot=(n.x*dx+n.y*dy+n.z*dz)*inv
     const k=(.15+Math.max(0,dot))*(1-d2/lamp.limit)**2/(1+.34*d2)
+    const weight=(lamp.r+lamp.g+lamp.b)*k*inv
+    x+=dx*weight
+    y+=dy*weight
+    z+=dz*weight
     if (lamp.unstable) {
       dr += lamp.r*k
       dg += lamp.g*k
@@ -202,6 +368,10 @@ function illuminate(p,n,lamps,fixed,variable,i) {
   variable[i]=encode(dr*edge)
   variable[i+1]=encode(dg*edge)
   variable[i+2]=encode(db*edge)
+  const q=127/Math.sqrt(x*x+y*y+z*z+.012)
+  direction[i]=x*q
+  direction[i+1]=y*q
+  direction[i+2]=z*q
 }
 
 // One indexed mesh per finish or independently dimmable circuit. Keep the
@@ -211,10 +381,11 @@ function workshop(T, root, paint, colliders) {
   const up=new T.Vector3(0,1,0), dir=new T.Vector3(), size=new T.Vector3()
   const rotation=new T.Quaternion(), euler=new T.Euler()
   let frame=new T.Matrix4(), skin='cabin'
-  function at(x,y,z,yaw,draw,pitch=0) {
+  function at(x,y,z,yaw,draw,pitch=0,roll=0) {
     const before=frame
     frame=before.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z))
     if (pitch) frame.multiply(new T.Matrix4().makeRotationX(pitch))
+    if (roll) frame.multiply(new T.Matrix4().makeRotationZ(roll))
     draw()
     frame=before
   }
@@ -245,8 +416,8 @@ function workshop(T, root, paint, colliders) {
   }
   // Rolled edge on the working face of pressed panels. Keep each facet's
   // own normals so the bevel catches a moving beam even in a dark aisle.
-  function plate(c,x,y,z,w,h,d) {
-    const geo=shape('plate'+w+'/'+h+'/'+d,()=>{
+  function plate(c,x,y,z,w,h,d,recessed=false) {
+    const geo=shape('plate'+w+'/'+h+'/'+d+'/'+recessed,()=>{
       const xyz=[], index=[]
       const cut=Math.min(.093,w*.13,h*.13), lip=Math.min(.029,d*.42,cut*.43)
       function outline(a,b,z) {
@@ -259,14 +430,14 @@ function workshop(T, root, paint, colliders) {
         for (let i=2;i<points.length;i++) index.push(v,v+i-1,v+i)
       }
       const back=outline(w/2,h/2,-d/2)
-      const rim=outline(w/2,h/2,d/2-lip)
+      const rim=outline(w/2,h/2,recessed?-d/2:d/2-lip)
       const front=outline(w/2-lip,h/2-lip,d/2)
       for (let i=0;i<8;i++) {
         const j=(i+1)%8
-        facet(back[i],back[j],rim[j],rim[i])
+        if (!recessed) facet(back[i],back[j],rim[j],rim[i])
         facet(rim[i],rim[j],front[j],front[i])
       }
-      facet(...back.reverse())
+      if (!recessed) facet(...back.reverse())
       facet(...front)
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
@@ -277,17 +448,38 @@ function workshop(T, root, paint, colliders) {
     rotation.identity()
     stamp(c,geo,x,y,z,1,1,1)
   }
-  function quilt(c,x,y,z) {
-    const cloth=shape('blanket',()=>{
-      const g=new T.BoxGeometry(1.624,.129,.852,20,1,8)
+  function quilt(c,x,y,z,empty) {
+    // One continuous piece of cloth drapes over the mattress edge. On
+    // the last berth the top has been pulled away from the pillow.
+    const cloth=shape('blanket'+empty,()=>{
+      const g=new T.PlaneGeometry(1.67,.895,20,10).rotateX(-half)
       const p=g.attributes.position
       for (let i=0;i<p.count;i++) {
-        if (p.getY(i)<0) continue
         const u=p.getX(i), v=p.getZ(i)
-        const fullness=Math.min(1,Math.max(0,(u+.16)*3.1))
-        const fold=.027*Math.sin(18*u+5*v)+.012*Math.cos(13*v-u*4)
-        const roll=.041*(v/.426)**8 + .022*(u/.812)**10
-        p.setY(i,p.getY(i)+fullness*fold-roll)
+        const pulled=empty?smooth(-u+.43)*smooth(v+.66):0
+        const fold=.031*Math.sin(16*u-8*v)+.019*Math.cos(15*v-u*6)
+        const hem=(v/.4475)**10, end=(u/.835)**12
+        const mound=pulled*(.212+.094*Math.sin(10*u+6*v))
+        p.setXYZ(i,u+.52*pulled,.072+fold+mound-.13*hem-.087*end,
+          v+.025*Math.sin(9*u)+.048*pulled)
+      }
+      g.computeVertexNormals()
+      return g
+    })
+    rotation.identity()
+    stamp(c,cloth,x,y,z,1,1,1)
+  }
+  function curtain(c,x,y,z,folds,tied) {
+    const cloth=shape('curtain'+folds+tied,()=>{
+      const g=new T.PlaneGeometry(1,1,folds*4,5)
+      const p=g.attributes.position
+      for (let i=0;i<p.count;i++) {
+        const u=p.getX(i)+.5, v=p.getY(i)+.5
+        const grip=tied?Math.exp(-19*(v-.39)**2):0
+        const width=folds*.139*(1-.53*grip)
+        const ripple=Math.sin(tau*folds*u+.51*v)
+        p.setXYZ(i,-width*(1-u),.877*v+.034*ripple*(1-v)+.034*grip,
+          (.051-.02*grip)*ripple+.027*Math.sin(v*pi))
       }
       g.computeVertexNormals()
       return g
@@ -298,6 +490,9 @@ function workshop(T, root, paint, colliders) {
   function face(c,x,y,z,w,h,pitch=0,yaw=0,roll=0,slot) {
     rotation.setFromEuler(euler.set(pitch,yaw,roll,'YXZ'))
     stamp(c,plane,x,y,z,w,h,1,slot)
+  }
+  function print(name,x,y,z,w,h,tint=0xffffff,pitch=0,yaw=0,roll=0,layer='inlay') {
+    face(light(tint,1,layer),x,y,z,w,h,pitch,yaw,roll,prints.indexOf(name))
   }
   function ball(c,x,y,z,rx,ry=rx,rz=rx) {
     rotation.identity()
@@ -313,6 +508,12 @@ function workshop(T, root, paint, colliders) {
     const id='c'+sides+'/'+(end/r)
     const geo=shape(id,()=>new T.CylinderGeometry(end/r,1,1,sides))
     stamp(c,geo,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,length,r)
+  }
+  function cable(c,r,...points) {
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+    const geo=shape(curve,()=>new T.TubeGeometry(curve,points.length*3,r,5,false))
+    rotation.identity()
+    stamp(c,geo,0,0,0,1,1,1)
   }
   function ring(c,x,y,z,r,wire,pitch=0,yaw=0,roll=0,arc=tau) {
     const segments=r<.17?14:r<.48?22:r<1.75?32:42
@@ -330,13 +531,13 @@ function workshop(T, root, paint, colliders) {
   }
   function text(hex,words,x,y,z,height,hand=false) {
     const ink=light(hex,1,'lettering')
-    const pitchX=height*.935
+    const pitchX=height*(hand?.856:.935)
     for (let i=0;i<words.length;i++) {
       const slot=paint.glyphs.indexOf(words[i])
       if (slot<0) continue
       const wobble=hand?Math.sin(i*4.46+y*11.5):0, size=height*(1+.065*wobble)
       face(ink,x+(i-(words.length-1)/2)*pitchX,y+height*.07*wobble,z,
-        size*1.2,size*1.6,0,0,wobble*.117,slot)
+        size*(hand?1.019:1.2),size*1.6,0,0,wobble*.117,slot)
     }
   }
   function cast(hex,x,y,z,w,h,gain,pitch=0,layer='halo') {
@@ -371,6 +572,7 @@ function workshop(T, root, paint, colliders) {
       const color=normals?new Uint16Array(vertices*3):new Float32Array(vertices*3)
       const fixed=indoor?new Uint8Array(vertices*3):null
       const variable=indoor?new Uint8Array(vertices*3):null
+      const direction=indoor?new Int8Array(vertices*3):null
       const uv=material.map?new Float32Array(vertices*2):null
       const index=vertices>65535 ? new Uint32Array(indices) : new Uint16Array(indices)
       let base=0, offset=0
@@ -383,9 +585,14 @@ function workshop(T, root, paint, colliders) {
           rgb.copy(tint).multiplyScalar(gain)
           if (normals) {
             n.fromBufferAttribute(a.normal,i).applyMatrix3(normal).normalize()
-            if (indoor) illuminate(p,n,lamps,fixed,variable,3*k)
-            uv[2*k]=(Math.abs(n.x)>.7?p.z:p.x)*.71
-            uv[2*k+1]=(Math.abs(n.y)>.7?p.z:p.y)*.71
+            if (indoor) illuminate(p,n,lamps,fixed,variable,direction,3*k)
+            if (slot===undefined) {
+              uv[2*k]=(Math.abs(n.x)>.7?p.z:p.x)*.71
+              uv[2*k+1]=(Math.abs(n.y)>.7?p.z:p.y)*.71
+            } else {
+              uv[2*k]=(slot%4*tileSize+gutter+a.uv.getX(i)*printSize)/sheetSize
+              uv[2*k+1]=((slot>>2)*tileSize+gutter+a.uv.getY(i)*printSize)/sheetSize
+            }
             n.multiplyScalar(32767).toArray(normals,3*k)
             rgb.multiplyScalar(65535)
           } else if (slot!==undefined) {
@@ -408,6 +615,7 @@ function workshop(T, root, paint, colliders) {
       if (indoor) {
         geo.setAttribute('nacreFixed',new T.BufferAttribute(fixed,3,true))
         geo.setAttribute('nacreFailing',new T.BufferAttribute(variable,3,true))
+        geo.setAttribute('nacreDirection',new T.BufferAttribute(direction,3,true))
       }
       geo.setIndex(new T.BufferAttribute(index,1))
       const mesh=new T.Mesh(geo,material)
@@ -419,7 +627,7 @@ function workshop(T, root, paint, colliders) {
     batches.clear()
     shapes.clear()
   }
-  return {at,exterior,box,plate,quilt,face,ball,pipe,ring,dish,text,cast,shadow,lamp,block,finish}
+  return {at,exterior,box,plate,quilt,curtain,face,print,ball,pipe,cable,ring,dish,text,cast,shadow,lamp,block,finish}
 }
 
 // Shared industrial fittings. Local +Z is out of a panel toward its reader.
@@ -497,7 +705,7 @@ function wall(b,x,z,yaw,length,h) {
     const count=Math.ceil(length/1.58), step=length/count
     for (let i=0;i<count;i++) {
       const u=(i+.5)*step-length/2
-      b.plate(i%4===2?slate:zinc,u,1.42,.185,step-.056,1.76,.062)
+      b.plate(i%4===2?slate:zinc,u,1.42,.185,step-.056,1.76,.062,true)
       box(iron,u,.31,.21,step-.038,.43,.13)
       box(slate,u,(h+2.34)*.5,.18,step-.052,h-2.38,.08)
       box(rubber,u,2.175,.222,step*.68,.049,.028)
@@ -542,8 +750,18 @@ function portal(b,x,z,yaw,width,h,label,back,id,high=h) {
     for (const k of [0,1]) at(0,0,0,k*pi,()=>{
       const way=k?'lift':id
       b.plate(rubber,0,3.071,.288,3.51,.59,.084)
-      box(guide(way),0,2.787,.345,3.28,.025,.016)
-      text(k?ice:ivory,k?back:label,0,3.1,.344,.194)
+      if (!k && label==='TRANSIT') {
+        // The junction is still a dozen metres away. Repeat its three
+        // headings at the lock and acknowledge the chosen route here.
+        for (const [u,room,word] of [[-1.12,'quarters','< CREW'],[0,'recorder','^ CTRL'],[1.12,'lab','LAB >']]) {
+          box(guide(room),u,2.881,.341,.963,.028,.015)
+          text(ivory,word,u,3.127,.344,.166)
+        }
+        for (const s of sides) box(slate,s*.559,3.114,.342,.028,.259,.026)
+      } else {
+        box(guide(way),0,2.787,.345,3.28,.025,.016)
+        text(k?ice:ivory,k?back:label,0,3.1,.344,.194)
+      }
       for (const s of sides) {
         box(zinc,s*jamb,1.37,.296,edge-throat-.08,2.68,.069)
         box(oxide,s*jamb,1.96,.339,edge-throat-.08,.239,.028)
@@ -624,15 +842,16 @@ function habitat(b) {
       b.cast(ice,s*1.27,.046,z,.55,1.5,.04,-half)
     }
   }
-  for (const z of [-76.53,-82,-90.55,-96.6]) {
-    lampBar(b,0,3.24,z,1.41,z< -89?0xb2d7db:ivory,z===-90.55||z===-76.53)
+  for (const z of [-76.53,-82,-92.78,-96.6]) {
+    lampBar(b,0,3.24,z,1.41,z< -89?0xb2d7db:ivory,z===-92.78||z===-76.53)
   }
   // A suspended cable drops from the failed bank clear of the helmet.
   conduit(b,rubber,.035,[-1.11,3.3,-94.4],[-1.05,2.86,-94.9],[-.86,2.55,-95.45],
     [-.59,2.51,-96.01],[-.35,2.61,-96.47],[.19,3.28,-97.08])
   airReturn(b)
-  for (const [z,gap,word,hex] of [[-83.72,0,'< HAB   ^ CTRL   LAB >',ivory],
-    [-88.25,pi,'< LAB   ^ EXIT   HAB >',ice]]) at(0,0,z,gap,()=>{
+  filterFrame(b)
+  for (const [z,gap,word,hex] of [[-83.72,0,'< CREW  ^ CTRL   LAB >',ivory],
+    [-89.11,pi,'< LAB   ^ EXIT   CREW >',ice]]) at(0,0,z,gap,()=>{
       box(iron,0,3.28,0,4.16,.57,.146)
       box(soot,0,3.28,.079,4.035,.488,.021)
       b.text(hex,word,0,3.29,.104,.177)
@@ -648,6 +867,115 @@ function habitat(b) {
     for (const d of [2.36,2.97,3.58]) at(s*d,0,-86,-s*half,()=>chevron(b,guide(id),0,0,.68))
   }
   for (const z of [-86.77,-87.37,-93.56,-94.16,-97.5]) chevron(b,guide('recorder'),0,z,.81)
+}
+
+// One sealed return duct runs up the wall, across the top of the
+// passage and back down the other side. Leave the exit sign above it.
+function filterFrame(b) {
+  const {at,box,plate}=b
+  at(0,0,-88.976,pi,()=>{
+    plate(iron,0,2.721,0,3.23,.621,.256)
+    box(soot,0,2.704,.131,3.055,.512,.091)
+    for (let i=-7;i<=7;i++) box(i%4?rubber:slate,i*.191,2.704,.228,i%4?.019:.044,.479,.071)
+    for (const s of sides) {
+      box(iron,0,2.704+s*.109,.233,2.986,.023,.054,-.23)
+      box(slate,1.651*s,2.47,.066,.154,.641,.26,0,0,-s*.62)
+    }
+  })
+  for (const s of sides) at(s*2.026,0,-90.375,-s*half,()=>{
+    plate(iron,0,1.797,0,2.42,1.091,.124)
+    box(soot,0,1.797,.065,2.266,.905,.061)
+    for (let i=-4;i<=4;i++) box(iron,0,1.797+i*.096,.127,2.245,.038,.06,-.33)
+    for (let i=-1;i<=1;i++) box(slate,.672*i,1.797,.136,.064,.934,.099)
+    b.print('serial',s*.883,1.311,.078,.315,.076)
+  })
+}
+
+// A shadow passes behind the louvres once on the way back from Control.
+// Sample the same obstruction on the three diffusers, their soft bloom
+// and the spill on the deck. Only this small colour buffer ever changes.
+function returnDuct(T,root,materials) {
+  const xyz=[], rgb=[], path=[], index=[]
+  const mint=new T.Color(0xb0ede0)
+  function strip(nx,ny,origin,across,up,first,last,gain,soft=false) {
+    const base=xyz.length/3
+    for (let j=0;j<=ny;j++) for (let i=0;i<=nx;i++) {
+      const u=i/nx, v=j/ny
+      for (let k=0;k<3;k++) xyz.push(origin[k]+u*across[k]+v*up[k])
+      const radius=(u*2-1)**2+(v*2-1)**2
+      const falloff=soft?Math.max(0,1-radius)**2:.58+.42*Math.sin(pi*v)
+      const light=falloff*gain
+      rgb.push(light*mint.r,light*mint.g,light*mint.b)
+      path.push(first+(last-first)*u,v*2-1)
+      if (i<nx && j<ny) {
+        const a=base+j*(nx+1)+i, b=a+nx+1
+        index.push(a,a+1,b+1,a,b+1,b)
+      }
+    }
+  }
+  strip(36,6,[1.475,2.486,-89.164],[-2.95,0,0],[0,.436,0],-1.475,1.475,.76)
+  strip(22,6,[1.951,1.927,-89.249],[-3.902,0,0],[0,1.554,0],-1.951,1.951,.17,true)
+  strip(20,8,[2.029,.054,-92.1],[-4.058,0,0],[0,0,4.83],-1.955,1.955,.155,true)
+  strip(16,6,[1.923,1.372,-91.474],[0,0,2.198],[0,.85,0],-3.673,-1.475,.43)
+  strip(16,6,[-1.923,1.372,-89.276],[0,0,-2.198],[0,.85,0],1.475,3.673,.43)
+  const geo=new T.BufferGeometry()
+  const color=new T.Float32BufferAttribute(rgb,3).setUsage(T.DynamicDrawUsage)
+  const original=color.array.slice()
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  geo.setAttribute('color',color)
+  geo.setIndex(index)
+  materials.duct=new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending
+  })
+  const mesh=new T.Mesh(geo,materials.duct)
+  mesh.name='Nacre / return duct'
+  mesh.renderOrder=3
+  root.add(mesh)
+
+  let armed=false, spent=false, age=-1
+  function finish() {
+    color.array.set(original)
+    color.needsUpdate=true
+    spent=true
+  }
+  return (s,dt)=>{
+    if (spent) return
+    const p=s.shore?.p
+    if (!s.evidence?.nacre || !p || !s.voyage?.outside || s.view!=='walk') {
+      armed=false
+      if (age>=0) finish()
+      return
+    }
+    if (age<0) {
+      // The coordinates are in the shore's local frame. A flyover,
+      // arriving from outside or opening the reader cannot set it off.
+      if (p[2]<-99.5) {
+        armed=p[2]>-112 && Math.abs(p[0])<7.5
+        return
+      }
+      if (!armed || p[2]>-97.8 || Math.abs(p[0])>1.52) {
+        armed=false
+        return
+      }
+      age=0
+    }
+    if (!Number.isFinite(dt) || dt<=0) return
+    age+=dt
+    if (age>=2.44) return finish()
+    // An occlusion wider than a person hesitates in the middle of the
+    // opening. Its upper edge reaches each rib slightly ahead of the rest.
+    const centre=-5.13+5.06*smooth(age/1.1)+5.2*smooth((age-1.31)/1.13)
+    for (let i=0;i<color.count;i++) {
+      const y=path[2*i+1], x=path[2*i]-centre-.225*y
+      const d=Math.abs(x+.09*y*y)-(.65+.203*y)
+      const transmission=.044+.956*smooth((d+.114)/.287)
+      const k=i*3
+      color.array[k]=original[k]*transmission
+      color.array[k+1]=original[k+1]*transmission
+      color.array[k+2]=original[k+2]*transmission
+    }
+    color.needsUpdate=true
+  }
 }
 
 // One extraction fan is seized. The other nearly stops each time the
@@ -828,33 +1156,62 @@ function tag(b,id,x,y,z) {
 }
 
 function consoleKeys(b,x,y,z,n) {
-  b.box(rubber,x,y,z,n*.074+.036,.043,.263)
+  b.box(rubber,x,y,z,n*.074+.036,.067,.263)
   for (let j=0;j<3;j++) for (let i=0;i<n;i++) {
     const c=i===n-1?(j===2?warm:oxide):j===0?slate:zinc
-    b.box(c,x+(i-(n-1)/2)*.074,y+.027,z+(j-1)*.076,.061,.031,.061)
+    b.face(c,x+(i-(n-1)/2)*.074,y+.036,z+(j-1)*.076,.061,.061,-half)
   }
 }
 
 function airlock(b) {
-  const {at,box,pipe,cast,block,text}=b
+  const {at,box,pipe,cast,block,text,print,cable}=b
   lampBar(b,0,3.37,-71.12,1.65,0xffcd91)
+  // The dust brought inside ends in a pivot at the override. There is
+  // no matching trail coming back out through the outer seal.
+  for (let i=0;i<7;i++) {
+    const t=i/6, stagger=i%2?.117:-.115
+    print('sole',.42+stagger-.994*t*t,.035,-68.45-i*.467,.155,.331,
+      i<3?0xf0deba:0xbaa78d,-half,.096+t*t*.91+stagger)
+  }
   at(-2.3,0,-71.2,half,()=>{
     block(0,.574,2.41,.772)
     box(iron,0,1.27,.472,2.36,2.41,.407)
     b.plate(tile,0,1.57,.69,2.231,1.65,.099)
     b.plate(rubber,0,1.617,.773,2.049,1.137,.097)
     box(panel,-.28,1.673,.833,1.321,.86,.039)
+    for (let i=-2;i<=2;i++) b.face(light(0x243a40),-.28,1.659+.056*i,.856,1.204,.006)
     text(coral,'NO PRESSURE',-.28,1.884,.864,.101)
     text(ice,'03:06  MIC',-.28,1.422,.866,.085)
     for (let j=0;j<17;j++) {
       const h=.035+.154*Math.max(0,Math.min(1,(11-j)/4))
-      box(j>=11?alarm:phosphor,-.812+j*.066,1.566+h/2,.865,.047,h,.011)
+      b.face(j>=11?alarm:phosphor,-.812+j*.066,1.566+h/2,.865,.047,h)
     }
     for (const y of [1.45,1.893]) {
       b.ring(zinc,.666,y,.83,.173,.028)
-      pipe(bone,[.666,y,.827],[.666,y,.853],.155,.155,18)
-      box(oxide,.644,y+.026,.869,.026,.167,.014,0,0,.9)
+      print('dial',.666,y,.854,.315,.315)
+      box(oxide,.609,y-.031,.866,.014,.147,.012,0,0,-1.056)
     }
+    text(ice,'KPA',.667,1.225,.839,.053)
+    for (const s of sides) {
+      for (const h of [1.18,2.05]) print('screw',s*.954,h,.826,.052,.052)
+      print('scrape',s*.59,2.308,.745,.719,.078)
+    }
+    print('serial',-.774,2.29,.752,.376,.093)
+    // The cut-out handle faces the arriving crew. The safety wire has
+    // been twisted off and left hanging by one end.
+    at(-1.181,0,.469,-half,()=>{
+      b.plate(slate,0,1.347,.013,.394,2.066,.054)
+      print('caution',0,2.115,.047,.244,.244)
+      box(soot,0,1.321,.057,.244,.928,.043)
+      for (const s of sides) {
+        box(zinc,.086*s,1.369,.091,.024,.682,.055)
+        for (const y of [.446,2.312]) print('screw',s*.132,y,.046,.042,.042)
+      }
+      pipe(oxide,[-.137,1.567,.137],[.137,1.567,.137],.046)
+      box(ochre,0,1.567,.181,.181,.022,.012)
+      cable(rust,.009,[.113,1.56,.143],[.153,1.315,.126],[.062,1.221,.125],[.035,1.288,.105])
+      print('serial',0,.629,.047,.289,.088)
+    })
     box(slate,0,1.009,.793,2.25,.112,.414)
     consoleKeys(b,-.31,1.083,.815,12)
     tag(b,'airlock',.742,1.014,1.002)
@@ -863,6 +1220,13 @@ function airlock(b) {
     box(alarm,0,2.452,.74,1.41,.113,.159)
     cast(coral,0,2.428,.85,3.1,1.67,.35,0,'flutter')
     b.lamp(0xff6b32,0,2.34,1.01,3.48,1.9,true)
+    for (const s of sides) {
+      const x=s<0?-1.434:1.491
+      pipe(iron,[x,.085,.307],[x,3.363,.307],.064)
+      for (const y of [.305,1.88,2.721]) pipe(zinc,[x,y,.307],[x,y+.071,.307],.079)
+    }
+    cable(rubber,.045,[-1.413,2.71,.36],[-1.264,2.944,.459],[-.642,2.913,.466],[-.41,2.431,.474])
+    b.shadow(-.12,.968,2.672,1.441)
   })
   at(2.3,0,-71.45,-half,()=>{
     block(0,.626,3.33,.771)
@@ -870,20 +1234,49 @@ function airlock(b) {
       const x=i*.634
       box(iron,x,1.31,.372,.572,2.524,.223)
       box(soot,x,.359,.652,.592,.117,.73)
-      if (i===1) continue
-      pipe(i===-2?ochre:tile,[x,.462,.711],[x,1.883,.711],.242,.242,12)
+      box(soot,x,2.321,.574,.513,.156,.218)
+      text(i===1?coral:ice,'0'+(i+3),x,2.325,.694,.092)
+      if (i===1) {
+        print('perforations',x,1.281,.49,.461,1.44)
+        cable(ochre,.025,[x-.126,2.237,.661],[x-.184,1.535,.76],
+          [x+.047,1.108,.837],[x+.131,1.329,.827])
+        pipe(zinc,[x+.131,1.315,.827],[x+.131,1.472,.827],.045)
+        box(alarm,x,2.182,.646,.224,.029,.072)
+        cast(coral,x,2.183,.721,.879,.56,.33,0,'flutter')
+        continue
+      }
+      pipe(i===-2?ochre:tile,[x,.462,.711],[x,1.883,.711],.242,.242,18)
       b.ball(i===-2?oxide:bone,x,1.881,.711,.242,.217,.242)
       for (const y of [.72,1.58]) pipe(slate,[x,y,.711],[x,y+.086,.711],.263)
+      pipe(i===-2?rust:petrol,[x,1.813,.711],[x,1.895,.711],.246,.246,16)
       pipe(zinc,[x,2.062,.711],[x,2.223,.711],.063)
+      pipe(rust,[x-.088,2.146,.72],[x+.134,2.146,.72],.044)
       b.ring(oxide,x,2.219,.711,.113,.022,half)
+      at(x,0,.711,.474,()=>{
+        b.plate(iron,0,1.205,.229,.232,.434,.057)
+        text(chalk,'O2',0,1.317,.266,.092)
+        print('serial',0,1.118,.266,.185,.073)
+        print('scrape',0,.902,.247,.093,.135)
+        for (const y of [.761,1.624]) {
+          box(rubber,0,y,.253,.128,.12,.04)
+          box(zinc,0,y,.276,.083,.077,.027)
+          print('screw',0,y,.291,.053,.053)
+        }
+        box(iron,0,.468,.196,.318,.134,.172)
+      })
+      b.shadow(x,.768,.771,.738,.421)
     }
     box(zinc,0,2.58,.599,3.38,.282,.599)
     text(0x202b30,'RESERVE AIR',0,2.593,.925,.134)
+    print('flaking',1.316,2.58,.906,.668,.155)
+    print('caution',-1.384,2.591,.91,.216,.216)
+    b.lamp(0xb1ece2,.794,2.786,1.157,2.998,1.766)
     b.shadow(0,.945,4.31,1.34)
   })
   for (const s of sides) {
     box(iron,s*1.42,3.196,-71.39,.26,.35,6.143)
     for (const z of [-69.51,-71.41,-73.31]) box(oxide,s*1.42,3.133,z,.277,.251,.143)
+    pipe(slate,[s*1.397,2.94,-74.47],[s*1.397,2.94,-68.375],.059)
   }
 }
 
@@ -894,30 +1287,36 @@ function mug(b,x,y,z) {
 }
 
 function bunks(b,x,id,z=-92,yaw=0) {
-  const {at,box,ball,pipe,shadow}=b
+  const {at,box,ball,pipe,shadow,print}=b
   at(x,0,z,yaw,()=>{
     b.block(0,1.012,2.854,1.617)
     box(iron,0,1.42,.433,2.831,2.77,.309)
     for (const s of sides) {
       box(tile,s*1.341,1.42,1.045,.163,2.77,1.33)
-      box(iron,s*1.341,1.402,1.707,.116,2.65,.054)
+      b.plate(iron,s*1.341,1.402,1.707,.142,2.65,.062,true)
+      for (const y of [.21,1.407,2.6]) print('screw',s*1.341,y,1.748,.063,.063)
     }
     box(slate,0,2.73,1.04,2.821,.213,1.47)
+    box(iron,0,2.732,1.777,2.833,.136,.056)
+    print('serial',-.929,2.733,1.813,.418,.092)
+    print('scrape',.368,2.74,1.813,1.146,.123)
     for (let k=0;k<2;k++) {
-      const y=.419+k*1.133
+      const y=.419+k*1.133, kit=id+k===6
       box(zinc,0,y,1.071,2.574,.138,1.38)
       box(rubber,0,y+.601,.612,2.53,1.031,.074)
       box(0x8e8a7d,0,y+.16,1.114,2.382,.179,.816)
       ball(bone,-.874,y+.303,1.147,.286,.131,.381)
-      b.quilt(k?petrol:rust,.332,y+.278,1.146)
-      for (let j=0;j<3;j++) box(tile,-.347+j*.083,y+.333,1.151,.028,.035,.799)
-      box(iron,.736,y+.38,1.67,1.04,.142,.044)
+      b.quilt(k?petrol:rust,.332,y+.278,1.146,kit)
+      box(iron,.736,y+.38,1.623,1.04,.089,.091)
       for (const u of [.26,1.22]) pipe(slate,[u,y,1.671],[u,y+.441,1.671],.025)
       const open=(id+k)%2===0
-      // A partly drawn acoustic curtain, with its own running track.
+      const folds=kit?5:open?3:9
+      // A privacy curtain, hurriedly tied back at the last berth.
       pipe(zinc,[-1.21,y+.99,1.696],[1.19,y+.99,1.696],.017)
-      for (let j=0;j<(open?4:12);j++) {
-        box(j%2?0x4b6469:0x354852,1.162-j*.107,y+.548,1.693,.115,.86,.092,0,j%2?.38:-.38)
+      b.curtain(kit?0x668487:0x46616c,1.205,y+.098,1.698,folds,kit)
+      for (const s of sides) {
+        box(slate,s*1.149,y+.877,1.714,.101,.361,.126,0,0,s*.81)
+        print('screw',s*1.219,y,1.776,.052,.052)
       }
       box(iron,-.875,y+.811,.688,.58,.128,.115)
       box(open?warm:bone,-.875,y+.796,.759,.451,.049,.04)
@@ -926,10 +1325,24 @@ function bunks(b,x,id,z=-92,yaw=0) {
         b.lamp(0xffb46b,-.91,y+.763,1.159,2.52,2.28)
       }
       b.text(ivory,'B-0'+(id+k),-.912,y,1.778,.077)
-      if (id+k===6) {
+      if (kit) {
         box(petrol,-.27,y,1.771,.752,.127,.036)
         b.text(ivory,'K. VALE',-.27,y,1.797,.079)
+        box(ochre,1.054,y+.493,1.765,.396,.056,.046,0,0,.117)
+        print('paper',-.47,y+.718,.663,.272,.314,0xffd9a9,0,0,.137)
+        b.cable(soot,.012,[-1.202,y+.812,1.372],[-1.11,y+.544,1.475],
+          [-.792,y+.275,1.543],[-.669,y+.187,1.622],[-.594,y+.201,1.609])
+        box(iron,-.598,y+.204,1.598,.129,.059,.061,0,0,.193)
+        box(signal,-.562,y+.216,1.631,.023,.018,.012)
+        b.lamp(0x72bbbf,.432,y+.844,1.762,2.253,1.142)
       }
+    }
+    // Flush footholds, one worn almost to bare metal.
+    for (const u of [.825,1.222]) pipe(iron,[u,.248,1.799],[u,2.651,1.799],.026)
+    for (let j=0;j<7;j++) {
+      const y=.357+j*.353
+      box(j===2?zinc:slate,1.023,y,1.797,.41,.054,.082)
+      print('webbing',1.023,y,1.842,.277,.047)
     }
     grille(b,0,.19,1.442,2.54,.258,4)
     shadow(0,1.43,4.15,1.74)
@@ -945,6 +1358,7 @@ function bunkMic(b) {
   box(warm,1.223,1.253,1.312,.223,.035,.254)
   box(alarm,1.223,1.151,1.499,.127,.04,.017)
   b.text(ivory,'MIC',.947,1.151,1.502,.064)
+  b.print('serial',1.606,1.151,1.502,.323,.081)
   for (const z of [.973,1.287]) {
     pipe(zinc,[1.628,1.237,z],[1.628,1.275,z],.137,.137,16)
     pipe(soot,[1.628,1.276,z],[1.628,1.284,z],.087)
@@ -958,8 +1372,61 @@ function bunkMic(b) {
   for (const y of [1.418,1.469,1.582]) ring(y>1.5?oxide:rubber,.95,y,1.302,.106,.016,half)
   pipe(soot,[.946,1.597,1.302],[.946,1.605,1.302],.082)
   box(ochre,.961,1.526,1.413,.062,.063,.018)
+  b.print('webbing',1.073,1.371,1.422,.098,.129,0xa88764,0,0,-.45)
   conduit(b,soot,.016,[1.854,1.15,.976],[1.912,1.16,.798],[1.914,1.362,.581],
     [1.711,1.581,.571],[1.542,1.622,.659])
+}
+
+function writingDesk(b) {
+  const {box,plate,print,cable,shadow}=b
+  box(rubber,0,.481,.616,4.135,.874,.617)
+  for (const s of sides) {
+    const x=s*1.883
+    box(iron,x,.516,1.263,.189,.786,.385)
+    plate(slate,x,.496,1.464,.152,.722,.068,true)
+    box(rubber,x,.099,1.283,.321,.146,.468)
+    shadow(x,1.294,1.062,1.374)
+    print('screw',x,.734,1.511,.063,.063)
+    print('screw',x,.237,1.511,.063,.063)
+    box(iron,s*.592,.5,1.134,.091,.825,.449)
+  }
+  for (let i=0;i<3;i++) {
+    const y=.269+i*.254, front=i===1?1.471:1.286
+    box(iron,-1.191,y,(front+.867)/2,1.158,.243,front-.867)
+    plate(i===1?zinc:slate,-1.191,y,front,1.133,.221,.065,true)
+    box(soot,-1.191,y+.021,front+.044,.432,.081,.026)
+    box(tile,-1.191,y+.048,front+.073,.367,.034,.067)
+    print('serial',-1.598,y+.016,front+.041,.208,.071)
+  }
+  plate(iron,1.183,.488,1.208,1.124,.757,.221)
+  print('perforations',1.183,.446,1.327,.942,.48)
+  for (let i=-1;i<=1;i++) box(slate,1.183+i*.376,.446,1.354,.041,.554,.064)
+  print('flaking',1.171,.776,1.328,.851,.109)
+  cable(rubber,.024,[-.454,.939,1.109],[-.316,.522,1.133],[.182,.464,1.239],[.527,.937,1.357])
+  cable(rust,.014,[-.41,.934,1.19],[-.285,.596,1.294],[.482,.818,1.341],[.554,.916,1.332])
+  box(zinc,0,.979,.961,4.194,.11,1.252)
+  box(rust,0,1.054,.971,4.088,.047,1.205)
+  for (const s of sides) {
+    box(iron,s*1.946,1.018,1.495,.222,.158,.231)
+    print('scrape',s*1.374,.99,1.593,.817,.066)
+  }
+  // The printer stopped partway through a status strip.
+  box(rubber,-.719,.961,1.585,.49,.091,.061)
+  print('paper',-.748,.762,1.647,.247,.397,0xe5e2d6,.126,0,-.132)
+  // The first sheets blew towards the cross-passage.
+  print('paper',-.423,.037,2.072,.251,.381,0xd5c4ac,-half,.292)
+  print('paper',.184,.039,2.389,.262,.377,0xffe8ce,-half,-.956)
+  print('foil',.391,.041,2.307,.172,.067,0xd2b38a,-half,.068)
+  box(phosphor,.029,.904,1.465,.716,.026,.083)
+  b.lamp(0x81cfc9,.059,.683,1.947,2.631,1.737)
+  b.cast(ice,.036,.828,1.544,1.535,.399,.163)
+  shadow(1.305,1.231,1.655,1.161,1.082)
+  shadow(-.887,1.213,.36,.346,1.083)
+  shadow(.073,1.163,1.352,.839,1.081)
+  print('stain',-1.086,1.082,1.246,.242,.253,0xffffff,-half)
+  print('scrape',-1.36,1.082,1.515,.687,.103,0xe1c096,-half)
+  b.pipe(ochre,[-.624,1.093,.955],[-.511,1.093,1.278],.012)
+  b.pipe(soot,[-.511,1.093,1.278],[-.505,1.093,1.296],.012,.002)
 }
 
 function quarters(b) {
@@ -1012,31 +1479,44 @@ function quarters(b) {
   // lit by a task light. On the second sheet the names have given way.
   at(-16.5,0,-85.1,half,()=>{
     block(0,.927,4.196,1.39)
-    box(iron,0,.498,.771,4.135,.896,.904)
-    box(zinc,0,.979,.961,4.194,.11,1.252)
-    box(rust,0,1.054,.971,4.088,.047,1.205)
+    writingDesk(b)
     box(soot,0,1.936,.439,3.91,1.54,.178)
     box(0x50473c,0,1.94,.538,3.78,1.415,.036)
-    box(bone,-1.046,1.943,.587,.893,1.065,.053)
-    box(0x162534,-1.046,2.008,.621,.794,.796,.021)
-    pipe(petrol,[-1.041,2.022,.638],[-1.041,2.022,.643],.286,.286,28)
-    pipe(0xdd9b52,[-.9,2.16,.645],[-.9,2.16,.654],.112,.112,18)
-    box(ochre,-1.066,2.47,.64,.296,.055,.043,0,0,-.13)
-    text(soot,'HOME',-1.046,1.503,.637,.069)
+    at(-1.132,1.961,.587,0,()=>{
+      box(bone,0,0,0,.965,1.119,.043)
+      b.print('home',0,.066,.028,.88,.86)
+      b.print('foil',-.29,.535,.04,.291,.096,0xf7e4c6,0,0,.21)
+      b.print('seal',.317,-.434,.031,.19,.19)
+      text(soot,'HOME',-.187,-.454,.037,.069,true)
+    },0,-.049)
     for (const s of sides) {
       const x=.051+s*.338
-      box(s>0?bone:tile,x,1.987,.588,.572,.833,.026,0,0,s*.056)
-      const stars=['SIRIUS','SABIK','SPICA','SAIPH','SADR']
-      for (let i=0;i<stars.length;i++) {
-        text(s<0||i<2?soot:rust,s<0||i<2?stars[i]:'STARS',x,2.23-i*.13,.612,.069,true)
-      }
-      ball(oxide,x,2.351,.63,.027)
+      at(x,1.985+s*.038,.587,0,()=>{
+        box(s>0?bone:tile,0,0,0,.572,.833,.026)
+        const stars=['SIRIUS','SABIK','SPICA','SAIPH','SADR']
+        for (let i=0;i<stars.length;i++) {
+          const copy=s>0&&i>=2, y=.233-i*.123
+          b.face(0x888c82,0,y-.052,.016,.509,.004)
+          text(copy?rust:0x1b3443,copy?'STARS':stars[i],-.046+i*.009,y,.022,.073,true)
+        }
+        ball(oxide,0,.366,.041,.025)
+        if (s>0) box(rust,-.019,-.251,.024,.33,.008,.003,0,0,.121)
+      },0,s*.068)
     }
     b.plate(slate,1.187,1.962,.624,1.082,1.072,.136)
     box(panel,1.187,1.962,.698,.954,.928,.039)
     text(ivory,'K. VALE',1.187,2.21,.727,.105)
     text(amber,'BUNK 06',1.187,1.718,.727,.09)
-    for (let i=0;i<5;i++) box(signal,.897+i*.136,1.967,.732,i<3?.028:.078,.13,.013)
+    b.print('meter',1.188,2.051,.723,.825,.077)
+    for (let i=0;i<5;i++) box(signal,.897+i*.136,1.919,.732,i<3?.028:.078,.074,.013)
+    for (const s of sides) {
+      b.print('screw',1.187+s*.479,1.963,.701,.036,.036)
+      b.print('screw',s*1.797,2.553,.568,.058,.058)
+      box(slate,s*1.907,2.005,.581,.061,1.449,.066)
+      box(iron,s*1.869,2.503,.887,.097,.649,.093,-1.002)
+    }
+    b.print('foil',.028,1.48,.571,.49,.129,0xb6b3a9,0,0,.157)
+    cast(ice,1.193,1.94,.761,1.344,1.386,.068)
     box(iron,0,2.744,.941,4.122,.125,1.112)
     box(warm,-.234,2.666,1.299,2.16,.057,.204)
     b.lamp(0xffbf75,-.272,2.442,1.596,4.41,4.34)
@@ -1138,7 +1618,7 @@ function reliquary(b) {
     for (let i=-3;i<=3;i++) {
       const x=i*1.187
       for (const y of [.282,.59,.898]) {
-        b.plate(i===1?petrol:tile,x,y,1.411,1.134,.27,.088)
+        b.plate(i===1?petrol:tile,x,y,1.411,1.134,.27,.088,true)
         box(iron,x,y+.018,1.464,.362,.068,.066)
       }
       if (s<0) {
@@ -1319,10 +1799,16 @@ function watchDesk(b,s) {
         const dead=s===1&&k===1
         if (!dead) {
           text(ice,k===1?'ECHO':'RELAY',0,.2,.148,.083)
-          for (let j=-8;j<=8;j++) box(k===1&&j%4===0?signal:phosphor,
-            j*.06,-.092,.146,.038,.046+.231*Math.sin(j*.577)**2,.016)
+          for (let j=-8;j<=8;j++) b.face(k===1&&j%4===0?signal:phosphor,
+            j*.06,-.092,.146,.038,.046+.231*Math.sin(j*.577+s*.32)**2)
+          b.face(light(0x32545b),0,.097,.144,1.093,.009)
         } else {
-          for (let i=-2;i<=2;i++) box(slate,.037*i,0,.145,.012,.456,.013,0,0,i*.472)
+          // The break radiates from a single point under the bezel.
+          for (const a of [-.9,-.34,.77,1.59,2.48]) {
+            const r=a<0?.19:.142
+            b.face(zinc,-.292+r*Math.cos(a),.042+r*Math.sin(a),.146,r*2,.009,0,0,a)
+          }
+          b.print('foil',.462,.322,.16,.299,.089,0xe4c2a3,0,0,-.32)
         }
       },-.231)
       consoleKeys(b,k*.643,1.122,.387,11)
@@ -1338,7 +1824,12 @@ function watchDesk(b,s) {
       box(rubber,0,.608,0,.678,.185,.689)
       box(slate,0,1.062,.311,.651,.904,.166,.138)
       box(iron,0,1.067,.394,.546,.595,.091,.139)
+      b.print('perforations',0,1.083,.451,.369,.363,0xa2b2b9,.139)
+      b.print('serial',0,.854,.423,.298,.071,0xffffff,.139)
       box(rubber,0,1.649,.39,.477,.206,.189)
+      box(slate,0,1.528,.389,.041,.241,.063)
+      if (s<0) b.cable(ochre,.018,[-.297,1.387,.387],[-.355,.756,.635],
+        [-.081,.296,.367],[.179,.836,.384])
       for (const k of sides) {
         box(zinc,k*.384,.773,.067,.07,.312,.098)
         box(soot,k*.384,.938,-.029,.117,.067,.414)
@@ -1346,6 +1837,84 @@ function watchDesk(b,s) {
       }
       b.shadow(0,0,1.687,1.691)
     })
+  })
+}
+
+const takeup=[.551,1.554,-105.522]
+function recorder(b) {
+  const {box,plate,print,pipe,ring,cast,shadow,text,cable}=b
+  b.at(0,0,-106.23,0,()=>{
+    b.block(0,0,2.936,1.694)
+    // Shock isolation feet and a slide-out service rack. A safety seal
+    // has been torn through and is still hanging from the right latch.
+    plate(rubber,0,.117,0,2.814,.171,1.517)
+    plate(iron,0,.245,0,2.749,.177,1.488)
+    plate(slate,0,.656,0,2.615,.719,1.373)
+    plate(soot,0,.639,.661,2.197,.581,.137)
+    plate(zinc,0,1.054,0,2.858,.131,1.611)
+    plate(rubber,0,1.153,0,2.352,.087,1.315)
+    print('perforations',0,.481,.742,1.965,.173)
+    for (const x of [-.671,-.349,0,.349,.671]) box(iron,x,.482,.771,.029,.212,.074)
+    plate(iron,0,.759,.739,1.952,.207,.056,true)
+    text(0xc2d6d5,'STATION RECORDER',0,.761,.774,.086)
+    print('flaking',-.012,.232,.759,1.842,.103)
+    print('scrape',-.43,1.049,.813,1.351,.088)
+    for (const s of sides) {
+      box(rubber,s*1.183,.647,.694,.188,.632,.122)
+      box(guide('recorder'),s*1.183,.673,.765,.035,.367,.03)
+      for (const y of [.384,.913]) print('screw',s*1.183,y,.763,.058,.058)
+      print('screw',s*.896,.761,.775,.058,.058)
+      plate(slate,s*1.252,.292,.677,.308,.247,.289,true)
+      box(iron,s*1.273,1.071,.605,.262,.208,.481)
+      box(white,s*1.273,1.092,.847,.186,.029,.028)
+      print('serial',s*.92,1.051,.814,.312,.08)
+      shadow(s*1.136,.531,1.636,1.641)
+    }
+    cable(rubber,.042,[-1.257,1.132,.327],[-1.37,1.098,.682],
+      [-1.361,.572,.839],[-1.252,.274,.821],[-1.173,.166,.697])
+    print('webbing',1.024,.771,.876,.133,.522,0xfa923e,0,0,-.214)
+    box(ochre,1.088,1.037,.844,.156,.076,.061,0,0,-.137)
+    print('flaking',1.176,.035,1.314,.411,.107,0xdfae78,-half,.351)
+    print('scrape',-.948,.037,1.373,1.058,.319,0xb7aca0,-half,-.262)
+
+    // Wound oxide tape under a bolted hood. One spool is empty. A loose
+    // leader hangs between the guides, even as the other reel collects.
+    plate(oxide,0,1.547,0,1.989,.737,1.083)
+    plate(ochre,0,1.554,.539,1.912,.664,.062,true)
+    plate(rubber,0,1.554,.57,1.867,.627,.106,true)
+    box(iron,0,1.926,0,1.992,.063,1.113)
+    print('scrape',-.311,1.923,.565,1.225,.043)
+    print('serial',.73,1.924,.561,.342,.045)
+    for (const s of sides) {
+      const x=s*takeup[0], y=takeup[1]
+      pipe(iron,[x,y,.621],[x,y,.697],.249,.231,24)
+      ring(zinc,x,y,.698,.223,.011)
+      print('reel',x,y,.708,.426,.426,s<0?0xa3b4b7:0xf6e4c0,0,0,.34*s,s>0?'takeup':'inlay')
+      pipe(zinc,[x,y,.709],[x,y,.743],.036,.026,8)
+      print('screw',x,y,.747,.042,.042)
+      for (const height of [1.321,1.788]) print('screw',s*.846,height,.631,.061,.061)
+      box(rubber,s*.984,1.568,.016,.102,.844,1.162)
+      cable(slate,.044,[s*1.018,1.334,.329],[s*1.152,1.34,.38],
+        [s*1.179,1.499,.384],[s*1.17,1.769,.38],[s*1.021,1.792,.329])
+      box(zinc,s*1.178,1.563,.386,.099,.259,.102)
+      pipe(iron,[s*.268,1.309,.627],[s*.268,1.309,.728],.054,.049)
+      print('screw',s*.268,1.309,.733,.07,.07)
+    }
+    cable(0x8e4729,.013,[-.496,1.366,.689],[-.276,1.266,.689],
+      [-.055,1.241,.763],[.083,1.118,.771],[.197,1.179,.729],[.276,1.266,.689],[.496,1.366,.689])
+    plate(iron,0,1.681,.637,.551,.266,.056,true)
+    box(panel,0,1.682,.671,.499,.208,.024)
+    text(ivory,'REC',.034,1.716,.694,.066)
+    b.face(signal,-.14,1.713,.695,.041,.041)
+    for (let i=-5;i<=5;i++) b.face(i<3?phosphor:warm,i*.036,1.622,.692,.022,.023)
+    tag(b,'recorder',0,1.434,.647)
+    cast(amber,0,1.627,.748,.822,.548,.072)
+    shadow(0,0,5.876,3.912)
+    cast(amber,0,.05,1.254,5.816,3.467,.126,-half)
+    b.lamp(0xffb979,-.382,2.454,1.123,4.376,3.723)
+    b.lamp(0x82c9cc,.912,1.592,1.583,2.885,1.616)
+    for (const s of sides) pipe(iron,[s*.826,5.34,0],[s*.826,3.74,0],.034)
+    lampBar(b,0,3.67,0,1.921,ivory)
   })
 }
 
@@ -1386,69 +1955,38 @@ function control(b) {
     box(iron,0,2.754,.513,6.466,5.342,.447)
     block(0,.513,6.466,.472)
     box(panel,0,2.709,.764,6.162,4.982,.118)
-    for (const r of [.52,.941,1.358,1.778,2.177]) {
-      ring(r>2?zinc:phosphor,0,2.769,.868,r,r>2?.051:.011)
+    for (const r of [.52,.941,1.358,1.778,2.103]) {
+      ring(r>2?zinc:phosphor,0,3.031,.868,r,r>2?.051:.011)
     }
     for (let i=0;i<48;i++) {
       const a=i*tau/48
-      box(i%4?phosphor:cold,2.01*Math.sin(a),2.769+2.01*Math.cos(a),.879,
-        .022,i%4?.095:.181,.021,0,0,-a)
+      b.face(i%4?phosphor:cold,1.964*Math.sin(a),3.031+1.964*Math.cos(a),.879,
+        .022,i%4?.095:.181,0,0,-a)
     }
-    box(phosphor,0,2.77,.889,.018,3.568,.014)
+    box(phosphor,0,3.031,.889,.018,3.568,.014)
     for (const s of sides) {
-      const y=2.77+.444*s
+      const y=3.224+.383*s
       box(phosphor,.539,y,.901,4.102,.017,.018)
-      text(s>0?ice:amber,(s>0?'A':'B')+' / K. VALE',-2.207,y,.958,.112)
+      b.face(panel,-2.207,y,.942,1.534,.308)
+      text(s>0?ice:amber,(s>0?'A':'B')+' / K. VALE',-2.207,y,.958,.131)
+      for (let j=0;j<20;j++) b.face(light(0x33545b),-1.177+j*.191,y-.216,.849,.014,j%5?.052:.136)
       for (let i=0;i<(s>0?3:5);i++) {
         const x=-1.05+i*.471+(i>=3?(i-2)*.213:0)
         for (let j=-2;j<=2;j++) {
           const h=(.676-.104*Math.sin(i*2.55))/(1+.85*j*j)
-          box(i<3?cold:signal,x+j*(i<3?.045:.094),y,.938,i<3?.036:.067,h,.025)
+          b.face(i<3?cold:signal,x+j*(i<3?.045:.094),y,.938,i<3?.036:.067,h)
         }
       }
     }
     text(amber,'05',-2.632,4.587,.873,.249)
     text(ice,'RX',2.632,4.587,.873,.248)
     text(ice,'NO CARRIER',0,1.563,.956,.125)
-    cast(coral,0,2.761,.995,4.778,2.486,.26,0,'response')
+    cast(ice,-.492,3.619,1.023,3.992,1.334,.11)
+    cast(coral,.929,2.841,.995,3.427,1.945,.34,0,'response')
     b.lamp(0x79bfd1,0,2.382,1.831,5.776,2.81)
   })
 
-  // Crash-protected orange data vault. A block of tape is still threaded
-  // over the two polished capstans and out through the broken copy slot.
-  at(0,0,-106.23,0,()=>{
-    block(0,0,2.936,1.694)
-    box(slate,0,.173,0,2.913,.296,1.62)
-    box(iron,0,.65,0,2.617,.812,1.421)
-    box(zinc,0,1.079,0,2.821,.126,1.609)
-    box(rubber,0,1.173,0,2.281,.084,1.287)
-    b.plate(oxide,0,1.54,0,1.962,.696,1.079)
-    box(ochre,0,1.901,0,1.987,.07,1.113)
-    box(soot,0,1.548,.545,1.761,.551,.059)
-    for (const s of sides) {
-      pipe(zinc,[s*.569,1.562,.579],[s*.569,1.562,.653],.205,.205,20)
-      pipe(soot,[s*.569,1.562,.658],[s*.569,1.562,.677],.163,.161,18)
-      for (let i=0;i<3;i++) {
-        const a=i*tau/3
-        box(zinc,s*.569+.077*Math.sin(a),1.562+.077*Math.cos(a),.684,.045,.146,.019,0,0,-a)
-      }
-      box(rubber,s*.972,1.569,.024,.097,.835,1.213)
-      conduit(b,zinc,.034,[s*1.037,1.394,.278],[s*1.196,1.394,.278],
-        [s*1.196,1.759,.278],[s*1.037,1.759,.278])
-      box(white,s*1.218,1.114,.821,.27,.039,.047)
-      box(guide('recorder'),s*1.166,.625,.749,.057,.506,.062)
-    }
-    box(ochre,0,1.353,.68,1.146,.013,.011)
-    text(ivory,'REC',0,1.692,.601,.138)
-    tag(b,'recorder',0,1.477,.58)
-    text(ivory,'STATION RECORDER',0,.761,.743,.119)
-    caution(b,0,.434,.735,1.938,.112)
-    shadow(0,0,5.876,3.912)
-    cast(amber,0,.05,1.254,5.816,3.467,.126,-half)
-    b.lamp(0xffb979,0,2.454,1.123,4.376,3.723)
-    for (const s of sides) pipe(iron,[s*.826,5.34,0],[s*.826,3.74,0],.034)
-    lampBar(b,0,3.67,0,1.921,ivory)
-  })
+  recorder(b)
 }
 
 // Aim markers sit just off the working face, in the walkable aisle. A
@@ -1474,6 +2012,7 @@ export function createOutpost(THREE, group, place, seed=7) {
   control(b)
   b.finish()
   groundShadow(THREE,root,paint.materials)
+  const duct=returnDuct(THREE,root,paint.materials)
   function pivot(layer,p) {
     const mesh=root.getObjectByName('Nacre / '+layer)
     mesh.geometry.translate(-p[0],-p[1],-p[2])
@@ -1481,6 +2020,7 @@ export function createOutpost(THREE, group, place, seed=7) {
     return mesh
   }
   const object=pivot('specimen',sample), fan=pivot('impeller',axle)
+  const spool=pivot('takeup',takeup)
   group.add(root)
 
   const m=paint.materials
@@ -1489,6 +2029,7 @@ export function createOutpost(THREE, group, place, seed=7) {
   let time=0, disposed=false
   function update(s,dt,camera) {
     if (disposed || s.paused) return
+    duct(s,dt)
     time=Number.isFinite(s.time)?s.time:time+(Number.isFinite(dt)?Math.max(0,dt):0)
     // Repeat the field kit cadence from Vesper. Three quick tests from
     // the mast, two long replies from the glass, then a long silence.
@@ -1508,6 +2049,7 @@ export function createOutpost(THREE, group, place, seed=7) {
     m.fault.color.setScalar(reserve)
     m.flutter.opacity=reserve
     fan.rotation.x=1.73*time+2.54*Math.cos(cycle)+.027*sag*Math.sin(time*17)
+    spool.rotation.z=-.442*time+.029*Math.sin(time*3.1)
     object.rotation.x=.053*Math.sin(.6*time)
     object.position.y=sample[1]+.023*Math.sin(1.401*time)+.005*tap
     const evidence=s.evidence
