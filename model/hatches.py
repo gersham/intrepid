@@ -20,8 +20,8 @@ def beam(a,b,w,drop,z,mat):
         rows.append([p+n*u+Z*(z+h) for u,h in ((-w*.5,0),(-w*.32,-drop),(w*.32,-drop),(w*.5,0))][::-1])
     sections(rows,mat,.002)
 
-def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,rise=.135,slope=0):
-    """Lift a flush plug clear of its gasket, then rotate on a captive hinge."""
+def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,slope=0):
+    """A flush plug that swings on two pinned hinges and stays on them, open or shut."""
     from mission import sheet
     # Angled forward covers pivot about their actual raked hinge line.
     p=(x+side*(w/2+.018),y,z)
@@ -30,8 +30,18 @@ def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,rise=.135,s
     m=Matrix.Identity(4);m[2][1]=slope
     with frame((x,y,z),m=m):
         sheet(cut(w+.01,d+.01,c),[cut(w-.132,d-.132,c-.052)],-.114,-.161,'black','steel')
-        rig.moving(face,key,rig.slide(0,.22*opening,(0,0,rise)),
-                   rig.turn(.20*opening,opening,(0,1,slope),side*101.),pivot=p)
+        # Two knuckles of each hinge belong to the rim, the middle one to the lid.
+        hinge=side*(w/2+.018)
+        for j in (-1,1):
+            for e in (-1,1):
+                cyl((hinge,j*d*.3+e*.131,0),.026,.1,'steel',Y,20,.002)
+                box((hinge,j*d*.3+e*.131,-.03),(.036,.1,.044),'iron',.002)
+        # The pin line is the pivot. The lid never leaves it.
+        rig.moving(face,key,rig.turn(.03*opening,opening,(0,1,slope),side*101.),pivot=p)
+        for j in (-1,1):
+            cyl((hinge,j*d*.3,0),.026,.154,'tungsten',Y,20,.002)
+            box((side*(w/2-.055),j*d*.3,.007),(.15,.154,.014),'tungsten',.002)
+            for e in (-1,1):fastener((side*(w/2-.095),j*d*.3+e*.045,.015),Z,.014)
         coat='tile' if key!='driveHatch' else 'shell'
         box((0,0,-.064),(w-.055,d-.055,.079),'iron',.013,c-.007)
         box((0,0,-.03),(w-.041,d-.041,.059),coat,.011,c)
@@ -46,8 +56,6 @@ def access_lid(x,y,z,w,d,c,key,title,code,side,stationary,opening=1.,rise=.135,s
                 box((0,0,.0006),(.108,.31,.0016),'black',0,.024)
                 box((0,0,.0016),(.078,.274,.0016),'tungsten',0,.016)
                 box((0,j*.052,.0025),(.04,.115,.001),'void',0,.012)
-            # Hinge straps, set in the skin.
-            box((side*(w*.5-.094),j*d*.3,.0008),(.092,.36,.0016),'tungsten',0,.02)
         box((-side*(w*.5-.127),0,.0008),(.03,.2,.0016),'mustard')
         size=.15 if w>1.95 else .13
         # Code over title, set small in the free aft corner.

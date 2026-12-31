@@ -207,7 +207,7 @@ def atmosphere():
             pts=wall[::-1] if rev else wall
             loft([(a,b,base-.044) for a,b in pts],[(a,b,z+b*slope-.111) for a,b in pts],'metal',.002,False)
         hatches.rack(w,d,base,Q['pitch'])
-    access_lid(x,y,z,w,d,.144,'quad','Atmosphere','UAV',-1,TRAY,.388,.154,slope)
+    access_lid(x,y,z,w,d,.144,'quad','Atmosphere','UAV',-1,TRAY,.388,slope)
     for row in range(Q['rows']):
         for column in range(Q['columns']):
             i=row*Q['columns']+column
