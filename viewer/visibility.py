@@ -18,8 +18,10 @@ def trace():
  for k,node,mesh,spots in placements(root):
   if node['name'] not in names:
    assert k==len(names);names.append(node['name'])
-  # Build the visibility set with doors open, including the outer shutters.
-  if node['extras'].get('mechanism') or node['extras'].get('payload') in ('survey','apc','freight') or node['extras']['section'].startswith(('Load / ','Roof lift / ')):continue
+  # Movable and swappable parts cannot occlude a static sightline. The
+  # controller supplies the current payload and door visibility at runtime.
+  extra=node['extras']
+  if extra.get('mechanism') or extra.get('payload') or extra['section'].startswith(('Load / ','Roof lift / ')):continue
   if any(t in node['extras']['section'] for t in (' / Doors / ','Atmosphere processors / ','Foredeck turret')):continue
   for prim,(turn,shift) in ((p,s) for p in mesh['primitives'] for s in spots):
    m=root['materials'][prim['material']]
