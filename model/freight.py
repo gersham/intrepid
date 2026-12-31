@@ -82,8 +82,10 @@ def deck(bay,x0,x1,a,b):
  holes=[contour(x+u,y+v,.3,.313,.042) for _,x,y in cells for u,v in CORNERS]
  outline=[(x0,a),(x1,a),(x1,b),(x0,b)]
  flatdeck(outline,Z0,None,grated=True)
- # A thin ceiling skin. The tubs of both mission packs hang just above it.
- prism(outline,ROOF,ROOF+(.034 if bay=='C' else .117),'iron',.006)
+ # Lap the thin centre skin over the stair bulkhead. A butt joint here
+ # opens to the underside of the forward cartridge after the edges bevel.
+ front=a-.045 if bay=='C' else a
+ prism([(x0,front),(x1,front),(x1,b),(x0,b)],ROOF,ROOF+(.034 if bay=='C' else .117),'iron',.006)
  # The vehicle lane falls away over the ramp hinge. See ramp_crest.
  lane=None
  if bay=='C':

@@ -37,7 +37,7 @@ def garage():
  roof=freight.ROOF
  freight.deck('C',-W,W,F,A)
  # High return above the viewing window and the two lateral stairheads.
- box((0,F-.073,(roof+2.5)/2),(2*W,.145,roof-2.5),'steel',.013)
+ box((0,F-.073,(roof+.018+2.5)/2),(2*W,.145,roof+.018-2.5),'steel',.013)
  for i in (-1,1):
   with frame(mirror=i):
    for a,b in ((F,ACCESS-1),(ACCESS+1,A)):
@@ -86,7 +86,8 @@ def transverse():
  # The wheel-well return ends just aft of the station line. Keep the
  # pressure skin and its recessed seams inside the 110 mm fore reveal.
  skin=a+.012
- box((0,skin+.025,Z0*.5),(10.62,.05,-Z0),'iron',.007)
+ base=Z0-.06  # Bury the bottom edge in the welded pan below the sole plates.
+ box((0,skin+.025,base*.5),(10.62,.05,-base),'iron',.007)
  for k in range(-6,7):
   x=k*.763
   fbox((x,a+.069,-1.171),.748,2.214,.018,'metal',.005,.079)
@@ -106,6 +107,8 @@ def transverse():
   light('Observation sill',(0,.061,.224),(0,1.285,-1.66),33,WW,3.614,.077)
  # Continuous lower decking in the landing and both open spaces beyond it.
  flatdeck([(-5.3,skin),(5.3,skin),(5.3,b),(-5.3,b)],Z0,ceiling=None,mat='iron')
+ # A concealed splice plate joins the two pans without raising the tread.
+ box((0,b,base),(2*W,.116,.048),'iron',.004)
  floorfield(-foot,foot,skin,b,Z0,w=.655,l=.663,mat='nonslip')
  box((0,y,2.538),(10.62,b-a,.107),'iron',.005)
  warning((0,b+.033,Z0+.0055),8,.13,.081)
@@ -116,7 +119,10 @@ def transverse():
    # The corridor makes a 90-degree turn onto the first tread.
    flatdeck([(top,a),(5.3,a),(5.3,b),(top,b)],0,ceiling=None,mat='carbon')
    floorfield(top,5.30,skin,b,0,w=.74,l=.75,mat='nonslip')
-   box((5.31,(skin+b)/2,0),(.143,b-skin,5.03),'metal',.013)
+   box((5.31,(skin+b)/2,(base+2.515)/2),(.143,b-skin,2.515-base),'metal',.013)
+   # Return the narrower stairwell into the hold wall on each side.
+   # The bottom of each jamb meets the splice below the threshold.
+   box(((5.30+W)/2,b-.049,(base+2.55)/2),(W-5.30,.136,2.55-base),'steel',.009)
    with frame((4.56,b-.059,0),turn=180):
     wallspan(-.754,.754,dark=True)
     # Painted stair arrows point inboard on both sides. The lock door

@@ -65,6 +65,35 @@ def clear():
   assert closest>=margin-1e-6
  return True
 
+def check_liner():
+ # Isolate the pressure boundary. The mission cartridge above the ceiling
+ # and the retracted undercarriage below the floor must not mask a hole.
+ from ramp_check import boxes,bvh
+ y=SHIP['bayStairs']['aft']
+ floor=SHIP['bayElevation']
+ roof=floor+SHIP['bayHeight']
+ edge=SHIP['bayWidth']/2
+ parts={'Vehicle deck / Hold','Vehicle deck / Cross stairs'}
+ skin=bvh(boxes(parts.__contains__,(-edge,y-.4,floor-.14),(edge,y+.4,roof+.07)))
+ count=0
+ def ray(origin,direction):
+  nonlocal count
+  assert skin.ray_cast(origin,direction,.55)[0] is not None,('open bay liner',origin,direction)
+  count+=1
+ # Look straight up and down, and forward across both bevels. Include
+ # the sub-millimetre seam along the face of the stair bulkhead.
+ for x in np.linspace(.01-edge,edge-.01,157):
+  for dy in (-.038,-.007,-.001,-.00025,0,.00025,.001,.007,.038):
+   for z,sign in ((roof,1),(floor,-1)):
+    for slope in (0,.5,2.5):
+     ray((x,y+dy+.125*slope,z-.125*sign),(0,-slope,sign))
+ # Check both reveals where the stairwell narrows relative to the bay.
+ for side in (-1,1):
+  for x in np.arange(5.245,edge,.004):
+   for z in np.linspace(floor+.025,roof-.025,67):
+    ray((x*side,y+.18,z),(0,-1,0))
+ print(count,'ceiling, sill and stair jamb rays stopped by the bay liner')
+
 def freight():
  from freight import RIG
  from ramp_check import bvh,boxes
@@ -107,4 +136,5 @@ if __name__=='__main__':
   data.clear();lights.clear()
   render.exterior(flight);render.interiors()
   if not clear():sys.exit(1)
+  check_liner()
   freight()
