@@ -4,7 +4,7 @@ const KIT = 'Kit · Archive'
 const vesper = ['mast', 'fossil', 'resonator']
 const nacre = ['airlock', 'quarters', 'lab', 'recorder']
 const names = {
-  mast: 'the mast', fossil: 'the fossil', resonator: 'the resonator',
+  mast: 'the mast', fossil: 'the glass seam', resonator: 'the resonator',
   airlock: 'the airlock', quarters: 'Kit’s bunk', lab: 'the lab', recorder: 'the recorder'
 }
 
@@ -22,11 +22,11 @@ function guide(s) {
     else if (!f.mast && !f.fossil) {
       next = e.nacreVia === 'lab' ? 'fossil' : 'mast'
       hint = next === 'fossil'
-        ? 'Match the lab sample at the fossil or test the mast hammer.'
-        : 'Test the mast hammer or listen through the fossil.'
+        ? 'Match the lab sample at the glass seam or check the mast.'
+        : 'Isolate the mast pulse or listen through the glass seam.'
     } else {
       next = 'resonator'
-      hint = 'Compare the reading with the resonator.'
+      hint = 'Use the survey cell at the resonator.'
     }
   } else if (s.place === 'moon') {
     if (e.nacre) next = 'lift'
@@ -36,7 +36,7 @@ function guide(s) {
     } else if (!f.quarters && !f.lab) {
       next = e.vesperVia === 'fossil' ? 'lab' : 'quarters'
       hint = next === 'lab'
-        ? 'Trace the fossil signal in the lab or try the bunk mic.'
+        ? 'Trace the glass signal in the lab or try the bunk mic.'
         : 'Match a voice in the quarters or a vibration in the lab.'
     } else {
       next = 'recorder'
@@ -65,37 +65,37 @@ function readVesper(s, id) {
 
   if (!f.resonator || (!f.mast && !f.fossil)) {
     if (f.mast && f.fossil) {
-      radio(s, ORR, 'The fossil starts to shake just as the hammer stops. Take both strips to the resonator.')
+      radio(s, ORR, 'Three short pulses down the cable. Two long waves in the glass. Try that pattern at the resonator.')
     } else if (id === 'mast') {
-      radio(s, ORR, 'Three quick taps on the mast’s test strip. Lay it over the five marks on the resonator. What’s left?')
+      radio(s, ORR, 'Three short pulses. That’s the start of our five knocks. Try the spare survey cell at the resonator.')
     } else if (id === 'fossil') {
       radio(s, ORR, f.lab
-        ? 'The Nacre lab sample gave us those same two slow pulses. Let’s try them against the resonator.'
-        : 'Two slow pulses under the fossil. Do they fit the five marks on the resonator?')
+        ? 'The Nacre lab sample gave us those same two long waves. Let’s try them against the resonator.'
+        : 'Two long waves, both running against the wind. Do they fit the marks on the resonator case?')
     } else {
-      radio(s, ORR, 'Kit Vale’s field kit. Five taps. In pencil, “Which ones are mine?” Try the mast or the fossil.')
+      radio(s, ORR, 'Kit Vale’s field kit. Five taps. In pencil, “Which ones are mine?” Try the mast or the glass seam.')
     }
     return
   }
 
   // The third site reveals a second experiment, even if both reference
-  // strips were collected before the player opened the field kit.
+  // traces were collected before the player fitted the survey cell.
   if (f.mast && f.fossil) {
     radio(s, ORR, e.vesper
-      ? 'I can read the second test now. Kit waits eleven minutes before tapping a third time. The rock waits with her.'
-      : 'Kit Vale’s field kit, trial two. She waits eleven minutes before the third tap. The rock waits with her.')
+      ? 'I can read the second test now. Kit waits eleven minutes before tapping a third time. The glass waits with her.'
+      : 'Kit Vale’s field kit, trial two. She waits eleven minutes before the third tap. The glass waits with her.')
   } else if (id === 'mast') {
-    radio(s, ORR, 'Look, the first three marks cancel out. The last two came back through the ground.')
+    radio(s, ORR, 'Look, those three peaks cancel out. The last two taps came back through the ground.')
   } else if (id === 'fossil') {
-    radio(s, ORR, 'The last two taps match the fossil. They came from below, just after Kit let go of the hammer key.')
+    radio(s, ORR, 'The last two taps match the waves in the glass. They started just after Kit cut the current.')
   } else if (f.mast) {
-    radio(s, ORR, 'Kit Vale’s field kit caught five taps. The mast made three. The last two came up through the rock.')
+    radio(s, ORR, 'Kit Vale’s field kit caught five taps. The mast sent three. The last two came up through the glass.')
   } else {
-    radio(s, ORR, 'The last two taps match the fossil. Kit Vale’s field kit says she fired the mast hammer just three times.')
+    radio(s, ORR, 'Two long knocks came through the vein. Kit Vale’s field kit says she only sent the three short ones.')
   }
   if (e.vesper) return
   e.vesper = true
-  radio(s, MARA, 'Three quick, two slow. Kit and I said goodnight through the wall that way. Her case is marked NACRE.', 'good')
+  radio(s, MARA, 'Three short, two long. Kit and I said goodnight through the wall that way. Her case is marked NACRE.', 'good')
 }
 
 function readNacre(s, id) {
@@ -107,22 +107,22 @@ function readNacre(s, id) {
       radio(s, MARA, 'That’s Kit reading her star list on the bunk mic. Hear the whistle on her S? She chipped a tooth on my bike.')
     } else if (id === 'lab') {
       radio(s, ORR, f.fossil
-        ? 'That sliver under glass has the same pulse as your fossil. We can filter it out of the recording.'
-        : 'A sliver of Vesper in a vacuum bell. Kit wired a pickup to it. We can use that trace as a filter.')
+        ? 'The speaker’s disconnected. Those two long waves are the ones you picked up in the glass on Vesper.'
+        : 'There’s the signal, even with the speaker cut. It’s coming straight off that sliver of Vesper.')
     } else if (id === 'airlock') {
       const chart = e.vesper && f.mast && f.fossil
-        ? 'Five knocks at 03:06. Vacuum at 03:17. Eleven minutes again.'
-        : 'Five kicks on the pressure chart. At 03:17 the pen hits zero.'
-      const direction = f.quarters || f.lab ? ' Set the recorder to that instant.'
+        ? 'Lock mic. Five knocks at 03:06. Vacuum at 03:17. Eleven minutes again.'
+        : 'The seal held. At 03:17 all the air was in the sample vault.'
+      const direction = f.quarters || f.lab ? ' Compare the recorder tracks.'
         : e.vesperVia === 'fossil' ? ' Try the lab pickup or the bunk mic.'
-        : ' Get a sample from quarters or the lab.'
+        : ' Check the quarters or the lab.'
       radio(s, ORR, chart + direction)
     } else if (f.airlock) {
-      radio(s, ORR, 'Two tracks marked K. VALE. I’ve set 03:17. Match one against the bunk mic or the lab pickup.')
+      radio(s, ORR, 'The second voice keeps going after 03:17. Find its match on the bunk tape or the lab pickup.')
     } else {
       radio(s, ORR, f.quarters || f.lab
-        ? 'Two tracks marked K. VALE. We have a reference. Get the time the pressure hit zero at the airlock.'
-        : 'Two tracks marked K. VALE. Use the airlock clock and a sample from the quarters or the lab to split them.')
+        ? 'I can tell the two voices apart. Check the airlock chart for the instant the last air left the room.'
+        : 'Two tracks marked K. VALE. I need a time from the airlock and a reference from quarters or the lab.')
     }
     return
   }
@@ -153,7 +153,8 @@ export function tickEvidence(s, _dt, input = {}) {
   if (e.echoAt && (!sites?.includes(e.echoAt) || s.landed === false)) e.echoAt = ''
   if (sites && s.landed !== false && !s.nav?.jumping && !s.approach?.active) {
     if (s.voyage?.outside) {
-      // Shore checks physical reach. Only accept a new site on this world.
+      // Shore checks reach, and the reader handles puzzles and replays.
+      // Only a newly recorded reading can advance the investigation.
       for (const action of Array.isArray(input?.actions) ? input.actions : []) {
         if (action?.type !== 'inspect' || !sites.includes(action.id) || e.found[action.id]) continue
         const id = action.id

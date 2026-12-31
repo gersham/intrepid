@@ -38,15 +38,15 @@ test('following the bearings solves both mysteries without collecting every clue
   assert.equal(e.next, '')
   visit(s, 'rocky')
   assert.equal(e.next, 'mast')
-  assert.match(text(frame(s, inspect(e.next))), /three quick/i)
+  assert.match(text(frame(s, inspect(e.next))), /three short/i)
   assert.equal(e.next, 'resonator')
   const vesperFix = text(frame(s, inspect(e.next)))
   assert.match(vesperFix, /Kit Vale/)
-  assert.match(vesperFix, /three quick, two slow/i)
+  assert.match(vesperFix, /three short, two long/i)
   assert.match(vesperFix, /Nacre/i)
   assert.ok(e.vesper && !e.nacre && !e.found.fossil)
   assert.equal(e.next, 'lift')
-  assert.match(e.hint, /fossil/)
+  assert.match(e.hint, /glass seam/)
 
   visit(s, 'rocky', false)
   visit(s, 'warp')
@@ -73,7 +73,7 @@ test('following the bearings solves both mysteries without collecting every clue
 
 test('late samples resolve stored traces and the optional readings change what they mean', () => {
   const s = start()
-  assert.match(text(frame(s, inspect('resonator'))), /mast or the fossil/)
+  assert.match(text(frame(s, inspect('resonator'))), /mast or the glass seam/)
   assert.equal(s.evidence.next, 'mast')
   assert.match(text(frame(s, inspect('fossil'))), /last two taps/)
   assert.equal(s.evidence.vesperVia, 'fossil')
@@ -121,7 +121,7 @@ test('a choice travels with the crew, but never locks them into one interpretati
   assert.match(chart, /03:06.*03:17.*Eleven minutes/)
   assert.equal(s.evidence.next, 'lab')
   const other = restore(s)
-  assert.match(text(frame(s, inspect('lab'))), /same pulse as your fossil/)
+  assert.match(text(frame(s, inspect('lab'))), /glass on Vesper/)
   frame(other, inspect('quarters'))
   for (const copy of [s, other]) {
     assert.equal(copy.evidence.next, 'recorder')
@@ -191,7 +191,7 @@ test('inspections require the right surface and an active excursion', () => {
 
 test('from every saved subset, following the next marker works on re-entry to either world', () => {
   const ids = [...vesper, ...nacre]
-  for (let mask = 0; mask < 1 << ids.length; mask++) {
+  for (let mask = 0; mask < 2 ** ids.length; mask++) {
     const saved = start('rocky', 'sandbox')
     for (const [i, id] of ids.entries()) {
       if (!(mask & (1 << i))) continue
@@ -233,9 +233,9 @@ test('all 5,040 discovery orders leave a usable bearing, two fixes and one retur
       const events = frame(s, inspect(id))
       assert.ok(events.length >= 1 && events.length <= 2)
       for (const line of events) {
-        assert.ok(line.type === 'log' && line.speaker && line.text.length <= 115)
+        assert.ok(line.type === 'log' && line.speaker && line.text.length <= 115, line.text)
         if (line.tone === 'good') fixes++
-        if (line.text.includes('rock waits')) trials++
+        if (line.text.includes('glass waits')) trials++
         if (line.text.includes('tenth try')) imitations++
       }
       const f = e.found
