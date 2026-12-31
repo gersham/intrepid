@@ -80,6 +80,32 @@ test('Lin can learn one specialisation for two points. Both require four points'
   assert.equal(b.options[2].modifier,h.options[2].modifier+3)
 })
 
+test('voiceprints help the ship on the stand, unspent leads help Lin open, neither can be spent twice',()=>{
+  const blank=papers(7),proof=papers(7,{ternVoice:true,ternLead:true})
+  const move=(s,path,id)=>caseFor(s,path).options.find(o=>o.id===id).modifier
+  const path=['forensics','waiver','office']
+  assert.equal(move(proof,['forensics'],'law')-move(blank,['forensics'],'law'),2)
+  assert.equal(move(proof,path,'flight')-move(blank,path,'flight'),2)
+  assert.equal(move(proof,path,'patient'),move(blank,path,'patient'))
+  assert.ok(!caseFor(proof,[...path,'flight']).options.some(o=>o.id==='flight'))
+})
+
+test('pre-revision testimony keeps its marks while new cases use revised Effect rules',()=>{
+  const s={...papers(28),mission:{result:'playing'},place:'orbit',events:[]}
+  s.voyage.docked=true
+  hear(s,'forensics')
+  hear(s,'law')
+  assert.equal(s.voyage.hearing.version,2)
+  assert.equal(caseFor(s).rounds[0].points,1)
+  delete s.voyage.hearing.version
+  assert.equal(caseFor(s).rounds[0].points,2)
+  hear(s,'office')
+  assert.equal(s.voyage.hearing.version,1)
+  assert.equal(caseFor(s).rounds[0].points,2)
+  s.voyage.hearing.version='2'
+  assert.equal(validHearing(s),false)
+})
+
 test('opposing motions end by the seventh exchange. Every ruling offers a settlement and a sealed packet',()=>{
   const results=new Set()
   for(let seed=0;seed<384;seed++){

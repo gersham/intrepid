@@ -11,6 +11,7 @@
 - Choose two people for the carrier. Lin knows Compact law. Ada reads the terrain in the dark. Tomas carries a powered splint. Kestrel can catch a perimeter alarm before it transmits.
 - Send out the probes. Tap a lit position on the chart or choose a numbered order. **L** opens field notes. Time passes only when you act. Bring the surveyors back by **18:17** to keep the warm recovery bonus.
 - The light die plus skill must reach the target. Edge keeps the higher of two light dice. Drag keeps the lower. The dark die decides how well things went. A bad throw may still give you a lead.
+- On a success, every full five over target adds two to Effect, up to four. A natural twenty adds another four. At 15–18 take one benefit. At 19 or higher choose a pair. You can halve the time spent, pass a +2 lead to the next test or isolate a voice on the empty channel. We have room for one clean recording.
 - Push once after a miss to roll both dice again. It costs two stress and another miss gets worse. At four stress you have to accept the next result. A natural one always stands.
 
 The settlement goes into charter escrow. Your trading purse stays separate. Filing **Directive 14** puts your next voyage on the relief tender’s priority list and covers its fee. Sealing the raw trace aboard cuts the time for ship and probe scans in half. Your first signed record stays with that voyage. You can replay the expedition without rewriting a flight already in progress.
@@ -37,7 +38,7 @@ Captain, the signal came in at 03:17. I had to turn down the receiver to be sure
 With a signed Tern Basin report, choose **L → Hearing** aboard ship while docked. If the clamps have already opened, another station can hear the matter under reciprocity. You can leave with **Esc** and pick up proceedings later. The hearing is optional.
 
 1. Spend two practice points on signal forensics or witness protection. Four points buy both. Your training and the evidence you brought home affect the testimony.
-2. Claim standing under Article VII or waive your costs for a sure mark. Check the courier times yourself before you challenge a receipt.
+2. Claim standing under Article VII or waive your costs for a sure mark. An unused field lead adds two to Lin’s argument. A voiceprint helps Intrepid testify. Check the courier times yourself before you challenge a receipt.
 3. The first side to four marks carries the vote. You may call each witness once. The case file keeps the statements and the score. Even a compromise leaves the rescue order in force.
 4. Settle now or carry the sealed original. A different station will pay the award and a 120 cr delivery fee. The document pouch leaves all eight freight locks available.
 

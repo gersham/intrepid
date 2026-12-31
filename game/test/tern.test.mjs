@@ -28,6 +28,92 @@ test('Action gets Edge or Drag. The Effect die stays independent and margin rais
   assert.ok(twenty.ok&&twenty.quality===19&&twenty.tier===3)
 })
 
+test('Edition 0.4 caps margin before a natural twenty and makes five a standard effect',()=>{
+  const dice={action:10,modifier:10,tn:20,effect:5}
+  assert.equal(testRoll(dice).tier,1)
+  assert.equal(testRoll({...dice,action:9}).tier,1)
+  assert.equal(testRoll(dice,1).tier,0)
+  assert.equal(testRoll({...dice,action:19,modifier:19}).quality,9)
+  assert.equal(testRoll({...dice,action:20,modifier:19}).quality,13)
+  assert.equal(testRoll({...dice,action:20,modifier:19},1).quality,15)
+})
+
+test('a strong throw offers time, a lead or evidence. Restoring any choice preserves the next dice',()=>{
+  const path='lin ada launch silt'
+  const q=play(newBasin(0),path),faces=new Set()
+  assert.deepEqual(actions(q),['continue','quick','record'])
+  assert.deepEqual(recoverBasin(basinSave(q)),q)
+  for(const id of actions(q)){
+    const f=recoverBasin(basinSave(q))
+    assert.ok(advance(f,id))
+    assert.equal(f.minutes,id==='quick'?15:30)
+    assert.equal(f.boost,id==='continue'?2:0)
+    assert.equal(!!f.marks.voice,id==='record')
+    if(f.marks.voice)assert.match(f.report.line,/ice/)
+    assert.deepEqual(recoverBasin(basinSave(f)),f)
+    play(f,'coulee',null)
+    const roll=(f.pending||f.report).roll
+    faces.add([roll.face,roll.effect].join('/'))
+    assert.equal(roll.modifier,id==='continue'?9:7)
+  }
+  assert.equal(faces.size,1)
+  const old=play(newBasin(0,1),path)
+  assert.deepEqual(actions(old),['continue'])
+  assert.equal(old.boost,2)
+  assert.deepEqual(recoverBasin(basinSave(old)),old)
+  const invalid=JSON.parse(basinSave(old))
+  invalid.route.push('record')
+  assert.equal(recoverBasin(JSON.stringify(invalid)),undefined)
+})
+
+test('the fifteen-minute trace still costs eight minutes after the half-time benefit',()=>{
+  let tried=false
+  for(let seed=0;seed<128&&!tried;seed++){
+    const q=play(newBasin(seed),'lin tomas launch west camp writ fan writLaw splint sound')
+    if(!actions(q).includes('quick'))continue
+    const before=q.minutes
+    assert.equal(q.report.minutes,15)
+    assert.ok(advance(q,'quick'))
+    assert.equal(q.minutes,before-7)
+    assert.equal(q.notes[0].at,clock(q))
+    assert.deepEqual(recoverBasin(basinSave(q)),q)
+    tried=true
+  }
+  assert.ok(tried)
+})
+
+test('two benefits on exceptional effects. The evidence can only be taken once',()=>{
+  const q=play(newBasin(7),'lin ada launch silt')
+  assert.deepEqual(actions(q),['continue','recordQuick','recordLead'])
+  for(const id of actions(q)){
+    const f=structuredClone(q)
+    assert.ok(advance(f,id))
+    assert.equal(f.minutes,id==='recordLead'?30:15)
+    assert.equal(f.boost,id==='recordQuick'?0:2)
+    assert.equal(!!f.marks.voice,id!=='continue')
+    assert.deepEqual(recoverBasin(basinSave(f)),f)
+    if(f.report)assert.ok(advance(f,'continue'))
+    assert.ok(!advance(f,'recordQuick'))
+    play(f,'camp writ fan writLaw hoist')
+    if(f.marks.voice)assert.ok(!actions(f).some(name=>name.startsWith('record')))
+    assert.deepEqual(recoverBasin(basinSave(f)),f)
+  }
+})
+
+test('a field recording and a spare lead carry through to court together',()=>{
+  const q=play(newBasin(7),'lin tomas launch silt')
+  assert.ok(advance(q,'recordLead'))
+  play(q,'camp writ fan writLaw splint return hold')
+  const s=createGame('campaign',7)
+  assert.ok(carryReport(q,s))
+  const r=loadGame(saveGame(s)).voyage.records
+  assert.ok(r.ternLead&&r.ternVoice)
+  assert.deepEqual(recoverBasin(basinSave(q)),q)
+  assert.equal(q.notes.filter(n=>n.id==='voice').length,1)
+  delete s.voyage.records.tern
+  assert.throws(()=>saveGame(s),/ship memory/)
+})
+
 test('the two locked seats and relay record survive a reload without rerolling later checks',()=>{
   const q=newBasin(27)
   assert.equal(clock(q),'12:17')

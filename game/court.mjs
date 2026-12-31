@@ -1,5 +1,5 @@
 import {seedRandom} from './math.mjs'
-import {testRoll} from './tern.mjs'
+import {testRoll,FIELD_RULES} from './tern.mjs'
 import {PORTS} from './trade.mjs'
 
 // Caldera Maritime, docket 41-C. The papers arrived by packet boat. A local
@@ -13,8 +13,10 @@ const charge=h=>h.waiver?0:h.won?180:60
 export const hearingFee=(h,courier)=>charge(h)+(courier?120:0)
 export const earned=r=>2+Number(!!r.ternTruce)+Number(!!r.directive14)
 const stamp=s=>s.voyage.signalSeed??s.seed
+// An existing docket without a rules mark predates the effect revision.
+const edition=s=>s.voyage.hearing?s.voyage.hearing.version??1:FIELD_RULES
 const liveRecords=(r,h)=>[
-  roll('flight','Call Intrepid herself','“You asked for my log. You haven’t asked me what I remember.”','Command',10+h.witness,20),
+  roll('flight','Call Intrepid herself',r.ternVoice?'The empty channel carries a second voiceprint. +2 to authenticate her testimony.':'“You asked for my log. You haven’t asked me what I remember.”','Command',10+h.witness+(r.ternVoice?2:0),20),
   roll('patient','Call Dr Novak',r.ternWarm?'She took a statement from Reyes before nightfall. +2 for the second witness.':'Reyes spent the night in surgery. Novak can speak for both of them.','Command',10+h.witness+(r.ternWarm?2:0),21),
   roll('cable','Isolate the loose cable',r.ternLog?'Original mast buffer. +3 for the signed comparison.':'Work from our two orbital recordings. The original buffer stayed on the ridge.','Investigation',9+h.data+(r.ternLog?3:0),21),
   roll('rock','Play back the test pulse',r.ternCore?'We have the intact cylinder. +3 for the sample.':'Ask Kestrel to reconstruct the bore from the landing telemetry.','Investigation',9+h.data+(r.ternCore?3:0),21,r.ternCavity?1:0),
@@ -45,8 +47,9 @@ function options(r,h,seed){
   ]
   if(!h.opened)return [
     roll('law',r.ternWrit?'Challenge the expired writ':'Invoke Compact Article VII',
-      r.ternWrit?'The writ from Camp East expired four months ago. +2 for the cancellation mark.':'Lin has standing as a Compact Legalist. Argue for the ship’s right to her own memories.',
-      'Persuasion',11+(r.ternWrit?2:0),21,1),
+      (r.ternWrit?'The writ from Camp East expired four months ago. +2 for the cancellation mark.':'Lin has standing as a Compact Legalist. Argue for the ship’s right to her own memories.')+
+      (r.ternLead?' +2 for the lead from Kestrel-4.':''),
+      'Persuasion',11+(r.ternWrit?2:0)+(r.ternLead?2:0),21,1),
     entry('waiver','Waive our legal costs','Gain one mark for certain. Forfeit the court award. A courier can still earn the delivery fee.')
   ]
   if(!h.challenge){
@@ -62,7 +65,7 @@ function options(r,h,seed){
   // side without listing a whole docket on a phone.
   return liveRecords(r,h).filter(o=>!h.used.has(o.id)).slice(0,3)
 }
-function apply(h,op,seed){
+function apply(h,op,seed,rules){
   const id=op.id
   if(!h.training){
     h.training=id
@@ -87,7 +90,7 @@ function apply(h,op,seed){
     // or rereading the docket cannot replace an awkward result.
     const rand=seedRandom(seed^Math.imul(h.rounds.length+1,0x51abe1))
     const d20=()=>1+Math.floor(20*rand())
-    die=testRoll({...op,action:d20(),other:d20(),effect:d20()})
+    die=testRoll({...op,action:d20(),other:d20(),effect:d20()},rules)
     good=die.ok
     points=good?Math.max(1,Math.min(opening?2:3,die.tier)):die.tier===0?2:1
   }
@@ -105,7 +108,7 @@ export function caseFor(s,history=s.voyage.hearing?.history||[]){
   for(const id of history){
     const op=options(r,h,seed).find(item=>item.id===id)
     if(!op)return
-    apply(h,op,seed)
+    apply(h,op,seed,edition(s))
   }
   h.options=options(r,h,seed)
   return h
@@ -114,6 +117,7 @@ export function validHearing(s){
   const f=s.voyage.hearing
   if(f===undefined)return true
   if(!f||!s.voyage.records.tern||!Array.isArray(f.history)||!f.history.length||f.history.length>9)return false
+  if(f.version!==undefined&&f.version!==1&&f.version!==FIELD_RULES)return false
   const h=caseFor(s)
   if(!h)return false
   if(h.signed!=='carry')return f.origin===undefined&&f.received===undefined
@@ -142,7 +146,7 @@ export function hear(s,id){
   const prev=s.voyage.hearing?.history||[]
   const history=prev.concat([id]),h=caseFor(s,history)
   if(!h)return
-  const f=s.voyage.hearing={history}
+  const f=s.voyage.hearing={history,version:edition(s)}
   if(h.signed==='carry')f.origin=s.place
   if(h.signed==='cash')s.trade.credits+=hearingFee(h,false)
   if(h.signed)receipt(s,docketNote(s,h))

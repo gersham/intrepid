@@ -15,6 +15,7 @@ import {playSurvey} from './play-survey.mjs'
 import {start} from '../runtime.mjs'
 import {loadStage} from '../graphics.mjs'
 import {saveGame,loadGame,step} from '../core.mjs'
+import {newBasin,basinSave} from '../tern.mjs'
 
 const W=Number(process.env.WIDTH||1280),H=Number(process.env.HEIGHT||Math.round(W*9/16))
 const ratio=1
@@ -119,6 +120,9 @@ async function loadTestStage(canvas,options){
   trackRadiance(graphics.stage.renderer)
   return graphics
 }
+// Pick a fresh field dispatch with an exceptional landing. The crew,
+// route, award and use of the recording all go through the visible orders.
+if(process.env.BASIN)window.localStorage.setItem('intrepid.2149.order41.v1',basinSave(newBasin(7)))
 const app=start(doc,{animate:false,readBinary,load:controlsOnly?testRig:loadTestStage})
 const get=()=>app.read().s
 const dispatch=(type,args={})=>app.dispatch({type,...args})
@@ -367,11 +371,13 @@ async function test(){
     }
     // A lawful stand-down and a filed report complement the browser's
     // contested recovery and private trace.
-    for(const id of 'lin tomas launch west camp writ fan writLaw splint return file bridge'.split(' ')){
-      if(doc.querySelector('#basin [data-tern=continue]'))take('continue')
-      take(id)
-    }
-    assert.ok(get().voyage.records.ternWrit&&get().voyage.records.directive14)
+    for(const id of 'lin tomas launch continue silt'.split(' '))take(id)
+    assert.equal(doc.querySelectorAll('#basin .tb-orders button').length,3)
+    take('recordLead')
+    assert.match(doc.querySelector('#basin .tb-main').textContent,/empty channel/i)
+    for(const id of 'continue camp writ continue fan writLaw continue splint continue return continue file bridge'.split(' '))take(id)
+    const r=get().voyage.records
+    assert.ok(r.ternWrit&&r.directive14&&r.ternLead&&r.ternVoice)
   }else doc.querySelector('#menus [data-action="start"]').click()
   frame()
   assert.equal(app.read().page,'')

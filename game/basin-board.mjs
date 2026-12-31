@@ -94,7 +94,7 @@ function action(op,i){
   const right=time(min)
   const line=t?'<small>'+callSign(t.who)+' · '+t.skill+' +'+t.modifier+' &nbsp; / &nbsp; TN '+t.tn+(t.edge?' · '+edge(t.edge):'')+'</small>':''
   const details=hint&&t?hint+' <em>Miss · '+t.stake+'</em>':hint
-  return btn(id,'<i>'+(i+1)+'</i><div><b>'+name+'</b>'+line+(details?'<span>'+details+'</span>':'')+'</div><strong>'+(right||'↗')+'</strong>','class="tb-action'+(id==='continue'?' tb-go':'')+'"')
+  return btn(id,'<i>'+(i+1)+'</i><div><b>'+name+'</b>'+line+(details?'<span>'+details+'</span>':'')+'</div><strong>'+(right||'↗')+'</strong>','class="tb-action'+(id==='continue'&&op.lead===undefined?' tb-go':'')+'"')
 }
 function dice(roll,test){
   const r=roll
@@ -111,7 +111,7 @@ function decision(q,ops){
       '<h2>'+(q.pending?'Take another chance?':r.heading)+'</h2>'+
       (r.roll?dice(r.roll,r.test):'')+
       (q.pending?'<p>'+r.op.name+' failed. You can push once.</p>':'<p class="tb-voice">'+r.line+'</p>')+
-      (r.roll&&!q.pending?'<p class="tb-consequence">'+effect(r.roll)+'</p>':'')+
+      (r.roll&&!q.pending?'<p class="tb-consequence">'+effect(r.roll,ops)+'</p>':'')+
       '<div class="tb-orders">'+ops.map(action).join('')+'</div>'
   }
   const [title,body]=speech(q)
@@ -121,7 +121,11 @@ function decision(q,ops){
     '<div class="tb-orders">'+ops.map(action).join('')+'</div>'+
     (test?'<small class="tb-clue">Light die + skill must reach TN. Dark die sets the cost. See field notes for the rules.</small>':'')
 }
-function effect(r){
+function effect(r,ops){
+  if(ops[0].lead!==undefined){
+    const intro=r.tier===3?'Two benefits per order.':'Choose one benefit.'
+    return intro+(ops.some(o=>o.record)?' I hear a voice on an empty channel. Record it for the hearing?':' An unused lead helps Lin open the hearing.')
+  }
   if(r.ok)return ['Rushed work · +15 min and one alert.','No additional cost.','+2 on your next field test.','Saved 15 min and +2 on your next field test.'][r.tier]
   return ['Setback · a further 15 min and one alert.','The stated cost stands.','A clue survives · +2 on your next test.','Travel time only. No added cost.'][r.tier]
 }
@@ -143,7 +147,9 @@ function notes(q){
     mini('The ship has a vote','Two people signed this charter. Captain Lin Qiao and the survey ship herself. Intrepid feels the hull as her own skin. Her mind lives behind the bridge, in Avionics.')+
     mini('No faster-than-light radio','The great machine minds govern their systems. No distant intelligence can see what we see until a courier arrives. We carry the evidence and choose who gets to read it.')+
     mini('Field tests','The light twenty-sided die plus skill must reach the target number. Edge keeps the higher of two light dice. Drag keeps the lower. A natural 20 always succeeds. A natural 1 fails and forces Effect to 1.')+
-    mini('Effect','The dark die stands alone. Gain 2 per full 5 over target, plus 4 on a natural 20. Scores of 1–5 cost extra. At 15+ you can gain a lead even on a miss. At 19+ save time too.')+
+    mini('Effect',q.version===1?'The dark die stands alone. Gain 2 per full 5 over target, plus 4 on a natural 20. Scores of 1–5 cost extra. At 15+ you can gain a lead even on a miss. At 19+ save time too.':
+      'The dark die stands alone. Gain 2 per full 5 over target, up to 4. A natural 20 adds another 4. Scores of 1–4 cost extra. A miss can still give us a lead at 15–18 or spare us a delay at 19+.')+
+    (q.version===1?'':mini('Field options','On a success at 15–18 pick one benefit. At 19+ each order combines two. Cut the operation time in half, give the next test +2 or recover a hidden voiceprint. The court accepts one original per crew. The voiceprint helps Intrepid testify. An unused lead helps Lin’s opening argument.'))+
     mini('Push and nightfall','Push a miss once for 2 stress, except a natural 1. Roll both dice again. Another miss drops one tier. At 4 stress this watch, rest. Night brings Drag unless Ada came along. A late rescue loses the hazard bonus.')+
     Object.entries(crew).map(([id,p])=>mini(p.name+' · '+p.role,p.bio)).join('')+'</div></section>'
 }

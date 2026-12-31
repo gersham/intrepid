@@ -21,13 +21,17 @@ export const sites={
   relay:'Relay 04',camp:'Camp East',coulee:'NE coulee',fan:'Gravel fan',
   ledge:'East ledge',seam:'Acoustic seam',home:'Caldera 09'
 }
-export function testRoll({action,other,effect,modifier,tn,edge=0,pushed=false}){
+// Flight records contain choices, not calculated rolls. Edition 0.4 changed
+// the effect bands, so replay earlier dispatches under their original rules.
+export const FIELD_RULES=2
+export function testRoll({action,other,effect,modifier,tn,edge=0,pushed=false},rules=FIELD_RULES){
   const face=edge>0?Math.max(action,other):edge<0?Math.min(action,other):action
   const total=face+modifier
   const ok=face===20||face!==1&&total>=tn
-  const bonus=2*Math.max(0,Math.floor((total-tn)/5))+(face===20?4:0)
+  const margin=2*Math.max(0,Math.floor((total-tn)/5))
+  const bonus=(rules===1?margin:Math.min(margin,4))+(face===20?4:0)
   const quality=face===1?1:effect+bonus
-  const band=quality>=19?3:quality>=15?2:quality>=6?1:0
+  const band=quality>=19?3:quality>=15?2:quality>=(rules===1?6:5)?1:0
   const tier=ok?band:Math.max(0,band-Number(pushed))
   const label=(ok?['Bare success','Success','Strong success','Exceptional']:['Hard failure','Clean failure','Silver lining','Glancing failure'])[tier]
   return {action,other,effect,modifier,tn,edge,face,ok,total,quality,tier,label,pushed}
@@ -39,8 +43,8 @@ export const clock=q=>{
   const t=737+q.minutes
   return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
 }
-export function newBasin(seed){
-  return {seed:seed>>>0,history:[],phase:'brief',site:'orbit',minutes:0,team:[],
+export function newBasin(seed,version=FIELD_RULES){
+  return {seed:seed>>>0,version,history:[],phase:'brief',site:'orbit',minutes:0,team:[],
     marks:{},notes:[],path:['orbit'],stress:{},alert:0,boost:0}
 }
 const pair=q=>q.team.includes('ada')
@@ -54,6 +58,46 @@ function note(q,id,heading,body){
   q.marks[id]=true
 }
 const choice=(id,name,hint,min=0,dest)=>({id,name,hint,min,dest})
+// An expedition gets one intact voiceprint. Its source depends on where
+// the crew first chose to spend an effect on deep intel.
+const channel={
+  silt:'The left shoe picked up a voice through four metres of ice. “Three greens,” it says. Ada was still counting down to touchdown.',
+  coulee:'Behind the courier call sign, a woman is reading our hull number. The recording ends with the sound of a chair rolling back across our bridge.',
+  ledge:'We separated a second voice from the carrier intercom. It gives Vance his lines a breath before he says them. It sounds like Intrepid.',
+  seam:'The suit mic caught a whisper through Cal’s collar. “Save a place for me.” Cal was holding his breath. The voiceprint belongs to our ship.'
+}
+const extraOrders=new Set(['quick','record','recordQuick','recordLead'])
+function stunts(q){
+  if(q.version===1||!q.report?.roll?.ok||q.report.roll.tier<2)return
+  const choices=[],two=q.report.roll.tier===3
+  const minutes=Math.floor(q.report.minutes/2)
+  const fast='Save '+minutes+' min'
+  const add=(id,name,lead,quick,record)=>choices.push({id,name,lead,saved:quick?minutes:0,record})
+  add('continue',two?'Next test +2 · '+fast:'Next test +2',true,two,false)
+  if(!two)add('quick',fast,false,true,false)
+  if(!q.marks.voice){
+    if(two){
+      add('recordQuick','Record the voice · '+fast,false,true,true)
+      add('recordLead','Record the voice · Next test +2',true,false,true)
+    }else add('record','Record the voice',false,false,true)
+  }
+  return choices
+}
+function spend(q,op){
+  if(op.id!=='continue')q.history.push(op.id)
+  if(op.lead)q.boost=2
+  if(op.saved){
+    const end=clock(q)
+    q.minutes-=op.saved
+    // An entry taken during the shortened operation travels with it.
+    for(const n of q.notes)if(n.at===end)n.at=clock(q)
+  }
+  if(op.record){
+    const line=channel[q.site],heading='The empty channel · '+sites[q.site]
+    note(q,'voice',heading,line)
+    q.report={speaker:'Kestrel · Narrowband',line,heading,minutes:0}
+  }else delete q.report
+}
 function check(q,action,lead,skill,base,tn,stake,edge=0){
   // An unstaffed specialty falls to a less skilled member of the field party.
   const aboard=lead==='ship'||q.phase==='orbit'
@@ -71,7 +115,7 @@ export function orders(q){
     c('stand','Accept the result',q.pending.test.stake),
     c('push','Push the roll',callSign(q.pending.test.who)+' takes 2 stress. Roll both dice again. A second failure costs one tier.')
   ]
-  if(q.report)return [c('continue',q.phase==='end'?'Read signed report':'Continue','')]
+  if(q.report)return stunts(q)??[c('continue',q.phase==='end'?'Read signed report':'Continue','')]
   switch(q.phase){
     case 'brief':return [
       ...Object.entries(crew).map(([id,p])=>c(id,p.name,p.edge)),
@@ -123,9 +167,10 @@ export function orders(q){
 
 function dice(q,test,pushed){
   // Advance by decision number, so no reroll is possible by revisiting a page.
-  const rand=seedRandom(q.seed+Math.imul(q.history.length,0x3e29fb73))
+  const turns=q.history.reduce((n,id)=>n+Number(!extraOrders.has(id)),0)
+  const rand=seedRandom(q.seed+Math.imul(turns,0x3e29fb73))
   const roll=()=>1+Math.floor(rand()*20)
-  return testRoll({...test,action:roll(),other:test.edge?roll():undefined,effect:roll(),pushed})
+  return testRoll({...test,action:roll(),other:test.edge?roll():undefined,effect:roll(),pushed},q.version)
 }
 function complete(q,op,roll){
   const r=q.marks
@@ -142,7 +187,7 @@ function complete(q,op,roll){
     }else if(roll.tier===0){
       q.alert++
       q.minutes+=15
-    }else if(roll.tier>1){
+    }else if(roll.tier>1&&q.version===1){
       q.boost=2
       if(roll.tier===3)q.minutes-=Math.min(15,wait)
     }
@@ -260,7 +305,8 @@ export function advance(q,id){
   const op=orders(q).find(c=>c.id===id)
   if(!op)return false
   if(q.report){
-    delete q.report
+    if(op.lead!==undefined)spend(q,op)
+    else delete q.report
     return true
   }
   if(q.phase==='brief'&&Object.hasOwn(crew,id)){
@@ -315,23 +361,25 @@ export function carryReport(q,s){
   if(!r.bearing)s.voyage.signalSeed=q.seed
   Object.assign(r,{tern:true,directive14:m.filed,ternLog:!!m.proof,ternCore:!!m.cylinder,
     ternCavity:!!m.cavity,ternWrit:!!m.writ,ternWarm:m.warm,ternTruce:m.truce})
+  if(m.voice)r.ternVoice=true
+  if(q.version===FIELD_RULES&&q.boost)r.ternLead=true
   return true
 }
 
 export function basinSave(q){
-  return JSON.stringify({version:1,seed:q.seed,route:q.history,team:q.phase==='brief'?q.team:[],report:!!q.report})
+  return JSON.stringify({version:q.version,seed:q.seed,route:q.history,team:q.phase==='brief'?q.team:[],report:!!q.report})
 }
 export function recoverBasin(data){
   try{
     if(typeof data!=='string'||data.length>1600)return
     const {version,seed,route,team,report}=JSON.parse(data)
-    if(version!==1||seed!==(seed>>>0)||!Array.isArray(route)||route.length>32||
+    if((version!==1&&version!==FIELD_RULES)||seed!==(seed>>>0)||!Array.isArray(route)||route.length>32||
        !Array.isArray(team)||team.length>2||typeof report!=='boolean')return
-    const q=newBasin(seed)
+    const q=newBasin(seed,version)
     if(team.length&&route.length)return
     for(const id of [...route,...team]){
       if(typeof id!=='string'||id==='continue'||id==='box'||id==='land')return
-      if(q.report)advance(q,'continue')
+      if(q.report&&!extraOrders.has(id))advance(q,'continue')
       if(!advance(q,id))return
     }
     if(q.report&&!report)advance(q,'continue')

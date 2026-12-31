@@ -127,7 +127,8 @@ export function bindCasebook(root,s,radio,make,file=0){
     observations.append(make('strong','','The silence at Tern Basin'),make('p','',!r.tern?
       'A pair of missing surveyors and twelve seconds of wind. Open the field reconstruction to recover the earlier record.':
       (r.directive14?'Directive 14 filed. The Service covers relief tender costs.':'Raw trace sealed aboard. Ship and probe scans run twice as fast.')+
-      (r.ternCore?' The entire core is aboard.':'')+(r.ternLog?' The original mast log predates the clamp.':'')+(r.ternCavity?' The cavity lies 810 m below the ledge.':'')))
+      (r.ternCore?' The entire core is aboard.':'')+(r.ternLog?' The original mast log predates the clamp.':'')+(r.ternCavity?' The cavity lies 810 m below the ledge.':'')+
+      (r.ternVoice?' The empty channel holds a second voiceprint. +2 when Intrepid testifies.':'')+(r.ternLead?' Lin has a field lead. +2 on her opening argument.':'')))
     const recovery=make('div','glass-controls'),entry=make('button','',r.tern?'Review Order 41':'Open Order 41')
     entry.type='button'
     entry.dataset.do='basin'

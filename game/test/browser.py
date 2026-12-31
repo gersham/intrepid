@@ -193,6 +193,18 @@ def run(options, browser):
         shot("roll")
         if page.locator(order + " [data-tern=push]").is_visible():
             take("push")
+        evidence = page.locator(order + " .tb-orders [data-tern^=record]")
+        if evidence.count():
+            no_overflow()
+            shot("field-options")
+            if options.basin_only:
+                page.set_viewport_size({"width": 390, "height": 844})
+                no_overflow()
+                shot("field-options-phone")
+                page.set_viewport_size({"width": options.width, "height": round(options.width * 9 / 16)})
+            evidence.first.click()
+            assert "empty channel" in page.locator(order + " .tb-main").inner_text().casefold()
+            shot("voiceprint")
         take("continue")
         take("splint")
         audible()
@@ -583,6 +595,11 @@ def run(options, browser):
                 click("#logbook [data-file='1']")
                 assert "eleven minutes earlier" in page.locator("#logbook .journal").first.inner_text()
                 shot("court-receipt")
+                minutes = page.locator("#logbook .minutes")
+                minutes.locator("summary").click()
+                assert minutes.locator(".finding").count() >= 3
+                assert "eleven minutes" in minutes.inner_text().casefold()
+                shot("court-record")
                 press("Escape")
                 shown(main.format("market"))
             press("Enter")
