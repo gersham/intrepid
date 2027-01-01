@@ -607,7 +607,9 @@ async function test(){
     action('id','orbit')
     settle()
   }
-  console.log('Verified two automatic intakes in ten environments outside and on both display walls.')
+  console.log(process.env.WORLDS==='command'
+    ? 'Verified the forward wall and intake positions across all ten bridge views.'
+    : 'Verified two automatic intakes in ten environments outside and on both display walls.')
  }
  if(process.env.SEAL){
   const tail=(name,eye,target,fov)=>{

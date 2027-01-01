@@ -118,7 +118,9 @@ node site/build.mjs --briefing-only
 node site/check.mjs
 ```
 
-Run `python studio.py locations` for the ten environments and both display walls. The same pass records the keel seal, roof airlock, docking collar, H6 units, crawler rack, supply aisle, overhead runs, starboard cartridge and freight transfer under load.
+Install the instrument painter with `npm ci --prefix game` before shooting the live bridge. `python studio.py locations --bridge` records the three seated close-ups and ten command deck views. `python studio.py locations` includes these views, the exterior and the lounge wall. The same pass records the keel seal, roof airlock, docking collar, H6 units, crawler rack, supply aisle, overhead runs, starboard cartridge and freight transfer under load.
+
+For instrument changes, print the eight bridge maps with `node model/consoles.mjs` and the orbital reference with `node model/survey.mjs` (librsvg). Both commands accept `--check` to compare the saved PNGs without changing them. The in-game instruments and the printed faces share their drawing code.
 
 The still groups include flight, landed, living, inside, sections, mission, gear, tankage and trials. The [gear portraits](cinema/gear_portrait.py) show the treads on level and broken ground. The tankage group renders the matching jacket and section views of A23C. The sections group covers the five banks and the whole ship. The locations target captures the ten viewer environments with offscreen WebGL. For the large packed Blender scenes use `python studio.py native flight landed`. The camera groups and lighting are defined in [studio.py](studio.py). Lighting probes and material maps are retrieved and verified on demand by [the texture loader](model/assets/fetch.py). A new lighting or sampling pass can produce a different print.
 
