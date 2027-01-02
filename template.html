@@ -410,7 +410,7 @@ const notes={
  dome:'Vertical sensor face · 1.82 m wide · 2.2 m projection',lockP:'Port outer hatch · passage and EVA access',lockS:'Starboard outer hatch · passage and EVA access',
  evaP:'Port suit lockers · direct airlock access',evaS:'Starboard suit lockers · direct airlock access',service:'0.8 m service runs · open to both side passages',
  bay:'14 m long · 6.6 m high · APC or 12 twenty-foot containers · transverse crane',lock:'4.68 m travel · 18 cm ground clearance · 20 cm step',
- cargoP:'Port freight hold · 4 TEU with APC · 6 TEU at capacity · 2.8 m aft hatch',cargoS:'Starboard freight hold · 4 TEU with APC · 6 TEU at capacity · 2.8 m aft hatch',
+ cargoP:'P1 · Mule-IV and trail bike   /   P2 · 2 TEU   /   P3 · receiving',cargoS:'S1 · Aegis-Wall and trail bike   /   S2 · 2 TEU   /   S3 · receiving',
  bridge:'Three stations · exits at 34.08 m · 6.72 × 1.70 m wraparound display',
  capt:'Double berth · desk · private shower and toilet',guest:'Office · two folding guest bunks · shared head across the spine',
  crew:'Single berth · private shower and toilet',crew2:'Single berth · private shower and toilet',wc:'Shared shower, toilet and basin off the spine',
@@ -482,7 +482,7 @@ const advice={
  quarters:'Three crew cabins have private heads. The guest office faces the shared shower and toilet across the spine.',
  guest:'Move both bunks through their 90° swing. The section shows the two pivots in the port wall.',
  workshop:'Both side passages lead to the stairs. The flights meet at a single landing on the vehicle deck.',
- loading:'Slide the hatches through their 100° swing to see both the plan and stern elevation change.',
+ loading:'Seal the ramp. Open the freight doors and dock the three bridges. The hoists roll inboard at station 71.14 to serve the centre lanes.',
  lift:'Move the slider to follow the doors, guide rails and step through the boarding cycle.',
  side:'The lift and ramp have independent controls. The gear is projected in its landed position.',
  arms:'Both bays carry 36 cells. Compare the original 16-cell fit or change either pack to survey equipment in the 3D viewer.',
@@ -495,7 +495,7 @@ const advice={
 // by the same controls used at the camera, so a link never stops a door or
 // berth halfway through its sweep.
 function modelView(view,room){
- const roomView={storeP1:'store',storeS1:'stores',storeP2:'supplyp',storeS2:'supplys',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'rescue',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'loadingplan',cargoS:'loadingplan',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',magazineB:'bays',probeP:'orbitalout',probeS:'orbitalprobe',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake',
+ const roomView={storeP1:'store',storeS1:'stores',storeP2:'supplyp',storeS2:'supplys',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'rescue',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'mule',cargoS:'aegis',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',magazineB:'bays',probeP:'orbitalout',probeS:'orbitalprobe',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake',
   tankP1:'wingtanks',tankP2:'wingtanks',tankS1:'wingtanks',tankS2:'wingtanks'}
  const sheetView={main:'deckplan',bay:'loadingplan',flight:'commandplan',mess:'lounge',lift:'boarding',side:'section',quarters:'quarters',guest:'guest',clinic:'med',bridge:'junction',workshop:'shopplan',loading:'loadingplan',machinery:'plant',tubes:'overhead',torches:'torchplan',scoops:'intake',refuel:canisterView?'canisters':'refuel',airframe:outerFeatures[room]?.[1]||'foredeck',arms:'magazine',rescue:'lifeboat',drones:'probeplan',tankage:tankView(tankById.get(room)),cuts:'section',gear:gearProgress>.5?'gear':'ventral'}
  const selected=view==='main' || (['drones','side'].includes(view) && room?.startsWith('probe')) || view==='tubes' || view==='torches' || view==='bridge' || view==='machinery' || (view==='workshop' && room!=='eng') || (view==='quarters' && ['capt','crew','crew2','wc'].includes(room))
@@ -505,6 +505,7 @@ function modelView(view,room){
  if(id==='loadingplan'||id==='apron'){
   if((hatchProgress>.5)!==(id==='loadingplan'))options.set('cargo',Number(hatchProgress>.5))
   if(closed)options.set('ramp','0')
+  if(view==='loading')options.set('load','freight')
  }else if(id==='boarding'){
   if(liftProgress<=.5)options.set('lift','0')
  }else if(id==='magazine'){
@@ -616,10 +617,11 @@ const movingParts={
 function drawingKey(){
  const pose={shut:closed,hatches:hatchProgress,down:liftProgress,gear:gearProgress,open:lidsOpen,small:compact,bunks:bunkProgress,jump:jumpDown,workshop:workshopDown}
  const parts=movingParts[detail]||[],base=sheetViews[detail][0]
- const changed=parts.filter(k=>pose[k]!==initialPose[k])
+ const defaults=detail==='loading'?{...initialPose,shut:true}:initialPose
+ const changed=parts.filter(k=>pose[k]!==defaults[k])
  if(!changed.length)return base
  for(const [name,[view,options={}]] of Object.entries(sheetPresets)){
-  if(view===detail&&parts.every(k=>pose[k]===(options[k]??initialPose[k])))return name==='compact-open'?'armament-16':name
+  if(view===detail&&parts.every(k=>pose[k]===(options[k]??defaults[k])))return name==='compact-open'?'armament-16':name
  }
  return base+'?'+changed.map(k=>k+'='+Number(pose[k])).join('&')
 }
@@ -636,6 +638,7 @@ function writeView(){
 }
 function openSheet(view,writeHash=true,feature=null){
  if(!Object.hasOwn(sheetViews,view))return
+ if(writeHash&&view==='loading')closed=true
  detail=view;sel=(view==='airframe'||view==='tankage'&&tankById.has(feature))?feature:null;zoom=1;px=py=0
  if(writeHash)writeView()
  draw()
@@ -644,7 +647,7 @@ function openSheet(view,writeHash=true,feature=null){
 function readHash(hash=location.hash.slice(1)){
  const [name,query]=hash.split('?'),key=name==='armament-16'?'compact-open':name
  const [view,state={}]=Object.hasOwn(sheetPresets,key)?sheetPresets[key]:[Object.keys(sheetViews).find(k=>sheetViews[k][0]===key)||'main']
- const pose={...initialPose,...state}
+ const pose={...initialPose,shut:view==='loading',...state}
  for(const [k,value] of new URLSearchParams(query)){
   const n=Number(value)
   if(!movingParts[view]?.includes(k)||!Number.isFinite(n)||n<0||n>1)continue
@@ -950,6 +953,7 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
   for(const key of ['bayHeight','cargoFore','cargoAccess','cargoEnd','cargoEdge','cargoHatches','freight','missionBays','hullHalfWidths','tailProfile','engine','stabilizers'])
    file[key]=structuredClone(defaults[key])
  }
+ file.vehicleBays??=structuredClone(defaults.vehicleBays)
  delete file.gangway;delete file.rooms.walk;delete file.rooms.void
  s=file
 });e.target.value=''}}

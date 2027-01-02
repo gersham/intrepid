@@ -34,6 +34,10 @@ function index(load) {
   return layouts.get(load);
 }
 
+// Keep every stack footprint reserved through pickup, lowering and reverse
+// seeks. This leaves both side aisles clear without changing the ship's fit.
+export const walkLoad = state => state.handling ? 'freight' : state.load;
+
 export function inside(x, z, load) {
   const {rows} = index(load);
   const row = rows[Math.floor(z)];

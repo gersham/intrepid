@@ -188,7 +188,7 @@ def overhead(g,s):
  w=g['width'];top=s>0
  h=1.059
  # A 3.5 mm reveal keeps stencil and backing in separate depth samples
- # after quantisation, including on the two-metre-wide freight doors.
+ # after quantisation across the full run of the upper leaf.
  with frame((0,.027 if top else -.027,2.129+h/2)):
   hole=glazing(0,.061,min(.791,w-.358),.342,.0174,.0196) if top else None
   for j,name in zip((1,-1),g['faces']):

@@ -13,8 +13,8 @@ const sheets=new Map([
   ['clinic','med lab'],
   ['lift','lift ride liftbutton sleeves boarding bow keel apronkeel'],
   ['workshop','shopplan workshop auxseat workbench overlook stairs crossstairs hydraulics compressor baylockP baylockS'],
-  ['vehicle-bay','bayplan hold restraints ramp crest rampfoot walkout freightentry stowage'],
-  ['loading','apron loadingplan hatches receiving freight hoists gantry'],
+  ['vehicle-bay','bayplan hold mule aegis cycles restraints ramp crest rampfoot walkout freightentry stowage'],
+  ['loading','apron loadingplan hatches receiving freight hoists gantry crossrail'],
   ['machinery','plant jump core service grating containment drivefore jumpstatus plantstatus'],
   ['engines','stern exhaust wingroot torchP torchS torchplan'],
   ['tankage','tankage tailtanks attictanks keeltanks wingtanks water'],
@@ -44,6 +44,7 @@ function sheetHash(state){
   if(sheet==='loading'||sheet==='vehicle-bay'){
     const doors=state.cargo??['hatches','receiving','loadingplan'].includes(state.id)
     const ramp=state.ramp??['hatches','receiving','loadingplan','apron','crest','rampfoot','walkout'].includes(state.id)
+    if(sheet==='loading')return ramp?'#loading?shut=0'+(doors?'':'&hatches=0'):doors?'#loading':'#loading-closed'
     return '#'+sheet+(doors ? (ramp?'':'?shut=1') : (ramp?'?hatches=0':'-closed'))
   }
   if(sheet==='lift' && !(state.lift??state.id==='boarding'))return '#lift-stowed'

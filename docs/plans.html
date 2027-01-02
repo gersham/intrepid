@@ -71,7 +71,7 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 </style><link rel="icon" href="mark.svg"></head>
 <body>
 <header><div class="brand"><svg class="logo" width="29" height="32" viewBox="0 0 32 32"><path d="M3 25 16 3 29 25 16 19Z M16 9V19M10 26L16 23 22 26" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><b id="title">Intrepid · Scout</b><span class="tag">DECK PLANS</span></div>
-<div class="links row"><a id="openModel" href="viewer/?v=7247b17ff7f5#deckplan" title="Open this area in the published 3D model">3D viewer</a><a href="./#gallery">Gallery</a><a href="./#plans">Briefing</a></div></header>
+<div class="links row"><a id="openModel" href="viewer/?v=c6d6db926471#deckplan" title="Open this area in the published 3D model">3D viewer</a><a href="./#gallery">Gallery</a><a href="./#plans">Briefing</a></div></header>
 <main>
 <nav id="views" aria-label="Drawing index"></nav>
 <section id="drawing" aria-label="Interactive deck drawing">
@@ -100,7 +100,7 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 </div>
 <p id="gateMessage"></p>
 <p id="partFacts" role="status"></p>
-<a id="partLink" href="viewer/?v=7247b17ff7f5#deckplan">View selection in 3D ↗</a>
+<a id="partLink" href="viewer/?v=c6d6db926471#deckplan">View selection in 3D ↗</a>
 </details>
 <p id="planKeys" hidden>Use the arrow keys to move between parts, then press Enter or Space to select a compartment or operate a door. The index above the drawing lists each part by name.</p>
 <svg id="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1352" role="group" aria-describedby="planKeys" aria-label="Deck plan with bow up"></svg>
@@ -120,7 +120,7 @@ const tankage={"packing":0.6,"waterFill":0.98,"pelletKgM3":1700,"waterKgM3":998.
 const tankById=new Map(tankage.cells.map(c=>[c.id,c]))
 const tankView=c=>!c?'tankage':c.kind==='fresh'?'water':c.bank==='Fixed tail'?'tailtanks':
  c.zone==='wing'?'wingtanks':c.zone==='belly'?'keeltanks':'attictanks'
-let s={"name":"Intrepid","shipClass":"Scout","systems":{"power":{"plants":2,"maxGWEach":450,"conversion":0.99999999,"fuel":"Synthetic diamond","rodKgEach":5.2},"peakAllocation":{"defenceGW":500,"servicesGW":40},"jump":{"ratingC":450,"drawGW":100,"nominalDays":90,"usesFuel":false,"usesTorchPropellant":false,"gravityWellExclusion":true,"cutoff":{"metric":"maxExternalRadialTidalGradient","thresholdPerSecondSquared":1e-11,"inhibitAtOrAbove":true,"checks":["entry","path","exit"]},"preservesInertialVelocity":true},"torch":{"type":"Plasma torch","units":2,"thrustMNEach":100,"sustainedG":10,"powerSource":["p1","p2"],"propellant":"Carbon pellets and water","reference":{"dryTonnes":1000,"plantsTW":0.9,"jetEfficiency":0.8,"thrustGain":100,"drawGW":360,"reserve":0.2},"directFeed":"Hydrogen","powerPlantType":"Field-induced matter conversion","collection":["scoopP","scoopS"],"fullTankEndurance":"Days","burnProfile":{"variableThrust":true,"variableExhaustVelocity":true,"ratingAppliesTo":"bothTorches","ratedMode":"emergency","enduranceMode":"cruise"}},"gravity":{"gravPlates":true,"inertialCompensation":{"source":"gravPlates","limitG":null},"nullG":{"planetaryHover":true,"approxAccelerationG":-0.5}}},"stations":[0,4,10,16,22.35,29,30.55,38.4,42,48.8,54.8,59.6,75],"hullHalfWidths":[[0,2.2],[16,5.231578947368421],[29,6.936842105263158],[42,9.4],[65,22.6],[70.8,22],[76.5,15.6],[76.5,9.26],[80.5,9.26],[81.18,9.04],[86,4.29]],"passage":1.6,"bayWidth":11.1,"apc":[3.2,8],"apcStation":68,"walkClearance":2,"cargoFore":59.8,"cargoEnd":80.05,"cargoAccess":73.2,"freight":{"box":[2.438,6.058,2.591],"fittings":[2.259,5.853],"seat":0.06,"tiers":2,"carry":0.2,"side":{"stations":[63.27,69.61,76.79],"hoist":0.9,"gauge":1.94,"pickup":84.68,"end":86.08},"centre":{"lanes":[-3.15,0,3.15],"stations":[64.95,71.14],"hoist":1,"gauge":9.46},"carrier":{"jacking":0.16,"offset":1.414,"withdraw":0.274,"axles":[-2.27,0,2.27],"wheel":0.114,"stages":4},"crownRise":1.6},"reactantPorts":{"station":51.075,"loft":0.65,"offset":1.34,"height":-3.131,"width":0.854,"length":0.88,"slide":0.454,"setback":0.027,"duration":1.46},"fuelPorts":{"station":43.7,"loft":1.6,"offset":4.872,"height":-2.821,"release":0.29,"width":1.392,"length":1.694,"setback":0.035,"slide":0.869,"duration":1.65},"lift":{"station":2,"radius":1.51,"cabinHeight":2.47,"travel":4.68,"clearDoor":1.23,"baseClearance":0.18,"keelDepth":1.453,"collarSeat":2.342,"sleeveLength":0.648,"stepHeight":0.2,"stepProjection":0.36},"ramp":[6.4,5.70087712549569],"rampCrest":3,"rampToe":{"hinge":5.09,"pin":0.045,"length":1.24,"width":5.9,"face":0.0185,"thickness":0.022,"start":0.5},"rampPinOffset":0.385,"rampSkinWidth":7.784,"bayStairs":{"axis":"x","station":60.3,"risers":12,"going":0.22,"landing":2.76,"width":1.18,"offset":4.55,"entry":4.55,"top":3.8,"bottom":1.38,"fore":59.6,"aft":61},"bayElevation":-2.5,"bayHeight":6.6,"tailProfile":[[61,-6.98],[75,-6.85],[80.5,-6.8],[86,-5.1],[86,-3.8],[79.5,-1],[75,-2.5]],"bridge":{"exitStation":34.08,"clearOpening":1.42,"screen":[6.72,1.7],"commanderStation":37.05,"crewStation":33.1,"crewOffset":1.64,"wellDepth":0.18,"jumpOffsets":[1.62,2.76],"screenCentre":30.86,"screenEnds":32.98,"well":[0.86,31.72,2.42,33.5],"dais":[0.855,35.47,38.09,0.2],"jumpMount":38.14},"engineering":{"door":56.72,"torchDoor":56.55,"entrances":["port","stbd"],"windowCenters":[-1.65,0,1.65],"windowWidth":1.45,"crashSeats":2},"outboardWing":{"root":14.42,"blend":1.55,"datum":1.25,"leadingScale":0.61,"trailingScale":0.29,"run":7.7,"flapChord":0.79},"stabilizers":{"root":[5.62,7.7],"cant":32,"sections":[[-1.05,61.6165,77.5289,0.731],[0,63.16,77.72,0.622],[1.55,65.4385,78.0021,0.457],[6.35,72.4945,78.8757,0.209],[8.34,75.4198,79.23788,0.109]]},"torchAccess":{"fore":55.15,"aft":57.62,"casing":[[54.5,1.7],[58,1.55]]},"engine":{"throat":71,"offset":12.3,"diameter":3.6,"length":19,"nozzle":8.5,"exitWidth":5.6,"exitInset":0.5,"exitHeight":2.25,"louvres":4},"cargoEdge":8.56,"crewHeight":2.5,"mechanicalDepths":[[0,0.7],[4,1.45],[16,1.8833333333333333],[24.66666666666667,2.1],[29,2.26875],[42,3],[54,3],[61,2.9]],"machinerySpan":{"top":5.5,"bottom":-3},"groundElevation":-5,"mainGear":{"pivot":6.8,"depth":1.16,"wellFore":55,"wellEdge":7.72,"padDrop":1.28,"halfPad":3.9,"halfLength":2.08,"hingeOffset":0.702,"hingeHeight":0.433},"noseGear":{"depth":1.05,"padDrop":1.05,"halfPad":2.79,"halfLength":2.685,"wellEdge":2.91,"wellFore":25.35,"wellAft":32.66,"keel":[[20.4,0],[25.35,0.255],[32.66,0]]},"escapePod":{"station":34.475,"width":3.8,"length":3.1,"top":-0.33,"base":-2.34,"hatch":1.06,"seats":6,"release":5.65},"landingGear":[[0,31.5],[-6.8,57.3],[6.8,57.3]],"serviceWidth":0.8,"isolation":[41.46,55.34],"crossroads":{"rescue":29.775,"split":32.2,"lockAft":36,"suitDoor":39,"suitX":6.32,"bayLock":57.85},"roofLift":{"radius":0.563,"bore":0.6,"inner":2.515,"lock":2.75,"lid":5.04,"roof":5.14,"stroke":0.663,"unseat":0.119,"seconds":14},"tubes":{"x":5.88,"width":1.12,"ladders":[43.34,52.76],"cross":40.2,"end":54.04,"bow":6.38,"bowX":1.49,"bowBend":15.06,"tailX":4.53,"tailBend":56.65,"tailRise":59.62,"tail":82.84,"elbowHeight":3.36,"tailHeight":4.665,"tailScale":0.855,"height":1.24,"upper":2.92,"lower":-1.67,"entry":0.88},"equipment":["p1","p2","jump"],"fuel":{"clearance":0.3,"scoopStart":45,"scoopEnd":51.5,"scoopDepth":1.12,"plantInner":9.55,"collection":["Water","Methane","Hydrogen"],"storage":{"packing":0.6,"pelletKgM3":1700,"waterFill":0.98,"waterKgM3":998.2,"layout":"floodedPelletBed","bedFraction":0.5,"potableIsolated":true}},"tip":{"offset":20.85,"front":60.5,"base":70.6,"outline":[[-0.68,0],[0.64,0],[0.91,0.48],[1.09,3.21],[1.09,9.21],[0.66,10.1],[-1.08,10.1],[-1.08,1.69],[-0.96,0.47]]},"missionBays":[{"id":"A","station":58.56,"rise":1.259,"default":"missiles","host":"eng"},{"id":"B","station":65.2,"rise":1.259,"default":"survey","host":"bay"},{"id":"C","station":71.84,"rise":1.259,"default":"missiles","host":"bay"}],"overhaulDeck":[[43.45,5.59],[55.35,7.112]],"overhauls":[{"id":"driveHatch","x":0,"station":45.56,"width":2.86,"length":2.88,"title":"Jump drive"},{"id":"reactorP","x":-2.12,"station":51.55,"width":2.36,"length":3.2,"title":"Reactor P"},{"id":"reactorS","x":2.12,"station":51.55,"width":2.36,"length":3.2,"title":"Reactor S"}],"orbital":{"stations":[5.6,9.4,13.2],"height":3.191,"shoulder":[[2,2.739],[16,5.392]],"lip":2.62,"well":[1.81,1.082],"envelope":[1.25,1,1.6],"setback":1.346,"travel":4.66,"slide":1.855,"tilt":58},"atmospheric":{"station":24.4,"columns":2,"rows":4,"pitch":0.878,"width":1.935,"length":3.914,"base":4.464},"sentries":{"offset":16.66,"upper":64.4,"lower":61.9,"width":1.48,"length":2.14},"magazine":{"host":"eng","station":58.56,"width":5,"length":5.56,"base":2.88,"roof":5.45,"missileLength":2,"doors":4,"perDoor":9,"doorSpan":[2.42,2.66],"pitch":[0.77,0.84]},"compactMagazine":{"host":"eng","station":58.32,"width":2.82,"length":3.2,"base":2.88,"roof":5.45,"missileLength":2,"doors":4,"perDoor":4,"doorSpan":[1.32,1.48],"pitch":[0.605,0.665]},"storeStations":[36,42,48,54,59.6],"storeEdges":[7.9,8.7,7.25,7.25],"bow":{"projection":2.2,"faceWidth":1.82,"deckAtZero":4.145,"deckSlope":0.04,"keel":-1.41,"chin":-1.27,"shoulder":2.2},"rooms":{"magazine":"Mission bay A","magazineB":"Mission bay B","magazineC":"Mission bay C","weaponsP":"Weapon lockers","weaponsS":"Weapon lockers","dome":"Sensor prow","probeP":"Port survey probes","probeS":"Starboard survey probes","storeP1":"Port robot bay","storeP2":"Port stores","storeP4":"Port torch access","storeS1":"Starboard robot bay","storeS2":"Starboard stores","storeS4":"Stbd torch access","scoopP":"Fuel scoop","scoopS":"Fuel scoop","tankP1":"Fuel P1","tankP2":"Fuel P2","tankS1":"Fuel S1","tankS2":"Fuel S2","tipP":"Port beam","tipS":"Stbd beam","lockP":"Port airlock","lockS":"Stbd airlock","evaP":"Port EVA","evaS":"Stbd EVA","service":"Service runs","baylockP":"Port bay lock","baylockS":"Stbd bay lock","shaftP1":"Port ladder 1","shaftP2":"Port ladder 2","shaftS1":"Stbd ladder 1","shaftS2":"Stbd ladder 2","cargoP":"Cargo P","cargoS":"Cargo S","engineP":"Port engine","engineS":"Stbd engine","lock":"Lift airlock","med":"Med bay","lab":"Lab","mess":"Mess / lounge","capt":"Captain","crew":"Crew 01","wc":"Shared head","spine":"Spine","forward":"Fore passage","join":"Junction","bridge":"Bridge","core":"Computer / avionics","jump":"Jump drive","p1":"Plant 01","p2":"Plant 02","eng":"Engineering / workshop","port":"Port passage","stbd":"Starboard passage","bay":"Vehicle bay","ramp":"Aft ramp","crew2":"Crew 02","guest":"Office / guest"},"extension":{"fore":16,"aft":29,"length":4},"maintenanceBots":{"bays":2,"humanoidsPerBay":2,"spidersPerBay":4},"crew":{"complement":3,"guestBerths":2,"jumpSeats":4,"workshopSeats":2},"cargoHatches":{"station":80.05,"inner":5.655,"outer":8.455,"sill":-2.5,"height":6.6,"swing":100,"pivot":[9.09,81.13],"face":80.92,"pins":[-2.05,-0.68,0.79,2.28,3.64]},"accommodation":{"capt":{"side":-1,"fore":16,"aft":22.35,"door":19,"clear":1.06,"ensuite":[0.8,16,2.69,17.976],"berths":1,"folding":false},"guest":{"side":-1,"fore":22.35,"aft":29,"door":25.5,"clear":1.06,"berths":2,"folding":true},"crew":{"side":1,"fore":16,"aft":21.4,"door":18.65,"clear":1.06,"ensuite":[0.8,16,2.69,17.976],"berths":1,"folding":false},"crew2":{"side":1,"fore":21.4,"aft":26.85,"door":24.1,"clear":1.06,"ensuite":[0.8,21.4,2.69,23.376],"berths":1,"folding":false},"wc":{"side":1,"fore":26.85,"aft":29,"door":27.925,"clear":0.94,"edge":3.4}}}
+let s={"name":"Intrepid","shipClass":"Scout","systems":{"power":{"plants":2,"maxGWEach":450,"conversion":0.99999999,"fuel":"Synthetic diamond","rodKgEach":5.2},"peakAllocation":{"defenceGW":500,"servicesGW":40},"jump":{"ratingC":450,"drawGW":100,"nominalDays":90,"usesFuel":false,"usesTorchPropellant":false,"gravityWellExclusion":true,"cutoff":{"metric":"maxExternalRadialTidalGradient","thresholdPerSecondSquared":1e-11,"inhibitAtOrAbove":true,"checks":["entry","path","exit"]},"preservesInertialVelocity":true},"torch":{"type":"Plasma torch","units":2,"thrustMNEach":100,"sustainedG":10,"powerSource":["p1","p2"],"propellant":"Carbon pellets and water","reference":{"dryTonnes":1000,"plantsTW":0.9,"jetEfficiency":0.8,"thrustGain":100,"drawGW":360,"reserve":0.2},"directFeed":"Hydrogen","powerPlantType":"Field-induced matter conversion","collection":["scoopP","scoopS"],"fullTankEndurance":"Days","burnProfile":{"variableThrust":true,"variableExhaustVelocity":true,"ratingAppliesTo":"bothTorches","ratedMode":"emergency","enduranceMode":"cruise"}},"gravity":{"gravPlates":true,"inertialCompensation":{"source":"gravPlates","limitG":null},"nullG":{"planetaryHover":true,"approxAccelerationG":-0.5}}},"stations":[0,4,10,16,22.35,29,30.55,38.4,42,48.8,54.8,59.6,75],"hullHalfWidths":[[0,2.2],[16,5.231578947368421],[29,6.936842105263158],[42,9.4],[65,22.6],[70.8,22],[76.5,15.6],[76.5,9.26],[80.5,9.26],[81.18,9.04],[86,4.29]],"passage":1.6,"bayWidth":11.1,"apc":[3.2,8],"apcStation":68,"walkClearance":2,"cargoFore":59.8,"cargoEnd":80.05,"cargoAccess":73.2,"vehicleBays":{"columns":[61.22,67.46,74.78],"columnFoot":[0.428,0.529],"mech":{"x":7.12,"station":64.86,"port":"Mule-IV","starboard":"Aegis-Wall"},"bike":{"x":7.18,"station":62.7},"slots":["P1","S1"]},"freight":{"box":[2.438,6.058,2.591],"fittings":[2.259,5.853],"seat":0.06,"tiers":2,"carry":0.2,"side":{"stations":[63.27,69.61,76.79],"hoist":1.04,"gauge":1.94,"pickup":84.68,"end":86.08},"centre":{"lanes":[-3.15,0,3.15],"stations":[64.95,71.14],"gauge":9.46},"transfer":{"gauge":1.546,"bridgeEnd":5.016,"wingEnd":5.88,"joint":0.014},"pairs":[["C1M","C1R"],["C1L","S1"],["C2L","C2M"],["P1","C2R"],["P2","S2"],["P3","S3"]],"crownRise":1.6},"reactantPorts":{"station":51.075,"loft":0.65,"offset":1.34,"height":-3.131,"width":0.854,"length":0.88,"slide":0.454,"setback":0.027,"duration":1.46},"fuelPorts":{"station":43.7,"loft":1.6,"offset":4.872,"height":-2.821,"release":0.29,"width":1.392,"length":1.694,"setback":0.035,"slide":0.869,"duration":1.65},"lift":{"station":2,"radius":1.51,"cabinHeight":2.47,"travel":4.68,"clearDoor":1.23,"baseClearance":0.18,"keelDepth":1.453,"collarSeat":2.342,"sleeveLength":0.648,"stepHeight":0.2,"stepProjection":0.36},"ramp":[6.4,5.70087712549569],"rampCrest":3,"rampToe":{"hinge":5.09,"pin":0.045,"length":1.24,"width":5.9,"face":0.0185,"thickness":0.022,"start":0.5},"rampPinOffset":0.385,"rampSkinWidth":7.784,"bayStairs":{"axis":"x","station":60.3,"risers":12,"going":0.22,"landing":2.76,"width":1.18,"offset":4.55,"entry":4.55,"top":3.8,"bottom":1.38,"fore":59.6,"aft":61},"bayElevation":-2.5,"bayHeight":6.6,"tailProfile":[[61,-6.98],[75,-6.85],[80.5,-6.8],[86,-5.1],[86,-3.8],[79.5,-1],[75,-2.5]],"bridge":{"exitStation":34.08,"clearOpening":1.42,"screen":[6.72,1.7],"commanderStation":37.05,"crewStation":33.1,"crewOffset":1.64,"wellDepth":0.18,"jumpOffsets":[1.62,2.76],"screenCentre":30.86,"screenEnds":32.98,"well":[0.86,31.72,2.42,33.5],"dais":[0.855,35.47,38.09,0.2],"jumpMount":38.14},"engineering":{"door":56.72,"torchDoor":56.55,"entrances":["port","stbd"],"windowCenters":[-1.65,0,1.65],"windowWidth":1.45,"crashSeats":2},"outboardWing":{"root":14.42,"blend":1.55,"datum":1.25,"leadingScale":0.61,"trailingScale":0.29,"run":7.7,"flapChord":0.79},"stabilizers":{"root":[5.62,7.7],"cant":32,"sections":[[-1.05,61.6165,77.5289,0.731],[0,63.16,77.72,0.622],[1.55,65.4385,78.0021,0.457],[6.35,72.4945,78.8757,0.209],[8.34,75.4198,79.23788,0.109]]},"torchAccess":{"fore":55.15,"aft":57.62,"casing":[[54.5,1.7],[58,1.55]]},"engine":{"throat":71,"offset":12.3,"diameter":3.6,"length":19,"nozzle":8.5,"exitWidth":5.6,"exitInset":0.5,"exitHeight":2.25,"louvres":4},"cargoEdge":8.56,"crewHeight":2.5,"mechanicalDepths":[[0,0.7],[4,1.45],[16,1.8833333333333333],[24.66666666666667,2.1],[29,2.26875],[42,3],[54,3],[61,2.9]],"machinerySpan":{"top":5.5,"bottom":-3},"groundElevation":-5,"mainGear":{"pivot":6.8,"depth":1.16,"wellFore":55,"wellEdge":7.72,"padDrop":1.28,"halfPad":3.9,"halfLength":2.08,"hingeOffset":0.702,"hingeHeight":0.433},"noseGear":{"depth":1.05,"padDrop":1.05,"halfPad":2.79,"halfLength":2.685,"wellEdge":2.91,"wellFore":25.35,"wellAft":32.66,"keel":[[20.4,0],[25.35,0.255],[32.66,0]]},"escapePod":{"station":34.475,"width":3.8,"length":3.1,"top":-0.33,"base":-2.34,"hatch":1.06,"seats":6,"release":5.65},"landingGear":[[0,31.5],[-6.8,57.3],[6.8,57.3]],"serviceWidth":0.8,"isolation":[41.46,55.34],"crossroads":{"rescue":29.775,"split":32.2,"lockAft":36,"suitDoor":39,"suitX":6.32,"bayLock":57.85},"roofLift":{"radius":0.563,"bore":0.6,"inner":2.515,"lock":2.75,"lid":5.04,"roof":5.14,"stroke":0.663,"unseat":0.119,"seconds":14},"tubes":{"x":5.88,"width":1.12,"ladders":[43.34,52.76],"cross":40.2,"end":54.04,"bow":6.38,"bowX":1.49,"bowBend":15.06,"tailX":4.53,"tailBend":56.65,"tailRise":59.62,"tail":82.84,"elbowHeight":3.36,"tailHeight":4.665,"tailScale":0.855,"height":1.24,"upper":2.92,"lower":-1.67,"entry":0.88},"equipment":["p1","p2","jump"],"fuel":{"clearance":0.3,"scoopStart":45,"scoopEnd":51.5,"scoopDepth":1.12,"plantInner":9.55,"collection":["Water","Methane","Hydrogen"],"storage":{"packing":0.6,"pelletKgM3":1700,"waterFill":0.98,"waterKgM3":998.2,"layout":"floodedPelletBed","bedFraction":0.5,"potableIsolated":true}},"tip":{"offset":20.85,"front":60.5,"base":70.6,"outline":[[-0.68,0],[0.64,0],[0.91,0.48],[1.09,3.21],[1.09,9.21],[0.66,10.1],[-1.08,10.1],[-1.08,1.69],[-0.96,0.47]]},"missionBays":[{"id":"A","station":58.56,"rise":1.259,"default":"missiles","host":"eng"},{"id":"B","station":65.2,"rise":1.259,"default":"survey","host":"bay"},{"id":"C","station":71.84,"rise":1.259,"default":"missiles","host":"bay"}],"overhaulDeck":[[43.45,5.59],[55.35,7.112]],"overhauls":[{"id":"driveHatch","x":0,"station":45.56,"width":2.86,"length":2.88,"title":"Jump drive"},{"id":"reactorP","x":-2.12,"station":51.55,"width":2.36,"length":3.2,"title":"Reactor P"},{"id":"reactorS","x":2.12,"station":51.55,"width":2.36,"length":3.2,"title":"Reactor S"}],"orbital":{"stations":[5.6,9.4,13.2],"height":3.191,"shoulder":[[2,2.739],[16,5.392]],"lip":2.62,"well":[1.81,1.082],"envelope":[1.25,1,1.6],"setback":1.346,"travel":4.66,"slide":1.855,"tilt":58},"atmospheric":{"station":24.4,"columns":2,"rows":4,"pitch":0.878,"width":1.935,"length":3.914,"base":4.464},"sentries":{"offset":16.66,"upper":64.4,"lower":61.9,"width":1.48,"length":2.14},"magazine":{"host":"eng","station":58.56,"width":5,"length":5.56,"base":2.88,"roof":5.45,"missileLength":2,"doors":4,"perDoor":9,"doorSpan":[2.42,2.66],"pitch":[0.77,0.84]},"compactMagazine":{"host":"eng","station":58.32,"width":2.82,"length":3.2,"base":2.88,"roof":5.45,"missileLength":2,"doors":4,"perDoor":4,"doorSpan":[1.32,1.48],"pitch":[0.605,0.665]},"storeStations":[36,42,48,54,59.6],"storeEdges":[7.9,8.7,7.25,7.25],"bow":{"projection":2.2,"faceWidth":1.82,"deckAtZero":4.145,"deckSlope":0.04,"keel":-1.41,"chin":-1.27,"shoulder":2.2},"rooms":{"magazine":"Mission bay A","magazineB":"Mission bay B","magazineC":"Mission bay C","weaponsP":"Weapon lockers","weaponsS":"Weapon lockers","dome":"Sensor prow","probeP":"Port survey probes","probeS":"Starboard survey probes","storeP1":"Port robot bay","storeP2":"Port stores","storeP4":"Port torch access","storeS1":"Starboard robot bay","storeS2":"Starboard stores","storeS4":"Stbd torch access","scoopP":"Fuel scoop","scoopS":"Fuel scoop","tankP1":"Fuel P1","tankP2":"Fuel P2","tankS1":"Fuel S1","tankS2":"Fuel S2","tipP":"Port beam","tipS":"Stbd beam","lockP":"Port airlock","lockS":"Stbd airlock","evaP":"Port EVA","evaS":"Stbd EVA","service":"Service runs","baylockP":"Port bay lock","baylockS":"Stbd bay lock","shaftP1":"Port ladder 1","shaftP2":"Port ladder 2","shaftS1":"Stbd ladder 1","shaftS2":"Stbd ladder 2","cargoP":"Cargo P","cargoS":"Cargo S","engineP":"Port engine","engineS":"Stbd engine","lock":"Lift airlock","med":"Med bay","lab":"Lab","mess":"Mess / lounge","capt":"Captain","crew":"Crew 01","wc":"Shared head","spine":"Spine","forward":"Fore passage","join":"Junction","bridge":"Bridge","core":"Computer / avionics","jump":"Jump drive","p1":"Plant 01","p2":"Plant 02","eng":"Engineering / workshop","port":"Port passage","stbd":"Starboard passage","bay":"Vehicle bay","ramp":"Aft ramp","crew2":"Crew 02","guest":"Office / guest"},"extension":{"fore":16,"aft":29,"length":4},"maintenanceBots":{"bays":2,"humanoidsPerBay":2,"spidersPerBay":4},"crew":{"complement":3,"guestBerths":2,"jumpSeats":4,"workshopSeats":2},"cargoHatches":{"station":80.05,"inner":5.655,"outer":8.455,"sill":-2.5,"height":6.6,"swing":100,"pivot":[9.09,81.13],"face":80.92,"pins":[-2.05,-0.68,0.79,2.28,3.64]},"accommodation":{"capt":{"side":-1,"fore":16,"aft":22.35,"door":19,"clear":1.06,"ensuite":[0.8,16,2.69,17.976],"berths":1,"folding":false},"guest":{"side":-1,"fore":22.35,"aft":29,"door":25.5,"clear":1.06,"berths":2,"folding":true},"crew":{"side":1,"fore":16,"aft":21.4,"door":18.65,"clear":1.06,"ensuite":[0.8,16,2.69,17.976],"berths":1,"folding":false},"crew2":{"side":1,"fore":21.4,"aft":26.85,"door":24.1,"clear":1.06,"ensuite":[0.8,21.4,2.69,23.376],"berths":1,"folding":false},"wc":{"side":1,"fore":26.85,"aft":29,"door":27.925,"clear":0.94,"edge":3.4}}}
 const defaults=structuredClone(s)
 let compact=false
 function selectedMagazine(){return compact?s.compactMagazine:s.magazine}
@@ -449,7 +449,7 @@ function frameTitle(){
   side:['88.20 m overall    /    8.50 m plant span','STEPPED CUT     FORE AT LEFT'],
   quarters:['3 crew    /    2 guest berths','DECK 01     STA 16.00 – 29.00'],
   guest:['2 folding bunks    /    shared head','DECK 01     STA 22.35 – 29.00'],
-  workshop:['12 open risers per flight    /    2.50 m fall','DECK 01 – 02     STA 54.80 – 61.00'],
+  workshop:['12 closed risers per flight    /    2.50 m fall','DECK 01 – 02     STA 54.80 – 61.00'],
   loading:['2.80 × 6.60 m    /    100° swing','DECK 02     STA 80.05'],
   clinic:['Shared fore passage','DECK 01     STA 04.00 – 10.00'],
   bridge:['Twin suit rooms and docking locks','DECK 01     STA 29.00 – 42.00'],
@@ -575,9 +575,22 @@ function planGeometry(rooms,ids=null){
   if(r.id==='tipP'||r.id==='tipS')return beamCase(r.id==='tipP'?-1:1)
   return r.path
  }
+ // One pressure envelope. Draw only the returns beside the stairs and
+ // the ramp, while keeping each zone selectable in the register.
+ const boundary=r=>{
+  const fore=bayFore(),aft=hingeStation(),b=s.bayWidth/2
+  if(r.id==='bay')return `M${-b} ${fore}H${b}M${-b} ${aft}H${b}`
+  if(r.id==='cargoP'||r.id==='cargoS'){
+   const i=r.id==='cargoP'?-1:1
+   return `M${i*b} ${fore}V${s.cargoFore}H${i*s.cargoEdge}V${s.cargoEnd}H${i*b}V${aft}`
+  }
+  return pathFor(r)
+ }
  for(const r of rooms){
   if(r.kind==='overhead'||!keep(r.id))continue
-  out+=roomGroup(r.id,fillPath(pathFor(r),planFill(r),'#a9c6d5',wall))
+  const d=pathFor(r),edge=boundary(r)
+  out+=roomGroup(r.id,edge===d?fillPath(d,planFill(r),'#a9c6d5',wall):
+   fillPath(d,planFill(r))+line(edge,'#a9c6d5',wall))
  }
  const crew=!ids||ids.some(id=>['bridge','mess','med','lab',...Object.keys(s.accommodation)].includes(id))
  out+='<g pointer-events="none">'
@@ -597,7 +610,7 @@ function planGeometry(rooms,ids=null){
   if(keep(bank.id))out+=roomGroup(bank.id,probeDoors(bank))
  }
  const selected=rooms.find(r=>active(r.id)&&r.kind!=='overhead'&&keep(r.id))
- if(selected&&sel!=='service')out+=line(pathFor(selected),amber,wall*1.4)
+ if(selected&&sel!=='service')out+=line(boundary(selected),amber,wall*1.4)
  out+=doors(keep)
  return out+'</g>'
 }
@@ -652,7 +665,7 @@ function generalSheet(rooms){
   label('store'+p+4,i,9.53,56.55,59.52,242,'Torch access',undefined,amber)
   label('tip'+p,i,21.24,62.52,62.52,263,i>0?'Stbd beam':'Port beam','',amber)
   label('tank'+p+2,i,16.39,66.21,66.21,263,'Tanks '+p+'2')
-  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo',fixed(s.cargoEnd-s.cargoFore,2)+' m  /  4 TEU')
+  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port hold':'Starboard hold',i<0?'Mule + bike  /  2 TEU':'Aegis + bike  /  2 TEU')
  }
  label('bridge',1,3.44,36.57,36.29,150,undefined,'3 stations  /  4 jump seats',glass)
  label('core',-1,2.81,40.2,37.27,150,'Avionics')
@@ -1777,9 +1790,7 @@ function stairPlan(){
   out+=fillPath(box(top,fore,5.3-top,aft-fore),'#1d4a4f','#afc5ce',.052)
   for(let k=1;k<risers;k++){
    const x=top-k*going,end=k===1||k===risers-1
-   // Keep the heel joint visible at sheet scale. The upper tray reaches
-   // the edge of the turn and every nosing stays on its true centreline.
-   out+=roundBox(x,lip,going-(k===1?0:.034),width,.019,'#345268')
+   out+=fillPath(box(x,lip,going,width),'#345268')
    out+=line(`M${x} ${lip+.018}v${width-.036}`,end?amber:'#a7c0cc',end?.043:.025)
    if(detail==='workshop'){
     for(const dx of [.068,.126])out+=line(`M${x+dx} ${lip+.14}v${width-.28}`,'#1a3548',.016)
@@ -1820,7 +1831,7 @@ function stairElevation(){
   out+=line(`M${x-.669} -.781h1.338`,'#a9cfdd',.065)
  }
  out+=roundBox(-2.255,.107,4.51,.351,.032,'#101c2b','#4d6d80',.021)
- out+=text(0,.359,'INTREPID   /   VEHICLE BAY',.208,paper)
+ out+=text(0,.359,'INTREPID',.208,paper)
  for(const sign of [-1,1]){
   out+=`<g transform="scale(${sign} 1)">`
   out+=roundBox(3.85,-2.242,1.403,2.242,.076,'#132032','#7695ac',.043)
@@ -1828,25 +1839,25 @@ function stairElevation(){
   out+=line('M4.05 -.119v-1.913h1.01v1.913',aqua,.056)
   out+=fillPath(box(top,0,5.3-top,.118),'#516e7e')
   out+=line(`M${top} 0H5.30`,'#cadce4',.053)
-  // Bulkhead seams and low lighting are seen through the open structure.
-  for(const j of [3,4,5]){
-   const x=j*.763
-   out+=line(`M${x-.275} ${D-.215}h.55`,'#caa884',.03)
-   if(j>3){
-    out+=roundBox(x-.275,D-.817,.55,.4,.048,'#102637','#426478',.022)
-    for(let k=0;k<4;k++)out+=line(`M${x-.216} ${D-.723+k*.073}h.432`,'#47677b',.023)
-   }
+  // Five individual compartments on each triangular stair cheek.
+  out+=fillPath(`M${bottom+.187} ${D}H${top}V.38Z`,'#1e4052','#6e8fa3',.04)
+  out+=line(`M${top} 0v${rise}`,'#87a5b9',.054)
+  for(const [x,w,base,h] of [[2.345,.498,.108,.293],[2.871,.506,.108,.444],[3.456,.637,.108,.408],
+                             [2.871,.506,.556,.341],[3.456,.637,.521,.854]]){
+   const z=D-base-h
+   out+=roundBox(x-w/2,z,w,h,.048,'#112534','#7b9eac',.031)
+   out+=roundBox(x-.113,z+h*.5,.226,.073,.02,amber)
+   if(h>.7)out+=line(`M${x-.172} ${z+.18}h.344`,aqua,.044)
   }
-  // A slim, flanged stringer meets a shoe at each deck. Each tread bears
-  // on a short cleat and leaves the rest of the riser fully open.
+  out+=line(`M3.29 ${D-1.49}h.37`,amber,.043)
   const toe=bottom+(.118+.026)/slope,head=top+(rise+.118-.145)/slope
   const beam=`M${toe} ${D-.026}L${head} .145`
   out+=line(beam,'#92aabe',.086)+line(beam,'#34526a',.049)
   for(const [x,z] of [[toe,D-.045],[head,.11]])out+=roundBox(x-.143,z,.286,.046,.014,'#91adbb')
   for(let k=1;k<risers;k++){
    const x=top-k*going,z=k*rise
-   out+=fillPath(`M${x+.064} ${z+.039}h.132v.061l-.088 .067Z`,'#7191a2')
-   out+=roundBox(x,z,going-(k===1?0:.012),.055,.012,paper)
+   out+=line(`M${x} ${z}v${rise}`,'#87a5b9',.054)
+   out+=roundBox(x,z,going,.055,.012,paper)
    out+=line(`M${x} ${z+.026}h${k===1||k===risers-1?going:.053}`,amber,.055)
   }
   // Return the continuous handrail into its terminal sockets with the
@@ -1902,7 +1913,8 @@ function workshopSheet(rooms){
  out+=dimension(65,deck,drop*q,drop.toFixed(2)+' m drop',-90,aqua)
  out+=font(635,cy+4,'0.00 m',12,aqua,'start')
  out+=font(635,deck+4,'−'+drop.toFixed(2)+' m',12,amber,'start')
- out+=font(360,879,`${f.risers} open risers at ${fixed(f.rise*1000,1)} mm    /    ${f.risers-1} goings at ${fixed(f.going*1000)} mm per flight`,13,paper)
+ out+=font(360,862,'Port recovery lockers      /      Starboard field equipment',12.4,aqua)
+ out+=font(360,885,`${f.risers} solid risers at ${fixed(f.rise*1000,1)} mm    /    ${f.risers-1} goings at ${fixed(f.going*1000)} mm per flight`,13,paper)
  return out
 }
 
@@ -1978,15 +1990,13 @@ function aftElevation(){
  let out=fillPath(`M-8.99 ${T+.18}l.45 -.46H8.54l.45 .46V${D-.15}l-.414 .437H-8.576l-.414 -.437Z`,'#294557','#a1bccb',.056)
  let centreCut=fillPath(box(-b,T,2*b,height),'#112433','#89a8b9',.051)
  for(const x of centre.lanes)centreCut+=freightEndStack(x)
- // End-on projection of the travelling bridge and its cross trolley.
- const rail=T+.32,contact=T+centre.hoist-.06
- centreCut+=line(`M${-centre.gauge/2} ${rail+.048}h${centre.gauge}`,aqua,.148)
- centreCut+=roundBox(-.801,rail+.15,1.602,.138,.038,'#446178',paper,.047)
- centreCut+=line(`M${-s.freight.fittings[0]/2} ${contact-.103}h${s.freight.fittings[0]}`,amber,.13)
+ // End elevation with the transverse bridge docked and both winches
+ // returned to their wing rails. The vehicle ramp is shut behind the cut.
+ const rail=T+.408
+ centreCut+=line(`M${-b} ${rail}h${2*b}`,aqua,.138)
  for(const i of [-1,1]){
   centreCut+=roundBox(i*centre.gauge/2-.168,T+.068,.336,.35,.037,'#243e4e','#a9c0cb',.052)
-  centreCut+=line(`M${.69*i} ${rail+.226}V${contact-.154}`,paper,.054)
-  centreCut+=dot(.69*i,rail+.246,.09,ink,paper,.035)
+  centreCut+=dot(i*s.freight.transfer.bridgeEnd,rail,.074,amber)
  }
  out+=roomGroup('bay',centreCut)
  for(const i of [-1,1]){
@@ -2034,7 +2044,7 @@ function aftElevation(){
 }
 
 // The parked plan is a cut through the three lifting frames, bow up.
-// The side trolleys run fore and aft. Only the centre trolley traverses.
+// Both door hoists can travel across the docked centre bridge.
 function freightHoistPlan(bay){
  const {centre,side,fittings:[w,l]}=s.freight
  const main=bay==='C',g=(main?centre:side).gauge/2
@@ -2055,6 +2065,16 @@ function freightHoistPlan(bay){
   }
   out+=line(`M${-g} ${i*.773}H${g}`,'#101e2c',.25)+line(`M${-g} ${i*.773}H${g}`,aqua,.132)
  }
+ if(main){
+  for(const i of [-1,1]){
+   const y=i*s.freight.transfer.gauge/2
+   for(const j of [-1,1]){
+    out+=line(`M${j*g} ${y}H${j*s.freight.transfer.bridgeEnd}`,amber,.143)
+    out+=line(`M${j*(g-.75)} ${y-.15}l${-.275*j} .15l${.275*j} .15`,paper,.062)
+   }
+  }
+  return '<g class="freight-bridge" data-bay="C">'+out+'</g>'
+ }
  out+=line(frame+braces+cross,ink,.229)+line(braces,paper,.084)+line(frame,'#be844f',.155)+line(cross,amber,.127)+feet
  out+=roundBox(-.801,-.741,1.602,1.482,.094,'#325568',glass,.057)
  for(const i of [-1,1]){
@@ -2069,16 +2089,17 @@ function freightHoistPlan(bay){
 function freightHoistProfile(main,at,contact){
  const roof=-s.bayElevation-s.bayHeight,rail=roof+.32
  const {centre,side,fittings:[,l]}=s.freight,half=l/2
- const upper=rail+(main?.196:.104),anchor=upper+.072
- const foot=contact??roof+(main?centre:side).hoist-.06
+ const upper=roof+.532,anchor=upper+.064
+ const foot=contact??roof+side.hoist-.06
  let out=roundBox(-1.077,rail-.036,2.154,.108,.027,'#365369',paper,.04)
  for(const i of [-1,1]){
   const u=i*.773
   out+=roundBox(i*.867-.2545,rail-.046,.509,.148,.041,'#163244',glass,.034)
   for(const j of [-1,1])out+=dot(.867*i+.136*j,rail,.073,ink,paper,.027)
-  out+=line(`M${u} ${anchor}V${foot-.2}`,'#bed4de',.06)
+  if(!main)out+=line(`M${u} ${anchor}V${foot-.2}`,'#bed4de',.06)
   out+=roundBox(u-.09,rail-.029,.18,.154,.02,amber)
  }
+ if(main)return groupAt(at,0,1,out)
  out+=roundBox(-.959,upper-.073,1.918,.153,.03,'#40677a',aqua,.039)
  out+=roundBox(-.724,foot-.177,1.448,.145,.026,'#294455','#aec9d0',.033)
  out+=line(`M${-half} ${foot-.126}H${half}`,'#805133',.18)
@@ -2200,67 +2221,38 @@ function sidePickup(){
  out+=line(travelPath,ink,.154)+line(travelPath,aqua,.078)
  return out
 }
-// Heights in SVG increase downward. Each bogie rides its own tangent at
-// the deck break, on the slope and at the toe. The forks remain level.
-function sledWheelDepth(y){
- const r=s.freight.carrier.wheel,d=y-hingeStation(),D=-s.bayElevation
- const slope=Math.asin(rampDrop()/s.ramp[1]),R=s.rampCrest,q=R+r+.015,t=d+crestRun()
- if(t<=0)return D-r-.015
- if(t<q*Math.sin(slope))return D+R-Math.sqrt(q*q-t*t)
- const p=toePlate()
- return Math.min(-s.groundElevation-r,D+Math.tan(slope)*d-(r+.015)/Math.cos(slope),
-  D+p.z+(d-p.x)*Math.tan(p.lay)-(r+.015-s.rampToe.face)/Math.cos(p.lay))
-}
-function poweredSled(at){
- const {carrier:{jacking,wheel,axles,stages}}=s.freight,base=-s.bayElevation-jacking
- let out=freightSideUnit(at,base,false)
- out+=roundBox(at-2.7375,base-.281,5.475,.276,.056,'#193245','#95b3c7',.041)
- out+=line(`M${at-2.545} ${base-.143}h5.09`,amber,.102)
- for(const axle of axles){
-  const x=at+axle,z=sledWheelDepth(x)
-  const travel=z+wheel-jacking-base
-  for(let j=stages-1;j>=1;j--){
-   const w=(.202-.037*j)*1.18,v=base+travel*j/(stages-1)
-   out+=roundBox(x-w/2,v-.976,w,.985,.012,j===stages-1?'#9db9c6':'#527388','#a7c0cb',.023)
-   out+=line(`M${x-w/2-.02} ${v-.046}h${w+.04}`,paper,.068)
-  }
-  out+=roundBox(x-.16,base-1.16,.32,.904,.026,'#172735','#8eadc2',.048)
-  for(let k=0;k<4;k++)out+=line(`M${x-.064} ${base-.598-.062*k}h.128`,amber,.03)
-  out+=line(`M${x-.198} ${z-.079}h.396`,'#8d9da5',.082)
-  for(const t of [-1,1]){
-   const u=x+.133*t
-   out+=dot(u,z,wheel,ink,'#c6d8de',.028)+dot(u,z,wheel*.47,amber)
-  }
- }
- return `<g class="powered-sled">${out}</g>`
-}
+// Looking down into C2 at rail height. The incoming boxes travel sideways
+// without rotating. The arrows follow the first paired lift to C1M and C1R.
 function centreTransfer(){
- const {centre,box:[,l,h],seat,carry}=s.freight,at=centre.stations.at(-1)
- const A=hingeStation(),D=-s.bayElevation,G=-s.groundElevation,T=D-s.bayHeight
- const start=at-l/2-.16
- // The brow is fixed. Only the lower leaf folds to meet the apron.
- const [tail,brow,heel]=s.tailProfile.slice(-3)
- const stop=tail[0]
- let out=fillPath(trace([[A,T],heel,brow,tail,[stop,T]],true),'#1e3547')
- out+=fillPath(box(start,T,A-start,D-T),'#142b3d')
- out+=line(trace([[start,T],[A,T],heel,brow,tail]),'#a8c3d1',.107)
- out+=line(`M${start} ${D}H${A-crestRun()}M${start} ${G}H${stop}`,'#99aeba',.085)
- out+=line(rampSurface(),amber,.135)
- out+=dot(A,D,.138,ink,amber,.056)
- for(let j=0;j<12;j++){
-  const t=(j+.5)/12
-  out+=line(`M${A+t*rampRun()} ${D+t*rampDrop()}l-.076 .139`,'#bc9466',.072)
+ const {centre,transfer,box:[w,l],pairs}=s.freight
+ const b=s.bayWidth/2,mid=(b+s.cargoEdge)/2
+ const [a,v]=s.vehicleBays.columns.slice(-2)
+ const at=centre.stations.at(-1)
+ const ex=transfer.bridgeEnd,wx=transfer.wingEnd
+ let out=fillPath(box(-s.cargoEdge,a-.48,2*s.cargoEdge,v-a+.96),'#112536','#597d90',.065)
+ for(const x of centre.lanes){
+  out+=roundBox(x-w/2,at-l/2,w,l,.12,'#213e51','#6f94a6',.048)
+  out+=text(x,at+2.48,'C2'+'LMR'[centre.lanes.indexOf(x)],.615,glass)
  }
- out+=line(`M${start} ${T+.16}H${A-.247}`,'#7c9aaf',.137)
- // C2M is the last pair. Hold the upper unit on the bridge until
- // the sled seats the lower unit and withdraws its two side frames.
- const upper=D-h-2*seat-carry
- out+=freightSideUnit(at,upper,true)+freightHoistProfile(true,at,upper-h)
- out+=groupAt(at,upper-h/2,1,roundBox(-.968,-.494,1.936,.988,.071,'#142b3d')+text(0,.217,'C2M',.69,paper))
- out+=poweredSled(A+2.10)
- const arrow=`M${A+1.27} ${D-s.freight.carrier.jacking-h/2}H${at-.76}l.354 -.207M${at-.76} ${D-s.freight.carrier.jacking-h/2}l.354 .207`
- out+=line(arrow,ink,.171)+line(arrow,aqua,.086)
- return out
+ for(const i of [-1,1]){
+  const x=i*mid
+  out+=roundBox(x-w/2,at-l/2,w,l,.1,'#413527',amber,.094)
+  for(let j=-4;j<=4;j++)out+=line(`M${x-w*.43} ${at+j*.573}h${w*.86}`,'#735b3a',.055)
+  for(const y of [a,v])out+=roundBox(i*b-.205,y-.266,.41,.532,.064,ink,amber,.094)
+  out+=line(`M${x} ${v+.19}v-1.69m-.22 .379l.22 -.379l.22 .379`,paper,.092)
+  for(const t of [-1,1]){
+   const y=at+t*transfer.gauge/2
+   out+=line(`M0 ${y}H${i*ex}M${i*wx} ${y}H${x+i*1.15}`,'#071420',.242)
+   out+=line(`M0 ${y}H${i*ex}M${i*wx} ${y}H${x+i*1.15}`,'#72b1c1',.116)
+   out+=line(`M${i*ex} ${y}H${i*wx}`,amber,.179)
+  }
+  const dest=pairs[0][i<0?0:1],to=centre.lanes['LMR'.indexOf(dest.at(-1))]
+  const path=`M${x} ${at+1.83}V${at}H${to}V${a+.418}l-.262 .419M${to} ${a+.418}l.262 .419`
+  out+=line(path,ink,.225)+line(path,aqua,.111)
+  out+=text(to,a+.044,dest,.636,paper)
+  out+=text(x,at-1.903,i<0?'P':'S',.75,amber)
+ }
+ return '<g class="cross-transfer">'+out+'</g>'
 }
 
 function loadingSheet(rooms){
@@ -2292,18 +2284,13 @@ function loadingSheet(rooms){
  out+=rule(`M456 255H${X1(fold[0])}V${134+k1*(fold[1]-T)+3}`,'#a28766',.95)
  out+=font(377,286,'Extend the rails with the hatch fully open.',12.4,paper,'start')
  out+=font(377,303,'Lock all four corners before lifting.',12.4,paper,'start')
- out+=subTitle(375,338,'03    /    POWERED SLED','start')
- out+=micro(697,338,'RAMP DRILL',muted,'end')
- const first=centre.stations.at(-1)-l/2,brow=s.tailProfile.at(-2)
- const k2=314/(s.tailProfile.at(-3)[0]-first),X2=y=>382+(y-first)*k2,Y2=z=>357+(z-T)*k2
- out+=groupAt(X2(0),Y2(0),k2,centreTransfer())
- out+=font(X2(brow[0]),380,'Fixed brow',12.1,paper)
- out+=rule(`M${X2(brow[0])} ${Y2(brow[1])}H673M${X2(rampEnd())} ${Y2(D)}H673`,'#708fa0',.95)
- out+=dimension(668,Y2(D),(D-brow[1])*k2,(D-brow[1]).toFixed(2)+' m',-90,paper)
- out+=font(377,501,'Lower leaf',12.1,amber,'start')
- out+=rule(`M443 497H${X2(hingeStation()+rampRun()*.55)}`,'#b58c5c',.95)
- out+=font(377,540,'Keep the load level on the ramp.',12.4,paper,'start')
- out+=font(377,557,'At C2M, sling the upper unit first.',12.4,paper,'start')
+ out+=subTitle(375,338,'03    /    CROSS TRANSFER','start')
+ out+=micro(697,338,closed?'RAMP SEALED':'SEAL RAMP FIRST',closed?muted:amber,'end')
+ const [a,v]=s.vehicleBays.columns.slice(-2),kg=17.95
+ out+=groupAt(536,361-(a-.48)*kg,kg,centreTransfer())
+ out+=font(377,530,'Dock all three bridges at '+centre.stations.at(-1).toFixed(2)+' m.',12.4,paper,'start')
+ out+=font(377,548,'Roll inboard. Carry the first pair forward.',12.4,paper,'start')
+ out+=font(377,564,(v-a-s.vehicleBays.columnFoot[1]).toFixed(3)+' m clear between column feet',11.6,aqua,'start')
  out+=subTitle(23,595,'04    /    STERN ELEVATION','start')
  out+=micro(697,595,'CENTRE BULKHEAD CUT AWAY',muted,'end')
  const q=22.25,cy=705,deck=cy+D*q,head=cy+T*q,stack=tiers*(bh+seat)
@@ -2423,8 +2410,51 @@ function parkedAPC(){
  }
  return `<g id="survey-apc" transform="translate(0 ${s.apcStation})">${out}</g>`
 }
-// The carrier shares the forward side stacks with the full freight fit.
-// Show the closed deck sockets only where no ISO unit is seated.
+// Port and starboard share the four-corner skid. Motorcycles face aft,
+// walkers face the centre aisle, and both travel through the first span.
+function fieldSaddle({slot,x,y,bay}){
+ const {mech,bike}=s.vehicleBays,port=bay==='P',sign=port?-1:1
+ const {fittings:[u,v]}=s.freight,c=port?amber:aqua
+ let out=roundBox(x-u/2,y-v/2,u,v,.085,'#102538','#658295',.054)
+ for(const k of [-1,1]){
+  for(const j of [-1,1])out+=dot(x+u*k/2,y+v*j/2,.089,amber)
+  out+=line(`M${x-u/2} ${bike.station+.731*k}h${u}`,'#486678',.095)
+ }
+ out+=text(x,y-v/2+.785,slot,.525,amber)
+ let wheels=''
+ for(const k of [-1,1]){
+  wheels+=roundBox(-.108,k*.731-.329,.216,.658,.081,ink,paper,.038)
+  wheels+=line(`M0 ${k*.731-.221}v.442`,muted,.031)
+ }
+ wheels+=fillPath('M-.161 -.647H.161L.108 -.143L.184 .266L.096 .558H-.096L-.184 .266L-.108 -.143Z','#8c5e29',amber,.051)
+ wheels+=roundBox(-.113,-.53,.226,.489,.041,ink)
+ wheels+=line('M-.358 .296L0 .39L.358 .296',paper,.073)
+ out+=groupAt(sign*bike.x,bike.station,1,wheels)
+ out+='<g transform="translate('+sign*mech.x+' '+mech.station+') scale('+(-sign)+' 1)">'
+ out+=roundBox(-.91,-.558,.23,1.116,.053,'#43566e',muted,.036)
+ for(const k of [-1,1]){
+  out+=roundBox(-.41,.68*k-.195,.75,.39,.128,port?'#91652d':'#607d89',c,.056)
+  out+=dot(-.121,k*.677,.136,ink,c,.042)
+  out+=roundBox(.175,k*.674-.141,.454,.282,.055,ink,c,.059)
+  if(port)out+=line(`M.409 ${k*.576}h.302M.409 ${k*.765}h.302`,amber,.058)
+ }
+ out+=roundBox(-.542,-.471,.903,.942,.135,port?'#855a2d':'#b6c9cf',c,.062)
+ out+=roundBox(-.308,-.338,.779,.676,.103,'#122537',c,.066)
+ if(port)out+=line('M.172 -.322v.644M-.176 -.322v.644',amber,.058)
+ else out+=roundBox(.411,.361,.216,.664,.074,'#1d625f',aqua,.065)+line('M.36 -.224v.448',glass,.052)
+ return '<g class="vehicle-saddle" data-slot="'+slot+'"><title>'+slot+' · '+(port?mech.port:mech.starboard)+' + trail bike</title>'+out+'</g></g>'
+}
+function bayFrames(){
+ let out=''
+ for(const side of [-1,1]){
+  const x=side*s.bayWidth/2
+  for(const y of s.vehicleBays.columns){
+   out+='<g class="bay-column">'+roundBox(x-.216,y-.265,.432,.53,.052,ink,amber,.068)
+   out+=line(`M${x} ${y-.176}v.352m-.139 0h.278m-.278 -.352h.278`,paper,.068)+'</g>'
+  }
+ }
+ return out
+}
 function freightCells(){
  const {centre,side}=s.freight,mid=(s.bayWidth/2+s.cargoEdge)/2
  const cells=[]
@@ -2432,7 +2462,7 @@ function freightCells(){
   const main=bay==='C',lanes=main?centre.lanes:[bay==='P'?-mid:mid]
   const rows=(main?centre:side).stations
   for(const [j,y] of rows.entries())for(const [i,x] of lanes.entries())
-   cells.push({bay,x,y,slot:bay+(j+1)+(main?'LMR'[i]:''),patrol:!main&&y+s.freight.box[1]/2<s.cargoAccess})
+   cells.push({bay,x,y,slot:bay+(j+1)+(main?'LMR'[i]:''),survey:!main&&y+s.freight.box[1]/2<s.cargoAccess})
  }
  return cells
 }
@@ -2466,14 +2496,16 @@ function freightSole(bay,loaded){
  for(let j=1;j<ny;j++)seams+=`M${x-w/2} ${a+(end-a)*j/ny}h${w}`
  for(let j=1;j<nx;j++)seams+=`M${x-w/2+w*j/nx} ${a}V${end}`
  out+=line(seams,'#355165',.033)
- // Flush rollers start at the forward edge of the transfer pocket. The
- // side strips stop at the hold sill and never continue down the ramp.
+ // Crossover marks sit under the overhead joints, clear of the tyres.
  for(const i of [-1,1]){
   if(main){
-   const first=s.freight.centre.stations.at(-1)-s.freight.box[1]/2
-   const u=i*.786
-   rails+=`M${u} ${first}V${end}`
-   for(let j=0;j<33;j++)grips+=`M${u-.057} ${end-(end-first)*(j+.5)/33}h.114`
+   for(const d of [-1,1]){
+    const y=s.freight.centre.stations.at(-1)+d*s.freight.transfer.gauge/2
+    for(let j=0;j<4;j++){
+     const x=(b-.483-j*.087)*i
+     out+=line(`M${x-.078*i} ${y-.107*d}l${.078*i} ${.214*d}`,amber,.04)
+    }
+   }
    for(let j=0;j<8;j++){
     const y=a+.896+j*1.73
     rails+=`M${i*4.629} ${y-.735}v1.47`
@@ -2492,7 +2524,7 @@ function freightSole(bay,loaded){
  if(rails)out+=line(rails,'#0b1d2c',main?.162:.098)
  if(grips)out+=line(grips,'#648596',.058)
  if(!main){
-  // Loadmaster's panel opposite the single transverse passage.
+  // Loadmaster’s station in the aft receiving lane.
   const u=side*(s.cargoEdge-.172)
   out+=roundBox(u-.075,s.cargoAccess-.296,.15,.592,.032,ink,glass,.046)
   for(const i of [-1,1])for(let k=0;k<6;k++)
@@ -2506,10 +2538,11 @@ function bayLevel(){
  for(const bay of ['P','C','S']){
   let floor=freightSole(bay,loaded)
   for(const cell of cells)if(cell.bay===bay)
-   floor+=loaded||cell.patrol?freightStackPlan(cell):freightPocket(cell)
+   floor+=!loaded&&s.vehicleBays.slots.includes(cell.slot)?fieldSaddle(cell):
+     loaded||cell.survey?freightStackPlan(cell):freightPocket(cell)
   out+=roomGroup(bay==='C'?'bay':'cargo'+bay,floor)
  }
- out+=stairPlan()+observationWindows()+cargoLeaves()
+ out+=bayFrames()+stairPlan()+observationWindows()+cargoLeaves()
  if(!loaded){
   const a=s.apc[0]/2+s.walkClearance,l=s.apc[1]+2*s.walkClearance
   out+=`<path d="${box(-a,s.apcStation-l/2,2*a,l)}" fill="none" stroke="${aqua}" stroke-width="${detail==='main'?.077:.055}" stroke-dasharray=".19 .14"/>`
@@ -2549,11 +2582,7 @@ function rampPlan(){
  }
  out+=line(`M${-w/2} ${f}h${w}M${-w/2} ${f+run}h${w}`,amber,.124)
  if(closed)out+=line(`M-1.51 ${f+.39}l3.02 ${run-.78}m0 ${.78-run}l-3.02 ${run-.78}`,amber,.07)
- else{
-  const sign=detail==='loading'?-1:1
-  const start=f+(sign<0?run-.63:.63)
-  out+=line(`M0 ${start}v${sign*(run-1.26)}l-.34 ${-sign*.419}m.34 ${sign*.419}l.34 ${-sign*.419}`,amber,.087)
- }
+ else if(detail!=='loading')out+=line(`M0 ${f+.63}v${run-1.26}l-.34 -.419m.34 .419l.34 -.419`,amber,.087)
  return out
 }
 // Elevations and both ramp insets use a common cut through the actual 14 m hold.
@@ -2571,14 +2600,14 @@ function vehicleElevation(shut){
   m+=line(box(x+.12,T-1.025,(A-F)/8-.24,.815),'#53768a',.069)
   m+=line(`M${x} ${T-1.16}l${(A-F)/16} -1.338l${(A-F)/16} 1.338`,'#577a8e',.068)
  }
- // Twin longitudinal rails with the bridge and spreader secured forward.
+ // The vacant centre bridge docks at the aft crossover.
  const left=F+.125,right=A-.247
  m+=line(`M${left} ${T+.093}H${right}M${left} ${T+.251}H${right}`,'#8eabbb',.068)
  for(let j=0;j<9;j++){
   const x=left+(j+.5)*(right-left)/9
   m+=line(`M${x} ${T}v.19`,'#a1bcca',.139)
  }
- m+=freightHoistProfile(true,s.freight.centre.stations[0])
+ m+=freightHoistProfile(true,s.freight.centre.stations.at(-1))
  m+=line('M75 -5.25V-2.5L77.28 -4.78L79.5 -1L80.89 -4.77L82.7 -2.4L84.6 -4.77L86 -3.8','#5c7c8e',.081)
  m+=line(trace(skin.slice(4)),aqua,.13)
  if(shut)m+=fillPath(trace([skin.at(-1),tip,[A,D]],true),'#173040')
@@ -2603,15 +2632,15 @@ function vehicleElevation(shut){
 function baySheet(rooms){
  const k=21,X=x=>360+x*k,Y=y=>119+(y-s.crossroads.bayLock)*k
  const A=hingeStation(),b=s.bayWidth/2,m=(b+s.cargoEdge)/2
- const {side,centre,fittings}=s.freight,h=s.cargoHatches,f=stairFlight()
+ const {side,centre}=s.freight,h=s.cargoHatches,f=stairFlight()
  const ids=['bay','cargoP','cargoS','ramp','eng','port','stbd','baylockP','baylockS']
  let out=outlineGrid(k,X(0),Y(0),sheetViews.bay[3])
- out+=subTitle(23,99,'01    /    SURVEY APC + 8 TEU','start')
- out+=micro(697,99,'ALTERNATE FREIGHT FIT    /    24 TEU',amber,'end')
+ out+=subTitle(23,99,'01    /    SURVEY TEAM   /   4 TEU','start')
+ out+=micro(697,99,'TRADE   8 TEU     /     FREIGHT   24 TEU',amber,'end')
  // Include the full 100° leaf sweep in this crop, even at the header.
  out+='<clipPath id="hold"><rect x="151" y="116" width="418" height="572"/></clipPath><g clip-path="url(#hold)">'
  out+=groupAt(X(0),Y(0),k,planGeometry(rooms,ids))+'</g>'
- out+=font(360,140,'WORKSHOP',12,paper,'middle',true,.65)
+ out+=font(360,132,'WORKSHOP',12,paper,'middle',true,.65)
  for(const i of [-1,1]){
   const x=X(i*f.entry)
   out+=rule(`M${x} 122v22l-4 -6m4 6l4 -6`,aqua,1.55)
@@ -2623,38 +2652,38 @@ function baySheet(rooms){
  const win=s.engineering,step=f.station+f.width*.23
  mark(-1,win.windowCenters.at(-1),f.fore,135,'Hold windows',win.windowCenters.length+' × '+win.windowWidth.toFixed(2)+' m','eng',glass)
  mark(1,f.entry+.302,f.station,135,'Upper turn','Deck 01  /  0.00 m','stbd',aqua)
- mark(-1,f.bottom+f.run/2,step,190,'Cross stairs',f.risers+' open risers','bay',amber)
+ mark(-1,f.bottom+f.run/2,step,190,'Stair lockers',f.risers+' closed risers','bay',amber)
  mark(1,f.bottom*.47,step,190,'Shared landing',f.landing.toFixed(2)+' m clear','bay',aqua)
- mark(-1,m+.56,side.stations[0],243,idText('cargoP','Port freight'),(s.cargoEnd-s.cargoFore).toFixed(2)+' m long','cargoP')
- mark(1,.78,s.apcStation-4.33,243,'Crossed chains','Both ends','bay',amber)
- mark(-1,m+fittings[0]/2,side.stations[1]-fittings[1]/2,298,'20 ft containers','Two stacks of two','cargoP',amber)
+ mark(-1,m-.58,s.vehicleBays.mech.station-.77,243,'P1 · Mule-IV','Loader + trail bike','cargoP',amber)
+ mark(1,m-.58,s.vehicleBays.mech.station-.77,243,'S1 · Aegis-Wall','Mech + trail bike','cargoS',aqua)
+ mark(-1,b,s.vehicleBays.columns[1],298,'Columns','Three per side','cargoP',aqua)
  mark(1,1.60,s.apcStation-1.90,298,'Side clamps','Recessed anchors','bay',amber)
  mark(-1,s.apc[0]/2+s.walkClearance,s.apcStation,350,'Walkaround',s.walkClearance.toFixed(2)+' m clear','bay',aqua)
  mark(1,1.15,s.apcStation,350,'Survey APC',s.apc.map(d=>d.toFixed(2)).join(' × ')+' m','bay')
- mark(-1,1.309,s.apcStation+3.12,404,'Wheel chocks','Both ends','bay',amber)
- mark(1,m+.56,side.stations[1],404,idText('cargoS','Starboard freight'),(s.cargoEdge-b).toFixed(2)+' m wide','cargoS')
- mark(-1,b,s.cargoAccess,457,'Hold passage','2.00 m opening','cargoP',aqua)
- mark(1,.786,s.cargoAccess,457,'Sled tracks','Flush rollers','bay',glass)
+ mark(-1,m,side.stations[1]+1.23,404,'P2 · Freight','2 TEU','cargoP',paper)
+ mark(1,m,side.stations[1]+1.23,404,'S2 · Freight','2 TEU','cargoS')
+ mark(-1,b,s.cargoAccess,457,'Open bay','Shared pressure','cargoP',aqua)
+ mark(1,b-.62,centre.stations.at(-1),457,'Rail crossing','STA '+centre.stations.at(-1).toFixed(2),'bay',glass)
  mark(-1,s.ramp[0]/2,A,499,'Ramp hinge','STA '+A.toFixed(2),'ramp',amber)
  mark(1,rampActuator(closed).pin,A+1.14,499,'Outboard rams','Clear of tread','ramp',amber)
  mark(-1,m,h.station,566,'Freight hatch',(h.outer-h.inner).toFixed(2)+' × '+h.height.toFixed(2)+' m','cargoP',aqua)
  mark(1,s.ramp[0]/2-.08,A+rampProjection(closed)-.36,566,closed?'Ramp raised':'Ramp lowered',rampProjection(closed).toFixed(2)+' m in plan','ramp',amber)
- out+=dimension(X(-b),Y(82.40),2*b*k,s.bayWidth.toFixed(2)+' m between walls',0,paper)
+ out+=dimension(X(-b),Y(82.40),2*b*k,s.bayWidth.toFixed(2)+' m between frames',0,paper)
  out+=dimension(X(-s.ramp[0]/2),Y(83.87),s.ramp[0]*k,s.ramp[0].toFixed(2)+' m clear',0,amber)
  out+=scaleBar(24,625,k,3)
  out+=micro(24,654,'CENTRE HOLD',aqua,'start')+font(24,674,(A-bayFore()).toFixed(2)+' m long',12.5,paper,'start')
  out+=micro(696,634,'ALL BAYS',aqua,'end')+font(696,654,s.bayHeight.toFixed(2)+' m high',12.5,paper,'end')
  out+=font(696,674,'Deck −'+(-s.bayElevation).toFixed(2)+' m',12.5,paper,'end')
  out+=rule('M22 696H698')
- out+=subTitle(23,721,'02    /    FOUR-CORNER SPREADERS','start')+micro(697,721,'OVERHEAD    /    PARKED',muted,'end')
+ out+=subTitle(23,721,'02    /    TRANSFER BRIDGES','start')+micro(697,721,'OVERHEAD    /    PARKED',muted,'end')
  for(const [x,bay] of [[48,'P'],[110,'S'],[432,'C']])out+=groupAt(x,784,15.4,freightHoistPlan(bay))
  const note=(x,name,role,cfg)=>{
   out+=micro(x,758,name,aqua,'start')
-  for(const [j,str] of [role,cfg.gauge.toFixed(2)+' m rail gauge',cfg.hoist.toFixed(2)+' m overhead'].entries())
+  for(const [j,str] of [role,cfg.gauge.toFixed(2)+' m rail gauge',cfg.hoist?cfg.hoist.toFixed(2)+' m overhead':'Takes both hoists'].entries())
    out+=font(x,782+21*j,str,12.5,j?muted:paper,'start')
  }
  note(153,'PORT  /  STBD','Independent hoists',side)
- note(540,'CENTRE','Bridge and trolley',centre)
+ note(540,'CENTRE','Travelling bridge',centre)
  return out
 }
 
@@ -3720,7 +3749,6 @@ function doorSchedule(){
   }
   put('baylock'+side,i*entry,bayLock,0,1.15,'baylock'+side,'Bay lock · inner'+suffix,holds,'pressure',aisle)
   put('bay',i*entry,fore,0,1.25,'stair'+side,'Bay lock · stairhead'+suffix,holds,'pressure','baylock'+side,true)
-  put('bay',i*s.bayWidth/2,s.cargoAccess,90,2,'hold'+side,'Freight passage'+suffix,holds,'pressure','cargo'+side)
  }
  return d
 }
@@ -3738,7 +3766,6 @@ function destinations(g){
  if(two[root])return two[root]
  const along=(name,returnTo)=>g.x>0?[name,returnTo]:[returnTo,name]
  if(k.startsWith('outer'))return along('EXTERIOR',side+' AIRLOCK')
- if(k.startsWith('hold'))return along(side+' CARGO','VEHICLE BAY')
  if(k.startsWith('shaft')){
   const faces=['LADDER '+k.slice(-2),side+' STORES']
   return k.endsWith('1')?faces:faces.reverse()
@@ -3759,8 +3786,8 @@ function bayMate(key){
 function doorInventory(){
  return doorSchedule().map(g=>{
   const {key:id,title,group,kind,closed,x,y:z,w:width,angle}=g
-  const travel=/^(aisle|fwd|aft|baylock|stair|hold|inner|shaft|store[PS][14]|shop|coil|drive|plant)/.test(id)?'up':'split'
-  return {id,title,group,kind,closed,x,z,y:id.startsWith('hold')?s.bayElevation:0,
+  const travel=/^(aisle|fwd|aft|baylock|stair|inner|shaft|store[PS][14]|shop|coil|drive|plant)/.test(id)?'up':'split'
+  return {id,title,group,kind,closed,x,z,y:0,
    axis:angle===0?'x':'z',width,angle,travel,faces:destinations(g),mate:bayMate(id)}
  })
 }
@@ -4138,7 +4165,7 @@ const notes={
  dome:'Vertical sensor face · 1.82 m wide · 2.2 m projection',lockP:'Port outer hatch · passage and EVA access',lockS:'Starboard outer hatch · passage and EVA access',
  evaP:'Port suit lockers · direct airlock access',evaS:'Starboard suit lockers · direct airlock access',service:'0.8 m service runs · open to both side passages',
  bay:'14 m long · 6.6 m high · APC or 12 twenty-foot containers · transverse crane',lock:'4.68 m travel · 18 cm ground clearance · 20 cm step',
- cargoP:'Port freight hold · 4 TEU with APC · 6 TEU at capacity · 2.8 m aft hatch',cargoS:'Starboard freight hold · 4 TEU with APC · 6 TEU at capacity · 2.8 m aft hatch',
+ cargoP:'P1 · Mule-IV and trail bike   /   P2 · 2 TEU   /   P3 · receiving',cargoS:'S1 · Aegis-Wall and trail bike   /   S2 · 2 TEU   /   S3 · receiving',
  bridge:'Three stations · exits at 34.08 m · 6.72 × 1.70 m wraparound display',
  capt:'Double berth · desk · private shower and toilet',guest:'Office · two folding guest bunks · shared head across the spine',
  crew:'Single berth · private shower and toilet',crew2:'Single berth · private shower and toilet',wc:'Shared shower, toilet and basin off the spine',
@@ -4210,7 +4237,7 @@ const advice={
  quarters:'Three crew cabins have private heads. The guest office faces the shared shower and toilet across the spine.',
  guest:'Move both bunks through their 90° swing. The section shows the two pivots in the port wall.',
  workshop:'Both side passages lead to the stairs. The flights meet at a single landing on the vehicle deck.',
- loading:'Slide the hatches through their 100° swing to see both the plan and stern elevation change.',
+ loading:'Seal the ramp. Open the freight doors and dock the three bridges. The hoists roll inboard at station 71.14 to serve the centre lanes.',
  lift:'Move the slider to follow the doors, guide rails and step through the boarding cycle.',
  side:'The lift and ramp have independent controls. The gear is projected in its landed position.',
  arms:'Both bays carry 36 cells. Compare the original 16-cell fit or change either pack to survey equipment in the 3D viewer.',
@@ -4223,7 +4250,7 @@ const advice={
 // by the same controls used at the camera, so a link never stops a door or
 // berth halfway through its sweep.
 function modelView(view,room){
- const roomView={storeP1:'store',storeS1:'stores',storeP2:'supplyp',storeS2:'supplys',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'rescue',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'loadingplan',cargoS:'loadingplan',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',magazineB:'bays',probeP:'orbitalout',probeS:'orbitalprobe',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake',
+ const roomView={storeP1:'store',storeS1:'stores',storeP2:'supplyp',storeS2:'supplys',shaftP1:'ladderp',shaftP2:'ladderpa',shaftS1:'ladders',shaftS2:'laddersa',storeP4:'torchP',storeS4:'torchS',baylockP:'baylockP',baylockS:'baylockS',bridge:'command',capt:'captain',crew:'crew',crew2:'crew2',guest:'guest',wc:'wash',mess:'lounge',med:'med',lab:'lab',lock:'boarding',join:'rescue',evaP:'airlock',evaS:'suits',weaponsP:'lockers',weaponsS:'lockers',lockP:'docking',lockS:'docking',bay:'hold',ramp:'apron',cargoP:'mule',cargoS:'aegis',core:'core',eng:'auxseat',service:'service',jump:'jump',p1:'plant',p2:'plant',magazine:'magazine',magazineB:'bays',probeP:'orbitalout',probeS:'orbitalprobe',engineP:'stern',engineS:'stern',dome:'bow',port:'passage',stbd:'passage',tipP:'wing',tipS:'wing',scoopP:'intake',scoopS:'intake',
   tankP1:'wingtanks',tankP2:'wingtanks',tankS1:'wingtanks',tankS2:'wingtanks'}
  const sheetView={main:'deckplan',bay:'loadingplan',flight:'commandplan',mess:'lounge',lift:'boarding',side:'section',quarters:'quarters',guest:'guest',clinic:'med',bridge:'junction',workshop:'shopplan',loading:'loadingplan',machinery:'plant',tubes:'overhead',torches:'torchplan',scoops:'intake',refuel:canisterView?'canisters':'refuel',airframe:outerFeatures[room]?.[1]||'foredeck',arms:'magazine',rescue:'lifeboat',drones:'probeplan',tankage:tankView(tankById.get(room)),cuts:'section',gear:gearProgress>.5?'gear':'ventral'}
  const selected=view==='main' || (['drones','side'].includes(view) && room?.startsWith('probe')) || view==='tubes' || view==='torches' || view==='bridge' || view==='machinery' || (view==='workshop' && room!=='eng') || (view==='quarters' && ['capt','crew','crew2','wc'].includes(room))
@@ -4233,6 +4260,7 @@ function modelView(view,room){
  if(id==='loadingplan'||id==='apron'){
   if((hatchProgress>.5)!==(id==='loadingplan'))options.set('cargo',Number(hatchProgress>.5))
   if(closed)options.set('ramp','0')
+  if(view==='loading')options.set('load','freight')
  }else if(id==='boarding'){
   if(liftProgress<=.5)options.set('lift','0')
  }else if(id==='magazine'){
@@ -4246,7 +4274,7 @@ function modelView(view,room){
   const keys=[...changedDoors].filter(([,v])=>v===open).map(([k])=>k)
   if(keys.length)options.set(open?'open':'shut',keys.join(','))
  }
- return 'viewer/?v=7247b17ff7f5#'+id+(options.size?'?'+options.toString().replaceAll('%2C',','):'')
+ return 'viewer/?v=c6d6db926471#'+id+(options.size?'?'+options.toString().replaceAll('%2C',','):'')
 }
 function draw(message){
  if($('openModel'))$('openModel').href=modelView(detail,sel)
@@ -4344,10 +4372,11 @@ const movingParts={
 function drawingKey(){
  const pose={shut:closed,hatches:hatchProgress,down:liftProgress,gear:gearProgress,open:lidsOpen,small:compact,bunks:bunkProgress,jump:jumpDown,workshop:workshopDown}
  const parts=movingParts[detail]||[],base=sheetViews[detail][0]
- const changed=parts.filter(k=>pose[k]!==initialPose[k])
+ const defaults=detail==='loading'?{...initialPose,shut:true}:initialPose
+ const changed=parts.filter(k=>pose[k]!==defaults[k])
  if(!changed.length)return base
  for(const [name,[view,options={}]] of Object.entries(sheetPresets)){
-  if(view===detail&&parts.every(k=>pose[k]===(options[k]??initialPose[k])))return name==='compact-open'?'armament-16':name
+  if(view===detail&&parts.every(k=>pose[k]===(options[k]??defaults[k])))return name==='compact-open'?'armament-16':name
  }
  return base+'?'+changed.map(k=>k+'='+Number(pose[k])).join('&')
 }
@@ -4364,6 +4393,7 @@ function writeView(){
 }
 function openSheet(view,writeHash=true,feature=null){
  if(!Object.hasOwn(sheetViews,view))return
+ if(writeHash&&view==='loading')closed=true
  detail=view;sel=(view==='airframe'||view==='tankage'&&tankById.has(feature))?feature:null;zoom=1;px=py=0
  if(writeHash)writeView()
  draw()
@@ -4372,7 +4402,7 @@ function openSheet(view,writeHash=true,feature=null){
 function readHash(hash=location.hash.slice(1)){
  const [name,query]=hash.split('?'),key=name==='armament-16'?'compact-open':name
  const [view,state={}]=Object.hasOwn(sheetPresets,key)?sheetPresets[key]:[Object.keys(sheetViews).find(k=>sheetViews[k][0]===key)||'main']
- const pose={...initialPose,...state}
+ const pose={...initialPose,shut:view==='loading',...state}
  for(const [k,value] of new URLSearchParams(query)){
   const n=Number(value)
   if(!movingParts[view]?.includes(k)||!Number.isFinite(n)||n<0||n>1)continue
@@ -4781,6 +4811,7 @@ $('file').onchange=async e=>{if(e.target.files.length){const raw=await e.target.
   for(const key of ['bayHeight','cargoFore','cargoAccess','cargoEnd','cargoEdge','cargoHatches','freight','missionBays','hullHalfWidths','tailProfile','engine','stabilizers'])
    file[key]=structuredClone(defaults[key])
  }
+ file.vehicleBays??=structuredClone(defaults.vehicleBays)
  delete file.gangway;delete file.rooms.walk;delete file.rooms.void
  s=file
 });e.target.value=''}}

@@ -1,7 +1,7 @@
 // Landed routes join the inset deck outline at the two real openings.
 // Keep apron, lift and ramp separate in the overlap under the nose and tail.
 import ship from '../../ship.json' with {type:'json'}
-import {inside, move, floorHeight} from './deck.js'
+import {inside, move, floorHeight, walkLoad} from './deck.js'
 import {rampHeight,rampFoot} from './ramp.js'
 
 const {lift, groundElevation: ground, bayElevation:bay, cargoHatches:hatches} = ship
@@ -126,7 +126,7 @@ function crossing(s,p,x,z) {
     else return false
   }
   if(s.zone==='ramp'){
-    if(z<deckEnd && inside(x,z,s.load))return 'deck'
+    if(z<deckEnd && inside(x,z,walkLoad(s)))return 'deck'
     if(z>=padEnd && clearPad(x,z))return 'apron'
     if(w<=rampLane && z>=deckEnd && z<=padEnd)return 'ramp'
   }else if(s.zone==='car'){
@@ -161,7 +161,7 @@ export function stepSurface(s,p,dx,dz) {
   const stride=(vx,vz)=>{
     const next=crossing(s,p,p.x+vx,p.z+vz)
     if(next===false){
-      move(p,vx,vz,s.gates,s.load)
+      move(p,vx,vz,s.gates,walkLoad(s))
       return true
     }
     if(!next)return false

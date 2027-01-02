@@ -5,6 +5,14 @@ import argparse,sections,drop,rooflift,cargo_hatches,folding,gates,scoops,fuel_h
 import hull,armour,undercarriage,trim,fairings
 import places,outfitting,command,passages,tubes,living,quarters,science,eva,systems,workshop,hangar,structure
 aft_cameras={
+ 'crossrail':((.04,57.47,.77),(0,67.14,.404),17.2,0),
+ 'mule':((-3.29,59.444,-1.031),(-7.09,60.665,-1.042),21.2,0),
+ 'aegis':((3.29,59.444,-1.031),(7.09,60.665,-1.042),21.2,0),
+ 'cycles':((4.71,59.272,-1.578),(7.18,58.72,-1.887),26.7,0),
+ 'boardkit':((3.17,62.429,-.826),(6.78,59.701,-1.028),18.7,0),
+ 'fieldkit':((-3.17,62.429,-.826),(-6.78,59.701,-1.028),18.7,0),
+ 'hydraulics':((-2.094,59.416,-1.409),(-2.893,56.99,-1.617),23,0),
+ 'compressor':((2.094,59.416,-1.409),(2.893,56.99,-1.617),23,0),
  'freight':((-7.515,73.91,-1.011),(-7.055,68.639,.105),16.3,0),
  'freightaft':((7.241,69.52,-1.033),(6.981,76.76,-.521),17.2,0),
  'gallery':((-3.57,69.96,-1.021),(-2.781,59.09,-.813),21,0),
@@ -58,7 +66,7 @@ aft_cameras={
  'torchface':((8.084,52.638,1.612),(9.705,52.385,1.266),19.4,0),
  'baylock':((-4.55,52.72,1.454),(-4.55,55.59,1.184),16,0),
  'rescuehatch':((-.276,25.217,1.096),(.096,25.849,2.4),16,0),
- 'freightentry':((2.476,68.337,-.896),(4.61,69.554,-1.253),17.8,0),
+ 'freightentry':((2.46,69.87,-.84),(5.23,62.22,-.84),15.6,0),
  'ladder':((-5.88,40.847,1.435),(-5.88,39.34,1.125),15,0),
  'crown':((-5.828,37.273,3.733),(-5.891,45.454,3.461),14.85,0),
  'bilge':((5.842,49.156,-.839),(5.927,39.57,-1.088),15.6,0),
@@ -414,6 +422,8 @@ def build(name,args):
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
  if args.stage=='auto':
   args.stage='cutaway' if name in sections.views else 'inside' if name in inside else 'orbit' if name in space_shots else 'pad'
+ import freight
+ freight.DRILL=bool(getattr(args,'save',False) and args.stage=='master' and freight.loadout()=='apc')
  if args.stage in ('inside','pad','master','flight','cutaway'):interiors()
  # The sealed ramp and cargo leaves are part of the flight hull. They
  # appear through the workshop windows even on an interior-only exposure.
@@ -481,7 +491,7 @@ def run():
   if args.stage in ('pad','master'):drop.pose({'upLock':0,'sole':0,'shield':0,'socket':0,'midLock':.574}.get(name,1))
   if args.stage in ('pad','master'):
    import ramp_motion
-   ramp_motion.pose({'shutramp':0,'midramp':.5,'sealbay':0,'sealaft':0}.get(name,1))
+   ramp_motion.pose({'shutramp':0,'midramp':.5,'sealbay':0,'sealaft':0,'cargoopen':0,'cargoarc':0,'cargolane':0,'cargoback':0,'cargowide':0}.get(name,1))
   import mechanisms
   import mission
   mechanisms.pose(mission.photograph(name))

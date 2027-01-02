@@ -311,7 +311,6 @@ function doorSchedule(){
   }
   put('baylock'+side,i*entry,bayLock,0,1.15,'baylock'+side,'Bay lock · inner'+suffix,holds,'pressure',aisle)
   put('bay',i*entry,fore,0,1.25,'stair'+side,'Bay lock · stairhead'+suffix,holds,'pressure','baylock'+side,true)
-  put('bay',i*s.bayWidth/2,s.cargoAccess,90,2,'hold'+side,'Freight passage'+suffix,holds,'pressure','cargo'+side)
  }
  return d
 }
@@ -329,7 +328,6 @@ function destinations(g){
  if(two[root])return two[root]
  const along=(name,returnTo)=>g.x>0?[name,returnTo]:[returnTo,name]
  if(k.startsWith('outer'))return along('EXTERIOR',side+' AIRLOCK')
- if(k.startsWith('hold'))return along(side+' CARGO','VEHICLE BAY')
  if(k.startsWith('shaft')){
   const faces=['LADDER '+k.slice(-2),side+' STORES']
   return k.endsWith('1')?faces:faces.reverse()
@@ -350,8 +348,8 @@ function bayMate(key){
 function doorInventory(){
  return doorSchedule().map(g=>{
   const {key:id,title,group,kind,closed,x,y:z,w:width,angle}=g
-  const travel=/^(aisle|fwd|aft|baylock|stair|hold|inner|shaft|store[PS][14]|shop|coil|drive|plant)/.test(id)?'up':'split'
-  return {id,title,group,kind,closed,x,z,y:id.startsWith('hold')?s.bayElevation:0,
+  const travel=/^(aisle|fwd|aft|baylock|stair|inner|shaft|store[PS][14]|shop|coil|drive|plant)/.test(id)?'up':'split'
+  return {id,title,group,kind,closed,x,z,y:0,
    axis:angle===0?'x':'z',width,angle,travel,faces:destinations(g),mate:bayMate(id)}
  })
 }

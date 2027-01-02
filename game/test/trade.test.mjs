@@ -1,6 +1,47 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {CAPACITY, CELL_PRICE, GOODS, PORTS, hold, initTrade, rates, tickTrade, tradePort, tradeQuote} from '../trade.mjs'
+import {createRequire} from 'node:module'
+import {createMarket} from '../market.mjs'
+import {initPower} from '../power.mjs'
+import {CAPACITY, CELL_PRICE, GOODS, PORTS, cargoFit, hold, initTrade, rates, tickTrade, tradePort, tradeQuote} from '../trade.mjs'
+
+test('sealed and ordinary freight share the four survey locks before the exchange swaps cradles', () => {
+  const {trade} = ship()
+  assert.equal(cargoFit(trade), 'apc')
+  trade.cargo.filters = 2
+  trade.contract = {qty: 2}
+  assert.equal(cargoFit(trade), 'apc')
+  trade.cargo.tea = 1
+  assert.equal(cargoFit(trade), 'trade')
+  trade.contract = null
+  assert.equal(cargoFit(trade), 'apc')
+})
+
+test('the exchange draws both tiers of P2 and S2 before it trades the two vehicle cradles', t => {
+  const require = createRequire(new URL('../../viewer/package.json',import.meta.url))
+  try { require.resolve('happy-dom') } catch { return t.skip('Requires the viewer DOM test tools') }
+  const {Window} = require('happy-dom')
+  const window = new Window()
+  const root = window.document.body
+  const market = createMarket(root, () => {})
+  t.after(() => { market.dispose(); window.close() })
+  const s = ship()
+  initPower(s)
+  const inventory = () => [...root.querySelectorAll('[data-slot]')].map(e => e.dataset.load)
+  const title = () => root.querySelector('[data-ui="fit"]').textContent
+  tick(s,buy('tea',4))
+  market.update(s)
+  assert.equal(title(),'Survey deck')
+  assert.deepEqual(inventory(),[...Array(4).fill('freight'), ...Array(4).fill('vehicle')])
+  tick(s,buy('tea'))
+  market.update(s)
+  assert.equal(title(),'Trade deck')
+  assert.deepEqual(inventory(),[...Array(5).fill('freight'), ...Array(3).fill('free')])
+  tick(s,sell('tea'))
+  market.update(s)
+  assert.equal(title(),'Survey deck')
+  assert.equal(inventory().filter(type=>type==='vehicle').length,4)
+})
 
 const buy = (id, qty = 1) => ({type: 'buy', id, qty})
 const sell = (id, qty = 1) => ({type: 'sell', id, qty})

@@ -91,8 +91,51 @@ function parkedAPC(){
  }
  return `<g id="survey-apc" transform="translate(0 ${s.apcStation})">${out}</g>`
 }
-// The carrier shares the forward side stacks with the full freight fit.
-// Show the closed deck sockets only where no ISO unit is seated.
+// Port and starboard share the four-corner skid. Motorcycles face aft,
+// walkers face the centre aisle, and both travel through the first span.
+function fieldSaddle({slot,x,y,bay}){
+ const {mech,bike}=s.vehicleBays,port=bay==='P',sign=port?-1:1
+ const {fittings:[u,v]}=s.freight,c=port?amber:aqua
+ let out=roundBox(x-u/2,y-v/2,u,v,.085,'#102538','#658295',.054)
+ for(const k of [-1,1]){
+  for(const j of [-1,1])out+=dot(x+u*k/2,y+v*j/2,.089,amber)
+  out+=line(`M${x-u/2} ${bike.station+.731*k}h${u}`,'#486678',.095)
+ }
+ out+=text(x,y-v/2+.785,slot,.525,amber)
+ let wheels=''
+ for(const k of [-1,1]){
+  wheels+=roundBox(-.108,k*.731-.329,.216,.658,.081,ink,paper,.038)
+  wheels+=line(`M0 ${k*.731-.221}v.442`,muted,.031)
+ }
+ wheels+=fillPath('M-.161 -.647H.161L.108 -.143L.184 .266L.096 .558H-.096L-.184 .266L-.108 -.143Z','#8c5e29',amber,.051)
+ wheels+=roundBox(-.113,-.53,.226,.489,.041,ink)
+ wheels+=line('M-.358 .296L0 .39L.358 .296',paper,.073)
+ out+=groupAt(sign*bike.x,bike.station,1,wheels)
+ out+='<g transform="translate('+sign*mech.x+' '+mech.station+') scale('+(-sign)+' 1)">'
+ out+=roundBox(-.91,-.558,.23,1.116,.053,'#43566e',muted,.036)
+ for(const k of [-1,1]){
+  out+=roundBox(-.41,.68*k-.195,.75,.39,.128,port?'#91652d':'#607d89',c,.056)
+  out+=dot(-.121,k*.677,.136,ink,c,.042)
+  out+=roundBox(.175,k*.674-.141,.454,.282,.055,ink,c,.059)
+  if(port)out+=line(`M.409 ${k*.576}h.302M.409 ${k*.765}h.302`,amber,.058)
+ }
+ out+=roundBox(-.542,-.471,.903,.942,.135,port?'#855a2d':'#b6c9cf',c,.062)
+ out+=roundBox(-.308,-.338,.779,.676,.103,'#122537',c,.066)
+ if(port)out+=line('M.172 -.322v.644M-.176 -.322v.644',amber,.058)
+ else out+=roundBox(.411,.361,.216,.664,.074,'#1d625f',aqua,.065)+line('M.36 -.224v.448',glass,.052)
+ return '<g class="vehicle-saddle" data-slot="'+slot+'"><title>'+slot+' · '+(port?mech.port:mech.starboard)+' + trail bike</title>'+out+'</g></g>'
+}
+function bayFrames(){
+ let out=''
+ for(const side of [-1,1]){
+  const x=side*s.bayWidth/2
+  for(const y of s.vehicleBays.columns){
+   out+='<g class="bay-column">'+roundBox(x-.216,y-.265,.432,.53,.052,ink,amber,.068)
+   out+=line(`M${x} ${y-.176}v.352m-.139 0h.278m-.278 -.352h.278`,paper,.068)+'</g>'
+  }
+ }
+ return out
+}
 function freightCells(){
  const {centre,side}=s.freight,mid=(s.bayWidth/2+s.cargoEdge)/2
  const cells=[]
@@ -100,7 +143,7 @@ function freightCells(){
   const main=bay==='C',lanes=main?centre.lanes:[bay==='P'?-mid:mid]
   const rows=(main?centre:side).stations
   for(const [j,y] of rows.entries())for(const [i,x] of lanes.entries())
-   cells.push({bay,x,y,slot:bay+(j+1)+(main?'LMR'[i]:''),patrol:!main&&y+s.freight.box[1]/2<s.cargoAccess})
+   cells.push({bay,x,y,slot:bay+(j+1)+(main?'LMR'[i]:''),survey:!main&&y+s.freight.box[1]/2<s.cargoAccess})
  }
  return cells
 }
@@ -134,14 +177,16 @@ function freightSole(bay,loaded){
  for(let j=1;j<ny;j++)seams+=`M${x-w/2} ${a+(end-a)*j/ny}h${w}`
  for(let j=1;j<nx;j++)seams+=`M${x-w/2+w*j/nx} ${a}V${end}`
  out+=line(seams,'#355165',.033)
- // Flush rollers start at the forward edge of the transfer pocket. The
- // side strips stop at the hold sill and never continue down the ramp.
+ // Crossover marks sit under the overhead joints, clear of the tyres.
  for(const i of [-1,1]){
   if(main){
-   const first=s.freight.centre.stations.at(-1)-s.freight.box[1]/2
-   const u=i*.786
-   rails+=`M${u} ${first}V${end}`
-   for(let j=0;j<33;j++)grips+=`M${u-.057} ${end-(end-first)*(j+.5)/33}h.114`
+   for(const d of [-1,1]){
+    const y=s.freight.centre.stations.at(-1)+d*s.freight.transfer.gauge/2
+    for(let j=0;j<4;j++){
+     const x=(b-.483-j*.087)*i
+     out+=line(`M${x-.078*i} ${y-.107*d}l${.078*i} ${.214*d}`,amber,.04)
+    }
+   }
    for(let j=0;j<8;j++){
     const y=a+.896+j*1.73
     rails+=`M${i*4.629} ${y-.735}v1.47`
@@ -160,7 +205,7 @@ function freightSole(bay,loaded){
  if(rails)out+=line(rails,'#0b1d2c',main?.162:.098)
  if(grips)out+=line(grips,'#648596',.058)
  if(!main){
-  // Loadmaster's panel opposite the single transverse passage.
+  // Loadmaster’s station in the aft receiving lane.
   const u=side*(s.cargoEdge-.172)
   out+=roundBox(u-.075,s.cargoAccess-.296,.15,.592,.032,ink,glass,.046)
   for(const i of [-1,1])for(let k=0;k<6;k++)
@@ -174,10 +219,11 @@ function bayLevel(){
  for(const bay of ['P','C','S']){
   let floor=freightSole(bay,loaded)
   for(const cell of cells)if(cell.bay===bay)
-   floor+=loaded||cell.patrol?freightStackPlan(cell):freightPocket(cell)
+   floor+=!loaded&&s.vehicleBays.slots.includes(cell.slot)?fieldSaddle(cell):
+     loaded||cell.survey?freightStackPlan(cell):freightPocket(cell)
   out+=roomGroup(bay==='C'?'bay':'cargo'+bay,floor)
  }
- out+=stairPlan()+observationWindows()+cargoLeaves()
+ out+=bayFrames()+stairPlan()+observationWindows()+cargoLeaves()
  if(!loaded){
   const a=s.apc[0]/2+s.walkClearance,l=s.apc[1]+2*s.walkClearance
   out+=`<path d="${box(-a,s.apcStation-l/2,2*a,l)}" fill="none" stroke="${aqua}" stroke-width="${detail==='main'?.077:.055}" stroke-dasharray=".19 .14"/>`
@@ -217,11 +263,7 @@ function rampPlan(){
  }
  out+=line(`M${-w/2} ${f}h${w}M${-w/2} ${f+run}h${w}`,amber,.124)
  if(closed)out+=line(`M-1.51 ${f+.39}l3.02 ${run-.78}m0 ${.78-run}l-3.02 ${run-.78}`,amber,.07)
- else{
-  const sign=detail==='loading'?-1:1
-  const start=f+(sign<0?run-.63:.63)
-  out+=line(`M0 ${start}v${sign*(run-1.26)}l-.34 ${-sign*.419}m.34 ${sign*.419}l.34 ${-sign*.419}`,amber,.087)
- }
+ else if(detail!=='loading')out+=line(`M0 ${f+.63}v${run-1.26}l-.34 -.419m.34 .419l.34 -.419`,amber,.087)
  return out
 }
 // Elevations and both ramp insets use a common cut through the actual 14 m hold.
@@ -239,14 +281,14 @@ function vehicleElevation(shut){
   m+=line(box(x+.12,T-1.025,(A-F)/8-.24,.815),'#53768a',.069)
   m+=line(`M${x} ${T-1.16}l${(A-F)/16} -1.338l${(A-F)/16} 1.338`,'#577a8e',.068)
  }
- // Twin longitudinal rails with the bridge and spreader secured forward.
+ // The vacant centre bridge docks at the aft crossover.
  const left=F+.125,right=A-.247
  m+=line(`M${left} ${T+.093}H${right}M${left} ${T+.251}H${right}`,'#8eabbb',.068)
  for(let j=0;j<9;j++){
   const x=left+(j+.5)*(right-left)/9
   m+=line(`M${x} ${T}v.19`,'#a1bcca',.139)
  }
- m+=freightHoistProfile(true,s.freight.centre.stations[0])
+ m+=freightHoistProfile(true,s.freight.centre.stations.at(-1))
  m+=line('M75 -5.25V-2.5L77.28 -4.78L79.5 -1L80.89 -4.77L82.7 -2.4L84.6 -4.77L86 -3.8','#5c7c8e',.081)
  m+=line(trace(skin.slice(4)),aqua,.13)
  if(shut)m+=fillPath(trace([skin.at(-1),tip,[A,D]],true),'#173040')
@@ -271,15 +313,15 @@ function vehicleElevation(shut){
 function baySheet(rooms){
  const k=21,X=x=>360+x*k,Y=y=>119+(y-s.crossroads.bayLock)*k
  const A=hingeStation(),b=s.bayWidth/2,m=(b+s.cargoEdge)/2
- const {side,centre,fittings}=s.freight,h=s.cargoHatches,f=stairFlight()
+ const {side,centre}=s.freight,h=s.cargoHatches,f=stairFlight()
  const ids=['bay','cargoP','cargoS','ramp','eng','port','stbd','baylockP','baylockS']
  let out=outlineGrid(k,X(0),Y(0),sheetViews.bay[3])
- out+=subTitle(23,99,'01    /    SURVEY APC + 8 TEU','start')
- out+=micro(697,99,'ALTERNATE FREIGHT FIT    /    24 TEU',amber,'end')
+ out+=subTitle(23,99,'01    /    SURVEY TEAM   /   4 TEU','start')
+ out+=micro(697,99,'TRADE   8 TEU     /     FREIGHT   24 TEU',amber,'end')
  // Include the full 100° leaf sweep in this crop, even at the header.
  out+='<clipPath id="hold"><rect x="151" y="116" width="418" height="572"/></clipPath><g clip-path="url(#hold)">'
  out+=groupAt(X(0),Y(0),k,planGeometry(rooms,ids))+'</g>'
- out+=font(360,140,'WORKSHOP',12,paper,'middle',true,.65)
+ out+=font(360,132,'WORKSHOP',12,paper,'middle',true,.65)
  for(const i of [-1,1]){
   const x=X(i*f.entry)
   out+=rule(`M${x} 122v22l-4 -6m4 6l4 -6`,aqua,1.55)
@@ -291,37 +333,37 @@ function baySheet(rooms){
  const win=s.engineering,step=f.station+f.width*.23
  mark(-1,win.windowCenters.at(-1),f.fore,135,'Hold windows',win.windowCenters.length+' × '+win.windowWidth.toFixed(2)+' m','eng',glass)
  mark(1,f.entry+.302,f.station,135,'Upper turn','Deck 01  /  0.00 m','stbd',aqua)
- mark(-1,f.bottom+f.run/2,step,190,'Cross stairs',f.risers+' open risers','bay',amber)
+ mark(-1,f.bottom+f.run/2,step,190,'Stair lockers',f.risers+' closed risers','bay',amber)
  mark(1,f.bottom*.47,step,190,'Shared landing',f.landing.toFixed(2)+' m clear','bay',aqua)
- mark(-1,m+.56,side.stations[0],243,idText('cargoP','Port freight'),(s.cargoEnd-s.cargoFore).toFixed(2)+' m long','cargoP')
- mark(1,.78,s.apcStation-4.33,243,'Crossed chains','Both ends','bay',amber)
- mark(-1,m+fittings[0]/2,side.stations[1]-fittings[1]/2,298,'20 ft containers','Two stacks of two','cargoP',amber)
+ mark(-1,m-.58,s.vehicleBays.mech.station-.77,243,'P1 · Mule-IV','Loader + trail bike','cargoP',amber)
+ mark(1,m-.58,s.vehicleBays.mech.station-.77,243,'S1 · Aegis-Wall','Mech + trail bike','cargoS',aqua)
+ mark(-1,b,s.vehicleBays.columns[1],298,'Columns','Three per side','cargoP',aqua)
  mark(1,1.60,s.apcStation-1.90,298,'Side clamps','Recessed anchors','bay',amber)
  mark(-1,s.apc[0]/2+s.walkClearance,s.apcStation,350,'Walkaround',s.walkClearance.toFixed(2)+' m clear','bay',aqua)
  mark(1,1.15,s.apcStation,350,'Survey APC',s.apc.map(d=>d.toFixed(2)).join(' × ')+' m','bay')
- mark(-1,1.309,s.apcStation+3.12,404,'Wheel chocks','Both ends','bay',amber)
- mark(1,m+.56,side.stations[1],404,idText('cargoS','Starboard freight'),(s.cargoEdge-b).toFixed(2)+' m wide','cargoS')
- mark(-1,b,s.cargoAccess,457,'Hold passage','2.00 m opening','cargoP',aqua)
- mark(1,.786,s.cargoAccess,457,'Sled tracks','Flush rollers','bay',glass)
+ mark(-1,m,side.stations[1]+1.23,404,'P2 · Freight','2 TEU','cargoP',paper)
+ mark(1,m,side.stations[1]+1.23,404,'S2 · Freight','2 TEU','cargoS')
+ mark(-1,b,s.cargoAccess,457,'Open bay','Shared pressure','cargoP',aqua)
+ mark(1,b-.62,centre.stations.at(-1),457,'Rail crossing','STA '+centre.stations.at(-1).toFixed(2),'bay',glass)
  mark(-1,s.ramp[0]/2,A,499,'Ramp hinge','STA '+A.toFixed(2),'ramp',amber)
  mark(1,rampActuator(closed).pin,A+1.14,499,'Outboard rams','Clear of tread','ramp',amber)
  mark(-1,m,h.station,566,'Freight hatch',(h.outer-h.inner).toFixed(2)+' × '+h.height.toFixed(2)+' m','cargoP',aqua)
  mark(1,s.ramp[0]/2-.08,A+rampProjection(closed)-.36,566,closed?'Ramp raised':'Ramp lowered',rampProjection(closed).toFixed(2)+' m in plan','ramp',amber)
- out+=dimension(X(-b),Y(82.40),2*b*k,s.bayWidth.toFixed(2)+' m between walls',0,paper)
+ out+=dimension(X(-b),Y(82.40),2*b*k,s.bayWidth.toFixed(2)+' m between frames',0,paper)
  out+=dimension(X(-s.ramp[0]/2),Y(83.87),s.ramp[0]*k,s.ramp[0].toFixed(2)+' m clear',0,amber)
  out+=scaleBar(24,625,k,3)
  out+=micro(24,654,'CENTRE HOLD',aqua,'start')+font(24,674,(A-bayFore()).toFixed(2)+' m long',12.5,paper,'start')
  out+=micro(696,634,'ALL BAYS',aqua,'end')+font(696,654,s.bayHeight.toFixed(2)+' m high',12.5,paper,'end')
  out+=font(696,674,'Deck −'+(-s.bayElevation).toFixed(2)+' m',12.5,paper,'end')
  out+=rule('M22 696H698')
- out+=subTitle(23,721,'02    /    FOUR-CORNER SPREADERS','start')+micro(697,721,'OVERHEAD    /    PARKED',muted,'end')
+ out+=subTitle(23,721,'02    /    TRANSFER BRIDGES','start')+micro(697,721,'OVERHEAD    /    PARKED',muted,'end')
  for(const [x,bay] of [[48,'P'],[110,'S'],[432,'C']])out+=groupAt(x,784,15.4,freightHoistPlan(bay))
  const note=(x,name,role,cfg)=>{
   out+=micro(x,758,name,aqua,'start')
-  for(const [j,str] of [role,cfg.gauge.toFixed(2)+' m rail gauge',cfg.hoist.toFixed(2)+' m overhead'].entries())
+  for(const [j,str] of [role,cfg.gauge.toFixed(2)+' m rail gauge',cfg.hoist?cfg.hoist.toFixed(2)+' m overhead':'Takes both hoists'].entries())
    out+=font(x,782+21*j,str,12.5,j?muted:paper,'start')
  }
  note(153,'PORT  /  STBD','Independent hoists',side)
- note(540,'CENTRE','Bridge and trolley',centre)
+ note(540,'CENTRE','Travelling bridge',centre)
  return out
 }

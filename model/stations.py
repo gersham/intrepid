@@ -29,6 +29,9 @@ def module_spec():
  spec['landingGear']=[[x,local(y)] for x,y in SHIP['landingGear']]
  spec['storeStations']=[local(y) for y in SHIP['storeStations']]
  for key in ('apcStation','cargoAccess','cargoFore','cargoEnd'):spec[key]=local(SHIP[key])
+ bays=spec['vehicleBays']
+ bays['columns']=[local(y) for y in bays['columns']]
+ for vehicle in ('mech','bike'):bays[vehicle]['station']=local(bays[vehicle]['station'])
  for part,keys in {'engine':['throat'],'tip':['front','base'],'fuel':['scoopStart','scoopEnd'],
                    'mainGear':['wellFore'],'noseGear':['wellFore','wellAft'],'bridge':['exitStation','commanderStation','crewStation','jumpMount'],
                    'magazine':['station'],'compactMagazine':['station'],'bayStairs':['fore','station','aft'],

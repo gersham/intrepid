@@ -206,10 +206,10 @@ test('furniture, glazing, stores, pressure hull and stair rails block crossing',
   assert.ok(corridor.z > 50.9);
 });
 
-test('the bay floor stops at both under-stair machines with every load', () => {
-  for (const load of ['apc', 'empty', 'freight']) {
+test('the bay floor stops at the under-stair locker banks with every load', () => {
+  for (const load of ['apc', 'trade', 'empty', 'freight']) {
     for (const side of [-1, 1]) {
-      // Approach each motor and its fittings from the working aisle below.
+      // Approach each locker door from the working aisle below.
       // The projected surface over this footprint belongs to the stairs.
       for (let i = 0; i <= 60; i++) {
         const p = { x: side * (2.45 + i * .025), z: stairs.aft + .60 };
@@ -320,6 +320,18 @@ test('orbit preserves vertical field of view and keeps the bow up at the pole', 
   reduced.c.go(orbit);
   reduced.c.go(deckplan);
   vectorNear(reduced.camera.position, deckplan.eye);
+});
+
+test('all three freight cameras can share and resume a paused transfer', () => {
+  for (const id of ['hoists','gantry','crossrail']) {
+    const {preset,pose}=viewRoute('#'+id+'?at=.05&load=trade');
+    assert.equal(preset.handling,true);
+    assert.equal(pose.handlingAt,.05);
+    assert.equal(pose.loadingRun,false);
+    assert(!('load' in pose));
+    assert.equal(viewHash(preset,pose),'#'+id+'?at=0.05');
+    assert.equal(viewHash(preset,{...pose,loadingRun:true}),'#'+id);
+  }
 });
 
 test('tank cameras clear the ship in both orientations and restore apron clearance on return', () => {

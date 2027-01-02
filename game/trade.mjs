@@ -1,7 +1,8 @@
 import {pumpOrders,fuelQuote,transferFuel,callTender} from './fuel.mjs'
 
-// The patrol fit leaves two stacks of two twenty-foot containers on each side.
+// P2 and S2 carry four boxes. The exchange can reclaim P1 and S1 for two more stacks.
 export const CAPACITY = 8
+export const SURVEY_CAPACITY = 4
 export const CELL_PRICE = 120
 const fairStock = 16, exchangeFee = 2, turnover = 4
 export const GOODS = [
@@ -61,6 +62,10 @@ export function hold(t) {
   const freight = GOODS.reduce((n, g) => n + t.cargo[g.id], 0)
   const sealed = t.contract?.qty ?? 0
   return {freight, sealed, free: CAPACITY - freight - sealed}
+}
+
+export function cargoFit(t) {
+  return t && hold(t).free < CAPACITY - SURVEY_CAPACITY ? 'trade' : 'apc'
 }
 
 // Price each container at its own stock level. The same container sold straight

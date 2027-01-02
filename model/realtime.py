@@ -307,7 +307,10 @@ def export(style,berth=False):
    origin[:]=rule['pivot']
    node['translation']=origin.tolist()
    meta['loadRig'].append(dict(name=slug,**rule))
-   if rule['role'] in ('lower','upper','loader','bogie','rod'):
+   if rule['role']=='vehicles':
+    node['extras']['payload']='apc'
+    node['extras']['vehicleBay']=rule['slot']
+   if rule['role'] in ('lower','upper'):
     node['extras']['payload']='freight'
     if rule.get('locked'):node['extras']['aboard']=True
   if area in rooflift.RIG:

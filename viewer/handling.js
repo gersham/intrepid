@@ -37,7 +37,7 @@ export function bindHandling(meta,ship,mount) {
   for(const r of cargoRig)if(['seat','upper','spreader'].includes(r.role))r.heads=spindles(r)
 
   function load(s,dt) {
-    const ready=s.handling&&s.landed&&s.rampProgress===1&&
+    const ready=s.handling&&s.landed&&s.rampProgress===0&&
       s.gateIndex.cargoP.progress===1&&s.gateIndex.cargoS.progress===1
     if(ready&&s.loadingRun) {
       s.handlingAt=clamp(s.handlingAt+dt/handlingTime)

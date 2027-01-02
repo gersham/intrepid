@@ -6,6 +6,7 @@ import {markHull} from './hull.mjs'
 import {orbitalLight} from './lighting.mjs'
 import {satellite} from './penumbra.mjs'
 import {flightOptics} from './optics.mjs'
+import {cargoFit} from './trade.mjs'
 import {sightlines} from './visibility.mjs'
 import {createCurrent} from './current.mjs'
 import {createLandscape} from './landscape.mjs'
@@ -205,6 +206,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     const skimming=!title&&s.scoop?.active
     const surface=track?.active
     const walk=!title&&s.view==='walk', bridge=!title&&s.view==='cockpit'
+    if(!walk)state.load=cargoFit(s.trade)
     const landed=!title&&(s.landed||surface)
     const view=title?'title':s.view
     const pickup=s.approach?.active&&!s.approach.surface

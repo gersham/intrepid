@@ -148,6 +148,8 @@ test('all supplied cameras, labels, positions, active rows and shortcuts', t => 
     assert.equal(find('.iv-title').textContent, preset.title)
     assert.equal(find('.iv-category b').textContent, preset.group)
     assert.equal(find('.iv-intro p').textContent, preset.note)
+    if(['mule','aegis','cycles','freight'].includes(preset.id))
+      assert.match(find('.iv-map-note').textContent, /between the columns/,preset.id)
     assert.equal(find('[aria-current=true]').dataset.id, preset.id)
     assert.equal(find('[data-mode][aria-pressed=true]').dataset.mode, preset.mode)
     assert.equal(find('.iv-locator').hidden, preset.mode !== 'walk')
@@ -270,7 +272,7 @@ test('bow-up map projection, room boundaries and in-place camera updates', t => 
   update({})
   assert.equal(find('figcaption').textContent, 'Off deck')
   assert.equal(compartment(plan.stairs.top - 1.5, .7, plan.stairs.station), 'Starboard stairs')
-  assert.equal(compartment(-ship.bayWidth / 2 - .5, -1, plan.stairs.aft + .5), 'Port cargo')
+  assert.equal(compartment(-ship.bayWidth / 2 - .5, -1, plan.stairs.aft + .5), 'P1 vehicle bay')
   assert.equal(compartment(0, -1, 63), 'Vehicle bay')
   for(const z of [42.4,48.4,54.4])assert.equal(compartment(0, 1.55, z), 'Service')
   update({ position: [50, 8, -80] })
@@ -597,7 +599,8 @@ test('updated vehicle bay, stair landings, outboard hold extensions and lift mat
   for (const path of sides) {
     assert.match(path.getAttribute('d'), /M3\.8 54\.8V56\.15M3\.8 57\.29V59\.6/)
     assert.match(path.getAttribute('d'), /M3\.8 59\.6H3\.925M5\.175 59\.6H5\.3/)
-    assert(path.getAttribute('d').includes('M' + stairs.bottom + ' 61H5.3M5.55 61V72.2M5.55 74.2V80.05'))
+    assert(path.getAttribute('d').includes('M' + stairs.bottom + ' 61H5.3'))
+    assert(!path.getAttribute('d').includes('M5.55 61V72.2'))
   }
   assert.equal(stairs.axis, 'x')
   assert.equal(all('.iv-stairs').length, 4)
@@ -616,7 +619,8 @@ test('updated vehicle bay, stair landings, outboard hold extensions and lift mat
     assert.equal(compartment(side * 2.4, .35, stairs.station), name + ' stairs')
     assert.equal(compartment(side * stairs.bottom, -.95, stairs.station), 'Bay landing')
     assert.equal(compartment(side * 5.85, -.95, stairs.station), 'Off deck')
-    assert.equal(compartment(side * 5.85, -.95, stairs.aft), name + ' cargo')
+    assert.equal(compartment(side * 5.85, -.95, stairs.aft), (side < 0 ? 'P1' : 'S1') + ' vehicle bay')
+    assert.equal(compartment(side * 5.85, -.95, stairs.aft, bounds, 'trade'), name + ' cargo')
     const outboard = side * (bounds.half + bounds.edge) / 2
     assert.equal(compartment(outboard, -1, extended, bounds), (side < 0 ? 'Port' : 'Starboard') + ' cargo')
     assert.equal(compartment(outboard, -1, bounds.cargoAft + .1, bounds), 'Off deck')
@@ -624,7 +628,10 @@ test('updated vehicle bay, stair landings, outboard hold extensions and lift mat
   assert(find('.iv-floor').getAttribute('d').includes(String(ship.cargoEnd)))
   assert(find('.iv-lift').getAttribute('d').includes(String(ship.lift.radius)))
   assert(find('.iv-vehicle').getAttribute('d').includes(String(ship.apcStation - ship.apc[1] / 2)))
-  assert.equal(find('.iv-side-stacks').getAttribute('d').match(/M/g).length, 4)
+  assert.equal(find('.iv-side-stacks').getAttribute('d').match(/M/g).length, 2)
+  assert.equal(find('.iv-trade-stacks').getAttribute('d').match(/M/g).length, 4)
+  assert.equal(find('.iv-columns').getAttribute('d').match(/M/g).length, ship.vehicleBays.columns.length)
+  assert.ok(find('.iv-field-kit'))
   assert.equal(find('.iv-load-grid').getAttribute('d').match(/M/g).length, 12)
 })
 
@@ -1021,7 +1028,7 @@ test('vessel selector follows the bank and links the 3D outline to the plan', t 
   assert.ok(!find('[data-tool="doors"]').parentElement.hidden)
 })
 
-test('loading plan offers independent cargo and ramp controls with a route to the rollers', t => {
+test('loading plan offers independent cargo and ramp controls with a link to the corresponding freight drawing', t => {
   const { update, click, events, find } = fixture(t)
   const preset = presets.find(p => p.id === 'loadingplan')
   assert.equal(preset.group, 'Landed')
@@ -1029,10 +1036,10 @@ test('loading plan offers independent cargo and ramp controls with a route to th
   update({ id: preset.id, mode: preset.mode, section: preset.section, landed: true, ramp: true, cargo: true })
   assert.equal(find('[data-tool=ramp]').parentElement.hidden, false)
   assert.equal(find('[data-tool=cargo]').parentElement.hidden, false)
-  assert.equal(find('[data-plan]').getAttribute('href'),'../plans.html#loading')
+  assert.equal(find('[data-plan]').getAttribute('href'),'../plans.html#loading?shut=0')
   click('[data-tool=cargo]')
   assert.deepEqual(events.at(-1), ['cargo', false])
-  assert.equal(find('[data-plan]').getAttribute('href'),'../plans.html#loading?hatches=0')
+  assert.equal(find('[data-plan]').getAttribute('href'),'../plans.html#loading?shut=0&hatches=0')
   click('[data-tool=ramp]')
   assert.equal(find('[data-plan]').getAttribute('href'),'../plans.html#loading-closed')
   assert.deepEqual(events.at(-1), ['ramp', false])
@@ -1514,6 +1521,17 @@ test('Mission works by keyboard and touch and keeps shared door controls in sync
     assert.equal(panel.hidden,false)
     const status=()=>f.find('[data-capacity]').textContent
     assert.equal(status(),'72 cells · 1 survey')
+    const stowage=()=>panel.querySelector('[data-stowage]').textContent
+    assert.equal(stowage(),'APC · 2 mechs · 2 bikes')
+    for(const [load,summary] of [['trade','APC · 4 stacks'],['freight','12 stacks'],['empty','Deck clear'],['apc','APC · 2 mechs · 2 bikes']]){
+      const button=panel.querySelector('button[data-load="'+load+'"]')
+      button.click()
+      assert.deepEqual(f.events.at(-1),['load',load])
+      f.state.load=load
+      f.update({})
+      assert.equal(stowage(),summary)
+      assert.equal(button.getAttribute('aria-pressed'),'true')
+    }
     for(const bay of ['A','C']){
       const control='[data-pack="'+bay+' survey"]'
       f.click(control)
@@ -1557,6 +1575,6 @@ test('Chart links carry only the release key across changes of station', t => {
     update({id: 'stowage'})
     assert.equal(find('[data-plan]').getAttribute('href'), url + '#vehicle-bay-closed')
     update({id: 'loadingplan', cargo: false, ramp: true})
-    assert.equal(find('[data-plan]').getAttribute('href'), url + '#loading?hatches=0')
+    assert.equal(find('[data-plan]').getAttribute('href'), url + '#loading?shut=0&hatches=0')
   }
 })

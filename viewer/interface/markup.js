@@ -214,6 +214,7 @@ export const template = `
 
     <div class="iv-transfer iv-bar" hidden role="group" aria-label="Freight handling">
       <button type="button" data-run-hoist>Start</button>
+      <div class="iv-pair"><span data-transfer-mode></span><b data-transfer-route></b></div>
       <input type="range" min="0" max="1440" aria-label="Loading sequence" step="1" value="0">
       <output>0 / 24</output>
       <button type="button" data-change-hoist>Gantry</button>

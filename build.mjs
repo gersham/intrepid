@@ -34,7 +34,7 @@ const chart=new Function(script.split('// UI')[0]+`
   rampDrop,hull,wingCells,sheetViews,sheetPresets,doorSchedule,doorInventory,liftPose,restraints,rampProjection,rampActuator,hatchPose,hatchOpening,bridgePane,guestFit,bunkPose,
   crew:{bridgeStations,render(view){detail=view;return crewFittings()}},
   arm:{draw(isOpen,small=false){lidsOpen=isOpen;compact=small;return armament()},longitudinal},
-  sheet(view,{small=false,shut=false,down=1,gear=1,open=true,hatches=1,bunks=0,jump=false,workshop=false,tank=null,ports=[]}={}){
+  sheet(view,{small=false,shut=view==='loading',down=1,gear=1,open=true,hatches=1,bunks=0,jump=false,workshop=false,tank=null,ports=[]}={}){
    hatchProgress=hatches;bunkProgress=Number(bunks);jumpDown=jump;workshopDown=workshop
    detail=view;compact=small;closed=shut;liftProgress=down;gearProgress=gear;lidsOpen=open;sel=tank
    changedDoors.clear()
@@ -442,7 +442,20 @@ assert.deepEqual(s.bridge.screen,[6.72,1.70])
 assert.equal(gates.filter(g=>g.id==='eng').length,2)
 assert(gates.filter(g=>g.id==='eng').every(d=>Math.abs(d.x)===3.8))
 assert.deepEqual(gates.filter(g=>g.id==='bay'&&g.y===s.bayStairs.fore).map(d=>d.x),[-4.55,4.55])
-assert.deepEqual(gates.filter(g=>g.id==='bay'&&g.y===s.cargoAccess).map(d=>d.x),[-5.55,5.55])
+assert.equal(gates.filter(g=>g.id==='bay').length,2)
+assert.equal(s.vehicleBays.columns.length,3)
+{
+ const [,fore,aft]=s.vehicleBays.columns
+ const [,foot]=s.vehicleBays.columnFoot
+ const {centre,box,transfer,pairs}=s.freight, at=centre.stations.at(-1)
+ assert(Math.min(aft-at,at-fore)-(foot+box[1])/2>.30)
+ assert(centre.gauge/2 < transfer.bridgeEnd && transfer.wingEnd < (s.bayWidth/2+s.cargoEdge-s.freight.side.gauge)/2)
+ assert.deepEqual(pairs.flat().sort(),['C1L','C1M','C1R','C2L','C2M','C2R','P1','P2','P3','S1','S2','S3'])
+}
+for(const key of ['mech','bike']){
+ const {station,x}=s.vehicleBays[key], [a,b]=s.vehicleBays.columns
+ assert(station>a+.35&&station<b-.35&&x>s.bayWidth/2+1&&x<s.cargoEdge-1)
+}
 for(const [id,q] of Object.entries(Q)){
  const doors=gates.filter(g=>g.id===id)
  assert.equal(doors.length,q.ensuite?2:1)
@@ -458,7 +471,7 @@ assert(s.cargoAccess+1<s.stations.at(-1)&&s.cargoAccess-1>s.apcStation+s.apc[1]/
 for(const side of ['P','S']){
  const door=k=>plan.gates.find(g=>g.id===k+side)
  for(const k of ['bridge','outer','lock'])close(door(k).z,B.exitStation)
- for(const k of ['stair','baylock','fwd','aft','hold'])assert.equal(door(k).travel,'up')
+ for(const k of ['stair','baylock','fwd','aft'])assert.equal(door(k).travel,'up')
  assert(door('stair').closed && !door('baylock').closed)
  for(const k of ['stair','baylock'])assert.equal(door(k).mate,(k==='stair'?'baylock':'stair')+side)
  assert(door('baylock').z-.23>door('shop').z+door('shop').width/2)
@@ -583,11 +596,20 @@ const pockets=s.freight.side.stations.length*2+s.freight.centre.stations.length*
 assert.equal(pockets*s.freight.tiers,24)
 for(const sheet of [sheets.main,sheets['vehicle-bay']]){
  const stacks=[...sheet.matchAll(/class="freight-stack" data-slot="(\w+)" data-tiers="2"/g)]
- assert.deepEqual(stacks.map(m=>m[1]).sort(),['P1','P2','S1','S2'])
- assert.equal(sheet.split('class="freight-pocket"').length-1,pockets-stacks.length)
- assert.equal(sheet.split('class="deck-lock"').length-1,(pockets-stacks.length)*4)
+ assert.deepEqual(stacks.map(m=>m[1]).sort(),['P2','S2'])
+ const vehicles=[...sheet.matchAll(/class="vehicle-saddle" data-slot="(\w+)"/g)]
+ assert.deepEqual(vehicles.map(m=>m[1]).sort(),s.vehicleBays.slots)
+ assert.equal(sheet.split('class="bay-column"').length-1,s.vehicleBays.columns.length*2)
+ const clear=pockets-stacks.length-vehicles.length
+ assert.equal(sheet.split('class="freight-pocket"').length-1,clear)
+ assert.equal(sheet.split('class="deck-lock"').length-1,clear*4)
 }
 assert.equal(sheets.loading.split('class="freight-stack"').length-1,pockets)
+for(const id of ['loading','loading-turning','loading-closed']){
+ assert(sheets[id].includes('RAMP RAISED')&&sheets[id].includes('class="cross-transfer"'))
+ assert(!sheets[id].includes('powered-sled'))
+}
+assert(!sheets.loading.includes('vehicle-saddle'))
 assert.equal(s.cargoEnd-s.cargoFore,20.25)
 assert.equal(s.stations.at(-1)-F.aft,14)
 // The screened bed and the water share volume. Verify every fitted vessel

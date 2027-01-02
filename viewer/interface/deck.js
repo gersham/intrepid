@@ -36,7 +36,7 @@ export function deckBounds(plan = {}) {
   const stairs = plan.stairs ?? ship.bayStairs
   return {
     stairs, fore: stairs.aft, aft: rampHinge, half: ship.bayWidth / 2,
-    edge: ship.cargoEdge, cargoAft: ship.cargoEnd, door: ship.cargoAccess,
+    edge: ship.cargoEdge, cargoAft: ship.cargoEnd,
     floor: plan.areas?.find(area => area.id === 'bay')?.elevation ?? ship.bayElevation
   }
 }
@@ -130,7 +130,7 @@ function drawBridge(chart, plan) {
 }
 
 function drawChart(chart, plan, bounds) {
-  const { fore, aft, half, edge, cargoAft, stairs, door } = bounds
+  const { fore, aft, half, edge, cargoAft, stairs } = bounds
   const rim = [...flank.filter(([, z]) => z < airlockAft), [widthAt(airlockAft), airlockAft],
     ...stores.flatMap((room,k) => [[room.edge, room.fore], ...(k===3 ? [
       [room.edge,serviceStart],[torchSide(serviceStart),serviceStart],
@@ -168,6 +168,13 @@ function drawChart(chart, plan, bounds) {
     .map(({x,z})=>box(x-bw/2,z-bl/2,bw,bl)).join('')
   addPath(chart,'iv-load-grid',stacks('freight'))
   addPath(chart,'iv-side-stacks',stacks('apc'))
+  addPath(chart,'iv-trade-stacks',stacks('trade'))
+  const {mech,bike,columns}=ship.vehicleBays
+  for(const mirror of [false,true]){
+    addPath(chart,'iv-columns',columns.map(z=>box(half-.21,z-.265,.42,.53)).join(''),mirror)
+    addPath(chart,'iv-field-kit',box(mech.x-.63,mech.station-.92,1.26,1.84)+
+      box(bike.x-.15,bike.station-1.06,.3,2.12)+box(bike.x-.35,bike.station+.23,.7,.14),mirror)
+  }
   const rear = ship.apcStation - length / 2
   addPath(chart, 'iv-vehicle', `M${-width / 2} ${rear}h${width}v${length - .6}l-.5 .6h${1 - width}l-.5-.6Z`)
 
@@ -206,7 +213,7 @@ function drawChart(chart, plan, bounds) {
     panel(bridgeHalf, bridgeAft, driveFore) +
     panel(bridgeHalf, workshopFore, stairsFore) +
     `M${top} ${stairsFore}H${mm(stairs.entry - .625)}M${mm(stairs.entry + .625)} ${stairsFore}H${corridor}` +
-    `M${bottom} ${fore}H${corridor}` + doorway(half, fore, cargoAft, door, 2)
+    `M${bottom} ${fore}H${corridor}`
   for (const mirror of [false, true]) {
     addPath(chart, 'iv-wall', `M${line(rim)}M${line(sill)}` + walls, mirror)
     addPath(chart, 'iv-stairs', steps, mirror)
@@ -276,7 +283,7 @@ export function createPoseDisplay(root) {
   }
 }
 
-export function compartment(x, y, z, bounds = defaults) {
+export function compartment(x, y, z, bounds = defaults, load = 'apc') {
   const pod=ship.escapePod
   if (y<pod.top && y>=pod.base && Math.abs(x)<=pod.width/2 && Math.abs(z-pod.station)<=pod.length/2) return 'Rescue pod'
   const { fore, aft, half, edge, cargoAft, stairs, floor } = bounds
@@ -333,6 +340,7 @@ export function compartment(x, y, z, bounds = defaults) {
     return side + (d >= stairs.top ? ' landing' : ' stairs')
   }
   if (d < half) return 'Vehicle bay'
+  if (load === 'apc' && z < ship.vehicleBays.columns[1]) return (x < 0 ? 'P1' : 'S1') + ' vehicle bay'
   return side + ' cargo'
 }
 
@@ -346,7 +354,7 @@ export function createLocator(figure, plan) {
   const caption = figure.querySelector('figcaption')
   let lastX, lastZ, lastAngle, label, inTube = false
 
-  return function locate(position, yaw, zone) {
+  return function locate(position, yaw, zone, load) {
     // Cache screen-relevant precision. The driver may mutate position in place.
     const x = Math.round(position[0] * 50) / 50
     const z = Math.round(position[2] * 50) / 50
@@ -365,7 +373,7 @@ export function createLocator(figure, plan) {
     if (zone==='tube')chart.classList.toggle('iv-in-bilge',position[1]<0)
     if (inTube !== (zone==='tube')) chart.classList.toggle('iv-in-tube',inTube=zone==='tube')
     const room = zone==='pod'?'Rescue pod':zone==='apron'?'Landing apron':zone==='ramp'?'Ramp':zone==='car'?'Boarding lift':
-      compartment(position[0], position[1], position[2], bounds)
+      compartment(position[0], position[1], position[2], bounds, load)
     if (label !== room) caption.textContent = label = room
     lastX = x
     lastZ = z

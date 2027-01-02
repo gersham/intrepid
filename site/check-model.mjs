@@ -69,9 +69,12 @@ export function checkModel(model, manifest) {
   }
   assert.equal(Object.keys(manifest.modules).length, missionBays.length*(magazine.doors+2))
 
+  const saddles = manifest.loadRig.filter(part => part.role === 'vehicles')
+  assert.deepEqual(saddles.map(r => r.slot).sort(), ['P1','S1'])
+  for (const rig of saddles) assert.equal(groups.get(rig.name), primary, rig.slot)
   for (const tier of ['lower', 'upper']) {
     const boxes = manifest.loadRig.filter(part => part.role === tier)
-    assert.deepEqual(boxes.filter(b=>b.locked).map(b=>b.slot).sort(), ['P1','P2','S1','S2'])
+    assert.deepEqual(boxes.filter(b=>b.locked).map(b=>b.slot).sort(), ['P2','S2'])
     for (const box of boxes)
       assert.equal(groups.get(box.name), box.locked ? primary : 'ISO freight', box.name)
     for (const [bay, count] of Object.entries({P: 3, C: 6, S: 3}))
@@ -84,5 +87,5 @@ export function checkModel(model, manifest) {
     ['columns', 'filler', 'inner', 'inner', 'outer', 'outer', 'platen'])
   assert.deepEqual(manifest.fuel.map(part => part.gate).sort(),
     ['fuelP', 'fuelP', 'fuelS', 'fuelS', 'reactP', 'reactP', 'reactS', 'reactS'])
-  console.log('Verified', groups.size, 'ship groups, three interchangeable packs, patrol and 24 TEU layouts, roof lift and four service ports.')
+  console.log('Verified', groups.size, 'ship groups, three interchangeable packs, both field saddles, survey and 24 TEU layouts, roof lift and four service ports.')
 }

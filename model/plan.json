@@ -615,24 +615,6 @@
    "mate": "baylockP"
   },
   {
-   "id": "holdP",
-   "title": "Freight passage · port",
-   "group": "Vehicle deck",
-   "kind": "pressure",
-   "closed": false,
-   "x": -5.55,
-   "z": 73.2,
-   "y": -2.5,
-   "axis": "z",
-   "width": 2,
-   "angle": 90,
-   "travel": "up",
-   "faces": [
-    "VEHICLE BAY",
-    "PORT CARGO"
-   ]
-  },
-  {
    "id": "aisleS",
    "title": "Junction · starboard",
    "group": "Command",
@@ -993,24 +975,6 @@
     "VEHICLE BAY"
    ],
    "mate": "baylockS"
-  },
-  {
-   "id": "holdS",
-   "title": "Freight passage · starboard",
-   "group": "Vehicle deck",
-   "kind": "pressure",
-   "closed": false,
-   "x": 5.55,
-   "z": 73.2,
-   "y": -2.5,
-   "axis": "z",
-   "width": 2,
-   "angle": 90,
-   "travel": "up",
-   "faces": [
-    "STBD CARGO",
-    "VEHICLE BAY"
-   ]
   }
  ],
  "freight": {
@@ -1032,7 +996,7 @@
     69.61,
     76.79
    ],
-   "hoist": 0.9,
+   "hoist": 1.04,
    "gauge": 1.94,
    "pickup": 84.68,
    "end": 86.08
@@ -1047,21 +1011,40 @@
     64.95,
     71.14
    ],
-   "hoist": 1,
    "gauge": 9.46
   },
-  "carrier": {
-   "jacking": 0.16,
-   "offset": 1.414,
-   "withdraw": 0.274,
-   "axles": [
-    -2.27,
-    0,
-    2.27
-   ],
-   "wheel": 0.114,
-   "stages": 4
+  "transfer": {
+   "gauge": 1.546,
+   "bridgeEnd": 5.016,
+   "wingEnd": 5.88,
+   "joint": 0.014
   },
+  "pairs": [
+   [
+    "C1M",
+    "C1R"
+   ],
+   [
+    "C1L",
+    "S1"
+   ],
+   [
+    "C2L",
+    "C2M"
+   ],
+   [
+    "P1",
+    "C2R"
+   ],
+   [
+    "P2",
+    "S2"
+   ],
+   [
+    "P3",
+    "S3"
+   ]
+  ],
   "crownRise": 1.6
  },
  "tubes": {

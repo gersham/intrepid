@@ -16,8 +16,9 @@ function fixture(extra={}) {
 
 test('all pressure and privacy openings have two-way walking clearance and stop a sprint during closure',()=>{
   const s=fixture()
-  assert.equal(new Set(s.gates.map(g=>g.id)).size,89)
-  assert.equal(s.gates.filter(g=>g.kind==='pressure').length,35)
+  assert.equal(new Set(s.gates.map(g=>g.id)).size,87)
+  assert.ok(!s.gates.some(g=>g.id==='holdP'||g.id==='holdS'))
+  assert.equal(s.gates.filter(g=>g.kind==='pressure').length,33)
   for(const g of s.gates.filter(g=>g.passage)){
     const axis=g.axis==='x'?'z':'x'
     const go=(p,v)=>move(p,axis==='z'?0:v,axis==='x'?0:v,s.gates)

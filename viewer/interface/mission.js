@@ -16,13 +16,16 @@ const rows=`
   <h3>Mission bays <span data-capacity></span></h3>
   ${pack('A','Fore')}${pack('B','Mid')}${pack('C','Aft')}
   ${cameras(['bays','Mission deck'],['magazine','Open covers'])}
-  <h3>Freight deck <span>24 TEU</span></h3>
-  <div class="iv-shot-list" role="group" aria-label="Hold loadout">
-    <button type="button" data-load="apc">APC + 8 TEU</button>
+  <h3>Vehicle deck <span data-stowage></span></h3>
+  <div class="iv-shot-list iv-load-options" role="group" aria-label="Hold loadout">
+    <button type="button" data-load="apc">Survey + 4 TEU</button>
+    <button type="button" data-load="trade">APC + 8 TEU</button>
     <button type="button" data-load="empty">Empty</button>
     <button type="button" data-load="freight">24 TEU</button>
   </div>
-  ${cameras(['stowage','Stowage'],['hoists','Hoists'],['gantry','Gantry'])}
+  ${cameras(['mule','P1 · Mule'],['aegis','S1 · Aegis'],['cycles','Bikes'])}
+  ${cameras(['bayplan','Deck plan'],['crossstairs','Lockers'],['freightentry','Side aisle'])}
+  ${cameras(['stowage','Stowage'],['hoists','Hoists'],['gantry','Gantry'],['crossrail','Aisle'])}
   <h3>Roof access <span>Dorsal airlock</span></h3>
   ${cameras(['rescue','Ride lift'],['rescuelid','Roof doors'])}
   <h3>Escape pod <span>6 seats</span></h3>
@@ -52,6 +55,7 @@ export function missionPanel({panel,on,select,action}){
   const inner=panel.querySelector('.iv-scroll')
   inner.innerHTML=rows
   const capacity=inner.querySelector('[data-capacity]')
+  const stowage=inner.querySelector('[data-stowage]')
   const loads=[...inner.querySelectorAll('[data-load]')]
   const packs=[...inner.querySelectorAll('[data-pack]')]
   const shots=[...inner.querySelectorAll('[data-shot]')]
@@ -72,6 +76,9 @@ export function missionPanel({panel,on,select,action}){
   }
   return state=>{
     for(const button of loads)press(button,!state.handling&&(state.load||'apc')===button.dataset.load)
+    const status=state.handling?'Loading freight':state.load==='freight'?'12 stacks':
+      state.load==='empty'?'Deck clear':state.load==='trade'?'APC · 4 stacks':'APC · 2 mechs · 2 bikes'
+    if(stowage.textContent!==status)stowage.textContent=status
     const fit=state.packs??defaultPacks
     const count=Object.values(fit).filter(p=>p==='missiles').length
     const cells=count*ship.magazine.doors*ship.magazine.perDoor

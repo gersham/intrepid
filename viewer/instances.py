@@ -58,10 +58,9 @@ def expand(path):
   doc['scenes'].append(dict(name='Exchange packs',nodes=alternatives))
  cargo=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('payload')=='freight']
  if cargo:
-  # Importers without the switching rig see the APC and its four double
-  # stacks. Only the remaining units and loading rig belong in the spare scene.
+  # The default scene shows the two vehicle saddles and the P2/S2 stacks.
   aboard=[i for i in cargo if nodes[i]['extras'].get('aboard')]
-  assert len(cargo)>=24 and len(aboard)==8,(cargo,aboard)
+  assert len(cargo)>=24 and len(aboard)==4,(cargo,aboard)
   cargo=[i for i in cargo if i not in aboard]
   main['nodes']=[i for i in main['nodes'] if i not in cargo]
   doc['scenes'].append(dict(name='ISO freight',nodes=cargo))

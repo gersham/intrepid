@@ -72,7 +72,7 @@ def verify(cargo=True,interior=True):
   # Only retractable locks and their removable loads leave the swept lane.
   # Permanently mounted crane gear must still clear the whole length.
   import freight
-  cargo_parts=tuple(key for key,rule in freight.RIG.items() if rule['role'] in ('seat','lower','upper'))
+  cargo_parts=tuple(key for key,rule in freight.RIG.items() if rule['role'] in ('seat','lower','upper','vehicles'))
   for name,p in cargo_hatches.PIVOTS.items():
    side=1 if p[0]>0 else -1
    assert np.allclose([abs(p[0]),p[1]],cfg['pivot'])

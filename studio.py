@@ -33,7 +33,7 @@ RESCUE = 'rescuedeck rescueopen lifeboat'
 COMMAND = 'deck flightdeck watch command jumpclosed jumpopen jumppair bridge stations helm panoramic portdoor crossing spine'
 QUARTERS = 'captain captberth study captbath crew berths crewdesk crew2 crew2desk guest guestnight guestbeds office head headinside shower'
 INTERIOR = ('lounge social nameplate wardroom table galley medical autodoctor lab specimens lift liftbutton ready suit docking arsenal store corridor sealed containment grating '
-            'core service jump engineering workbench overlook auxseat auxopen hold garage apc lash clamp binder stairs crossstairs freight '
+            'core service jump engineering workbench overlook auxseat auxopen hold garage apc lash clamp binder stairs crossstairs hydraulics compressor fieldkit boardkit mule aegis cycles freight '
             'drivefore jumpstatus plantstatus plantcross torchroom torchservice torchface baylock rescuehatch freightentry ladder crown bilge crossover supplies drones tailtrunk bowtrunk gantry liftview rooftransfer')
 NIGHT = 'loadramp shutramp midramp boarding rampdeck'
 SECTIONS = (
@@ -59,6 +59,7 @@ OPERATION_FRAMES = {
     'rampfoot': 'rampfoot',
     'supplys': 'pickaisle',
     'apron-cargo': 'sternlift',
+    'cross-transfer': 'transfer',
     'cargo-complete': 'tierlocks',
     'bowtrunk': 'forebus',
     'tailtrunk': 'aftruns',
@@ -161,7 +162,7 @@ def native(opts):
     for name in opts.groups:
         flight = name == 'flight'
         prefix = FLIGHT + ' bow dockopen foredeck rake forebeam sole refuel canistersopen' if flight else LANDED + ' march ramp loadramp shutramp midramp boarding rampdeck noseground hatches wells battery foredeck transom sideaft tailbelly sternmark rescuelid roofdeck apronkeel'
-        cameras = ' '.join([prefix, MODULES + ' ' + OPTICS if flight else POSTS, RESCUE, 'overhaulopen', COMMAND, QUARTERS, INTERIOR, 'pallets overview workshop living table freightaft hangar array sensors'])
+        cameras = ' '.join([prefix, MODULES + ' ' + OPTICS if flight else POSTS + ' crossrail', RESCUE, 'overhaulopen', COMMAND, QUARTERS, INTERIOR, 'pallets overview workshop living table freightaft hangar array sensors'])
         dest = 'Intrepid-' + name + '.blend'
         work = 'renders/work/' + dest
         run(PY, '-Bu', 'model/render.py', *dict.fromkeys(cameras.split()),

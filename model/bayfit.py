@@ -28,62 +28,73 @@ def baylight(p,target,w,n=4,c=DAY,angle=51):
   light('Bay pool',(0,0,.117),(0,0,3.3),w*2.86,c,.093,kind='SPOT',spot=angle)
   light('Bay diffuser',(0,0,.064),(0,0,3.3),w*.057,c,.613,.116)
 
-def side_locker(y,l,serial,side):
- # Service panels with continuous skirts, shaped wells and paired recessed pulls.
- with frame((W-.062,y,0),turn=90):
-  fbox((0,0,-.018),l-.061,4.661,.104,'blueblk',.018,.137)
-  with frame((0,.063,-.524),m=basis(X,Z,Y)):
-   aperture((0,0,0),l-.236,2.771,[(0,0,.202),(.057,.03,.194),(.067,.054,.181),(.069,.093,.159),(.027,.127,.118)],'metal',6)
-   fillet((0,0,.029),l-.472,2.535,.042,.116,'resin',.012)
-   for i in [-1,1]:
-    x=i*(l/2-.408)
-    fillet((x,-.269,.061),.106,.473,.061,.043,'black',.009,4)
-    fillet((x,-.261,.096),.053,.243,.031,.024,'titanium',.008)
-    box((x,-.113,.098),(.047,.021,.021),'safety',.002)
-    for t in [-1,1]:fastener((x,1.12*t,.053),Z,.016)
-   if serial==1:
-    label('EQUIPMENT',(0,.693,.057),.076,'shell',X*side,Y,1,.186)
-    for t in range(2):
-     fillet((0,.38-t*.146,.056),.754,.092,.018,.046,'carbon',.004,4)
-   if serial==0 or serial==3:
-    label('BAY',(0,.404,.057),.108,'silt',X*side,Y,1,.212)
-    label('02',(0,.027,.057),.566,'wall2',X*side,Y,1,.025)
-  p=l-.392
-  for h in (-2.052,1.054):
-   fbox((0,.156,h),p,.297,.179,'black',.017,.044)
-   for j in [-1,0,1]:
-    with frame((0,.25,h+j*.074),pitch=13):box((0,0,0),(p-.119,.072,.028),'titanium',.008)
-  # Colour is reserved for service type, catches and warning paint.
-  box((0,.141,-1.774),(p-.073,.072,.062),'burnt',.008,.015)
-  fbox((0,.09,1.718),l-.157,.83,.129,'iron',.025,.079)
-  for j in range(4):
-   cyl((0,.19,1.411+.132*j),.062,l-.108,['cu','metal','rubber','rubber'][j],X,12)
-   for i in [-1,1]:cyl((i*(l*.5-.43),.191,1.411+.132*j),.075,.047,'rim',X,12,.007)
-  if serial in (0,3):
-   strip(0,.259,-2.229,p*.72,'coveL',False,.037)
-   light('Side sill',(0,.297,-2.202),(0,.581,-2.5),7,WW,p*.7,.05)
-  if serial==1:
-   with frame((0,.142,-.349)):
-    monitor((0,.007,.182),min(.72,l-.88),6,'black')
-    grab(-.359,.013,-.211,.429,'safety',False)
-    rocker((.261,.08,-.25),'tealL')
+def stanchion(index):
+ # A flanged upright with a replaceable strike guard and a continuous
+ # load path from the deck collar through the knee into the roof girder.
+ h=SPEC['bayHeight']
+ box((0,0,h/2),(.21,.16,h-.14),'iron',.014,.036)
+ for j in (-1,1):
+  box((0,.14*j,h/2),(.295,.071,h-.138),'metal',.011,.025)
+  box((.11*j,0,2.724),(.029,.153,5.19),'navy',.005)
+  # Deep knees over the vehicle berth. The two faces towards the
+  # transfer span have short haunches above the moving spreader.
+  gate=(index==1 and j>0) or (index==2 and j<0)
+  with frame((0,0,h),m=basis(Y*j,Z,X)):
+   if gate:
+    prism([(.115,-.60),(.202,-.60),(.57,-.154),(.115,-.154)],-.104,.104,'steel',.011)
+    bar((.197,-.59,0),(.57,-.154,0),.046,.257,'metal',.006)
+   else:
+    prism([(.115,-1.585),(.198,-1.585),(.99,-.58),(.115,-.58)],-.094,.094,'steel',.014)
+    for k in [-1,1]:
+     prism([(.124,-1.18),(.128,-.743),(.491,-.743)],k*.092,k*.113,'blueblk',.005)
+    bar((.193,-1.559,0),(.975,-.588,0),.062,.264,'metal',.009)
+  box((.15*j,0,.72),(.061,.292,.939),'rubber',.014,.026)
+  box((.183*j,0,.701),(.011,.219,.771),'safety',.003)
+  for z in (.54,.702,.864):
+   with frame((.19*j,0,z),pitch=26):
+    box((0,0,0),(.009,.215,.069),'iron',.001)
+  for z in (.269,1.174,3.614,5.538):
+   fastener((.15*j,.135,z),X*j,.017)
+   fastener((.15*j,-.135,z),X*j,.017)
+ for z in (.187,1.248,3.527,h-.97):
+  box((0,0,z),(.335,.388,.088),'titanium',.011,.043)
+ box((0,0,.079),(.398,.475,.148),'steel',.012,.058)
+ box((0,0,.019),(*SPEC['vehicleBays']['columnFoot'],.038),'titanium',.008,.061)
+ for k in (-1,1):
+  for j in (-1,1):fastener((.147*k,.194*j,.155),Z,.016)
+ # Low clearance bars face both ways through the opening.
+ for j in (-1,1):
+  box((0,j*.178,1.59),(.187,.025,.471),'black',.004)
+  box((0,j*.194,1.591),(.027,.012,.39),'coveL',.003)
 
-def tunnel(side):
- # Main wall material returns inside the freight passage, unbroken above it.
- with frame((W*side,ACCESS,Z0),turn=90*side):
-  door(2.,'FREIGHT    /    '+('P' if side<0 else 'S'),True,dark=True)
-  for j in (-1,1):
-   rocker((1.311*j,.208,1.362),'amberL')
-   if ACCESS+1.578<A or j*side<0:grab(1.436*j,.129,1.114,.691,'safety')
-  fbox((0,.043,3.417),2.727,1.682,.143,'navy',.026,.169)
-  label('P' if side<0 else 'S',(-.531,.13,3.442),.671,'tile',X,Z,1)
-  label('FREIGHT',(.307,.131,3.535),.199,'shell',X,Z,1)
-  label('D E C K    0 2',(.31,.131,3.205),.081,'safety',X,Z,1)
-  strip(0,.142,2.807,2.052,'coveL',False,.026)
-  baylight((0,.397,2.508),(0,.975,.1),106,c=WW,angle=64)
-  for s in (-1,1):
-   box((1.298*s,.037,3.56),(.129,.289,2.181),'iron',.023,.043)
-   box((1.297*s,.186,3.341),(.073,.022,1.733),'burnt',.004)
+
+def open_frames():
+ """In the mirrored positive-X frame. Keep the ISO and crane sweeps clear."""
+ posts=SPEC['vehicleBays']['columns']
+ h=SPEC['bayHeight']
+ with frame((W,0,Z0)):
+  for index,y in enumerate(posts):
+   with frame((0,y,0)):shared('Lower deck stanchion '+str(index),lambda:stanchion(index))
+  mid=(A+F)/2
+  # Sole strip is flush to foot traffic across the entire vehicle deck.
+  box((0,mid,-.012),(.152,A-F,.029),'titanium',.003)
+  # The deckhead absorbs the deep web across the transfer opening.
+  # A shallow cap leaves the transverse runway and trolley unobstructed.
+  for a,b,d in ((F,posts[1],.62),(posts[1],A,.174)):
+   box((0,(a+b)/2,h-d/2),(.253,b-a,d),'blueblk',.014)
+   for z in (h-.03,h-d+.024):
+    box((0,(a+b)/2,z),(.369,b-a,.056),'metal',.007)
+  for i,(a,b) in enumerate(zip(posts,posts[1:])):
+   y=(a+b)/2
+   for z in (() if i else (h-.205,h-.365)):
+    cyl((-.141,y,z),.053,b-a-.31,'steel' if i else 'brass',Y,10)
+    for end in (a+.381,b-.381):cyl((-.141,end,z),.065,.066,'rim',Y,10)
+   # A marked inspection sill, with interrupted stripes at each shoe.
+   for j in (-1,1):
+    for k in range(3):
+     t=y+j*((b-a)/2-.375-.128*k)
+     bar((-.061,t-.038,.005),(.061,t+.038,.005),.065,.004,'safety')
+
 
 def work_lights():
  # Soft reflected light from the amber side passages and overhead task fixtures.

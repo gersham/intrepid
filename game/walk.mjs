@@ -1,4 +1,5 @@
 import {findAboard} from './shipboard.mjs'
+import {cargoFit} from './trade.mjs'
 import { clamp } from './math.mjs'
 import { byId } from '../viewer/presets.js'
 import { floorHeight, inside, move, place } from '../viewer/control/deck.js'
@@ -11,6 +12,7 @@ const starts = {bridge:'consoles', engineering:'workbench', lounge:'lounge', lab
 const floor = floorHeight()
 const eyeHeight = 1.54
 const captain = seatById.get('captain')
+const onVehicleDeck = room => /vehicle bay$|^(port|starboard) cargo$/i.test(room)
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
 
@@ -179,8 +181,8 @@ export function createWalk({camera, canvas, model, viewerState: v, dispatch}) {
     }
     v.yaw = yaw
     v.position = game.walkEye = [p.x,p.y,p.z]
-    room = compartment(p.x,p.y,p.z)
-    game.room = room === 'Vehicle bay' ? 'bay' : room.toLowerCase()
+    room = compartment(p.x,p.y,p.z,undefined,v.load)
+    game.room = onVehicleDeck(room) ? 'bay' : room.toLowerCase()
     refreshGates(v)
   }
 
@@ -196,6 +198,7 @@ export function createWalk({camera, canvas, model, viewerState: v, dispatch}) {
     stop()
     game = s
     stride = bob = 0
+    if (s.trade) v.load = cargoFit(s.trade)
     const saved = s.walkEye
     const resume = !station && Array.isArray(saved) && saved.length === 3 &&
       saved.every(Number.isFinite) && inside(saved[0],saved[2],v.load)
@@ -227,6 +230,13 @@ export function createWalk({camera, canvas, model, viewerState: v, dispatch}) {
     }
     if (suspended) focus()
     suspended = false
+    // Back from the exchange. Keep the player in the nearest clear aisle
+    // if the new cradles or containers now occupy their old position.
+    const load = s.trade ? cargoFit(s.trade) : v.load
+    if (v.load !== load) {
+      v.load = load
+      place(p, undefined, v.load)
+    }
     dt = Number.isFinite(dt) ? clamp(dt,0,.1) : 0
     turn((held('ArrowRight') - held('ArrowLeft')) * dt * 1.95,
       (held('ArrowUp') - held('ArrowDown')) * dt * 1.45)
@@ -291,7 +301,7 @@ export function createWalk({camera, canvas, model, viewerState: v, dispatch}) {
       return {text:'I  Navigation chart', action:{type:'panel', id:'nav'}}
     }
     if(!s.damage?.breach){
-      if(room==='Vehicle bay')return {text:'I  Cargo manifest',action:{type:'panel',id:'logbook',file:2}}
+      if(onVehicleDeck(room))return {text:'I  Cargo manifest',action:{type:'panel',id:'logbook',file:2}}
       if(room==='Lounge')return {text:'I  Read case file',action:{type:'panel',id:'logbook',file:1}}
     }
     const label = room.endsWith('robot bay') ? 'Repair robots' :

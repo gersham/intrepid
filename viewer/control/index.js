@@ -6,7 +6,7 @@ import { compartment } from '../interface/deck.js';
 import { arriveTube, moveTube, ladderAt, beginClimb, advanceClimb } from './tubes.js';
 import { ride } from './roof.js';
 import { stepSurface } from './surface.js';
-import { floorHeight, move, place } from './deck.js';
+import { floorHeight, move, place, walkLoad } from './deck.js';
 import { apronLimit, clearArrival, clearHeight, glide, spinHeight, travel } from './hull.js';
 
 const HALF_PI = Math.PI / 2;
@@ -120,7 +120,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     // A map jump can supply the floor itself. A free-flight position,
     // on the other hand, always represents the camera at eye height.
     const feet = keepHeight && Math.abs(p.y) < .1 ? 0 : p.y - EYE;
-    place(p, arrival ? undefined : feet, state.load);
+    place(p, arrival ? undefined : feet, walkLoad(state));
     const y = floor(p.x, p.z);
     const lift = p.y - y;
     eyeHeight = keepHeight && lift >= .9 && lift <= 1.72 ? lift : EYE;
@@ -571,7 +571,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
       p.add(delta);
     } else {
       const surface = state.landed ? stepSurface(state, p, delta.x, delta.z) : null;
-      if (surface === null) move(p, delta.x, delta.z, state.gates, state.load);
+      if (surface === null) move(p, delta.x, delta.z, state.gates, walkLoad(state));
       if (delta.lengthSq() > 0) eyeHeight += (EYE - eyeHeight) * (1 - Math.exp(-5 * dt));
       p.y = (surface ?? floor(p.x, p.z)) + eyeHeight;
     }

@@ -12,6 +12,9 @@ import { createPicker } from './picker.js'
 import { drawingHash } from '../drawings.js'
 import { tankInspection, vesselFor, vessels } from '../tanks.js'
 import { attachStick, attachViewSwipe } from './stick.js'
+import { walkLoad } from '../control/deck.js'
+
+const nextHoist = {hoists:['gantry','Gantry'],gantry:['crossrail','Aisle'],crossrail:['hoists','Stern']}
 
 const twoDigits = n => String(n).padStart(2, '0')
 const press = (button, value) => button.setAttribute('aria-pressed', String(value))
@@ -31,9 +34,10 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   const transfer=find('.iv-transfer')
   const runHoist=find('[data-run-hoist]'),seekHoist=find('.iv-transfer input')
   const tally=find('.iv-transfer output'),changeHoist=find('[data-change-hoist]')
+  const modeLabel=find('[data-transfer-mode]'),routeLabel=find('[data-transfer-route]')
   on(runHoist,'click',()=>action('runHoist',!state.loadingRun))
   on(seekHoist,'input',()=>action('hoistSeek',Number(seekHoist.value)/1440))
-  on(changeHoist,'click',()=>action('id',state.id==='hoists'?'gantry':'hoists'))
+  on(changeHoist,'click',()=>action('id',nextHoist[state.id][0]))
   const surface = find('.iv-surface')
   const brand = find('.iv-brand')
   const status = find('.iv-status')
@@ -303,7 +307,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     mapOn = !mapOn
     press(tools.map, mapOn)
     locator.hidden = !mapOn
-    if (mapOn) locate(state.position, state.yaw, state.zone)
+    if (mapOn) locate(state.position, state.yaw, state.zone, state.load)
   })
   press(tools.map, mapOn)
 
@@ -364,13 +368,13 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     note.hidden = !active.note
     note.textContent = active.note || ''
     if (active.mode === 'walk') {
-      const room = compartment(...active.eye)
+      const room = compartment(...active.eye,undefined,state.load)
       const hint = active.id === 'junction' || room === 'Junction' ? 'Stand on the circular lift for roof access. Follow either side passage aft to enter the bridge.'
         : active.tube ? 'Follow the grating forward to cross at avionics. At a ladder use E to climb or Q to descend.'
         : room.endsWith('bay lock') ? 'Each door waits until the other is sealed. Press I to cycle.'
         : room === 'Bridge' ? 'The bridge exits are on the port and starboard walls.'
         : active.id === 'stairs' || room === 'Workshop' ? 'Both stairways descend toward the centre. Turn aft at the landing to enter the vehicle bay.'
-        : room.endsWith(' cargo') ? 'The inboard pressure door leads to the vehicle bay.' : ''
+        : room.endsWith(' cargo') || /vehicle bay$/i.test(room) ? 'Pass between the columns to reach the centre aisle. The stairs and bay locks are forward.' : ''
       guide.querySelector('.iv-map-note').textContent = hint
         ? 'Bow is up on the map. ' + hint : 'The map follows you with the bow at the top.'
     }
@@ -455,14 +459,23 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     if (transfer.hidden === !!state.handling) transfer.hidden = !state.handling
     if (state.handling) {
       const command = state.loadingRun ? 'Pause' : state.handlingAt >= 1 ? 'Replay' : 'Start'
-      const next = state.id === 'hoists' ? 'Gantry' : 'Stern'
+      const next = nextHoist[state.id][1]
       const at = String(Math.round(state.handlingAt * 1440))
       if (runHoist.textContent !== command) runHoist.textContent = command
       if (changeHoist.textContent !== next) changeHoist.textContent = next
       if (seekHoist.value !== at) seekHoist.value = at
       const count=state.tally?.count??0
-      const label=state.rampProgress<1||state.pose?.cargo<1?'Opening':count+' / 24'
+      const opening=state.rampProgress>0?'Sealing':state.pose?.cargo<1?'Opening':''
+      const label=opening||count+' / 24'
       if(tally.value!==label)tally.value=label
+      const [port,starboard]=state.tally?.route||[]
+      const phase=opening||state.tally?.operation||(count===24?'Secured':'Stand by')
+      const route=port?'P → '+port+'   S → '+starboard:count===24?'12 stacks locked':'Freight doors'
+      if(modeLabel.textContent!==phase||routeLabel.textContent!==route){
+        modeLabel.textContent=phase
+        routeLabel.textContent=route
+        seekHoist.setAttribute('aria-valuetext',phase+' · '+route)
+      }
     }
     const load=state.handling?'empty':state.load||'apc'
     if(last.payload!==load){
@@ -538,7 +551,7 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     gates.update(state)
     if(panel===mission)paintMission(state)
     paintLadder(state)
-    if (!locator.hidden) locate(state.position, state.yaw, state.zone)
+    if (!locator.hidden) locate(state.position, state.yaw, state.zone, walkLoad(state))
     if (panel === guide) {
       const now = win.performance.now()
       if (now - fpsTime > 500) {

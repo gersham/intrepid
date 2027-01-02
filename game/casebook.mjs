@@ -4,7 +4,7 @@ import {fourNotes} from './four.mjs'
 import {tallyNote,fieldLead,skyCount,notices,ports,witnessNotes} from './whispers.mjs'
 import {watchLead,watchNotes} from './shipboard.mjs'
 import {fieldWork} from './low-water.mjs'
-import {hold,GOODS,PORTS,CAPACITY} from './trade.mjs'
+import {hold,cargoFit,GOODS,PORTS,CAPACITY} from './trade.mjs'
 import {bindMarkets} from './freight.mjs'
 
 // The transcript rolls over during a long flight. Reconstruct the notebooks
@@ -150,11 +150,17 @@ export function bindCasebook(root,s,radio,make,file=0){
     }
   }
   const t=s.trade, bay=hold(t)
-  label(jobs,'Patrol load   ·   '+(CAPACITY-bay.free)+' / '+CAPACITY+' TEU')
+  const survey=cargoFit(t)==='apc'
+  label(jobs,(survey?'Survey deck':'Trade deck')+'   ·   '+(CAPACITY-bay.free)+' / '+CAPACITY+' TEU')
   jobs.append(make('strong','',t.credits.toLocaleString('en-US')+' cr on account'))
   const freight=make('div','locks')
   for(let i=0;i<CAPACITY;i++)freight.append(make('i',i<bay.sealed?'reserved':i<bay.sealed+bay.freight?'full':'empty'))
   jobs.append(freight)
+  const cradles=make('div','finding filed')
+  cradles.append(make('b','','P1 / S1'),make('span','',survey
+    ? 'Mule-IV, Aegis-Wall and two trail bikes. A fifth box puts the cradles ashore.'
+    : 'Both cradles ashore. Reduce the load to four TEU to bring the walkers and bikes back aboard.'))
+  jobs.append(cradles)
   for(const good of GOODS)if(t.cargo[good.id]){
     const row=make('div','finding filed')
     row.append(make('b','',good.name),make('span','',t.cargo[good.id]+' TEU   ·   '+t.cost[good.id]+' cr paid'))

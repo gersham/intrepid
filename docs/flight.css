@@ -178,6 +178,18 @@ details[open] summary b{color:var(--amber)}
 .fit-note p{max-width:72ch;margin-bottom:0;font-size:clamp(16px,1.15vw,19px);line-height:1.6}
 .fit-links{display:grid;gap:4px}
 .fit-links a,.tank-links a{color:var(--amber);font-size:16px}
+.technical .fit-note{margin-bottom:0}
+.drill{margin-bottom:clamp(24px,3vw,42px);border-color:var(--bright)}
+.drill .reel{padding:6px 0 24px}
+.drill .reel>div{min-width:0}
+.drill .reel h3{margin:0;padding:0;border:0;color:var(--amber)}
+.drill .reel-meta{padding-top:5px;flex-wrap:wrap}
+.drill-chapters{display:none}
+.enhanced .drill-chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));column-gap:12px}
+.drill-chapters button{justify-content:flex-start;font:700 15px var(--sans);color:var(--copy);border-top:1px solid var(--line);text-align:left;min-height:44px}
+.drill-chapters b{font:11px var(--mono);margin-right:6px;color:var(--quiet)}
+.drill-chapters button:is(:hover,:focus-visible,[aria-current="true"]),.drill-chapters [aria-current="true"] b{color:var(--amber)}
+.drill nav{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:10px;color:var(--amber);font-size:16px}
 .tank-links{margin-top:26px;padding-block:12px;display:flex;gap:0 34px;flex-wrap:wrap;align-items:center;border-block:1px solid var(--line)}
 .instruments dt a{color:var(--paper);display:inline-flex;align-items:center;gap:7px;min-height:28px}
 .instruments dt .ico{width:15px;height:15px;color:var(--amber)}

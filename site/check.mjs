@@ -54,13 +54,15 @@ for(const item of all('[id]')){
 }
 assert.equal(all('h1').length,1)
 assert.match($('.facts').textContent,/Freight capacity\s*24 TEU/)
-assert.match($('.instruments').textContent,/APC \+ 8 TEU · 4 per side forward of the doors/)
+assert.match($('.instruments').textContent,/APC \+ 4 TEU · Two walkers and two trail bikes/)
+assert.match($('.instruments').textContent,/APC \+ 8 TEU · Exchange both vehicle saddles for freight/)
 assert.match($('.instruments').textContent,/24 TEU · 6 port, 12 centre, 6 starboard/)
 assert.match($('.instruments').textContent,/6.4 m clear · 3 m crest radius/)
 assert($('.instruments').textContent.includes('8.5 m ducts · 5.1 m outlets · 4 vanes each'))
 assert($('.instruments').textContent.includes('Three level bays aft of the 7.3° incline'))
 assert.match($('.instruments').textContent,/4 H6 repair units · 8 D8 crawlers · 2 charging bays/)
-for (const camera of ['apronkeel','rescue','stowage','hoists','store','crest','rampfoot','baya','exhaust','wingroot']) {
+assert.match($('.instruments').textContent,/6\.791 m clear between feet · 6\.058 m container · Ramp secured/)
+for (const camera of ['apronkeel','rescue','stowage','hoists','crossrail?at=0.05','mule','aegis','bayplan?load=trade','store','crest','rampfoot','baya','exhaust','wingroot']) {
   assert($('.instruments a[href="'+viewerUrl+camera+'"]'), 'Missing technical readout link to '+camera)
 }
 const tailBank=register.groups.find(g=>g.view==='tailtanks')
@@ -78,6 +80,13 @@ for(const suffix of ['','-720p']){
   const data=readFileSync(local(name))
   assert(data.indexOf('moov')>0 && data.indexOf('moov')<data.indexOf('mdat'))
 }
+const drill = 'films/Intrepid-freight.mp4'
+assert($('#freight a[download][href="'+drill+'"]'))
+assert($('#freight video[preload="none"][controls][playsinline]:not([autoplay]) source[src="'+drill+'"]'))
+assert($('#freight track[kind="captions"][src="films/Intrepid-freight.vtt"]'))
+assert.match(text('films/Intrepid-freight.vtt'),/^WEBVTT[\s\S]+rail joints/)
+const drillData = readFileSync(local(drill))
+assert(drillData.indexOf('moov')>0 && drillData.indexOf('moov')<drillData.indexOf('mdat'))
 assert.match($('.facts').textContent,/Acceleration limit\s*10 g/)
 assert.match($('.instruments').textContent,/450 c · 100 GW · Velocity retained/)
 assert.match($('.instruments').textContent,/2 × 450 GW · 900 GW total/)
@@ -207,6 +216,58 @@ console.log('Resolved',links.size,'static files,',sheets.length,'vectors and',pr
 
 // Exercise the production script via DOM events, including a pasted link and history.
 evaluate()
+{
+  const f=fixture('#freight')
+  const video=f.$('#freight video'), link=f.$('#freight-frame')
+  let seconds=0,plays=0,paused=true
+  Object.defineProperty(video,'currentTime',{get:()=>seconds,set:t=>{seconds=t}})
+  Object.defineProperty(video,'paused',{get:()=>paused})
+  video.play=async()=>{plays++;paused=false}
+  video.pause=()=>{paused=true}
+  f.evaluate()
+  assert(f.$('#freight').open)
+  const chapters=f.all('#freight button[data-cue]')
+  assert.deepEqual(chapters.map(b=>Number(b.dataset.cue)),[0,7.5,11,16,20.5,25.5])
+  for(const button of chapters){
+    button.click()
+    assert.equal(seconds,Number(button.dataset.cue))
+    assert(f.$('#freight [aria-current="true"]')===button,button.textContent)
+  }
+  assert.equal(plays,6)
+  // Clicking between timeupdate events should still transport the reader
+  // to the paused frame, with the current viewer revision in the URL.
+  video.currentTime=11
+  link.addEventListener('click',e=>e.preventDefault())
+  link.click()
+  assert(paused)
+  assert.equal(link.href,base+viewerUrl+'crossrail?at=0.046')
+  await video.play()
+  f.$('#trailer video').dispatchEvent(new f.window.Event('play'))
+  assert(paused)
+  await video.play()
+  f.$('#freight').open=false
+  f.$('#freight').dispatchEvent(new f.window.Event('toggle'))
+  assert(paused)
+  // Compare the link for every recorded frame to the camera edit. Check
+  // the starts and ends of all five accelerated pairs, including hard cuts.
+  const edit=[[225,0,.0375],[105,.0375,.046],[150,.046,.0535],[135,.0535,.068],
+    ...[1,3,5,7,9].map(n=>[30,(n+.68)/12,(n+.86)/12]),[105,11.67/12,1],[60,1,1]]
+  let frame=0
+  for(const [frames,start,end] of edit)for(let j=0;j<frames;j++,frame++){
+    video.currentTime=frame/30
+    video.dispatchEvent(new f.window.Event('timeupdate'))
+    const camera=frame<225?'hoists':frame>=330&&frame<480?'crossrail':'gantry'
+    assert(link.href.startsWith(base+viewerUrl+camera+'?at='),link.href)
+    const pose=viewRoute(link.hash.slice(1)).pose
+    assert.equal(pose.loadingRun,false)
+    assert(Math.abs(pose.handlingAt-(start+(end-start)*j/(frames-1)))<1e-8,frame)
+  }
+  assert.equal(frame,930)
+  video.currentTime=31
+  video.dispatchEvent(new f.window.Event('ended'))
+  assert.equal(link.hash,'#gantry?at=1')
+  await f.window.happyDOM.close()
+}
 const click=s=>{const el=$(s);assert(el,'Missing '+s);el.click()}
 const key=(name,shiftKey=false)=>$('#lightbox').dispatchEvent(new window.KeyboardEvent('keydown',{key:name,shiftKey,bubbles:true,cancelable:true}))
 const visible=()=>all('.photo:not([hidden])')
@@ -295,6 +356,8 @@ for(const [photo,choices] of [
   ['rampfoot',['boarding','rampfoot','rampsill']],
   ['dorsal',['baya','dorsal','wingroot']],
   ['lash',['hold','lash','crossstairs']],
+  ['fieldkit',['fieldkit','boardkit','cycles']],
+  ['hydraulics',['hydraulics','compressor']],
   ['command',['bridge','command','jumpopen']],
   ['plantfeed',['plantcross','plantfeed','jumpstatus']],
   ['overlook',['workbench','overlook']],

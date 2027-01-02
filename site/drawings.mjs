@@ -41,9 +41,9 @@ export const drawings = {
     ['compact-open', 'Alternative fit · open', 'Each door uncovers four cells in the smaller assembly.']
   ],
   'Surface operations': [
-    ['vehicle-bay', 'Vehicle deck and freight', 'One central vehicle space sits between two cargo lanes. The ramp leads aft to the apron.'],
+    ['vehicle-bay', 'Vehicle deck and freight', 'P1 and S1 carry the walkers and trail bikes. The gaps between columns open onto the carrier aisle and the ramp.'],
     ['vehicle-bay-closed', 'Vehicle deck · secured', 'The central ramp and both freight openings are sealed.'],
-    ['loading', 'Stern doors · open', 'Two raised loading sills flank the central ramp. The freight doors rotate through 100 degrees.'],
+    ['loading', 'Stern doors · open', 'The two hoists bring all 24 containers through the freight doors. The centre bridge takes twelve inboard with the vehicle ramp sealed.'],
     ['loading-turning', 'Stern doors · moving', 'The hinge arms swing both leaves clear of the loading lanes. The diagram catches them at 52 degrees.'],
     ['loading-closed', 'Stern doors · secured', 'The closed hatch leaves sit ahead of the fixed tail overhang.'],
     ['lift', 'Forward lift · deployed', 'The pressure car rides down through a protective collar. A short tread bridges the last step to the apron.'],

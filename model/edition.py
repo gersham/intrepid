@@ -57,19 +57,19 @@ def save(args):
    scene['Fuel covers']='836 seated / 876–948 open / 988 reseated'
    for label,f in [('Unseat fuel covers',836),('Ground fill',876),('Seal fuel covers',948)]:
     scene.timeline_markers.new(label,frame=f)
-   for what,f in [('Open both cargo hatches',817),('Load cargo',888),('Close cargo hatches',936),('Cargo sealed',1008)]:scene.timeline_markers.new(what,frame=f)
+   for what,f in [('Open both cargo hatches',817),('Inspect door rails',888),('Close cargo hatches',936),('Cargo sealed',1008)]:scene.timeline_markers.new(what,frame=f)
    scene['Cargo hatches']='816 closed / 888–936 open / 1008 closed'
    for f in (1,*range(144,481,2)):
     drop.pose(max(0.,min(1.,(144-f)/152+1)) if f<=304 else max(0.,min(1.,(f-312)/152)),f)
    for name,f in [('Return to deck',144),('Crew transfer',296),('Deploy lift',312),('Surface',464)]:
     scene.timeline_markers.new(name,frame=f)
    scene['Boarding lock']='1-144 at apron / 296-312 at deck / 464-816 at apron'
-   for f in (1,*range(480,817,2)):
-    down=(1-drop.ease(480,630,f))+drop.ease(666,816,f)
+   for f in (1,*range(480,631,2),*range(1008,1159,2)):
+    down=(1-drop.ease(480,630,f))+drop.ease(1008,1158,f)
     ramp_motion.pose(down,f)
-   for name,f in [('Raise vehicle ramp',480),('Ramp secured',630),('Open vehicle ramp',666),('Ready to unload',816)]:
+   for name,f in [('Raise vehicle ramp',480),('Ramp secured',630),('Open vehicle ramp',1008),('Ready to unload',1158)]:
     scene.timeline_markers.new(name,frame=f)
-   scene['Vehicle ramp']='1-480 down / 630-666 secured / 816 down'
+   scene['Vehicle ramp']='1–480 down / 630–1008 secured / 1158 down / secured throughout freight drill'
   if args.stage in ('master','flight'):
    start=scene.frame_end
    scene.frame_end=start+240
@@ -106,6 +106,9 @@ def save(args):
    scene[label]=peak
    guide.append(f'{label} at frame {peak}')
   scene['Mission guide']=' / '.join(guide)
+  if args.stage=='master':
+   import loading_drill
+   if loading_drill.freight.DRILL:loading_drill.install(scene)
   scene.frame_set(72 if first in ('wells','battery','opencut') else 1)
  else:outfitting.doors(1 if first in ('wells','battery','opencut') else 0)
  for screen in bpy.data.screens:
@@ -146,7 +149,9 @@ shafts inside the stores serve the centre crossing and both service levels.
 The upper trunk reaches the bow. A second pair runs aft over the cargo rails.
 The torchservice and torchroom cameras look straight at the engine casings.
 Use autodoctor for the port scanner and nameplate for the brass plaque in the lounge.
-The crossstairs camera faces the enamel ship name between the two stair flights.
+The crossstairs camera faces the two banks of lockers under the flights.
+In survey fit the fieldkit and boardkit cameras show the Mule-IV in P1
+and Aegis-Wall in S1. Use cycles for a close view of the starboard bike.
 Use rescuehatch and rescuelid to inspect the same shaft from below and above.
 The separate escape trunk on the bridge floor leads to the pod. The cameras
 rescuedeck, rescueopen and lifeboat look through it and along the seat aisle.
@@ -161,8 +166,11 @@ The battery and wells cameras look into the bay. Magazine capacity is ''')
   text.write('The dorsal lift runs up at frames 24–360 and returns at 396–732, with a stop in the attic lock. Use rooftransfer and roofdeck.\n')
   text.write('During Wing security, use guardtop and guardlow to see the folding assemblies. Use guarddetail for the raised starboard unit.\n')
   text.write('The forward lift returns to the ship at 144–296 and deploys at 312–464. Use the descent or noseground camera.\n')
-  text.write('The lower vehicle ramp closes at 480–630 and opens at 666–816. Watch the loadramp or march camera.\n')
+  text.write('The vehicle ramp closes at 480–630 and opens at 1008–1158. Watch the loadramp or march camera.\n')
   text.write('The two freight hatches swing outward over frames 816–888. They close over 936–1008. Use cargoopen or cargolane.\n')
+  if 'Freight start' in scene:
+   text.write(f"Freight drill, frames {scene['Freight start']}–{scene['Freight secured']}. The clear-deck cut follows survey operations. Watch the twin hoists from cargoopen.\n")
+   text.write(f"Use crossrail at {scene['Freight crossover']} to see the first pair roll inboard. Twelve loads cross to the centre, twelve stay outboard. The vehicle ramp stays sealed.\n")
  if args.stage in ('master','flight'):
   text.write(f'Select containment at {start+36} for the pressure bulkheads and docking at {start+104} for the open outer hatch.\n')
   text.write(f'Use jumpopen or auxopen at {start+36} for the six fold-down seats. The guestnight camera shows both bunks down at {start+164}.\n')

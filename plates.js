@@ -76,7 +76,7 @@ function frameTitle(){
   side:['88.20 m overall    /    8.50 m plant span','STEPPED CUT     FORE AT LEFT'],
   quarters:['3 crew    /    2 guest berths','DECK 01     STA 16.00 – 29.00'],
   guest:['2 folding bunks    /    shared head','DECK 01     STA 22.35 – 29.00'],
-  workshop:['12 open risers per flight    /    2.50 m fall','DECK 01 – 02     STA 54.80 – 61.00'],
+  workshop:['12 closed risers per flight    /    2.50 m fall','DECK 01 – 02     STA 54.80 – 61.00'],
   loading:['2.80 × 6.60 m    /    100° swing','DECK 02     STA 80.05'],
   clinic:['Shared fore passage','DECK 01     STA 04.00 – 10.00'],
   bridge:['Twin suit rooms and docking locks','DECK 01     STA 29.00 – 42.00'],
@@ -202,9 +202,22 @@ function planGeometry(rooms,ids=null){
   if(r.id==='tipP'||r.id==='tipS')return beamCase(r.id==='tipP'?-1:1)
   return r.path
  }
+ // One pressure envelope. Draw only the returns beside the stairs and
+ // the ramp, while keeping each zone selectable in the register.
+ const boundary=r=>{
+  const fore=bayFore(),aft=hingeStation(),b=s.bayWidth/2
+  if(r.id==='bay')return `M${-b} ${fore}H${b}M${-b} ${aft}H${b}`
+  if(r.id==='cargoP'||r.id==='cargoS'){
+   const i=r.id==='cargoP'?-1:1
+   return `M${i*b} ${fore}V${s.cargoFore}H${i*s.cargoEdge}V${s.cargoEnd}H${i*b}V${aft}`
+  }
+  return pathFor(r)
+ }
  for(const r of rooms){
   if(r.kind==='overhead'||!keep(r.id))continue
-  out+=roomGroup(r.id,fillPath(pathFor(r),planFill(r),'#a9c6d5',wall))
+  const d=pathFor(r),edge=boundary(r)
+  out+=roomGroup(r.id,edge===d?fillPath(d,planFill(r),'#a9c6d5',wall):
+   fillPath(d,planFill(r))+line(edge,'#a9c6d5',wall))
  }
  const crew=!ids||ids.some(id=>['bridge','mess','med','lab',...Object.keys(s.accommodation)].includes(id))
  out+='<g pointer-events="none">'
@@ -224,7 +237,7 @@ function planGeometry(rooms,ids=null){
   if(keep(bank.id))out+=roomGroup(bank.id,probeDoors(bank))
  }
  const selected=rooms.find(r=>active(r.id)&&r.kind!=='overhead'&&keep(r.id))
- if(selected&&sel!=='service')out+=line(pathFor(selected),amber,wall*1.4)
+ if(selected&&sel!=='service')out+=line(boundary(selected),amber,wall*1.4)
  out+=doors(keep)
  return out+'</g>'
 }
@@ -279,7 +292,7 @@ function generalSheet(rooms){
   label('store'+p+4,i,9.53,56.55,59.52,242,'Torch access',undefined,amber)
   label('tip'+p,i,21.24,62.52,62.52,263,i>0?'Stbd beam':'Port beam','',amber)
   label('tank'+p+2,i,16.39,66.21,66.21,263,'Tanks '+p+'2')
-  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port cargo':'Starboard cargo',fixed(s.cargoEnd-s.cargoFore,2)+' m  /  4 TEU')
+  label('cargo'+p,i,6.25,76.32,78.32,173,i<0?'Port hold':'Starboard hold',i<0?'Mule + bike  /  2 TEU':'Aegis + bike  /  2 TEU')
  }
  label('bridge',1,3.44,36.57,36.29,150,undefined,'3 stations  /  4 jump seats',glass)
  label('core',-1,2.81,40.2,37.27,150,'Avionics')

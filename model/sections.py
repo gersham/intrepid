@@ -8,7 +8,9 @@ views={
  'foreplan':((-16,18.5,56),(0,18.5,0),39.4,0),
  'aftplan':((-27,53,72),(0,53,0),49.8,0),
  'bridgecut':((7.94,35.55,22),(0,30.08,.372),18.35,-43),
- 'holdcut':((-21,60.25,27.221),(0,64.38,-.491),23.68,0),
+ # Clear the near-side crane rail and frame both bikes, including the one
+ # in P1 tucked against the port side of the hold.
+ 'holdcut':((-13.4,63.27,38.1),(-.15,64.24,-.68),31.65,0),
  'sectionfore':((-90,18.8,2.18),(0,18.8,.86),43.26,0),
  'sectionaft':((-90,59.7,1.77),(0,59.7,.274),49.4,0),
  'drives':((-49,45.35,3.214),(0,45.37,1.27),19.32,0),
@@ -176,7 +178,7 @@ def clip(name):
     obj.hide_render=True;continue
    if 'Jump drive' in path or 'Power plant' in path:limit=1.837
    # Keep the removable payload intact when peeling off the hold roof.
-   if 'Survey APC' in path or (path.startswith('Load / ') and path.endswith((' / lower',' / upper'))):continue
+   if 'Survey APC' in path or (path.startswith('Load / ') and path.endswith((' / lower',' / upper',' / vehicles'))):continue
    if 'freight' in path or 'Hold' in path:limit=.744
    if name=='loadcut' and ('Airframe' in path or 'freight' in path or 'Hold' in path or 'Stern lattice' in path):limit=.335
   mesh=obj.data

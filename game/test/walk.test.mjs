@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getEventListeners } from 'node:events'
 import { createWalk } from '../walk.mjs'
+import { initTrade } from '../trade.mjs'
 import { initializeGates, advanceGates, commandGate } from '../../viewer/control/gates.js'
 import { inside, floorHeight } from '../../viewer/control/deck.js'
 
@@ -91,6 +92,26 @@ test('the five station cuts land on the actual deck and present the correspondin
   walk.enter(s,'bay')
   assert(inside(s.walkEye[0],s.walkEye[2],v.load))
   assert.equal(s.room,'bay')
+})
+
+test('both forward cradles have a manifest and a clear exit when the port changes the load', () => {
+  for (const sign of [-1,1]) {
+    const {walk,s,v,actions} = aboard([sign*6.01,-.96,62.70])
+    initTrade(s)
+    assert.equal(s.room,'bay')
+    assert.equal(s.walkEye[0],sign*6.01)
+    walk.interact(s)
+    assert.deepEqual(actions.pop(),{type:'panel',id:'logbook',file:2})
+    s.trade.cargo.filters = 5
+    walk.update(s,.016)
+    assert.equal(v.load,'trade')
+    assert(inside(s.walkEye[0],s.walkEye[2],v.load))
+    s.trade.cargo.filters = 4
+    walk.update(s,.016)
+    assert.equal(v.load,'apc')
+    assert(inside(s.walkEye[0],s.walkEye[2],v.load))
+    walk.dispose()
+  }
 })
 
 test('deck velocity integrates consistently and diagonal movement cannot stack speed', () => {

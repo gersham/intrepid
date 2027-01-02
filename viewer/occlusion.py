@@ -59,7 +59,8 @@ def bake(rays,threads,model='Intrepid'):
   # A stowed slider would bake its surrounding wall into the extended leaf.
   if ' / Doors / ' in area or 'Atmosphere processors / ' in area:continue
   # An exchange pack would cast into the default loadout.
-  if node['extras'].get('fitted') is False or area.startswith(('Load / ','Roof lift / ')):continue
+  if node['extras'].get('fitted') is False or area.startswith('Roof lift / '):continue
+  if area.startswith('Load / ') and not area.endswith(' / vehicles'):continue
   for p,(turn,shift) in ((p,s) for p in mesh['primitives'] for s in spots):
    m=root['materials'][p['material']];key=m['name']
    if 'emissiveFactor' in m or m.get('alphaMode')=='BLEND':continue

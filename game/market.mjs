@@ -1,6 +1,6 @@
 import {rating} from './power.mjs'
 import {lot,reserve,pumpOrders,pumpPrices,tonnes} from './fuel.mjs'
-import {CAPACITY, CELL_PRICE, GOODS, PORTS, haulOffer, hold, rates, tradePort, tradeQuote} from './trade.mjs'
+import {CAPACITY, SURVEY_CAPACITY, CELL_PRICE, GOODS, PORTS, cargoFit, haulOffer, hold, rates, tradePort, tradeQuote} from './trade.mjs'
 
 const format = new Intl.NumberFormat('en-US')
 const amount = n => format.format(n)
@@ -37,9 +37,9 @@ function row({id, name}) {
 // A side elevation of each two-high rack, with the carrier between them.
 function stowage() {
   const cells = Array.from({length: CAPACITY}, (_, i) => {
-    // Load port and starboard in pairs, filling the bottom tier first.
-    const x = (i % 2 ? 217 : 5) + Math.floor((i % 4) / 2) * 59
-    const y = i < 4 ? 33 : 5
+    // P2 / S2 first, lower then upper. P1 / S1 face the stairs.
+    const x = (i % 2 ? 217 : 5) + (i < SURVEY_CAPACITY ? 59 : 0)
+    const y = i % 4 < 2 ? 33 : 5
     return `<g transform="translate(${x} ${y})" data-slot="${i}">
       <rect x=".5" y=".5" width="54" height="23" rx="1"/>
       <path d="M4 3v3m46-3v3M4 18v3m46-3v3M10 4v16m7-16v16m7-16v16m7-16v16m7-16v16m7-16v16"/>
@@ -49,6 +49,12 @@ function stowage() {
   return `<svg class="mx-bays" viewBox="0 0 336 67" aria-hidden="true">
     <path d="M1 1h124v61H1zM212 1h123v61H212zM125 31h10m65 0h12M20 66h85m126 0h85" opacity=".45"/>
     ${cells}
+    <g class="mx-vehicles" stroke-width="1.4">
+      ${['P1','S1'].map((id,i) => `<g transform="translate(${i ? 217 : 5} 5)">
+        <path d="M1 51h52M8 50v-4l5-3 3-10-5-7V12l6-8h12l5 9v11l-5 7 3 12 5 3v4h-9l-5-15h-3l-3 15zM14 14h16l-3-7h-9zM12 17H6l-3 12 4 4m26-16h6l3 11-4 4"/>
+        <text x="46" y="48" fill="currentColor" stroke="none" text-anchor="middle">${id}</text>
+      </g>`).join('')}
+    </g>
     <g transform="translate(138 3)" stroke-width="1.35">
       <path d="M3 24h6L21 9h19l7 10 10 5v10H3zM8 24h45M25 9V4h10v5M20 19l5-6h11l5 6z"/>
       <path d="M10 36h40l-5 6H15zM1 29h59M27 35v6m8-6v6"/>
@@ -139,7 +145,7 @@ function markup() {
         </section>
         <aside>
           <section class="mx-hold">
-            <div class="mx-line"><h3>Patrol hold</h3><b data-ui="load"></b></div>
+            <div class="mx-line"><h3 data-ui="fit"></h3><b data-ui="load"></b></div>
             ${stowage()}
             <div class="mx-line mx-key"><span data-ui="freight"></span><span data-ui="sealed"></span><span data-ui="free"></span></div>
           </section>
@@ -303,12 +309,18 @@ export function createMarket(root, dispatch) {
   function services() {
     const t = s.trade
     const {sealed, freight, free} = hold(t)
+    const survey = cargoFit(t) === 'apc'
+    panel.dataset.fit = survey ? 'survey' : 'trade'
+    text('fit', survey ? 'Survey deck' : 'Trade deck')
+    ref.fit.title = survey ? 'A fifth box swaps the walkers and bikes in P1 and S1 for freight.' :
+      'Bring the manifest back to four boxes to refit the walkers and bikes.'
     text('load', `${CAPACITY - free} / ${CAPACITY} TEU`)
     text('freight', `${freight} cargo`)
     text('sealed', `${sealed} sealed`)
     text('free', `${free} free`)
     for (const [i, slot] of slots.entries()) {
-      slot.dataset.load = i < sealed ? 'sealed' : i < sealed + freight ? 'freight' : 'free'
+      slot.dataset.load = survey && i >= SURVEY_CAPACITY ? 'vehicle' :
+        i < sealed ? 'sealed' : i < sealed + freight ? 'freight' : 'free'
     }
 
     const job = t.contract || haulOffer(t, place)
@@ -560,6 +572,8 @@ const styles = `
 .dr-market .mx-bays { display:block; width:100%; height:clamp(54px,9cqh,75px); margin:10px 0 6px; color:#618797; stroke-width:1 }
 .dr-market .mx-bays text { font:12px var(--mono); letter-spacing:.07em; color:var(--ivory) }
 .dr-market .mx-bays [data-load=free] { opacity:.55 }
+.dr-market .mx-bays [data-load=vehicle], .dr-market[data-fit=trade] .mx-vehicles { display:none }
+.dr-market .mx-vehicles { color:var(--ivory) }
 .dr-market .mx-bays [data-load=freight] { color:var(--cyan) }
 .dr-market .mx-bays [data-load=sealed] { color:var(--amber) }
 .dr-market .mx-bays rect { fill:currentColor; fill-opacity:.12 }

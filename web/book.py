@@ -361,7 +361,7 @@ def build(proof=False,web=False,photos=R/'final'):
         [('deck','The 6.72 m forward display wraps 2.12 m aft on each side.'),
          ('jumpopen','Both pairs fold against the aft wall, clear of the port and starboard exits.')])
     b.quad('03    /    Flight stations','At the controls',[
-        ('command','Command    /    Read the fix to port and the eight freight locks to starboard.'),
+        ('command','Command    /    Read the fix to port and the freight board to starboard.'),
         ('helmwatch','Helm    /    The horizon banks behind the fixed amber wing. Read pitch on the right.'),
         ('powerwatch','Operations    /    Each plant supplies 20 GW. Both torches are idle in low orbit.'),
         ('transitwatch','Jump    /    At 450 c the plot shows the field. The drive draws 100 GW above ship load.')])
@@ -392,17 +392,17 @@ def build(proof=False,web=False,photos=R/'final'):
         [('autodoctor','A second vital signs display sits at the foot of the cradle.'),
          ('lab','The sample bench lies across the passage to starboard.')])
     b.spread('workshop-seats','05    /    Engineering','Workshop',
-        'Two folding crash seats flank the observation windows. Beyond the bay locks, two flights of 12 open risers descend to a shared 2.76 m landing.',
+        'Two folding crash seats flank the observation windows. From each bay lock, 12 closed risers descend to a common 2.76 m landing.',
         [('auxopen','A workshop seat with the pan down and harness ready.'),
-         ('crossstairs','Ramp hydraulics sit under the port stairs, the compressor under starboard.')])
+         ('crossstairs','Recovery lockers to port, tools and field equipment to starboard.')])
     b.spread('vehicle-bay','05    /    Lower deck','Vehicle bay',
-        'The 11.1 m by 14 m bay rises 6.6 m to the deckhead. Allow 2 m around the carrier and its deck restraints. The ramp curves over the hinge on a 3 m radius.',
-        [('hold','Check the landing plate before releasing the deck restraints.'),
-         ('lash','Crossed restraints connect the tow points to recessed deck fittings.')])
+        'Three columns on each side support the deckhead. Keep 2 m clear around the carrier. Roll the bikes inboard on their shoes and bring each walker out through the first span.',
+        [('fieldkit','P1    /    The Mule-IV and Trail 01 on a common four-pin stand.'),
+         ('boardkit','S1    /    The Aegis-Wall and Trail 02 ride opposite the loader.')])
     b.spread('loading','05    /    Lower deck','Freight holds',
-        'On patrol, stow four containers in each side hold, two high, clear of the doors. With the carrier ashore, load six per side and twelve in the centre for 24 TEU.',
-        [('sternlift','The two hoists collect freight from the apron, clear of the ramp.'),
-         ('tierlocks','At full load, each stack bears on four deck locks and four tier locks.')])
+        'Seal the ramp. Bring all loads through the freight doors. At station 71.14 the hoists cross onto the centre bridge. Fill the forward row first, middle lane before outer.',
+        [('sternlift','Survey carries 4 TEU. Exchange both vehicle cradles for 8 TEU total.'),
+         ('rigside','Full load is 24 TEU. Six per side, twelve across the centre.')])
     b.spread('lift','06    /    Surface access','Boarding lift',
         'Press PUSH in the cabin to descend 4.68 m. The car collects its flush base from the keel. A two-stage collar shields the guides and a sliding step stops 20 cm above the apron.',
         [('keelseal','The armoured base closes the keel. The service trays run inside the skin.'),
@@ -545,7 +545,7 @@ def build(proof=False,web=False,photos=R/'final'):
             ('APRON','Confirm the loading party is clear of the ramp.'),
             ('FREIGHT','Check four deck locks per stack and secure both tiers.'),
             ('CARRIER','For a survey run, check all eight restraint chains.'),
-            ('PRESSURE','Seal the stern ramp, side holds and both bay locks.'),
+            ('PRESSURE','Seal both bay locks, the ramp and both stern hatches.'),
             ('LIFTS','Recover both cars and verify the outer seals.'),
             ('FUEL','Disconnect the graphite and torch water feeds.'),
             ('PLANTS','Secure both cartridges. Check the 900 GW bus.'),

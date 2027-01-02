@@ -305,6 +305,26 @@ export const lampLighting = /* glsl */ `
     radiance += spill * (0.22 + 0.38 * max(0.0, shipNormal.y));
   }
   if (cabinLight > 0.0) {
+    // The second pair of bay lamps has a loading circuit aimed aft along
+    // the two rails. Restrict its spill to the short span between frames.
+    // Both lamps share the hatch dimmer and require no new shadow passes.
+    if (cargoOpen > 0.0 && abs(vShipPoint.z - ${metres(design.freight.centre.stations[1])}) < 6.5
+        && abs(vShipPoint.x) < ${metres(design.cargoEdge)} && vShipPoint.y < 4.1) {
+      vec3 bayLamp = vec3(${metres(design.bayWidth / 2 - .353)}, 2.817, ${metres(design.bayStairs.aft + 5.764)});
+      vec3 view = transformNormalByInverseViewMatrix(geometryViewDir, viewMatrix);
+      vec3 reflected = reflect(-view, N);
+      for (int i=0; i<2; i++) {
+        bayLamp.x = -bayLamp.x;
+        vec3 ray = bayLamp - vShipPoint;
+        float d2 = dot(ray,ray) + .52;
+        vec3 L = ray * inversesqrt(d2);
+        vec3 aim = vec3(sign(bayLamp.x)*.34, .29, -.895);
+        float beam = smoothstep(.44, .91, dot(aim,L)) * (1.0 - smoothstep(28.,63.,d2));
+        vec3 light = vec3(.83,.91,1.) * (beam * cargoOpen * cabinLight * 12.0 / d2);
+        irradiance += light * (.13 + .87*max(0.,dot(N,L)));
+        radiance += light * (.055 + .64*pow(max(0.,dot(reflected,L)),13.));
+      }
+    }
     vec3 probe = probeCoords(vShipPoint + shipNormal * 0.065);
     vec3 lightField = texture(cabinFlux, probe).rgb;
     vec4 moment = texture(cabinDirection, probe);

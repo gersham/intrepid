@@ -13,7 +13,7 @@ export const inspectionStations = tail => [
   {label:'Gear', title:'A foothold on broken rock', x:66.6, y:75, photo:'strut-fault', drawing:'gear', camera:'gearrock',
    text:'Each main shoe distributes the load through fifteen articulated blocks. The forward shoe has sixteen. A rocker follows the grade, and each block takes up a smaller change in height beneath it.'},
   {label:'Vehicle bay', title:'A direct route to the ground', x:78, y:62, photo:'hold', drawing:'vehicle-bay', camera:'hold?env=berth',
-   text:'Take either stair down to the carrier. Four containers ride in each side hold, leaving both rear entrances clear. For a full freight run, leave the carrier ashore. Stacked two high, six containers fit each side and twelve fit in the centre, for 24 TEU in all.'},
+   text:'Take either stair down to the carrier. The Mule-IV rides to port, the Aegis-Wall to starboard, with a trail bike ahead of each. Both step straight through the columns. Four containers ride aft of them. Exchange both saddles for eight TEU alongside the carrier, or leave the vehicles ashore for 24 TEU.'},
   {label:'Tail', title:'Storage above the ramp', x:89.5, y:35, photo:'tailcut', drawing:'tankage', camera:'tailtanks',
    text:`The ramp swings down beneath a fixed overhang. Its trusses carry ${tail.count} tanks with a combined internal volume of ${tail.cells.reduce((v,c)=>v+c.volume,0).toFixed(3)} m³. The freight hoists run below them.`}
 ]

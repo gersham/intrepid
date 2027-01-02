@@ -50,6 +50,7 @@ half_bay = spec["bayWidth"] / 2
 floors = defaultdict(list)
 obstacles = defaultdict(list)
 vehicle = []
+field_vehicles = []
 cells = defaultdict(list)
 rigs = {}
 moving = defaultdict(list)
@@ -386,6 +387,8 @@ def collect(vertices, faces, *args, **kwargs):
         if footprint.area > .0001:
             if level == bay and kit.PART.startswith("Vehicle deck / Survey APC"):
                 vehicle.append(footprint)
+            elif level == bay and kit.PART.startswith("Load / ") and kit.PART.endswith(" / vehicles"):
+                field_vehicles.append(footprint)
             else:
                 obstacles[level].append(footprint)
 
@@ -449,11 +452,14 @@ def collect_model():
 
 def containers(payload="freight"):
     # Read the same seated locks as the fitted model, in ship coordinates.
-    from freight import RIG
+    from freight import RIG, cargo_slot
+    from stations import local
     w, length, _ = spec["freight"]["box"]
     for part in RIG.values():
-        if part["role"] == "seat" and (payload == "freight" or payload == "apc" and part["locked"]):
-            x, _, z = part["pivot"]
+        if part["role"] != "seat":
+            continue
+        x, _, z = part["pivot"]
+        if cargo_slot(payload, part["slot"], local(z)):
             yield sh.box(x-w/2, z-length/2, x+w/2, z+length/2)
 
 
@@ -470,7 +476,7 @@ def bake(payload="apc"):
     for elev in (0, bay):
         outline = sh.union_all(floors[elev], grid_size=.001)
         if elev == bay:
-            # The floating flights have a finished deck underneath, but only
+            # The locker banks fill the space below the flights. Only
             # the central landing has headroom and opens onto the vehicle bay.
             outline = outline.difference(sh.box(-10, 0, -bottom, stairs["aft"]))
             outline = outline.difference(sh.box(bottom, 0, 10, stairs["aft"]))
@@ -489,8 +495,10 @@ def bake(payload="apc"):
             outline = sh.union_all([rest, lift_floor], grid_size=.001)
         fittings = obstacles[elev]
         if elev == bay:
-            if payload == "apc":
+            if payload in ("apc", "trade"):
                 fittings = fittings + vehicle
+            if payload == "apc":
+                fittings = fittings + field_vehicles
             fittings = fittings + list(containers(payload))
         furniture = sh.union_all(fittings)
         connectors.append(outline.difference(furniture))
@@ -543,19 +551,36 @@ if __name__ == "__main__":
     print(f"{region.area:.2f} m², {len(rings)} rings, {sum(len(r) for r in rings)//2} edges")
     validate(region)
     out = deck_data(rings)
-    assert vehicle and len(list(containers())) == 12
+    assert vehicle and field_vehicles and len(list(containers())) == 12
     patrol = list(containers("apc"))
-    assert len(patrol) == 4 and all(region.disjoint(box) for box in patrol)
+    assert len(patrol) == 2 and all(region.disjoint(box) for box in patrol)
+    for side in (-1,1):
+        for y in spec["vehicleBays"]["columns"]:
+            assert not region.contains(sh.Point(side*half_bay, y))
+        for key in ("mech", "bike"):
+            item = spec["vehicleBays"][key]
+            z = item["station"]
+            assert not region.contains(sh.Point(side*item["x"], z)), key
+            route = sh.LineString([(side*3.5, z), (side*6.01, z)])
+            assert region.contains(route), (key,route.difference(region))
     out["layouts"] = {}
-    for layout in ["empty", "freight"]:
+    for layout in ["trade", "empty", "freight"]:
         area, lines = bake(layout)
         out["layouts"][layout] = lines
-        if layout == "empty":
+        if layout == "trade":
             validate(area)
+            assert len(list(containers(layout))) == 4
+            assert all(area.disjoint(box) for box in containers(layout))
+        elif layout == "empty":
+            validate(area)
+            for side in (-1,1):
+                for key in ("mech", "bike"):
+                    item = spec["vehicleBays"][key]
+                    assert area.contains(sh.Point(side*item["x"], item["station"]))
             assert all(area.contains(box.centroid) for box in patrol)
             assert area.contains(sh.LineString([(0,bend),(0,spec["stations"][-1]-.32)]))
         else:
-            # At capacity the two side doors open into a transverse gap
+            # At capacity the aft column spans open into a transverse gap
             # between stacks. Follow the outside aisle to/from the steps.
             assert all(area.disjoint(box) for box in containers())
             for side in (-1,1):

@@ -31,7 +31,7 @@ const checkLink=key=>{
 const expected={
  'guest-night':'#guest?bunks=1','guest':'#guest','quarters-night':'#quarters?bunks=1',
  'airframe':'#foredeck','refuel':'#refuel','gear':'#gear','gear-stowed':'#ventral','scoops':'#intake',
- 'loading':'#loadingplan','loading-closed':'#loadingplan?cargo=0&ramp=0',
+ 'loading':'#loadingplan?ramp=0&load=freight','loading-closed':'#loadingplan?cargo=0&ramp=0&load=freight',
  'bridge-seats':'#commandplan?bridgeSeats=1','workshop-seats':'#shopplan?shopSeats=1',
  'lift-stowed':'#boarding?lift=0','vehicle-bay-closed':'#loadingplan?cargo=0&ramp=0',
  'main':'#deckplan','tubes':'#overhead','engines':'#torchplan','side':'#section','armament':'#magazine','dorsal-closed':'#magazine?doors=0',
@@ -44,7 +44,7 @@ for(const key of new Set([...views,...sheets,'armament-16','loading?shut=1&hatch
   evaluate('readHash('+JSON.stringify(key)+')')
   const current=checkLink(key)
   if(expected[key])assert.equal(current,expected[key],key)
-  if(key.startsWith('loading?'))assert.equal(current,'#loadingplan?ramp=0')
+  if(key.startsWith('loading?'))assert.equal(current,'#loadingplan?ramp=0&load=freight')
   assert.ok(document.getElementById('plan').innerHTML.length>5000,key)
 }
 evaluate("readHash('airframe')")
@@ -156,7 +156,7 @@ for(const [key,button,after] of [
   ['bridge','jumpState',expected['bridge-seats']],
   ['guest','berthState',expected['guest-night']],
   ['workshop','workshopState',expected['workshop-seats']],
-  ['loading','hatchState','#loadingplan?cargo=0']
+  ['loading','hatchState','#loadingplan?cargo=0&ramp=0&load=freight']
 ]){
   await new Promise(setImmediate)
   evaluate('readHash('+JSON.stringify(key)+')')
@@ -168,16 +168,16 @@ for(const [key,button,after] of [
 }
 evaluate("readHash('main')")
 const planDoors=[...document.querySelectorAll('#plan [data-gate]')].map(e=>e.dataset.gate).sort()
-assert.equal(planDoors.length,56)
+assert.equal(planDoors.length,54)
 assert.deepEqual(planDoors,Array.from(evaluate('doorInventory().map(g=>g.id)')).sort())
-for(const id of ['guest-wc','storeP3','storeS3'])assert.ok(!planDoors.includes(id))
+for(const id of ['guest-wc','storeP3','storeS3','holdP','holdS'])assert.ok(!planDoors.includes(id))
 for(const id of ['storeP2','storeS2','shaftP1','shaftS1','shaftP2','shaftS2'])assert.ok(planDoors.includes(id))
 const testDoor=id=>document.querySelector('#plan [data-gate="'+id+'"]').getAttribute('data-open')
 assert.equal(testDoor('bridgeP'),'1')
 assert.equal(testDoor('storeS1'),'0')
 document.getElementById('sealDoors').click()
 assert.equal(testDoor('bridgeP'),'0')
-assert.equal(testDoor('holdS'),'0')
+assert.equal(testDoor('stairS'),'0')
 assert.equal(testDoor('crew'),'1')
 assert.equal(viewRoute(checkLink('isolated')).changes.get('bridgeP'),false)
 assert.match(evaluate("planGate('outerP')"),/open/)

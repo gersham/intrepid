@@ -1,7 +1,7 @@
 import { validLoad } from './control/freight.js'
 import { vesselFor } from './tanks.js'
-// Public links carry the commanded end positions, never an arbitrary camera
-// transform or a moving platform's transient pose. A walk starts on a safe floor.
+// Walks start on a safe floor. A paused freight drill may also carry a
+// normalized time, so the stern, gantry and aisle can resume the same lift.
 import { defaultPacks, fitted } from './control/mission.js'
 import { byId } from './presets.js'
 import { seatById } from './control/seats.js'
@@ -14,7 +14,7 @@ function defaults(preset) {
     if (mode === 'walk') return {}
     return {
       cargo: id === 'hatches' || id === 'loadingplan' || !!preset.handling,
-      ramp: true,
+      ramp: !preset.handling,
       lift: id === 'boarding' || id === 'sleeves'
     }
   }
@@ -36,6 +36,11 @@ export function viewRoute(fragment) {
   }
   const load=options.get('load')
   if(!preset.handling&&validLoad(load))pose.load=load
+  const at=options.get('at')
+  if(preset.handling&&at?.trim()&&Number(at)>=0&&Number(at)<=1){
+    pose.handlingAt=Number(at)
+    pose.loadingRun=false
+  }
   const turret=options.get('turret')
   if(turret==='0'||turret==='1')pose.turret=turret==='1'
   const environment=environments.find(e=>e.id===options.get('env'))?.id
@@ -71,6 +76,8 @@ export function viewHash(preset, state) {
   const selected=vesselFor(preset,state.tank)
   if (selected) options.set('tank',selected.id)
   if(!preset.handling&&validLoad(state.load)&&state.load!==(preset.load??'apc'))options.set('load',state.load)
+  if(preset.handling&&state.loadingRun===false&&Number.isFinite(state.handlingAt))
+    options.set('at',Number(state.handlingAt.toFixed(6)))
   const baseline=defaults(preset)
   for (const [name, value] of Object.entries(baseline)) {
     if (typeof state[name] === 'boolean' && state[name] !== value)

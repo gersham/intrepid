@@ -1192,6 +1192,7 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
 #iv-mission h3 span, #iv-mission p { font: 12px/1.45 var(--sans, sans-serif); color: var(--muted) }
 #iv-mission p { margin: 13px 0 4px }
 #iv-mission .iv-shot-list, .iv-pack { display: flex; gap: 5px; margin-top: 5px }
+#iv-mission .iv-load-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
 .iv-pack span { flex: 1; display: flex; align-items: center; font-size: 13px; gap: 9px }
 .iv-pack strong { font: 600 14px var(--mono); color: var(--gold) }
 #iv-mission .iv-scroll button {
@@ -1237,16 +1238,34 @@ body:has(.iv[hidden]) #scene:focus-visible { outline: none }
 .iv-in-tube.iv-in-bilge .iv-upper, .iv-in-tube:not(.iv-in-bilge) .iv-lower { display: none }
 .iv-in-tube.iv-in-bilge .iv-lower { stroke: var(--gold) }
 
-.iv-load-grid, .iv-side-stacks { display: none; stroke: #7192a5; stroke-width: .10; fill: none }
-.iv[data-load=freight] .iv-load-grid, .iv[data-load=apc] .iv-side-stacks { display: inline; fill: #4e615e; stroke: var(--gold) }
+.iv-columns { stroke: #cda879; stroke-width: .08; fill: #a98552 }
+.iv-load-grid, .iv-side-stacks, .iv-trade-stacks, .iv-field-kit { display: none; stroke: #7192a5; stroke-width: .10; fill: none }
+.iv[data-load=apc] .iv-field-kit { display: inline; fill: var(--gold); stroke: #ffd491 }
+.iv[data-load=freight] .iv-load-grid, .iv[data-load=trade] .iv-trade-stacks, .iv[data-load=apc] .iv-side-stacks { display: inline; fill: #4e615e; stroke: var(--gold) }
 .iv[data-load=empty] .iv-load-grid { display: inline; stroke-dasharray: .36 .19 }
 .iv:is([data-load=empty],[data-load=freight]) .iv-vehicle { display: none }
 .iv .iv-transfer {
   position: absolute; left: 50%; bottom: calc(var(--bottom) + var(--gap) + 6px);
-  transform: translateX(-50%); width: min(450px,100%); height: 45px;
+  transform: translateX(-50%); width: min(566px,100%); height: 45px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .iv .iv-transfer input { flex: 1; min-width: 30px; margin: 0; accent-color: var(--gold); cursor: ew-resize }
+.iv .iv-pair { min-width: 124px; display: grid; gap: 2px; line-height: 1.12; white-space: pre }
+.iv .iv-pair span { font-size: 9px; color: var(--gold); text-transform: uppercase; letter-spacing: .16em }
+.iv .iv-pair b { font: 600 11px ui-monospace, monospace }
+@media (max-width: 515px) {
+  .iv .iv-pair { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 5px 10px; background: #0a151eed; text-align: center }
+}
 .iv .iv-transfer output { color: var(--gold); min-width: 50px; text-align: center; font-variant-numeric: tabular-nums; font-size: 12px }
 .iv .iv-transfer button { height: 100%; min-width: 65px; padding-inline: 8px }
 .iv-surface:has(.iv-panel:not([hidden])) .iv-transfer { visibility: hidden }
+@media (max-width: 935px) {
+  .iv-surface:has(.iv-transfer:not([hidden])) :is(.iv-locator, .iv-stick) {
+    bottom: calc(var(--bottom) + var(--gap) + 60px);
+  }
+}
+@media (max-width: 515px) {
+  .iv-surface:has(.iv-transfer:not([hidden])) :is(.iv-locator, .iv-stick) {
+    bottom: calc(var(--bottom) + var(--gap) + 95px);
+  }
+}

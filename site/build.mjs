@@ -95,7 +95,7 @@ assert.equal(byId.size,photos.length)
 const hero = ['orbit','trailing','parked','winghead']
 const medium = new Set([...hero,'cellcut','cellclosed','deck','world-orbit-rocky','section'])
 const groups = ['All',...new Set(photos.map(p=>p.group))]
-const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','guestnight','sternlift','weathergate','tierlocks','world-command-rocky','crawlers','keelseal','workbench','crossstairs','rampsill','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
+const chosen = ['orbit','deck','fuelcut','boarding','axon','world-orbit-rings','fieldteam','fieldkit','guestnight','sternlift','transfer','rigside','rigrail','tierlocks','weathergate','world-command-rocky','crawlers','keelseal','workbench','crossstairs','rampsill','strut-main','trailing','cellcut','hold'].map(k=>byId.get(k))
 const gallery = [...new Set([...chosen,...photos])]
 const camera = route => {
   assert(viewRoute(route),'Bad camera '+route)
@@ -163,8 +163,9 @@ const cells=magazine.doors*magazine.perDoor
 const magazines=missionBays.filter(b=>b.default==='missiles').length
 const {side,centre,tiers}=ship.freight
 const perHold=side.stations.length*tiers
-const patrolTeu=side.stations.filter(y=>y+ship.freight.box[1]/2<ship.cargoAccess).length*tiers*2
-assert.equal(patrolTeu,8)
+const tradeTeu=side.stations.filter(y=>y+ship.freight.box[1]/2<ship.cargoAccess).length*tiers*2
+const surveyTeu=tradeTeu-ship.vehicleBays.slots.length*tiers
+assert.deepEqual([surveyTeu,tradeTeu],[4,8])
 const vehicle=centre.lanes.length*centre.stations.length*tiers
 const teu=2*perHold+vehicle
 assert.equal(teu,24)
@@ -206,11 +207,15 @@ const data = {
     ['Scouts',2*orbital.stations.length+' orbital probes · '+atmospheric.rows*atmospheric.columns+' quadcopters','orbitalpair'],
     ['Sentry mounts','Four retractable wing posts · Landed only','guardlow'],
     ['Survey carrier',apc[1].toFixed(1)+' × '+apc[0]+' m · Rear ramp','hold?env=berth'],
-    ['Patrol load','APC + '+patrolTeu+' TEU · '+patrolTeu/2+' per side forward of the doors','freight'],
+    ['Survey load','APC + '+surveyTeu+' TEU · Two walkers and two trail bikes','bayplan'],
+    ['P1 · Port','Cascade '+ship.vehicleBays.mech.port+' loader · Trail 01','mule'],
+    ['S1 · Starboard','Meridian '+ship.vehicleBays.mech.starboard+' boarding frame · Trail 02','aegis'],
+    ['Trade load','APC + '+tradeTeu+' TEU · Exchange both vehicle saddles for freight','bayplan?load=trade'],
     ['Freight capacity',teu+' TEU · '+perHold+' port, '+vehicle+' centre, '+perHold+' starboard · Two tiers','stowage'],
     ['Stern ramp',ship.ramp[0].toFixed(1)+' m clear · '+ship.rampCrest+' m crest radius','crest'],
     ['Landing plate','674 mm extension · 4 mm above a level apron','rampfoot'],
-    ['Loading gear','Three overhead cranes · Four flush deck locks per stack','hoists'],
+    ['Loading gear','Two door hoists · Centre transfer bridge · Four deck locks per stack','hoists'],
+    ['Aft crossing',(ship.vehicleBays.columns.at(-1)-ship.vehicleBays.columns.at(-2)-ship.vehicleBays.columnFoot[1]).toFixed(3)+' m clear between feet · '+ship.freight.box[1]+' m container · Ramp secured','crossrail?at=0.05'],
     ['Damage control',(bots.bays*bots.humanoidsPerBay)+' H6 repair units · '+(bots.bays*bots.spidersPerBay)+' D8 crawlers · '+bots.bays+' charging bays','store'],
     ['Boarding lift',ship.lift.travel+' m travel · Flush keel seal · '+Math.round(ship.lift.stepHeight*100)+' cm step','apronkeel'],
     ['Dorsal lift','Junction to weather deck via the attic airlock','rescue'],

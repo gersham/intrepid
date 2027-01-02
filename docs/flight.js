@@ -11,6 +11,40 @@
   const entries = new Map([...photos,...plates].map(a=>[a.dataset.open,a]))
   document.documentElement.classList.add('enhanced')
 
+  // The 31-second film cuts between three cameras on the same 144-second
+  // drill. The five one-second inserts skip the empty return journeys.
+  const drill=one('#freight'), recording=one('#freight video')
+  const cues=all('#freight [data-cue]'), frameLink=one('#freight-frame')
+  // First frame (30 fps), station, start and end of the recorded movement.
+  const shots=[
+    [0,'hoists',0,.0375],[225,'gantry',.0375,.046],
+    [330,'crossrail',.046,.0535],[480,'gantry',.0535,.068],
+    ...[1,3,5,7,9].map((run,i)=>[615+30*i,'gantry',(run+.68)/12,(run+.86)/12]),
+    [765,'gantry',11.67/12,1],[870,'gantry',1,1]
+  ]
+  function setFreightFrame(){
+    const f=Math.max(0,Math.min(929,Math.floor(recording.currentTime*30+.0001)))
+    const i=shots.findLastIndex(([first])=>first<=f)
+    const [start,camera,from,to]=shots[i], end=(shots[i+1]?.[0]??930)-1
+    const at=from+(to-from)*(f-start)/(end-start)
+    frameLink.hash=camera+'?at='+Number(at.toFixed(8))
+    const chapter=cues.findLast(button=>Number(button.dataset.cue)*30<=f)
+    for(const button of cues)button.setAttribute('aria-current',String(button===chapter))
+  }
+  for(const button of cues)button.addEventListener('click',()=>{
+    recording.currentTime=Number(button.dataset.cue)
+    setFreightFrame()
+    recording.play().catch(()=>{}) // Native controls remain available.
+  })
+  for(const event of ['timeupdate','seeked','pause','ended'])recording.addEventListener(event,setFreightFrame)
+  function pauseFilms(except){
+    for(const video of all('video'))if(video!==except&&!video.paused)video.pause()
+  }
+  frameLink.addEventListener('click',()=>{pauseFilms();setFreightFrame()})
+  drill.addEventListener('toggle',()=>{if(!drill.open&&!recording.paused)recording.pause()})
+  for(const video of all('video'))video.addEventListener('play',()=>pauseFilms(video))
+  setFreightFrame()
+
   // Change the portrait only on request. None of the other hero shots are preloaded.
   const portraits = [['orbit','Port bow'],['trailing','Torch wake'],['parked','Caldera 09'],['winghead','Bow elevation']]
   let frame = 0
@@ -157,6 +191,8 @@
   pair([['sideaft','Fairing'],['exhaust','Louvres'],['tailbelly','Underside']])
   pair([['boarding','Apron'],['rampfoot','Toe'],['rampsill','Sill']])
   pair([['baya','Bay A'],['dorsal','Dorsal'],['wingroot','Wing root']])
+  pair([['fieldkit','P1 · Mule'],['boardkit','S1 · Aegis'],['cycles','Trail bikes']])
+  pair([['hydraulics','Recovery'],['compressor','Field kit']])
   pair([['hold','Bay'],['lash','Restraint'],['crossstairs','Stairs']])
   pair([['bridge','Bridge'],['command','Command'],['jumpopen','Seats']])
   pair([['plantcross','Power'],['plantfeed','Diamond rod'],['jumpstatus','Jump']])
@@ -245,6 +281,7 @@
     one(target).scrollIntoView()
   }
   function route(){
+    if(location.hash==='#freight')drill.open=true
     const item=entries.get(location.hash.slice(1))
     if(!item)dismiss()
     else if(item!==active)present(item)
@@ -259,8 +296,7 @@
     history.pushState({plateVisit:true},'','#'+a.dataset.open)
     const group=a.hasAttribute('data-log') ? photos.filter(p=>p.dataset.group==='Flight log')
       : a.classList.contains('photo') ? selection : item.classList.contains('plate') ? plates : photos
-    const video=one('#trailer video')
-    if(video && !video.paused)video.pause()
+    pauseFilms()
     present(item,group)
   })
   window.addEventListener('popstate',route)

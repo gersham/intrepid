@@ -17,9 +17,7 @@ function stairPlan(){
   out+=fillPath(box(top,fore,5.3-top,aft-fore),'#1d4a4f','#afc5ce',.052)
   for(let k=1;k<risers;k++){
    const x=top-k*going,end=k===1||k===risers-1
-   // Keep the heel joint visible at sheet scale. The upper tray reaches
-   // the edge of the turn and every nosing stays on its true centreline.
-   out+=roundBox(x,lip,going-(k===1?0:.034),width,.019,'#345268')
+   out+=fillPath(box(x,lip,going,width),'#345268')
    out+=line(`M${x} ${lip+.018}v${width-.036}`,end?amber:'#a7c0cc',end?.043:.025)
    if(detail==='workshop'){
     for(const dx of [.068,.126])out+=line(`M${x+dx} ${lip+.14}v${width-.28}`,'#1a3548',.016)
@@ -60,7 +58,7 @@ function stairElevation(){
   out+=line(`M${x-.669} -.781h1.338`,'#a9cfdd',.065)
  }
  out+=roundBox(-2.255,.107,4.51,.351,.032,'#101c2b','#4d6d80',.021)
- out+=text(0,.359,'INTREPID   /   VEHICLE BAY',.208,paper)
+ out+=text(0,.359,'INTREPID',.208,paper)
  for(const sign of [-1,1]){
   out+=`<g transform="scale(${sign} 1)">`
   out+=roundBox(3.85,-2.242,1.403,2.242,.076,'#132032','#7695ac',.043)
@@ -68,25 +66,25 @@ function stairElevation(){
   out+=line('M4.05 -.119v-1.913h1.01v1.913',aqua,.056)
   out+=fillPath(box(top,0,5.3-top,.118),'#516e7e')
   out+=line(`M${top} 0H5.30`,'#cadce4',.053)
-  // Bulkhead seams and low lighting are seen through the open structure.
-  for(const j of [3,4,5]){
-   const x=j*.763
-   out+=line(`M${x-.275} ${D-.215}h.55`,'#caa884',.03)
-   if(j>3){
-    out+=roundBox(x-.275,D-.817,.55,.4,.048,'#102637','#426478',.022)
-    for(let k=0;k<4;k++)out+=line(`M${x-.216} ${D-.723+k*.073}h.432`,'#47677b',.023)
-   }
+  // Five individual compartments on each triangular stair cheek.
+  out+=fillPath(`M${bottom+.187} ${D}H${top}V.38Z`,'#1e4052','#6e8fa3',.04)
+  out+=line(`M${top} 0v${rise}`,'#87a5b9',.054)
+  for(const [x,w,base,h] of [[2.345,.498,.108,.293],[2.871,.506,.108,.444],[3.456,.637,.108,.408],
+                             [2.871,.506,.556,.341],[3.456,.637,.521,.854]]){
+   const z=D-base-h
+   out+=roundBox(x-w/2,z,w,h,.048,'#112534','#7b9eac',.031)
+   out+=roundBox(x-.113,z+h*.5,.226,.073,.02,amber)
+   if(h>.7)out+=line(`M${x-.172} ${z+.18}h.344`,aqua,.044)
   }
-  // A slim, flanged stringer meets a shoe at each deck. Each tread bears
-  // on a short cleat and leaves the rest of the riser fully open.
+  out+=line(`M3.29 ${D-1.49}h.37`,amber,.043)
   const toe=bottom+(.118+.026)/slope,head=top+(rise+.118-.145)/slope
   const beam=`M${toe} ${D-.026}L${head} .145`
   out+=line(beam,'#92aabe',.086)+line(beam,'#34526a',.049)
   for(const [x,z] of [[toe,D-.045],[head,.11]])out+=roundBox(x-.143,z,.286,.046,.014,'#91adbb')
   for(let k=1;k<risers;k++){
    const x=top-k*going,z=k*rise
-   out+=fillPath(`M${x+.064} ${z+.039}h.132v.061l-.088 .067Z`,'#7191a2')
-   out+=roundBox(x,z,going-(k===1?0:.012),.055,.012,paper)
+   out+=line(`M${x} ${z}v${rise}`,'#87a5b9',.054)
+   out+=roundBox(x,z,going,.055,.012,paper)
    out+=line(`M${x} ${z+.026}h${k===1||k===risers-1?going:.053}`,amber,.055)
   }
   // Return the continuous handrail into its terminal sockets with the
@@ -142,7 +140,8 @@ function workshopSheet(rooms){
  out+=dimension(65,deck,drop*q,drop.toFixed(2)+' m drop',-90,aqua)
  out+=font(635,cy+4,'0.00 m',12,aqua,'start')
  out+=font(635,deck+4,'−'+drop.toFixed(2)+' m',12,amber,'start')
- out+=font(360,879,`${f.risers} open risers at ${fixed(f.rise*1000,1)} mm    /    ${f.risers-1} goings at ${fixed(f.going*1000)} mm per flight`,13,paper)
+ out+=font(360,862,'Port recovery lockers      /      Starboard field equipment',12.4,aqua)
+ out+=font(360,885,`${f.risers} solid risers at ${fixed(f.rise*1000,1)} mm    /    ${f.risers-1} goings at ${fixed(f.going*1000)} mm per flight`,13,paper)
  return out
 }
 
@@ -218,15 +217,13 @@ function aftElevation(){
  let out=fillPath(`M-8.99 ${T+.18}l.45 -.46H8.54l.45 .46V${D-.15}l-.414 .437H-8.576l-.414 -.437Z`,'#294557','#a1bccb',.056)
  let centreCut=fillPath(box(-b,T,2*b,height),'#112433','#89a8b9',.051)
  for(const x of centre.lanes)centreCut+=freightEndStack(x)
- // End-on projection of the travelling bridge and its cross trolley.
- const rail=T+.32,contact=T+centre.hoist-.06
- centreCut+=line(`M${-centre.gauge/2} ${rail+.048}h${centre.gauge}`,aqua,.148)
- centreCut+=roundBox(-.801,rail+.15,1.602,.138,.038,'#446178',paper,.047)
- centreCut+=line(`M${-s.freight.fittings[0]/2} ${contact-.103}h${s.freight.fittings[0]}`,amber,.13)
+ // End elevation with the transverse bridge docked and both winches
+ // returned to their wing rails. The vehicle ramp is shut behind the cut.
+ const rail=T+.408
+ centreCut+=line(`M${-b} ${rail}h${2*b}`,aqua,.138)
  for(const i of [-1,1]){
   centreCut+=roundBox(i*centre.gauge/2-.168,T+.068,.336,.35,.037,'#243e4e','#a9c0cb',.052)
-  centreCut+=line(`M${.69*i} ${rail+.226}V${contact-.154}`,paper,.054)
-  centreCut+=dot(.69*i,rail+.246,.09,ink,paper,.035)
+  centreCut+=dot(i*s.freight.transfer.bridgeEnd,rail,.074,amber)
  }
  out+=roomGroup('bay',centreCut)
  for(const i of [-1,1]){
@@ -274,7 +271,7 @@ function aftElevation(){
 }
 
 // The parked plan is a cut through the three lifting frames, bow up.
-// The side trolleys run fore and aft. Only the centre trolley traverses.
+// Both door hoists can travel across the docked centre bridge.
 function freightHoistPlan(bay){
  const {centre,side,fittings:[w,l]}=s.freight
  const main=bay==='C',g=(main?centre:side).gauge/2
@@ -295,6 +292,16 @@ function freightHoistPlan(bay){
   }
   out+=line(`M${-g} ${i*.773}H${g}`,'#101e2c',.25)+line(`M${-g} ${i*.773}H${g}`,aqua,.132)
  }
+ if(main){
+  for(const i of [-1,1]){
+   const y=i*s.freight.transfer.gauge/2
+   for(const j of [-1,1]){
+    out+=line(`M${j*g} ${y}H${j*s.freight.transfer.bridgeEnd}`,amber,.143)
+    out+=line(`M${j*(g-.75)} ${y-.15}l${-.275*j} .15l${.275*j} .15`,paper,.062)
+   }
+  }
+  return '<g class="freight-bridge" data-bay="C">'+out+'</g>'
+ }
  out+=line(frame+braces+cross,ink,.229)+line(braces,paper,.084)+line(frame,'#be844f',.155)+line(cross,amber,.127)+feet
  out+=roundBox(-.801,-.741,1.602,1.482,.094,'#325568',glass,.057)
  for(const i of [-1,1]){
@@ -309,16 +316,17 @@ function freightHoistPlan(bay){
 function freightHoistProfile(main,at,contact){
  const roof=-s.bayElevation-s.bayHeight,rail=roof+.32
  const {centre,side,fittings:[,l]}=s.freight,half=l/2
- const upper=rail+(main?.196:.104),anchor=upper+.072
- const foot=contact??roof+(main?centre:side).hoist-.06
+ const upper=roof+.532,anchor=upper+.064
+ const foot=contact??roof+side.hoist-.06
  let out=roundBox(-1.077,rail-.036,2.154,.108,.027,'#365369',paper,.04)
  for(const i of [-1,1]){
   const u=i*.773
   out+=roundBox(i*.867-.2545,rail-.046,.509,.148,.041,'#163244',glass,.034)
   for(const j of [-1,1])out+=dot(.867*i+.136*j,rail,.073,ink,paper,.027)
-  out+=line(`M${u} ${anchor}V${foot-.2}`,'#bed4de',.06)
+  if(!main)out+=line(`M${u} ${anchor}V${foot-.2}`,'#bed4de',.06)
   out+=roundBox(u-.09,rail-.029,.18,.154,.02,amber)
  }
+ if(main)return groupAt(at,0,1,out)
  out+=roundBox(-.959,upper-.073,1.918,.153,.03,'#40677a',aqua,.039)
  out+=roundBox(-.724,foot-.177,1.448,.145,.026,'#294455','#aec9d0',.033)
  out+=line(`M${-half} ${foot-.126}H${half}`,'#805133',.18)
@@ -440,67 +448,38 @@ function sidePickup(){
  out+=line(travelPath,ink,.154)+line(travelPath,aqua,.078)
  return out
 }
-// Heights in SVG increase downward. Each bogie rides its own tangent at
-// the deck break, on the slope and at the toe. The forks remain level.
-function sledWheelDepth(y){
- const r=s.freight.carrier.wheel,d=y-hingeStation(),D=-s.bayElevation
- const slope=Math.asin(rampDrop()/s.ramp[1]),R=s.rampCrest,q=R+r+.015,t=d+crestRun()
- if(t<=0)return D-r-.015
- if(t<q*Math.sin(slope))return D+R-Math.sqrt(q*q-t*t)
- const p=toePlate()
- return Math.min(-s.groundElevation-r,D+Math.tan(slope)*d-(r+.015)/Math.cos(slope),
-  D+p.z+(d-p.x)*Math.tan(p.lay)-(r+.015-s.rampToe.face)/Math.cos(p.lay))
-}
-function poweredSled(at){
- const {carrier:{jacking,wheel,axles,stages}}=s.freight,base=-s.bayElevation-jacking
- let out=freightSideUnit(at,base,false)
- out+=roundBox(at-2.7375,base-.281,5.475,.276,.056,'#193245','#95b3c7',.041)
- out+=line(`M${at-2.545} ${base-.143}h5.09`,amber,.102)
- for(const axle of axles){
-  const x=at+axle,z=sledWheelDepth(x)
-  const travel=z+wheel-jacking-base
-  for(let j=stages-1;j>=1;j--){
-   const w=(.202-.037*j)*1.18,v=base+travel*j/(stages-1)
-   out+=roundBox(x-w/2,v-.976,w,.985,.012,j===stages-1?'#9db9c6':'#527388','#a7c0cb',.023)
-   out+=line(`M${x-w/2-.02} ${v-.046}h${w+.04}`,paper,.068)
-  }
-  out+=roundBox(x-.16,base-1.16,.32,.904,.026,'#172735','#8eadc2',.048)
-  for(let k=0;k<4;k++)out+=line(`M${x-.064} ${base-.598-.062*k}h.128`,amber,.03)
-  out+=line(`M${x-.198} ${z-.079}h.396`,'#8d9da5',.082)
-  for(const t of [-1,1]){
-   const u=x+.133*t
-   out+=dot(u,z,wheel,ink,'#c6d8de',.028)+dot(u,z,wheel*.47,amber)
-  }
- }
- return `<g class="powered-sled">${out}</g>`
-}
+// Looking down into C2 at rail height. The incoming boxes travel sideways
+// without rotating. The arrows follow the first paired lift to C1M and C1R.
 function centreTransfer(){
- const {centre,box:[,l,h],seat,carry}=s.freight,at=centre.stations.at(-1)
- const A=hingeStation(),D=-s.bayElevation,G=-s.groundElevation,T=D-s.bayHeight
- const start=at-l/2-.16
- // The brow is fixed. Only the lower leaf folds to meet the apron.
- const [tail,brow,heel]=s.tailProfile.slice(-3)
- const stop=tail[0]
- let out=fillPath(trace([[A,T],heel,brow,tail,[stop,T]],true),'#1e3547')
- out+=fillPath(box(start,T,A-start,D-T),'#142b3d')
- out+=line(trace([[start,T],[A,T],heel,brow,tail]),'#a8c3d1',.107)
- out+=line(`M${start} ${D}H${A-crestRun()}M${start} ${G}H${stop}`,'#99aeba',.085)
- out+=line(rampSurface(),amber,.135)
- out+=dot(A,D,.138,ink,amber,.056)
- for(let j=0;j<12;j++){
-  const t=(j+.5)/12
-  out+=line(`M${A+t*rampRun()} ${D+t*rampDrop()}l-.076 .139`,'#bc9466',.072)
+ const {centre,transfer,box:[w,l],pairs}=s.freight
+ const b=s.bayWidth/2,mid=(b+s.cargoEdge)/2
+ const [a,v]=s.vehicleBays.columns.slice(-2)
+ const at=centre.stations.at(-1)
+ const ex=transfer.bridgeEnd,wx=transfer.wingEnd
+ let out=fillPath(box(-s.cargoEdge,a-.48,2*s.cargoEdge,v-a+.96),'#112536','#597d90',.065)
+ for(const x of centre.lanes){
+  out+=roundBox(x-w/2,at-l/2,w,l,.12,'#213e51','#6f94a6',.048)
+  out+=text(x,at+2.48,'C2'+'LMR'[centre.lanes.indexOf(x)],.615,glass)
  }
- out+=line(`M${start} ${T+.16}H${A-.247}`,'#7c9aaf',.137)
- // C2M is the last pair. Hold the upper unit on the bridge until
- // the sled seats the lower unit and withdraws its two side frames.
- const upper=D-h-2*seat-carry
- out+=freightSideUnit(at,upper,true)+freightHoistProfile(true,at,upper-h)
- out+=groupAt(at,upper-h/2,1,roundBox(-.968,-.494,1.936,.988,.071,'#142b3d')+text(0,.217,'C2M',.69,paper))
- out+=poweredSled(A+2.10)
- const arrow=`M${A+1.27} ${D-s.freight.carrier.jacking-h/2}H${at-.76}l.354 -.207M${at-.76} ${D-s.freight.carrier.jacking-h/2}l.354 .207`
- out+=line(arrow,ink,.171)+line(arrow,aqua,.086)
- return out
+ for(const i of [-1,1]){
+  const x=i*mid
+  out+=roundBox(x-w/2,at-l/2,w,l,.1,'#413527',amber,.094)
+  for(let j=-4;j<=4;j++)out+=line(`M${x-w*.43} ${at+j*.573}h${w*.86}`,'#735b3a',.055)
+  for(const y of [a,v])out+=roundBox(i*b-.205,y-.266,.41,.532,.064,ink,amber,.094)
+  out+=line(`M${x} ${v+.19}v-1.69m-.22 .379l.22 -.379l.22 .379`,paper,.092)
+  for(const t of [-1,1]){
+   const y=at+t*transfer.gauge/2
+   out+=line(`M0 ${y}H${i*ex}M${i*wx} ${y}H${x+i*1.15}`,'#071420',.242)
+   out+=line(`M0 ${y}H${i*ex}M${i*wx} ${y}H${x+i*1.15}`,'#72b1c1',.116)
+   out+=line(`M${i*ex} ${y}H${i*wx}`,amber,.179)
+  }
+  const dest=pairs[0][i<0?0:1],to=centre.lanes['LMR'.indexOf(dest.at(-1))]
+  const path=`M${x} ${at+1.83}V${at}H${to}V${a+.418}l-.262 .419M${to} ${a+.418}l.262 .419`
+  out+=line(path,ink,.225)+line(path,aqua,.111)
+  out+=text(to,a+.044,dest,.636,paper)
+  out+=text(x,at-1.903,i<0?'P':'S',.75,amber)
+ }
+ return '<g class="cross-transfer">'+out+'</g>'
 }
 
 function loadingSheet(rooms){
@@ -532,18 +511,13 @@ function loadingSheet(rooms){
  out+=rule(`M456 255H${X1(fold[0])}V${134+k1*(fold[1]-T)+3}`,'#a28766',.95)
  out+=font(377,286,'Extend the rails with the hatch fully open.',12.4,paper,'start')
  out+=font(377,303,'Lock all four corners before lifting.',12.4,paper,'start')
- out+=subTitle(375,338,'03    /    POWERED SLED','start')
- out+=micro(697,338,'RAMP DRILL',muted,'end')
- const first=centre.stations.at(-1)-l/2,brow=s.tailProfile.at(-2)
- const k2=314/(s.tailProfile.at(-3)[0]-first),X2=y=>382+(y-first)*k2,Y2=z=>357+(z-T)*k2
- out+=groupAt(X2(0),Y2(0),k2,centreTransfer())
- out+=font(X2(brow[0]),380,'Fixed brow',12.1,paper)
- out+=rule(`M${X2(brow[0])} ${Y2(brow[1])}H673M${X2(rampEnd())} ${Y2(D)}H673`,'#708fa0',.95)
- out+=dimension(668,Y2(D),(D-brow[1])*k2,(D-brow[1]).toFixed(2)+' m',-90,paper)
- out+=font(377,501,'Lower leaf',12.1,amber,'start')
- out+=rule(`M443 497H${X2(hingeStation()+rampRun()*.55)}`,'#b58c5c',.95)
- out+=font(377,540,'Keep the load level on the ramp.',12.4,paper,'start')
- out+=font(377,557,'At C2M, sling the upper unit first.',12.4,paper,'start')
+ out+=subTitle(375,338,'03    /    CROSS TRANSFER','start')
+ out+=micro(697,338,closed?'RAMP SEALED':'SEAL RAMP FIRST',closed?muted:amber,'end')
+ const [a,v]=s.vehicleBays.columns.slice(-2),kg=17.95
+ out+=groupAt(536,361-(a-.48)*kg,kg,centreTransfer())
+ out+=font(377,530,'Dock all three bridges at '+centre.stations.at(-1).toFixed(2)+' m.',12.4,paper,'start')
+ out+=font(377,548,'Roll inboard. Carry the first pair forward.',12.4,paper,'start')
+ out+=font(377,564,(v-a-s.vehicleBays.columnFoot[1]).toFixed(3)+' m clear between column feet',11.6,aqua,'start')
  out+=subTitle(23,595,'04    /    STERN ELEVATION','start')
  out+=micro(697,595,'CENTRE BULKHEAD CUT AWAY',muted,'end')
  const q=22.25,cy=705,deck=cy+D*q,head=cy+T*q,stack=tiers*(bh+seat)

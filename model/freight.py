@@ -5,12 +5,14 @@ corner castings, spreaders and moving sections. Dimensions in this module
 are in fabrication space. Only the exported rig uses assembled coordinates.
 """
 import os
+import kit
 import share
 from bayfit import *
 from mission import contour, sheet
 
 CFG=SPEC['freight']
-SIDE,BRIDGE=CFG['side'],CFG['centre']
+SIDE,BRIDGE,CROSS=CFG['side'],CFG['centre'],CFG['transfer']
+DOCK=BRIDGE['stations'][-1]
 H=SPEC['bayHeight']
 ROOF=Z0+H
 START=SPEC['cargoFore']
@@ -21,14 +23,23 @@ SEAT=CFG['seat']
 CORNERS=tuple((s*HX,t*HY) for s in (-1,1) for t in (-1,1))
 APC='Vehicle deck / Survey APC'
 RIG={}
+DRILL=False   # The landed master includes the alternate fit and its animated pins.
 RECESS=.127
 DOOR_Y=HY-.096
+# The fixed channel has two outer ledges. A sliding I section between
+# them carries the inboard wheels when the wing truck leaves the hull.
+RACE=ROOF-.240
+WHEEL=.039
+OUTER_WHEEL=.1365
+INNER_WHEEL=.050
+SUSPENSION=.095
+RUNWAY='Vehicle deck / Runway '
 
 
 def loadout():
  value=os.environ.get('INTREPID_CARGO','apc')
- if value not in ('apc','empty','freight'):
-  raise ValueError('INTREPID_CARGO must be apc, empty or freight')
+ if value not in ('apc','trade','empty','freight'):
+  raise ValueError('INTREPID_CARGO must be apc, trade, empty or freight')
  return value
 
 
@@ -46,6 +57,20 @@ def section(bay,role,p,**attrs):
  key='Load / '+attrs.get('slot',bay)+' / '+role+attrs.get('tag','')
  RIG[key]=dict(bay=bay,role=role,pivot=[x,z,physical(y)],**attrs)
  part(key)
+
+
+def cam_name(key,u,v):
+ return key+' / Cam '+('L' if u<0 else 'R')+('F' if v<0 else 'A')
+
+
+def swivel(title,draw,u,v):
+ # Realtime uses instances. In the editable master each cam has a separate
+ # origin at its own socket so the four heads can turn without moving the feet.
+ if not DRILL:return shared(title,draw)
+ key=kit.PART
+ part(cam_name(key,u,v))
+ try:draw()
+ finally:part(key)
 
 
 def socket():
@@ -124,18 +149,14 @@ def deck(bay,x0,x1,a,b):
     for j in range(7):
      box((s*(BW/2+.102),.773*(j-3),.0038),(.055,.158,.002),'safety')
  if bay=='C':
-  # Low powered sled tracks sit within the central corner posts. The
-  # ramp remains a single leaf. There is no raised rail in the tyre path.
-  for s in (-1,1):
-   x=s*.786
-   end=b-ramp_crest.RUN-.06
-   span=end-(BRIDGE['stations'][-1]-BL/2)
-   mid=end-span/2
-   box((x,mid,Z0+.003),(.164,span,.006),'black',.002,.015)
-   for j in range(33):
-    yy=end-(j+.5)*span/33
-    cyl((x,yy,Z0-.018),.032,.114,'titanium',X,12)
-   for t in (-1,1):box((x+.072*t,mid,Z0+.009),(.012,span,.008),'metal',.002)
+  # The central lane is a flush vehicle surface. Cross-transfer
+  # rail datums at the margins stay clear of the APC tyre paths.
+  for sign in (-1,1):
+   for d in (-1,1):
+    y=DOCK+d*CROSS['gauge']/2
+    for j in range(4):
+     x=(W-.483-.087*j)*sign
+     bar((x-.078*sign,y-.107*d,.002),(x,y+.107*d,.002),.04,.003,'safety')
   for x in (-4.629,4.629):
    for j in range(8):
     y=a+.896+j*1.73
@@ -205,7 +226,8 @@ def container():
    for y in (-1.832,1.832):
     box((BW/2-.011,y,1.727),(.019,1.028,.588),'silt',.006)
     box((BW/2-.003,y,1.944),(.004,.957,.046),'safety')
-    for k in range(4):box((BW/2-.003,y-.34+k*.116,1.628),(.006,.076,.234),'tile',.001)
+    # Keep the scan bars below the slot stencil, even on the return face.
+    for k in range(4):box((BW/2-.003,y-.34+k*.116,1.587),(.006,.076,.176),'tile',.001)
    # Twin gasketed doors, rods, cam ends, catches and inspection plate.
    x=.525
    box((x,DOOR_Y+.011,BH/2),(1.042,.084,BH-.232),'rubber',.014,.024)
@@ -226,6 +248,7 @@ def container():
  # Front end is blind. Its skin has the same reinforced returns as the doors.
  box((0,-HY-.029,BH/2),(2.09,.092,BH-.253),'navy',.012,.032)
  for j in range(7):box(((j-3)*.287,-HY-.081,BH/2),(.176,.029,BH-.363),'tile',.008,.013)
+ fbox((0,-BL/2+.005,1.724),1.32,.382,.005,'navy',.001,.026)
 
 
 def stack_lock():
@@ -244,23 +267,34 @@ def lower_cone():
  with frame(m=basis(X,Y,-Z)):head()
 
 
+def cargo_slot(layout,slot,y):
+ """Only the survey fit substitutes vehicle saddles for the first stacks."""
+ return (layout=='freight' or
+         layout in ('apc','trade') and slot[0]!='C' and y+BL/2<ACCESS and
+         (layout=='trade' or slot not in SPEC['vehicleBays']['slots']))
+
+
 def payload(bay):
- # The web rig exports every unit, parked in the same pose as the native
- # patrol fit. Both stacks forward of each cross-door ride with the APC.
+ # A vehicle saddle and a box use the same four pins but are mutually exclusive.
  layout='apc' if share.WEB else loadout()
  for slot,x,y in slots(bay):
-  loaded=layout=='freight' or (layout=='apc' and bay!='C' and y+BL/2<ACCESS)
+  loaded=cargo_slot(layout,slot,y)
+  saddle=layout=='apc' and slot in SPEC['vehicleBays']['slots']
   # Fabrication Z becomes viewer Y with the two other axes exchanged.
   # A negative quarter turn here gives the rig its positive locked angle.
-  angle=-90 if loaded else 0
-  z=Z0 if loaded else Z0-RECESS
-  section(bay,'seat',(x,y,z),slot=slot,rise=RECESS,locked=loaded)
+  angle=-90 if loaded or saddle else 0
+  z=Z0 if loaded or saddle else Z0-RECESS
+  section(bay,'seat',(x,y,z),slot=slot,rise=RECESS,locked=loaded or saddle)
   with frame((x,y,z)):
    for u,v in CORNERS:
     with frame((u,v,0)):
      spindle()
-     with frame(turn=angle):shared('ISO turn',head)
-  if not (share.WEB or loaded):continue
+     with frame(turn=angle):swivel('ISO turn',head,u,v)
+  if saddle:
+   import motorpool
+   section(bay,'vehicles',(x,y,Z0),slot=slot)
+   motorpool.build(bay,x,y)
+  if not (share.WEB or DRILL or loaded):continue
   for tier in range(CFG['tiers']):
    z=Z0+SEAT+tier*(BH+SEAT)
    section(bay,'upper' if tier else 'lower',(x,y,z),slot=slot,locked=loaded)
@@ -270,14 +304,20 @@ def payload(bay):
      for u,v in CORNERS:
       with frame((u,v,0)):
        shared('Tier lock',stack_lock)
-       with frame(turn=angle):shared('Tier turn',lower_cone)
-    # The top stencil matches the slot shown on the cargo plan.
+       with frame(turn=-90 if loaded else 0):swivel('Tier turn',lower_cone,u,v)
+    # The same bay and tier must be readable from the stairhead as well
+    # as the apron while both trucks approach the crossover.
     label(slot,(0,0,BH-.005),.462,'paint',X,-Y,1,.115,1.44)
+    mark='ITP  '+slot+'  '+str(tier+1)
+    band='hull.ochre' if tier else 'teal'
+    label(mark,(.088,-BL/2+.001,1.714),.132,'paint',-X,Z,1,.097,.958)
+    for i in range(1+tier):
+     box((-.479-.071*i,-BL/2+.001,1.724),(.045,.002,.253),band)
     for s in (-1,1):
-     box((s*.537,DOOR_Y+.087,1.816),(.553,.008,.092),'hull.ochre' if tier else 'teal',.002)
-    label('ITP  '+slot+'  '+str(tier+1),(.516,DOOR_Y+.088,1.682),.082,'paint',X,Z,1,.094,.61)
-    for s in (-1,1):
-     label('ITP  '+slot+'  '+str(tier+1),(s*(BW/2-.001),1.862,1.736),.087,'paint',-s*Y,Z,1,.094,.768)
+     box((s*.537,DOOR_Y+.089,1.816),(.553,.008,.092),band,.002)
+     for station in (-1.832,1.832):
+      label(mark,(s*(BW/2-.0003),station,1.796),.102,'paint',-s*Y,Z,1,.094,.83)
+    label(mark,(.516,DOOR_Y+.091,1.682),.082,'paint',X,Z,1,.094,.61)
 
 
 def girder(a,b,w,h,flange='metal'):
@@ -290,8 +330,7 @@ def girder(a,b,w,h,flange='metal'):
 
 
 def track(bay,x,y0,y1,gauge):
- # Rails are fixed to the upper stringers. The side sections telescope
- # aft inside a shallow open-bottom channel at the freight doors.
+ part(RUNWAY+bay)
  for hand in (-1,1):
   u=x+hand*gauge/2
   span=y1-y0
@@ -300,11 +339,17 @@ def track(bay,x,y0,y1,gauge):
    v=y0+(j+.5)*span/9
    box((u,v,ROOF-.041),(.397,.212,.086),'iron',.008,.046)
    for s in (-1,1):cyl((u+s*.16,v,ROOF-.084),.022,.017,'rim',Z,6)
-  box((u,y,ROOF-.093),(.238,span,.054),'navy',.006)
+  box((u,y,ROOF-.089),(.364,span,.034),'navy',.006)
   for s in (-1,1):
-   box((u+s*.105,y,ROOF-.17),(.035,span,.159),'steel',.007)
-   box((u+s*.102,y,ROOF-.251),(.068,span,.022),'titanium',.004)
-  for v in (y0+.079,y1-.079):
+   box((u+s*.170,y,ROOF-.169),(.024,span,.160),'steel',.005)
+   box((u+s*.1485,y,RACE-.0115),(.067,span,.023),'titanium',.003)
+   if bay!='C':
+    # Keep the upper flange captive under the lintel. The shoe and the
+    # sliding beam clear both rows of running wheels below them.
+    box((u+s*.095,y,ROOF-.119),(.028,span,.035),'steel',.004)
+    box((u+s*.077,y,ROOF-.142),(.064,span,.014),'rim',.002)
+  # The aft stop on each outer runway belongs to its moving tip.
+  for v in ((y0+.079,y1-.079) if bay=='C' else (y0+.079,)):
    box((u,v,ROOF-.116),(.332,.149,.176),'metal',.012,.029)
    for s in (-1,1):box((u+.151*s,v,ROOF-.116),(.038,.086,.132),'safety',.005)
 
@@ -323,11 +368,11 @@ def extension(bay,x):
  section(bay,'extension',(x,parked,z),**attrs)
  for s in (-1,1):
   u=x+s*SIDE['gauge']/2
-  girder((u,parked-throw-1.21,ROOF-.172),(u,parked,ROOF-.172),.157,.139,'rim')
+  # Bottom flange has the same rolling height as the two fixed ledges.
+  girder((u,parked-throw-1.21,RACE+.0525),(u,parked,RACE+.0525),.150,.150,'rim')
   box((u,parked-.055,ROOF-.222),(.194,.144,.281),'steel',.012,.022)
   bar((u,parked,ROOF-.234),(x+s*1.317,parked,z),.13,.116,'safety',.009)
-  for k in (-1,1):
-   for j in range(7):box((u,s*.004+parked-.29-j*.811,ROOF-.233+k*.038),(.132,.089,.019),'hull.ochre',.002)
+  for j in range(7):box((u,parked-.29-j*.811,ROOF-.264),(.132,.089,.004),'hull.ochre',.001)
  for end_link,y in enumerate((begin,parked)):
   section(bay,'jack' if end_link else 'stay',(x,y,z),**attrs)
   # Both end pivots are fixed to their rail. Opposing knuckles meet at
@@ -361,7 +406,7 @@ def grapple():
    x=s*HX;y=t*HY
    box((x,y,.066),(.162,.169,.132),'metal',.01,.018)
    cyl((x,y,-.008),.023,.044,'titanium',Z,12)
-   with frame((x,y,0)):shared('Hoist turn',lift_pin)
+   with frame((x,y,0)):swivel('Hoist turn',lift_pin,x,y)
    box((x,y,.153),(.144,.147,.05),'safety',.007,.013)
    cyl((x,y,.187),.055,.023,'black',Z,16,.003)
    box((x,y,.201),(.064,.022,.008),'safety',.002)
@@ -378,54 +423,121 @@ def grapple():
  label('ISO  /  20 FT',(0,0,.022),.106,'paint',X,-Y,1,.13)
 
 
+def cross_rail(a,b,y):
+ """Running flanges share a height on the wing carriage, link and bridge."""
+ girder((a,y,ROOF-.408),(b,y,ROOF-.408),.18,.136,'hull.ochre')
+ # Polished wear strips and paired stop marks either side of each rail joint.
+ for d in (-1,1):
+  box(((a+b)/2,y+.062*d,ROOF-.453),(abs(a-b),.043,.006),'titanium')
+  for u in (a,b):
+   for k in (.039,.096):
+    box((u+math.copysign(k,(a+b)/2-u),y+.033*d,ROOF-.406),(.026,.008,.074),'safety',.002)
+
+
+def transfer_links():
+ """Two pairs of fixed rail sections between the three movable bridges."""
+ for s in (-1,1):
+  for d in (-1,1):
+   y=DOCK+d*CROSS['gauge']/2
+   a=s*(CROSS['bridgeEnd']+CROSS['joint'])
+   b=s*(CROSS['wingEnd']-CROSS['joint'])
+   cross_rail(a,b,y)
+   # The alignment blocks bolt through the cap girder into the roof.
+   for x in (s*(W-.104),s*(W+.104)):
+    box((x,y,ROOF-.26),(.151,.171,.168),'steel',.007,.017)
+    for t in (-1,1):
+     cyl((x,y+.091*t,ROOF-.245),.032,.022,'titanium',Y,12,.004)
+     cyl((x,y+.105*t,ROOF-.245),.016,.013,'iron',Y,6)
+   for x in (a+(.087*s),b-(.087*s)):
+    box((x,y,ROOF-.309),(.162,.143,.062),'iron',.006)
+    box((x,y-.073,ROOF-.312),(.071,.009,.014),'amberL',.002)
+
+
+def bridge(bay,x,y,gauge):
+ """Two end trucks ride longitudinally. Only the hoist rolls inboard."""
+ centre=bay=='C'
+ section(bay,'bridge',(x,y,ROOF-.32))
+ with frame((x,y,ROOF-.32)):
+  for s in (-1,1):
+   u=s*gauge/2
+   box((u,0,.012),(.242,2.146,.056),'navy',.008,.037)
+   for t in (-1,1):
+    v=t*CROSS['gauge']/2
+    box((u,v,.012),(.326,.507,.066),'metal',.009,.046)
+    for k in (-1,1):
+     # Each yoke drops through the gap between two running surfaces.
+     # Both tyres share the load through the metre of overlap.
+     d=v+k*.168
+     a=RACE+WHEEL-(ROOF-.32)
+     for j in (-1,1):
+      box((u+j*SUSPENSION,d,.072),(.024,.078,.142),'hull.ochre',.004,.009)
+      cyl((u+j*SUSPENSION,d,a),.015,.120,'iron',X,12)
+      for wheel in ((OUTER_WHEEL,) if centre else (OUTER_WHEEL,INNER_WHEEL)):
+       cyl((u+j*wheel,d,a),WHEEL,.034,'titanium',X,20,.003)
+    for j in (-1,1):
+     cyl((u+j*.168,v,.012),.027,.024,'hull.ochre',X,16,.003)
+     cyl((u+j*.182,v,.012),.014,.008,'iron',X,8)
+   if centre:
+    # A legible scale along the webs shows the three landing lanes.
+    for lane in BRIDGE['lanes']:
+     box((lane,s*.802,-.088),(.303,.009,.072),'iron',.003)
+     for k in (-1,0,1):box((lane+k*.084,s*.811,-.088),(.019,.008,.055),'paint',.002)
+ for s in (-1,1):
+  v=y+s*CROSS['gauge']/2
+  if centre:cross_rail(-CROSS['bridgeEnd'],CROSS['bridgeEnd'],v)
+  else:
+   hand=math.copysign(1,x)
+   cross_rail(hand*CROSS['wingEnd'],x+hand*1.151,v)
+
+
 def crane(bay):
  centre=bay=='C'
  cfg=BRIDGE if centre else SIDE
  x=0 if centre else MID*(1 if bay=='S' else -1)
- y=cfg['stations'][0] if centre else cfg['stations'][1]
+ y=DOCK if centre else SIDE['stations'][1]
  gauge=cfg['gauge']
- rail_z=ROOF-.32
- # Datum at the top of the box. Even the downward-pointing pins fit
- # inside the specified 0.90 or 1.00 m machinery allowance when parked.
- contact=ROOF-cfg['hoist']+.06
- upper=rail_z-(.196 if centre else .104)
  part('Vehicle deck / Hold' if centre else 'Vehicle deck / '+('Port' if bay=='P' else 'Starboard')+' freight')
- track(bay,x,(F if centre else START)+.125,(A-.247 if centre else END-.378),gauge)
- if not centre:
-  for s in (-1,1):
-   box((x+s*1.394,END-.812,ROOF-.413),(.16,.236,.391),'metal',.013,.036)
-   cyl((x+s*1.338,END-.812,ROOF-.413),.097,.137,'titanium',X,20,.007)
-  extension(bay,x)
- section(bay,'bridge' if centre else 'trolley',(x,y,rail_z))
- with frame((x,y,rail_z)):
-  for s in (-1,1):
-   u=s*gauge/2
-   box((u,0,-.018),(.275,2.154,.108),'navy',.014,.037)
-   for t in (-1,1):
-    v=t*.867
-    box((u,v,-.028),(.336,.509,.148),'metal',.012,.061)
-    for k in (-1,1):
-     cyl((u,v+k*.136,.004),.073,.34,'titanium',X,16,.004)
-     cyl((u,v+k*.136,.004),.042,.359,'iron',X,12)
-    cyl((u,v,-.049),.087,.436,'hull.ochre',X,20,.005)
-    for j in (-1,1):cyl((u+.221*j,v,-.049),.056,.012,'black',X,14)
-   girder((-gauge/2,s*.773,-.048),(gauge/2,s*.773,-.048),.183,.154,'safety')
-   if centre:
-    for j in range(11):
-     box(((j-5)*.823,s*.773,-.132),(.182,.167,.021),'titanium',.003)
-    box((0,s*.773,-.137),(.722,.12,.026),'iron',.003)
+ track(bay,x,(F if centre else START)+.125,(A-.247 if centre else END-.460),gauge)
  if centre:
-  section(bay,'trolley',(x,y,upper))
+  part(RUNWAY+'links')
+  transfer_links()
+  bridge(bay,x,y,gauge)
+  # Neither side has to give up its cargo to another set of hooks.
+  # The middle bridge receives one or both travelling hoists at C2.
+  payload(bay)
+  return
+ for s in (-1,1):
+  # Keep the rotating cheek inboard of the bracket. Only the axle goes
+  # through the moving knuckle, coaxial with the folding arm at all angles.
+  p=END-.812
+  box((x+s*1.391,p,ROOF-.413),(.112,.236,.391),'metal',.013,.031)
+  cyl((x+s*1.35,p,ROOF-.413),.097,.04,'titanium',X,20,.005)
+  cyl((x+s*1.331,p,ROOF-.413),.032,.163,'iron',X,16,.002)
+ extension(bay,x)
+ bridge(bay,x,y,gauge)
+ upper=ROOF-.532
+ contact=ROOF-SIDE['hoist']+.06
+ section(bay,'trolley',(x,y,upper))
  with frame((x,y,upper)):
   box((0,0,-.013),(1.602,1.481,.104),'iron',.013,.128)
   for s in (-1,1):
-   box((s*.696,0,-.004),(.244,1.918,.153),'metal',.014,.057)
+   box((s*.696,0,-.004),(.244,1.918,.094),'metal',.014,.057)
    for t in (-1,1):
-    cyl((s*.69,t*.773,-.063),.082,.312,'hull.tungsten',X,18,.003)
-    for j in range(4):ring((s*.69+(j-1.5)*.043,t*.773,-.063),.087,.079,.013,'titanium',X,16)
+    v=t*CROSS['gauge']/2
+    # Opposed roller cheeks straddle the lower flange. Four pairs per
+    # beam keep at least three pairs bearing while crossing a joint.
+    for k in (-1,1):
+     u=s*.61+k*.098
+     for j in (-1,1):
+      cyl((u,v+j*.063,.124),.042,.041,'titanium',Y,16,.003)
+      box((u,v+j*.11,.066),(.082,.034,.193),'hull.ochre',.005,.016)
+      cyl((u,v+j*.115,.124),.022,.079,'steel',Y,12,.001)
+      cyl((u,v+j*.157,.124),.011,.012,'rim',Y,6)
+    cyl((s*.69,v,-.053),.081,.312,'hull.tungsten',X,18,.003)
+    for j in range(4):ring((s*.69+(j-1.5)*.043,v,-.053),.086,.078,.013,'titanium',X,16)
    box((s*.36,0,-.066),(.276,1.332,.035),'silt',.006,.036)
    for t in (-1,1):box((s*.36,t*.561,-.087),(.192,.056,.013),'amberL',.002)
- anchor=upper-.072
+ anchor=upper-.064
  drop=anchor-contact-.20
  assert drop>.035
  section(bay,'ropes',(x,y,anchor),length=drop)
@@ -437,57 +549,3 @@ def crane(bay):
   grapple()
   label(bay+'    /    20',(0,-.411,.025),.076,'safety',X,-Y,1,.16)
  payload(bay)
- if centre and share.WEB:carrier()
-
-
-def carrier():
- """Two self-levelling porters. Each wheel pair follows the ramp.
- The short side forks leave the four bottom castings clear for locking.
- They withdraw sideways even between the two outboard stacks."""
- cfg=CFG['carrier']
- y=SIDE['pickup']
- h=Z0+cfg['jacking']
- r=cfg['wheel']
- for s in (-1,1):
-  x=cfg['offset']*s
-  hand='P' if s<0 else 'S'
-  section('C','loader',(x,y,h),tag=hand,side=s)
-  with frame((x,y,h)):
-   box((0,0,.143),(.219,5.475,.276),'navy',.019,.055)
-   for k in (-1,1):
-    box((s*.107,0,.143),(.013,5.09,.16),'hull.ochre',.004)
-    box((s*.116,k*1.551,.143),(.009,.871,.108),'metal',.003)
-    for j in range(7):box((s*.123,k*(1.248+j*.102),.143),(.006,.066,.073),'iron',.002)
-    bar((0,k*2.554,.298),(0,k*2.554,.418),.113,.112,'iron',.008)
-    box((0,k*2.554,.429),(.108,.121,.055),'amberL',.006,.01)
-    for v in (.684,1.871):
-     # Top face meets the lower side rails only. 22 mm free below
-     # the forks when handing the final container to the deck pins.
-     box((-s*.144,k*v,-.019),(.453,.214,.038),'titanium',.003,.012)
-     box((0,k*v,.019),(.145,.247,.112),'steel',.009,.013)
-     box((-s*.107,k*v,.047),(.052,.239,.092),'safety',.006,.009)
-   for v in cfg['axles']:
-    box((0,v,.694),(.228,.319,.881),'iron',.011,.034)
-    box((0,v,1.119),(.256,.33,.083),'metal',.006,.034)
-    for k in (-1,1):
-     box((s*.117,v+k*.109,.72),(.017,.046,.756),'rim',.003)
-    box((s*.119,v,.79),(.018,.115,.501),'navy',.002)
-    for j in range(4):box((s*.13,v,.598+j*.062),(.011,.084,.034),'safety',.003)
-  for j,v in enumerate(cfg['axles']):
-   for stage in range(1,cfg['stages']):
-    end=stage==cfg['stages']-1
-    section('C','bogie' if end else 'rod',(x,y+v,h),side=s,tag=hand+str(j)+str(stage),stage=stage,axle=v)
-    with frame((x,y+v,h)):
-     # Three moving sleeves inside the fixed guide. Stops overlap at
-     # full extension with the load still at the level of the sill.
-     w=.202-.037*stage
-     box((0,0,.483),(w,w*1.18,.985),'nickel' if end else 'steel',.005,.015)
-     box((0,0,.045),(w+.018,w*1.18+.018,.081),'rim',.004,.013)
-     if end:
-      k=r-cfg['jacking']
-      box((0,0,k+.079),(.177,.396,.071),'iron',.005,.023)
-      for t in (-1,1):
-       cyl((0,t*.133,k),r,.174,'rubber',X,24,.008)
-       cyl((0,t*.133,k),r*.726,.183,'titanium',X,20,.005)
-       cyl((0,t*.133,k),r*.584,.197,'metal',X,16,.005)
-       cyl((0,t*.133,k),r*.337,.206,'safety',X,10,.003)

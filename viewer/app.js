@@ -112,7 +112,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     if(shared||changes.size)restoreGates(state,changes)
     else if(state.lift)cycleGates(state)
     if(state.handling){
-      state.ramp=state.gateIndex.ramp.open=true
+      state.ramp=state.gateIndex.ramp.open=false
       setBank(state,'cargo',true)
     }
     controls?.go(forAspect(preset,camera.aspect),instant)
@@ -132,7 +132,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     if(key==='sound'||key==='volume'){sound.change(key,value);paint();return}
     if(key==='load'){
       if(!validLoad(value))return
-      if(state.handling)return go('loadingplan?load='+value,true)
+      if(state.handling)return go('loadingplan?ramp=0&load='+value,true)
       state.load=value
       if(state.mode==='walk'&&!state.ghost&&state.zone==='deck'&&state.position[2]>=shipDesign.cargoFore&&
          !inside(state.position[0],state.position[2],value))return go('stairs?load='+value,true)
@@ -150,6 +150,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
         if(state.handlingAt>=1)state.handlingAt=0
         state.loadingRun=!!value
       }
+      share()
       paint()
       return
     }
@@ -380,12 +381,13 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       const dt=prev===undefined?0:Math.min(.066,Math.max(0,(now-prev)*.001))
       const elapsed=doorTime===undefined?0:Math.max(0,(now-doorTime)*.001)
       prev=doorTime=now
+      const running=state.handling&&state.loadingRun
       model.update(dt,state,elapsed)
       controls.update(dt,state)
       Object.assign(state,controls.read())
       state.fitting=fittingAt(state)
       refreshGates(state)
-      if(state.gatesChanged){state.gatesChanged=false;share()}
+      if(state.gatesChanged||(running&&!state.loadingRun)){state.gatesChanged=false;share()}
       feeds?.update(state)
       bridge?.update(state,dt)
       sound.update()

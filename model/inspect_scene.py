@@ -54,7 +54,12 @@ if landed:
   if f in (360,396):assert abs(byRole['platen'].location.z-5.14)<1e-6 and abs(byRole['outer'].location.x)>.66
  print('DR-01 transfers to the weather deck through two interlocked pressure gates.')
 start=1008 if landed else 144
-assert s.frame_end==start+240+(0 if landed else 132)+4*166
+demonstrations=start+240+(0 if landed else 132)+4*166
+if landed:
+ assert s['Freight start']==demonstrations+151+72
+ assert s['Freight secured']-s['Freight start']==144*s.render.fps
+ assert s.frame_end==s['Freight secured']+72
+else:assert s.frame_end==demonstrations
 motions=[o for o in s.objects if o.get('mechanism')]
 assert len(motions)>=74 and all(o.children for o in motions)
 ship=json.loads((base/'ship.json').read_text())
@@ -168,7 +173,7 @@ for frame in range(1,50,4):
 s.frame_set(1)
 assert all(d.is_valid for d in drivers) and len(states)>8
 print('Verified 16 independent avionics lamp phases and five machinery displays.')
-for camera in ('autodoctor','medical','nameplate','crossstairs','guarddetail' if landed else 'probeclose','torchroom','torchservice','crown','bilge','crossover','baylock','rescuehatch','refuel','rescuelid','sternmark'):
+for camera in ('autodoctor','medical','nameplate','crossstairs','fieldkit','boardkit','cycles','hydraulics','compressor','guarddetail' if landed else 'probeclose','torchroom','torchservice','crown','bilge','crossover','baylock','rescuehatch','refuel','rescuelid','sternmark'):
  assert s.objects.get(camera) and s.objects[camera].type=='CAMERA',camera
 for offset in (0,36,68,104,116,164,192,240):
  s.frame_set(start+offset)
@@ -203,7 +208,7 @@ if landed:
   expected=ease(*TRACKS['travel'],h)
   assert abs(truck.location.z+LOCK['travel']*expected)<.00001
   assert abs(step.location.y-.513*ease(*TRACKS['step'],h))<.00001
- for f in range(480,817):
+ for f in (*range(480,631),816,888,936,*range(1008,1159)):
   s.frame_set(f)
   angle=DOWN-s.objects[label(RAMP)].rotation_euler.x
   ram,total=solve(angle)
@@ -216,16 +221,76 @@ if landed:
   (y,z),pitch=toe((STOW-angle)/(STOW-DOWN))
   assert (plate.location-mathutils.Vector((0,-STATION-y,DECK+z))).length<.0005,f
   assert abs(toe(1.)[1]-plate.rotation_euler.x-pitch)<.002,f
-  if f in (480,630,666,816):assert abs(angle-(DOWN if f in (480,816) else STOW))<.000001
+  if f in (480,630,816,888,936,1008,1158):assert abs(angle-(DOWN if f in (480,1158) else STOW))<.000001
  print('Packed lift stroke, step and actuator alignment verified across the ramp animation.')
+ # Read the keyed objects back from disk, including visibility on the vehicle
+ # restraints, twist locks and every pair of boxes. No animation solver here.
+ from freight import APC, slots, MID, SEAT, BH, cam_name, CORNERS
+ from stations import physical
+ assert 'crossrail' in s.objects
+ def present(key):
+  meshes=[o for o in bpy.data.collections[key].all_objects if o.type=='MESH']
+  assert meshes and all(o.hide_viewport==o.hide_render==meshes[0].hide_render for o in meshes),key
+  return not meshes[0].hide_render
+ def deckkey(slot,role):return f'Load / {slot} / {role}'
+ cfg=ship['freight']
+ loc={slot:(x,physical(y)) for bay in 'CPS' for slot,x,y in slots(bay)}
+ def inventory(vehicles):
+  assert present(APC)==vehicles
+  assert all(present(deckkey(bay+'1','vehicles'))==vehicles for bay in 'PS')
+  return sum(present(deckkey(k,t)) for k in loc for t in ('lower','upper'))
+ assert len(loc)==12
  s.frame_set(1)
+ assert inventory(True)==4
+ first,last=s['Freight start'],s['Freight secured']
+ stride=(last-first)//(2*len(cfg['pairs']))
+ def secured(f):
+  s.frame_set(f)
+  assert abs(DOWN-s.objects[label(RAMP)].rotation_euler.x-STOW)<1e-6,f
+  assert all(abs(abs(math.degrees(d.rotation_euler.z))-100)<.0001 for d in hatches),f
+ for j,pair in enumerate(cfg['pairs']):
+  for tier,t in enumerate(('lower','upper')):
+   index=2*j+tier
+   begin=first+stride*index
+   secured(begin)
+   for side,slot,sign in zip('PS',pair,(-1,1)):
+    box=deckkey(slot,t)
+    p=s.objects[box].location
+    assert present(box) and abs(p.x-sign*MID)<.0001 and abs(p.y+cfg['side']['pickup'])<.0001
+   secured(begin+round(.60*stride))
+   for side,slot,sign in zip('PS',pair,(-1,1)):
+    p=s.objects[deckkey(slot,t)].location
+    head=s.objects[deckkey(side,'spreader')].location
+    assert (p+Vector((0,0,BH))-head).length<.0001
+    if slot[0]=='C':
+     assert abs(p.y+cfg['centre']['stations'][-1])<.0001 and loc[slot][0]*sign<p.x*sign<MID
+    else:assert abs(p.x-sign*MID)<.0001
+   secured(begin+round(.82*stride))
+   assert inventory(False)==2*(index+1)
+   for slot in pair:
+    x,y=loc[slot]
+    p=s.objects[deckkey(slot,t)].location
+    assert (p-Vector((x,-y,ship['bayElevation']+SEAT+tier*(BH+SEAT)))).length<.0001
+    key=deckkey(slot,'upper' if tier else 'seat')
+    # Survey saddles start locked on the deck only. P2/S2 start locked on both tiers.
+    locked=slot in ('P2','S2') or (not tier and slot in ship['vehicleBays']['slots'])
+    for u,v in CORNERS:
+     angle=s.objects[cam_name(key,u,v)].rotation_euler.z
+     assert abs(angle-(0 if locked else math.pi/2))<1e-5
+ secured(last)
+ s.frame_set(s.frame_end)
+ assert inventory(False)==24 and all(abs(d.rotation_euler.z)<1e-6 for d in hatches)
+ assert abs(DOWN-s.objects[label(RAMP)].rotation_euler.x-STOW)<1e-6
+ s.frame_set(1)
+ assert inventory(True)==4
+ print('Landed master verified. Twelve paired picks, twelve centre berths, 24 TEU secured and ramp latched.')
 if len(sys.argv)>2:
  s.render.resolution_percentage=31
  s.cycles.samples=8;s.render.threads_mode='FIXED';s.render.threads=14
  s.render.use_persistent_data=True
  for name in sys.argv[2:]:
   s.camera=bpy.data.objects[name]
-  s.frame_set(start+104 if name=='dockopen' else start+36 if name in ('sealed','containment') else 72 if name in ('wells','battery') else 862 if name=='refuelmid' else 888 if name in ('refuelopen','cargoopen','cargoarc','cargolane','cargoback') else start+164 if name in ('guestnight','guestbeds','bunks') else start+36 if name in ('jumpopen','auxopen') else 1)
+  s.frame_set(s['Freight crossover'] if name=='crossrail' else start+104 if name=='dockopen' else start+36 if name in ('sealed','containment') else 72 if name in ('wells','battery') else 862 if name=='refuelmid' else 888 if name in ('refuelopen','cargoopen','cargoarc','cargolane','cargoback') else start+164 if name in ('guestnight','guestbeds','bunks') else start+36 if name in ('jumpopen','auxopen') else 1)
   s.render.filepath=str(base/'renders'/'packed'/(s['Configuration']+'-'+name+'.png'))
   bpy.ops.render.render(write_still=True)
 

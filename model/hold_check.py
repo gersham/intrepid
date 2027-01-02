@@ -52,11 +52,11 @@ def clear():
  if failures:
   for elem,point in list(failures.items())[:20]:print('  ',elem,point)
   return False
- # Measure the first physical barrier holding the other three edges at 2 m.
+ # Measure the first barrier past each edge, including the new columns.
  for k,sign,desc in [(0,-1,'port'),(0,1,'starboard'),(1,-1,'fore'),(1,1,'aft')]:
   a,b=lo.copy(),hi.copy()
-  if sign<0:a[k]-=1.6
-  else:b[k]+=1.6
+  if sign<0:a[k]-=2.1
+  else:b[k]+=2.1
   closest=float('inf');target=''
   for group,mat,q in areas(a,b,(apc,)):
    d=(q[:,k]-upper[k]).min() if sign>0 else (lower[k]-q[:,k]).min()
@@ -94,14 +94,38 @@ def check_liner():
     ray((x*side,y+.18,z),(0,-1,0))
  print(count,'ceiling, sill and stair jamb rays stopped by the bay liner')
 
+def stair_flights():
+ """Sample the actual riser faces, tread pans and both banks of locker pulls."""
+ from ramp_check import bvh,boxes
+ flight=bvh(boxes(lambda path:path=='Vehicle deck / Cross stairs'))
+ s=SHIP['bayStairs']
+ floor=SHIP['bayElevation']
+ rise=-floor/s['risers']
+ for side in (-1,1):
+  for k in range(s['risers']):
+   x=s['top']-k*s['going']
+   for y in np.linspace(s['station']-.45,s['station']+.45,7):
+    for depth in (.25,.5,.75):
+     pt=(side*(x-.04),y,-(k+depth)*rise)
+     assert flight.ray_cast(pt,(side,0,0),.083)[0] is not None,('open riser',k,pt)
+    if k:
+     pt=(side*(x+s['going']/2),y,-k*rise+.033)
+     assert flight.ray_cast(pt,(0,0,-1),.057)[0] is not None,('open tread',k,pt)
+  # The raised handles project just over 5 cm beyond the stairwell return.
+  for x,h in ((2.345,.231),(2.871,.338),(2.871,.703),(3.456,.32),(3.456,.878)):
+   pt=(side*x,s['aft']+.09,floor+h)
+   assert flight.ray_cast(pt,(0,-1,0),.056)[0] is not None,('missing locker pull',pt)
+ print('Two solid stair flights and ten locker pulls on the vehicle deck.')
+
+
 def freight():
  from freight import RIG
  from ramp_check import bvh,boxes
- # In the patrol fit, both forward stations carry one locked pair. Verify
- # the actual meshes leave the cross-door and receiving lane walkable.
- for role in ('seat','lower','upper'):
-  assert sorted(r['slot'] for r in RIG.values() if r['role']==role and r['locked'])==['P1','P2','S1','S2']
- assert sum(r['role'] in ('lower','upper') for r in RIG.values())==8
+ # A vehicle saddle uses all four deck pins, with no upper-tier locks.
+ for role,want in [('seat',['P1','P2','S1','S2']),('lower',['P2','S2']),
+                   ('upper',['P2','S2']),('vehicles',['P1','S1'])]:
+  assert sorted(r['slot'] for r in RIG.values() if r['role']==role and r.get('locked',True))==want
+ assert sum(r['role'] in ('lower','upper') for r in RIG.values())==4
  aisle=SHIP['cargoAccess']
  floor=SHIP['bayElevation']
  # An uninterrupted sightline up each ISO lane catches partitions
@@ -113,22 +137,63 @@ def freight():
   for left,right,fore,aft in ((min(4.95*sign,x),max(4.95*sign,x),aisle-.5,aisle+.5),
                               (x-.46,x+.46,aisle,SHIP['cargoEnd']-.4)):
    hit=next(areas((left,fore,floor+.09),(right,aft,floor+1.95),()),None)
-   assert hit is None,('patrol freight access',side,hit)
+   assert hit is None,('survey freight access',side,hit)
   for x in (mid-1.21,mid,mid+1.21):
    for z in (-2.35,.1,2.91):
     p=hold.ray_cast((sign*x,60.23,z),(0,1,0),19.61)[0]
     assert p is None,('freight divider',side,p)
-  # The permanent bulkhead is separate from the pallet fittings. Sample
-  # it on either side of the access door from inside the vehicle hold.
+  # No liner, door pocket or leftover window across the vehicle and freight spans.
   walls=bvh(boxes(lambda p:p=='Vehicle deck / Hold'))
-  for y in (62.7,64.4,68.1,70.1,72.1,74.71):
-   for z in (-2.12,-.3,1.43):
-    p=walls.ray_cast((4.46*sign,y,z),(sign,0,0),1.22)[0]
-    assert p is not None,('missing hold bulkhead',side,y,z)
-  for y in (SHIP['cargoAccess']-.76,SHIP['cargoAccess'],SHIP['cargoAccess']+.76):
-   for z in (-2.13,-1.37,-.77):
-    assert walls.ray_cast((4.75*sign,y,z),(sign,0,0),1.64)[0] is None,('aft cargo access',side,y,z)
- print('8 TEU locked, both receiving lanes accessible, vehicle bulkheads retained.')
+  posts=SHIP['vehicleBays']['columns']
+  for z in (floor+.21,floor+1.5,floor+3.12):
+   for y in posts:
+    assert walls.ray_cast((4.46*sign,y,z),(sign,0,0),1.22)[0] is not None,('column',side,y,z)
+   for start,end in zip(posts,posts[1:]):
+    for y in np.arange(start+.28,end-.28,.04):
+     assert walls.ray_cast((4.46*sign,y,z),(sign,0,0),1.32)[0] is None,('blocked span',side,y,z)
+ print('P1 and S1 field saddles, 4 TEU locked, four open spans, both receiving lanes accessible.')
+
+
+def dispatch():
+ """Geometric transfer to the ramp, one unit at a time, with the APC tied down.
+
+ Check the trail bike rolled in on its wheel shoes and the walker
+ pivoting in place. The route starts at the edge of the released saddle.
+ The actual loading pass checks the rest of the ramp and the open hatches.
+ """
+ from ramp_check import boxes
+ from freight_check import ensure_clear
+ cfg=SHIP['vehicleBays']
+ floor=SHIP['bayElevation']
+ for side,slot in ((-1,'P1'),(1,'S1')):
+  rig='Load / '+slot+' / vehicles'
+  pts=np.vstack([v[0] for k,v in data.items() if k[0]==rig])*[1,-1,1]
+  assert pts[:,2].min()>=floor and pts[:,2].max()<floor+3.1
+  assert abs(pts[:,0]).min()>SHIP['bayWidth']/2+.23
+  assert pts[:,1].max()<SHIP['freight']['side']['stations'][1]-SHIP['freight']['box'][1]/2
+  # Keep the APC, tie-downs, neighbouring loads, sill and posts in the test.
+  mesh=boxes(lambda p:p!=rig, [-8,61,floor+.025],[8,75.1,floor+3.25])
+  def route(label,limits,h):
+   prisms=[]
+   for x,u,y,v in limits:
+    l,r=sorted((side*x,side*u))
+    prisms.append(((l,y,floor+.025),(r,v,floor+h)))
+   ensure_clear(slot+' '+label,mesh,prisms)
+  b=cfg['bike']['station']
+  m=cfg['mech']['station']
+  # The wheels span 2.127 m. After turning, the wider of the two walkers
+  # fits a 2 m lane. Allow a full 2.14 m square for its 90 degree pivot.
+  assert m-.99>b+1.08
+  route('trail bike',[(3.06,5.842,b-1.08,b+1.08),
+                      (3.06,3.84,b-1.08,74.48),
+                      (1.82,3.84,72.32,74.48),
+                      (1.82,2.62,72.32,75)],1.85)
+  route('mech',[(2.7,5.842,m-.99,m+.99),
+                (2.38,4.52,m-1.07,m+1.07),
+                (2.45,4.45,m-.67,74.25),
+                (.65,4.45,72.89,74.25),
+                (.65,2.65,72.89,75)],3.12)
+
 
 if __name__=='__main__':
  import render
@@ -137,4 +202,6 @@ if __name__=='__main__':
   render.exterior(flight);render.interiors()
   if not clear():sys.exit(1)
   check_liner()
+  stair_flights()
   freight()
+  if not flight:dispatch()

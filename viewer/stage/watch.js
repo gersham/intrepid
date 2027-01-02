@@ -23,7 +23,7 @@ export function watch(state={},time=0){
   const {heading=0,pitch=0,bank=0}=state.instruments||{}
   const driveLimit=mode==='jump'?0:torch.reference.drawGW
   const field=mode==='jump'?jump.drawGW:0
-  const capacity=state.load==='apc'||!state.load?8:24
+  const capacity=state.load==='apc'||!state.load?4:state.load==='trade'?8:24
   const count=state.tally?.count??(state.load==='empty'?0:capacity)
   const manifest={free:Math.max(0,capacity-count),sealed:0}
   const thrust=['atmosphere','rocky','jovian'].includes(place) ? .34 : 0

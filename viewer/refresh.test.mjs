@@ -230,6 +230,8 @@ test('shared fitting links preserve each commanded position at a valid camera', 
     ['#auxseat?shopSeats=1', {shopSeats:true}],
     ['#deckplan?bunks=1&bridgeSeats=1&shopSeats=1', {bunks:true,bridgeSeats:true,shopSeats:true}],
     ['#loadingplan?cargo=0&ramp=0', {cargo:false,ramp:false}],
+    ['#gantry?at=0.05',{handlingAt:.05,loadingRun:false}],
+    ['#hoists?at=1',{handlingAt:1,loadingRun:false}],
     ['#rampfoot?ramp=0', {ramp:false}],
     ['#apron?cargo=1', {cargo:true}],
     ['#magazine?doors=0', {doors:false}],
@@ -243,6 +245,8 @@ test('shared fitting links preserve each commanded position at a valid camera', 
     assert.equal(viewHash(preset, pose),fragment)
   }
   for (const preset of presets) assert.equal(viewRoute(viewHash(preset, {})).preset, preset)
+  for (const id of ['hoists?at=-1','gantry?at=1.1','gantry?at=','gantry?at=NaN','hold?at=.5'])
+    assert.deepEqual(viewRoute(id).pose,{})
 })
 
 test('deep links cannot override walk safety or deploy freight hatches in flight', () => {
