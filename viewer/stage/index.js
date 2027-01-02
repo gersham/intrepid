@@ -10,6 +10,7 @@ import { makeChase } from './chase.js';
 import { environmentFor, exteriorLayer, lighting as defaultLights, sunlight } from './worlds.js';
 import { makeLamps } from './lamps.js';
 import { makeDepthPass } from './depth.js';
+import { fieldLights } from './field.js';
 import { makeWalkView } from './walk.js';
 import { makeJoins } from './join.js';
 import { finishShip } from './materials.js';
@@ -167,6 +168,12 @@ function trackGroups(ship, meta, furniture) {
     if (!area) return;
     // Sliders are culled when fully inside the pocket by the live controller.
     // Never restore the stowed bounds over their moving positions.
+    // Only the hull casts into the large sun map. A moving wheel or
+    // knee must not force a new shadow render of the ship every frame.
+    if (node.userData.fieldUnit) {
+      articulated.add(node.name);
+      return;
+    }
     if (node.name === meta.apc || area.startsWith('Load / ') || area.startsWith('Roof lift / ')) {
       articulated.add(node.name);
       moving.push({ node, orientation: node.quaternion.clone(), position: node.position.clone() });
@@ -279,6 +286,7 @@ export function createStage({ canvas, camera: eyes, state, opticsProfile, skies 
   // Keep the single-pass, sRGB path available on less capable WebGL 2 devices.
   const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   const scene = new Scene();
+  const field = fieldLights(scene);
   // The root is always identity. Recomputing it forces world-matrix
   // multiplication for every primitive, even in invisible compartments.
   scene.matrixAutoUpdate = false;
@@ -371,6 +379,7 @@ export function createStage({ canvas, camera: eyes, state, opticsProfile, skies 
     const cargo = landed ? current.pose?.cargo ?? 0 : 0;
     const ramp = landed ? current.rampProgress ?? 0 : 0;
     const cabin = cabinWeight(current, eye);
+    field.update(current);
     const indoors = cabin === 1;
     const mode = landed && !indoors && !cut ? 'landed' : current.mode;
     if(landed && !berth) berth=makeBerth(scene,grain,null,rockfield);
@@ -435,6 +444,7 @@ export function createStage({ canvas, camera: eyes, state, opticsProfile, skies 
 
   function dispose() {
     berth?.dispose();
+    field.dispose();
     exhaust?.dispose();
     displays?.dispose();
     slipstream?.dispose();

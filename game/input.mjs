@@ -1,3 +1,4 @@
+import {motorCommand} from './motorpool.mjs'
 import {clamp,targetOf} from './math.mjs'
 
 const bindings={
@@ -30,6 +31,11 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
     const {s,page}=read()
     if(e.target?.closest?.(fields)&&e.code!=='Escape')return
     if(page){
+      if(page==='garage'&&(e.code==='KeyX'||e.code==='Escape')){
+        e.preventDefault()
+        if(!e.repeat)dispatch({type:'close'})
+        return
+      }
       if(['nav','engineering','logbook','market','fieldmap'].includes(page)){
         const action=e.code==='KeyN'&&s.voyage.outside?'fieldmap':bindings[e.code]
         if(e.code==='Escape'||page===action){
@@ -41,6 +47,14 @@ export function makeInput({doc,canvas,read,dispatch,unlock,pick}){
       return
     }
     if(e.target?.closest?.('button,a')&&(e.code==='Space'||e.key==='Enter'))return
+    if(e.code==='KeyX'){
+      const choice=motorCommand(s)
+      if(choice){
+        e.preventDefault()
+        if(!e.repeat)dispatch({type:choice[0]})
+        return
+      }
+    }
     const active=s.view!=='walk'
     if(s.voyage.outside&&e.code==='KeyF'){
       e.preventDefault()

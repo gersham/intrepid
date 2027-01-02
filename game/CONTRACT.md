@@ -47,11 +47,19 @@ The flight stage opts into its own sky and lens. `penumbra.mjs` renders the plan
 
 The game adds a pressure warning to the shared lamp field through `pressure.mjs`. It touches only the interior camera pass. `command-deck.mjs` operates the helm, overhead repeaters and the two displays in the workshop. Leaving the workshop restores the original reactor texture used in avionics.
 
+## Away parties
+
+Landing at Vesper, Nacre or Estuary with a survey load enables X for field vehicles. Each mission uses the same vehicle controls as the viewer. N marks a destination on the site map. The suit must be on foot to examine a site. Remount where the vehicle was left, or walk to the lift to get back aboard. All vehicles must come home and the ramp must shut before departure.
+
+`motorpool.mjs` converts between hull coordinates and the site map. Only the driver, vehicle poses, return tracks and ramp travel go into `voyage.motor`. The simulation advances those at the flight clock's fixed step. The decoder also accepts earlier saves without that field. Mission completion requires no vehicle use.
+
 ## Verification
 
 ```sh
 npm test --prefix game
 npm run controls --prefix game
+MOTORPOOL=1 node game/build.mjs --controls
+MOTORPOOL=1 node game/build.mjs --test
 SURVEY_RUN=1 node game/build.mjs --test dock-feed skim moon-lab atmosphere-orchard
 BASIN=1 SABLE=1 node game/build.mjs --controls
 SURVEY_RUN=1 SABLE=1 node game/build.mjs --test rings-entry rings-post registered brass-key

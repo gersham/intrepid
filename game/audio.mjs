@@ -1,3 +1,4 @@
+import { drivetrain } from '../viewer/sound/traction.js'
 import { clamp, len, seedRandom, sub, unrotate } from './math.mjs'
 
 // The hull conducts low frequencies. The tactical receiver puts the shorter
@@ -125,6 +126,7 @@ function createMixer(ctx) {
   world.connect(sum)
   sum.connect(master)
   master.connect(ctx.destination)
+  const motor = drivetrain(ctx, world)
 
   function steer(source, pan, output = world) {
     if (!ctx.createStereoPanner) {
@@ -723,6 +725,7 @@ function createMixer(ctx) {
 
   let view, room, lastX, lastZ, stride = 0, foot = 1
   function walk(s, dt, space) {
+    if (s.voyage?.motor?.driver) { view = 'mounted'; lastX = undefined; return }
     const ashore = s.voyage?.outside
     const mode = ashore ? 'shore' : s.view
     const eye = ashore ? s.shore?.p : mode === 'walk' && s.walkEye
@@ -1053,6 +1056,8 @@ function createMixer(ctx) {
     const now = ctx.currentTime
     if (now < nextMix) return
     nextMix = now + .045
+    const pool = s.voyage?.motor
+    motor.update(pool?.vehicles[pool.driver])
     if (quietUntil && now >= quietUntil) clearSignal()
     if (onSable(s)) return wreck(s, now)
     if (s.voyage?.outside && space !== concourse) {
@@ -1135,6 +1140,7 @@ function createMixer(ctx) {
   }
 
   function silence(keepPanel) {
+    motor.stop()
     const tail = keepPanel && panelVoices.size > 0
     slew(world.gain, 0, .006)
     if (!tail) slew(master.gain, 0, .006)
@@ -1154,6 +1160,7 @@ function createMixer(ctx) {
     slew(world.gain, 1, .012)
   }
   function dispose() {
+    motor.stop()
     for (const source of [...loops, ...voices]) source.stop()
     voices.clear()
     fieldVoices.clear()

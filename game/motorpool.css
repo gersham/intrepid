@@ -1,0 +1,35 @@
+#road-nav, .rv-driving #chrome, .rv-driving #instruments { display:none }
+.rv-driving #road-nav {
+  display:flex; position:absolute; z-index:11; top:max(18px,env(safe-area-inset-top));
+  left:50%; transform:translateX(-50%); gap:5px; align-items:center;
+}
+#road-nav button { background:#09141def; pointer-events:auto; font-size:14px; min-height:40px }
+#road-nav button:first-child { max-width:min(42vw,340px); display:flex; align-items:center; gap:6px }
+#road-target { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#garage .tablet { width:min(655px,100%); max-height:96dvh; overflow:auto }
+#garage h2 { margin:10px 0 20px }
+#garage p { color:#bdcfda; line-height:1.48; font-size:15px; max-width:56ch }
+.motor-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px }
+.motor-grid button {
+  text-align:left; padding:16px; display:flex; flex-direction:column; gap:4px;
+  background:linear-gradient(135deg,#173546,#0a1722); border:1px solid var(--line); border-radius:4px;
+}
+.motor-grid button:enabled:is(:hover,:focus-visible){ border-color:var(--gilt); background:#183c4a }
+.motor-grid small,.motor-grid em { font:700 11px/1.4 var(--game-mono); text-transform:uppercase; letter-spacing:.12em }
+.motor-grid small { color:var(--cyan) }
+.motor-grid b { font:600 25px/1.1 Deck,Arial,sans-serif }
+.motor-grid span { color:#c2d3de; font-size:14px }
+.motor-grid em { margin-top:10px; color:var(--gilt) }
+.motor-grid button:disabled { opacity:.58 }
+@media (max-width:1200px),(pointer:coarse),(max-height:480px){
+  .rv-driving #road-nav { top:79px; left:max(12px,env(safe-area-inset-left)); transform:none }
+  #road-nav button:first-child { max-width:min(70vw,310px) }
+}
+@media (max-width:650px),(max-height:480px){
+  .rv-driving #road-nav { top:62px }
+  .motor-grid button { padding:10px }
+  .motor-grid b { font-size:21px }
+  #garage p,.motor-grid span { font-size:13px }
+  #garage .tablet { padding:16px }
+  #garage h2 { margin:6px 0 10px }
+}

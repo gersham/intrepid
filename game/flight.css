@@ -187,8 +187,8 @@ button,a{color:inherit;font:inherit}button{cursor:pointer}button:disabled{cursor
 @media(max-height:550px){.log .deck button{min-height:38px;padding:7px 11px}.log .lead{font-size:13px}.log .columns{gap:16px}.log .documents .scroll{max-height:46vh}}
 
 /* Portable survey display */
-#fieldmap,#reader,#market{background:linear-gradient(110deg,#010710ab,#030d16b5);backdrop-filter:blur(5px)}
-#fieldmap,#reader{display:grid;place-items:center;padding:3vh max(14px,4vw)}
+#garage,#fieldmap,#reader,#market{background:linear-gradient(110deg,#010710ab,#030d16b5);backdrop-filter:blur(5px)}
+#garage,#fieldmap,#reader{display:grid;place-items:center;padding:3vh max(14px,4vw)}
 .tablet{background:linear-gradient(150deg,#0e2130f7,#05101bf7);border-top:2px solid var(--cyan);outline:1px solid #9fbad43d;box-shadow:0 16px 60px #0008;width:min(640px,100%);padding:clamp(16px,2.5vw,35px);min-width:0}
 .tablet:focus{outline:1px solid #9fbad43d}
 .tablet :is(.kicker,.axis){display:flex;align-items:center;justify-content:space-between;gap:10px}

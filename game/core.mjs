@@ -7,6 +7,7 @@ import {initSurvey,tickSurvey} from './survey.mjs'
 import {initNavigation,tickNavigation} from './navigation.mjs'
 import {initSector,loadSector,tickSector} from './sector.mjs'
 import {initContacts,tickContacts} from './contacts.mjs'
+import {launchHold,leaveVehicle,takeVehicle,tickVehicles,validMotor} from './motorpool.mjs'
 import {initApproach,tickApproach} from './approach.mjs'
 import {initScoop,tickScoop} from './scoop.mjs'
 import {pumpOrders} from './fuel.mjs'
@@ -30,7 +31,7 @@ const buttons=['boost','brake','fire','scan','focus']
 const surface=['rocky','moon','atmosphere']
 const pilots=new Set(['tether','jump','probe','assist','skirmish','interact','scoop','dock','undock','land','launch','takeoff','select','cycle','objectiveTarget'])
 const weapons=new Set(['skirmish','missile','defence'])
-const ashore=new Set([...pumpOrders,'trackRoute','inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
+const ashore=new Set(['ride','dismount',...pumpOrders,'trackRoute','inspect','board','buy','sell','sellAtHome','dockRepair','haul','releaseHaul'])
 const sites={rocky:['mast','fossil','resonator'],moon:['airlock','quarters','lab','recorder']}
 const portSites=['notice','scope']
 const record=x=>x!==null && typeof x==='object' && !Array.isArray(x)
@@ -159,12 +160,19 @@ function controls(s,input){
   if(s.mode!=='sandbox')frame.fire=false
   for(const action of Array.isArray(input?.actions)?input.actions:[]){
     if(!record(action) || !text(action.type))continue
+    if(s.voyage.motor?.driver&&action.type!=='dismount')continue
     if(s.voyage.outside&&!ashore.has(action.type))continue
+    if(s.voyage.motor&&(action.type==='launch'||action.type==='travel')){
+      s.events.push({type:'log',tone:'warn',text:launchHold(s)})
+      continue
+    }
     if((s.mode!=='sandbox'||manoeuvre||grounded)&&weapons.has(action.type))continue
     if(manoeuvre&&((pilots.has(action.type)&&action.type!=='assist')||action.type==='travel'))continue
     if(s.view==='walk'&&pilots.has(action.type))continue
     if(s.voyage.docked&&pilots.has(action.type)&&action.type!=='undock')continue
     switch(action.type){
+      case 'ride': takeVehicle(s,action.id); break
+      case 'dismount': leaveVehicle(s,input.ground); break
       case 'disembark': crossHatch(s,true); break
       case 'board': crossHatch(s,false); break
       case 'inspect': inspect(s,action.id,frame,action.answer); break
@@ -218,6 +226,7 @@ export function step(s,dt=TICK,input){
     dt=Math.min(dt,TICK)
     s.time+=dt
     const frame=controls(s,input)
+    tickVehicles(s,dt,input?.drive,input?.ground)
     const departure=s.place
     tickNavigation(s,dt,frame)
     if(s.place!==departure)loadSector(s,s.place)
@@ -302,6 +311,7 @@ function checkVoyage(s){
     (t.contract===null||record(t.contract)&&validPort(t.contract.from)&&validPort(t.contract.to)&&
      t.contract.qty===2&&count(t.contract.reward)&&text(t.contract.name))&&
     (t.lastPort===''||validPort(t.lastPort))&&hold(t).free>=0&&hold(t).free<=CAPACITY,'manifest')
+  check(validMotor(s),'field vehicles')
   check(record(q)&&flags(q,'active','outbound','complete','guided','brakeReady')&&
     unit(q.progress)&&unit(q.open)&&text(q.hint)&&amounts(q,'time','pass','distance','collected','speed','exit')&&
     numbers(q,'bank','pitch','altitude','x','phase','pressure','low','high','quality','targetX','targetAltitude','steady','best','flow')&&

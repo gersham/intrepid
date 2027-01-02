@@ -52,6 +52,14 @@ The helm shows pitch, bank and closing speed. At operations, **routed** is the p
 
 The eight spaces on the cargo board each hold one TEU. Cyan marks our own goods. Amber marks a sealed consignment. The overhead gauges repeat hull integrity, propellant and reactor draw while the ship’s clock counts the seconds since we first took the chair.
 
+## Surface vehicles
+
+For a surface party keep the manifest at **four TEU or fewer**. The next box takes the space reserved for the field saddles. Set down at Vesper, Nacre or Estuary and press **X** aboard ship. Choose the Mule-IV loader or Trail 01 to port, the Aegis-Wall or Trail 02 to starboard. You can also walk up to a machine in the vehicle bay and press **X**.
+
+Once the clamps open, hold **W**. The guide brings you past the carrier and through the turn at the stern. Use **A/D** to trim your line on the ramp. At the foot you have full steering. Walkers turn on the spot. The bikes need a little motion. **Shift** gives full power, **S** reverses and **Space** brakes. **V** cycles through follow, visor and front cameras.
+
+Use **N** to select a landmark. On clear ground, brake to a stop and press **X** to continue on foot. Your machine stays on the map. Go back to it and press **X** to climb aboard. **R** follows your tracks home and puts the machine back in its clamps. Account for all four and give the ramp time to seal before you lift off.
+
 ## Pilot’s card
 
 | Manoeuvre | Controls |

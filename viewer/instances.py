@@ -64,6 +64,13 @@ def expand(path):
   cargo=[i for i in cargo if i not in aboard]
   main['nodes']=[i for i in main['nodes'] if i not in cargo]
   doc['scenes'].append(dict(name='ISO freight',nodes=cargo))
+ # Keep the unoccupied showroom pose in ordinary glTF readers. The viewer
+ # restores the riders and shows only the one who is actually at the controls.
+ operators=[i for i in main['nodes'] if nodes[i].get('extras',{}).get('payload')=='operator']
+ if operators:
+  assert len(operators)==3
+  main['nodes']=[i for i in main['nodes'] if i not in operators]
+  doc['scenes'].append(dict(name='Field operators',nodes=operators))
  if total:
   for key in ('extensionsUsed','extensionsRequired'):
    if EXT not in doc.setdefault(key,[]):doc[key].append(EXT)

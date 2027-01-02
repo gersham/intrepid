@@ -1,3 +1,4 @@
+import {fieldPoints,parkedWalls} from './motorpool.mjs'
 import {activeMail,dropAt} from './dead-letter.mjs'
 import {heard,readingsAt,reception} from './low-water.mjs'
 import {clamp} from './math.mjs'
@@ -167,7 +168,7 @@ function wayfinder(walls, sites) {
         goal ??= lift
       } else {
         goal = (!s.voyage.wreck ? sites.find(site => site.id === evidence?.next) : undefined) ??
-          sites.find(site => site.id !== 'lift' && !heard(s,site.id)) ?? lift
+          sites.find(site => !site.vehicle && site.id !== 'lift' && !heard(s,site.id)) ?? lift
       }
     }
     a.near = near?.id ?? ''
@@ -305,8 +306,8 @@ export function createShore({camera, canvas, dispatch}) {
     }
     stop()
     game = s
-    walls = boundary.concat(s.voyage.docked ? concourse : [], layout.colliders)
-    sites = layout.sites
+    walls = boundary.concat(s.voyage.docked ? concourse : [], layout.colliders, parkedWalls(s.voyage.motor))
+    sites = fieldPoints(s,layout)
     guide = wayfinder(walls, sites)
     const saved = s.shore, p = saved?.p
     const local = !saved?.place || saved.place === s.place
@@ -370,6 +371,7 @@ export function createShore({camera, canvas, dispatch}) {
   function prompt(s) {
     const site = context(s)
     if (!site) return ''
+    if (site.vehicle) return 'X  Drive ' + site.name
     if (site.id === 'lift') return 'I  Board Intrepid'
     if (site.id === 'exchange') return 'I  Open exchange'
     return (readingsAt(s,site.id) ? 'I  Review ' : 'I  Inspect ') + site.name
@@ -379,6 +381,7 @@ export function createShore({camera, canvas, dispatch}) {
     const site = context(s)
     if (!site) return
     stop()
+    if (site.vehicle) return dispatch({type:site.id})
     s.shore.mark = ''
     if (site.id === 'exchange') s.shore.visitedExchange = true
     guide(s, site)

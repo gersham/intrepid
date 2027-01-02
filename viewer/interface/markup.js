@@ -276,6 +276,9 @@ export const template = `
       <button type="button" data-climb="down" aria-keyshortcuts="Q"><span></span><kbd class="iv-desktop">Q</kbd></button>
       <button type="button" data-ladder-gate aria-keyshortcuts="I"><span></span><kbd class="iv-desktop">I</kbd></button>
     </div>
+    <button type="button" class="iv-near iv-drive-offer" data-board-vehicle aria-keyshortcuts="X" hidden>
+      ${icon('seat')}<span></span><kbd class="iv-desktop">X</kbd>
+    </button>
     <div class="iv-seating" hidden>
       <div class="iv-occupant iv-bar">
         <button type="button" class="iv-sit" aria-keyshortcuts="X">${icon('seat')}<b></b><kbd class="iv-desktop">X</kbd></button>

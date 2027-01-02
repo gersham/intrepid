@@ -1,4 +1,6 @@
 import './interface.css'
+import './driving.css'
+import {vehicleById, vehicleFocus} from '../control/vehicles.js'
 import { attachFlight } from './flight.js'
 import { roofNear, roofLabel, roofStation } from '../control/roof.js'
 import { canCycle, canSwing } from '../control/surface.js'
@@ -138,7 +140,12 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     action('environment', id)
   } })
   const { byId, views } = catalog
-  const paintMission=missionPanel({panel:mission, on, action, select: id=>select(byId.get(id))})
+  const ride=find('[data-board-vehicle]')
+  on(ride,'click',()=>action('drive',vehicleFocus(state)))
+  const paintMission=missionPanel({panel:mission, on, action:(key,value)=>{
+    if(key==='drive')closePanel()
+    action(key,value)
+  }, select: id=>select(byId.get(id))})
   const flight = attachFlight({ ui, on, action, canvas, closePanel, resetStick, locations: () => togglePanel(locations) })
   const last = {} // Copy scalar values, since the driver can reuse its state object.
   let panel = null
@@ -550,6 +557,13 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
     settings.update(state)
     gates.update(state)
     if(panel===mission)paintMission(state)
+    const unit=vehicleById[vehicleFocus(state)]
+    const hideRide=!unit||!tools.gate.hidden
+    if(ride.hidden!==hideRide)ride.hidden=hideRide
+    if(unit&&ride.dataset.unit!==unit.id){
+      ride.dataset.unit=unit.id
+      ride.querySelector('span').textContent='Drive '+unit.title
+    }
     paintLadder(state)
     if (!locator.hidden) locate(state.position, state.yaw, state.zone, walkLoad(state))
     if (panel === guide) {
@@ -587,5 +601,5 @@ export function createUI({ root, canvas, presets, state, plan, action }) {
   }
 
   update(state)
-  return { update, hide, dispose }
+  return { update, hide, dispose, ui, closePanel }
 }

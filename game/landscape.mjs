@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import {clamp} from './math.mjs'
 import {exteriorLayer} from '../viewer/stage/worlds.js'
+import {groundLayout} from './motorpool.mjs'
 import {hullCentre,design} from '../viewer/stage/stations.js'
 import plan from '../model/plan.json' with {type:'json'}
 
@@ -42,7 +43,7 @@ export function groundTrack(s){
   }
 }
 
-function excursion(site,port) {
+export function excursion(site,port) {
   const lift={
     id:'lift',name:port?'Transfer to Intrepid':'Board Intrepid',
     p:port?[0,1,-43]:[0,1,design.lift.station-hullCentre-design.lift.radius-1],range:5
@@ -50,8 +51,9 @@ function excursion(site,port) {
   // Hull nose, chine and ramp are solid to a walker, with enough room at
   // the forward lift to stand facing the exit and to step back aboard.
   const hull=[[-2.7,-40,2.7,-25],[-7.6,-25,7.6,-10],[-11,-10,11,9],
-    [-18,9,18,22],[-24,22,24,37],[-8,37,8,45]]
-  return {sites:[lift,...site.sites],colliders:port?site.colliders:[...hull,...site.colliders]}
+    [-18,9,18,22],[-24,22,24,37],[-8,37,8,39]]
+  return {sites:[lift,...site.sites],colliders:port?site.colliders:[...hull,...site.colliders],
+    ground:port?null:groundLayout(site,hull)}
 }
 
 export function createLandscape(stage,apron,builders){
@@ -132,9 +134,9 @@ export function createLandscape(stage,apron,builders){
     return track
   }
   function update(s,dt,eyes) {
-    torch.visible=active&&!!s.voyage?.outside
+    torch.visible=active&&!!s.voyage?.outside&&!s.voyage?.motor?.driver
     if(!active)return
-    if(s.voyage.outside){
+    if(torch.visible){
       eyes.clearViewOffset()
       eyes.position.copy(camera.position).add(base.position)
       eyes.quaternion.copy(camera.quaternion)

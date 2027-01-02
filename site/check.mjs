@@ -87,6 +87,14 @@ assert($('#freight track[kind="captions"][src="films/Intrepid-freight.vtt"]'))
 assert.match(text('films/Intrepid-freight.vtt'),/^WEBVTT[\s\S]+rail joints/)
 const drillData = readFileSync(local(drill))
 assert(drillData.indexOf('moov')>0 && drillData.indexOf('moov')<drillData.indexOf('mdat'))
+const field = 'films/Intrepid-field.mp4'
+assert($('#sortie a[download][href="'+field+'"]'))
+assert($('#sortie video[preload="none"][controls][playsinline]:not([autoplay]) source[src="'+field+'"]'))
+assert($('#sortie track[kind="captions"][src="films/Intrepid-field.vtt"]'))
+assert.match(text('films/Intrepid-field.vtt'),/^WEBVTT[\s\S]+Mule-IV[\s\S]+Trail 02[\s\S]+Aegis-Wall[\s\S]+Trail 01/)
+const drillBytes = readFileSync(local(field))
+assert(drillBytes.indexOf('moov')>0 && drillBytes.indexOf('moov')<drillBytes.indexOf('mdat'))
+assert.deepEqual(all('#sortie .dispatch a').map(a=>viewRoute(a.hash).drive),['mule','aegis','trail1','trail2'])
 assert.match($('.facts').textContent,/Acceleration limit\s*10 g/)
 assert.match($('.instruments').textContent,/450 c · 100 GW · Velocity retained/)
 assert.match($('.instruments').textContent,/2 × 450 GW · 900 GW total/)
@@ -123,6 +131,7 @@ function verify(href,from=base){
     assert(route,href)
     const q=new URLSearchParams(fragment.split('?')[1])
     if(q.has('env'))assert.equal(route.environment,q.get('env'),href)
+    if(q.has('drive'))assert.equal(route.drive,q.get('drive'),href)
     if(q.has('tank'))assert.equal(route.pose.tank,q.get('tank'),href)
     for(const action of ['open','shut'])if(q.has(action)){
       for(const gate of q.get(action).split(','))assert.equal(route.changes.get(gate),action==='open',href)
@@ -216,6 +225,19 @@ console.log('Resolved',links.size,'static files,',sheets.length,'vectors and',pr
 
 // Exercise the production script via DOM events, including a pasted link and history.
 evaluate()
+{
+  const f=fixture('#sortie')
+  const drill=f.$('#sortie'), film=drill.querySelector('video')
+  let paused=false
+  Object.defineProperty(film,'paused',{get:()=>paused})
+  film.pause=()=>{paused=true}
+  f.evaluate()
+  assert(drill.open)
+  drill.open=false
+  drill.dispatchEvent(new f.window.Event('toggle'))
+  assert(paused)
+  f.window.close()
+}
 {
   const f=fixture('#freight')
   const video=f.$('#freight video'), link=f.$('#freight-frame')

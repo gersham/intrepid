@@ -184,6 +184,13 @@ details[open] summary b{color:var(--amber)}
 .drill .reel>div{min-width:0}
 .drill .reel h3{margin:0;padding:0;border:0;color:var(--amber)}
 .drill .reel-meta{padding-top:5px;flex-wrap:wrap}
+.drill:has(+.drill){margin-bottom:0}
+.drill .reel nav.dispatch{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:0 18px;margin:14px 0}
+.dispatch a{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);min-height:46px;font:700 16px var(--sans);color:var(--paper)}
+.dispatch a:hover,.dispatch a:focus-visible{color:var(--amber)}
+.dispatch b{font:12px var(--mono);color:var(--amber)}
+.dispatch .ico{width:16px;height:16px;margin-left:auto;color:var(--amber)}
+.drill .reel .driver-notes{font-size:15px;line-height:1.45;color:var(--quiet)}
 .drill-chapters{display:none}
 .enhanced .drill-chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));column-gap:12px}
 .drill-chapters button{justify-content:flex-start;font:700 15px var(--sans);color:var(--copy);border-top:1px solid var(--line);text-align:left;min-height:44px}

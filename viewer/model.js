@@ -1,4 +1,5 @@
 import { Vector3, Vector2, Quaternion, Raycaster, MathUtils } from 'three'
+import { bindVehicles } from './vehicles.js'
 import { bindHandling } from './handling.js'
 import { inAtmosphere } from './environments.js'
 import { tankInspection } from './tanks.js'
@@ -106,6 +107,7 @@ export function bindShip(ship,state) {
     return {...e,node,pivot}
   })
   const handling=bindHandling(meta,ship,mount)
+  const field=bindVehicles(meta,mount)
   const arms=mount(meta.landing||[]), lock=mount(meta.lock||[])
   const panel=lock.find(e=>e.button)?.node
   const indicators=new Map()
@@ -190,7 +192,8 @@ export function bindShip(ship,state) {
   function ramp(dt,state,snap) {
     if(!leaf)return
     const down=state.landed&&state.ramp!==false
-    const next=snap ? (down?1:0) : MathUtils.clamp(progress+(down?dt:-dt)/6.25,0,1)
+    // A game checkpoint includes the actuator position, even halfway down.
+    const next=state.rampActuator??(snap ? (down?1:0) : MathUtils.clamp(progress+(down?dt:-dt)/6.25,0,1))
     if(next===progress)return
     state.rampProgress=progress=next
     const angle=leaf.angle*MathUtils.smoothstep(next,0,1)
@@ -345,6 +348,7 @@ export function bindShip(ship,state) {
     }
     state.pose.cargo=maxCargo
     handling.update(state,dt)
+    field.update(state)
     refit(state)
     for(const d of doors)d.node.rotation.z=d.angle*byId[gateNodes.get(d.node)].progress
     // Clear the lip before sliding behind the fixed belly armour. Keep
@@ -362,7 +366,7 @@ export function bindShip(ship,state) {
     }
     refreshGates(state)
   }
-  return {handling,doors,arms,mechanisms,packs,lock,cargo,cabin,areas,sliders,scoops,fuel,consoles,update,pick,pickGate,rayHit}
+  return {handling,field,doors,arms,mechanisms,packs,lock,cargo,cabin,areas,sliders,scoops,fuel,consoles,update,pick,pickGate,rayHit}
 }
 export {meta}
 

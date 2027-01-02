@@ -62,6 +62,43 @@ test('compressed geometry, lights, door pivots and visibility refer to the same 
   }
 })
 
+test('every field vehicle has its live joints, surveyed origins and own charging rack', () => {
+  const riders = gltf.scenes.find(s => s.name === 'Field operators')
+  assert.equal(riders.nodes.length, 3)
+  for (const [unit, slot, kind] of [['mule','P1','mech'], ['aegis','S1','mech'],
+                                     ['trail1','P1','bike'], ['trail2','S1','bike']]) {
+    const rig = meta.fieldRig.filter(r => r.unit === unit)
+    const mobile = kind === 'bike' ? ['front','rear','stand','shoes','fork'] :
+      ['dogs','yoke',...['arm','thigh','shin','foot'].flatMap(j=>[j+'L',j+'R'])]
+    if (unit !== 'aegis') mobile.push('pilot')
+    assert.deepEqual(rig.map(r => r.joint).sort(), ['body','lead',...mobile].sort())
+    const datum = ship.vehicleBays[kind]
+    const body = rig.find(r=>r.joint==='body')
+    assert.equal(body.pivot[2], datum.station)
+    assert.equal(body.pivot[0], datum.x * (slot==='P1'?-1:1))
+    for (const {name, joint, pivot, slot:berth} of rig) {
+      const i = gltf.nodes.findIndex(n => n.name === name)
+      if(kind==='bike'&&joint==='pilot'){
+        const stops=rig.find(r=>r.joint==='pilot').steering
+        assert.deepEqual(stops,[-.58,-.29,.29,.58])
+        const rider=gltf.meshes[gltf.nodes[i].mesh]
+        const suit=rider.primitives.find(p=>gltf.materials[p.material].name==='surfaceSuit')
+        assert.equal(suit.targets.length,stops.length)
+        for(const target of suit.targets){
+          const delta=gltf.accessors[target.POSITION]
+          assert.equal(delta.count,gltf.accessors[suit.attributes.POSITION].count)
+          assert.ok(delta.max[2]>.06 && delta.min[2]<-.06)
+        }
+      }
+      assert.equal(berth, slot)
+      assert.ok((joint === 'pilot' ? riders : gltf.scenes[gltf.scene??0]).nodes.includes(i))
+      assert.ok(gltf.nodes[i].translation.every((x,j)=>Math.abs(x-pivot[j])<.001),name)
+      const [lo,hi] = meta.bounds[name]
+      assert.ok(lo[2]>datum.station-1.5 && hi[2]<datum.station+1.5,name)
+    }
+  }
+})
+
 test('plan, interchangeable cartridges and hinge axes agree at every dorsal station', () => {
   const {missionBays, magazine} = ship
   assert.deepEqual(plan.missionBays, missionBays)
@@ -123,7 +160,7 @@ test('EVA banks and surface party carry the same survey suit maps', () => {
       assert.ok(bytes.subarray(offset, offset + view.byteLength).equals(read('../model/assets/crew/' + key + '.jpg')), key)
     }
     const meshes = new Set()
-    let copies = 0
+    let copies = 0, operators = 0
     for (const node of doc.nodes) {
       const surfaces = doc.meshes[node.mesh]?.primitives.filter(p => p.material === suit)
       if (!surfaces?.length) continue
@@ -134,14 +171,19 @@ test('EVA banks and surface party carry the same survey suit maps', () => {
         assert.equal(tangent?.type, 'VEC4', 'carry the fabric tangent basis into the viewer')
         assert.equal(tangent.count, doc.accessors[attributes.POSITION].count)
       }
-      if (locker) {
+      if (locker && !node.extensions?.EXT_mesh_gpu_instancing) {
+        operators++
+      } else if (locker) {
         const instance = node.extensions.EXT_mesh_gpu_instancing.attributes
         copies += doc.accessors[instance.TRANSLATION].count
       }
     }
     assert.ok(meshes.size)
     if (locker) {
-      assert.equal(meshes.size, 1)
+      assert.equal(operators, 3, "the loader and each bike have a suited rider")
+      // Each bike is quantised at its own origin. Tool versions can share
+      // the geometry or produce two near-identical sets of vertices.
+      assert.ok(meshes.size >= 3 && meshes.size <= 4)
       assert.equal(copies, 8)
     }
   }

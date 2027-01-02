@@ -1,3 +1,4 @@
+import { drivetrain } from './traction.js'
 import { soundMix } from './mix.js'
 import cues from './cues.json' with {type:'json'}
 
@@ -29,7 +30,7 @@ export function createSound(state, bytes, doc, on) {
   state.sound=!!Audio && saved?.enabled!==false
   state.volume=Number.isFinite(saved?.volume)?Math.max(0,Math.min(1,saved.volume)):.54
   state.soundAvailable=!!Audio
-  let ctx,master,decoding=false,retired=false,next=0,timer
+  let ctx,master,motor,decoding=false,retired=false,next=0,timer
   const tracks=new Map()
   const ramp=(param,value,tc)=>{
     if(Math.abs((param.goal??-1)-value)<.002 && (value!==0 || param.goal===0))return
@@ -39,6 +40,7 @@ export function createSound(state, bytes, doc, on) {
   function update(force=false) {
     if(!master || retired || !tracks.size || (!force && ctx.currentTime<next))return
     next=ctx.currentTime+.0625
+    motor.update(state.sound&&!doc.hidden&&state.driver?state.vehicles[state.driver]:null)
     const {room,levels}=soundMix(state)
     state.soundRoom=room
     for(const [name,track] of tracks) {
@@ -79,6 +81,7 @@ export function createSound(state, bytes, doc, on) {
         master=ctx.createGain()
         master.gain.value=0
         master.connect(ctx.destination)
+        motor=drivetrain(ctx,master)
       }
       if(ctx.state!=='running')ctx.resume().catch(()=>{}) // retry on the next gesture
       if(!decoding)load().catch(unavailable)
@@ -109,6 +112,7 @@ export function createSound(state, bytes, doc, on) {
     retired=true
     clearTimeout(timer)
     tracks.clear()
+    motor?.stop()
     ctx?.close().catch(()=>{})
   }
   // No AudioContext until a deliberate gesture, including on touch devices.
@@ -116,7 +120,9 @@ export function createSound(state, bytes, doc, on) {
     if(event.target?.closest?.('.iv-sound')||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return
     if(!ctx||ctx.state!=='running')wake()
   }
-  on(doc,'keydown',gesture)
+  // A direct vehicle link can start with W. Listen before the driving
+  // console consumes the key so that first throttle also wakes the motor.
+  on(win,'keydown',gesture,true)
   on(doc,'pointerup',gesture)
   on(doc,'visibilitychange',()=>{if(ctx) doc.hidden?hush():wake()})
   return {update,change,dispose}

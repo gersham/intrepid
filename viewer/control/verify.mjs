@@ -281,6 +281,8 @@ function checkGeometry(mesh, matrix) {
 // each side hold. Hide the alternative payloads merged in by geometry().
 const patrol = manifest();
 for (const r of meta.loadRig) scene.getObjectByName(r.name).visible = !!transform(r, patrol);
+// Operators in the fourth scene are only present when someone boards.
+for (const r of meta.fieldRig) if (r.joint === 'pilot') scene.getObjectByName(r.name).visible = false;
 scene.traverseVisible(checkMesh);
 const closedTriangles = triangles;
 // Bunks, seats, magazine covers and cargo doors must clear the walker

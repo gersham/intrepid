@@ -1,3 +1,4 @@
+import { hasUnit,vehiclePreset } from './control/vehicles.js'
 import { validLoad } from './control/freight.js'
 import { vesselFor } from './tanks.js'
 // Walks start on a safe floor. A paused freight drill may also carry a
@@ -56,6 +57,9 @@ export function viewRoute(fragment) {
       pose.packs=packs
     }
   }
+  const drive = options.get('drive')
+  if (preset.mode==='walk' && hasUnit(drive) && preset.id===vehiclePreset(drive))
+    return {preset,pose:{...pose,load:'apc'},environment:'berth',changes:new Map(),drive}
   const candidate = preset.mode === 'walk' ? seatById.get(options.get('seat')) : undefined
   const seat = candidate && !!candidate.pod===!!preset.pod ? candidate : undefined
   const chase = seat && !seat.pod && options.get('chase') === '1' && environment !== 'berth'
@@ -64,6 +68,7 @@ export function viewRoute(fragment) {
 
 export function viewHash(preset, state) {
   const options = new URLSearchParams()
+  if(hasUnit(state.driver))options.set('drive',state.driver)
   // The last bookmarked view can be several compartments behind a walker.
   // Give shared seats a nearby, valid place to stand when leaving them.
   const seat = state.seat

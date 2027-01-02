@@ -9,6 +9,7 @@ import {flightOptics} from './optics.mjs'
 import {cargoFit} from './trade.mjs'
 import {sightlines} from './visibility.mjs'
 import {createCurrent} from './current.mjs'
+import {driveCamera} from '../viewer/vehicles.js'
 import {createLandscape} from './landscape.mjs'
 import {parseShip,bindShip,meta} from '../viewer/model.js'
 import {createStage} from '../viewer/stage/index.js'
@@ -206,7 +207,16 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     const skimming=!title&&s.scoop?.active
     const surface=track?.active
     const walk=!title&&s.view==='walk', bridge=!title&&s.view==='cockpit'
-    if(!walk)state.load=cargoFit(s.trade)
+    const motor=!title&&s.voyage?.motor
+    state.load=cargoFit(s.trade)
+    const pilot=motor?.driver||''
+    if(pilot!==state.driver){
+      state.driveCam='follow'
+      state.drivePitch=state.driveLook=0
+    }
+    state.driver=pilot
+    state.vehicles=motor?.vehicles
+    state.drivingGround=pilot?landscape.load(s).ground:null
     const landed=!title&&(s.landed||surface)
     const view=title?'title':s.view
     const pickup=s.approach?.active&&!s.approach.surface
@@ -220,7 +230,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     state.manoeuvred=!title&&!landed
     state.chase=null
     state.zone=walk?state.zone:'deck'
-    state.mode=!outside&&(walk||bridge)?'walk':'orbit'
+    state.mode=pilot||!outside&&(walk||bridge)?'walk':'orbit'
     if(outside){
       state.zone='apron'
       state.seat=null
@@ -228,7 +238,8 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
       state.yaw=s.shore?.yaw||0
     }
     if(!walk)state.seat=bridge?captain:null
-    state.ramp=false
+    state.ramp=!!motor&&Object.keys(motor.vehicles).length>0
+    state.rampActuator=motor?.rampProgress??0
     state.lift=!!(surface&&s.voyage?.outside)
     if(!walk){
       state.ghost=false
@@ -280,6 +291,10 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
       camera.updateMatrixWorld(true)
       state.position=camera.position.toArray()
     }
+    if(pilot){
+      camera.far=62000
+      driveCamera(camera,state)
+    }
     previous=view
   }
   const eyeDirection=new Quaternion()
@@ -329,7 +344,7 @@ export async function loadStage(canvas,{progress=()=>{},readBinary=readModel,qua
     refreshGates(state)
     // Keep the exterior lenses looking straight ahead on surface approach.
     // The berth uses a fixed hangar camera and has a static refresh policy.
-    const flightLens=track?.active&&state.mode==='walk'
+    const flightLens=track?.active&&state.mode==='walk'&&!state.driver
     const draw=flightLens?{...state,landed:false,manoeuvred:true,environment:s.place}:state
     if(!lens)return stage.render(dt,draw)
     // Shore and cabin controllers own this camera between render calls.

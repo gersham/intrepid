@@ -1,0 +1,84 @@
+.rv-driving > .iv-surface { display: none }
+.rv-console {
+  --cover: #09141def; --gold: #f0c171; --pace: 0;
+  position: absolute; z-index: 10; inset: 0; isolation: isolate;
+  padding: 0; pointer-events: none; color: #f4f6f7; user-select: none;
+  font: 500 14px/1.22 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  background: linear-gradient(#030a1148, transparent 16%, transparent 75%, #030a114b);
+}
+.rv-console *, .rv-console { box-sizing: border-box }
+.rv-console[hidden] { display:none !important }
+.rv-console > header, .rv-lower {
+  display: flex; align-items: center; justify-content: space-between;
+  position: absolute; left: max(18px,env(safe-area-inset-left)); right: max(18px,env(safe-area-inset-right));
+}
+.rv-console > header { top:max(15px,env(safe-area-inset-top)) }
+.rv-model, .rv-tools, .rv-keys, .rv-panel, .rv-pad {
+  background: var(--cover); border: 1px solid #b1c3c936; box-shadow: 0 4px 14px #0003;
+  border-radius: 5px;
+}
+.rv-tools, .rv-keys, .rv-pad { display: flex; gap: 3px; padding: 3px }
+.rv-model { border-left: 3px solid var(--gold); padding: 7px 16px 9px 11px }
+.rv-model small, .rv-read b, .rv-dial small {
+  display: block; font: 700 11px/1.3 ui-monospace,monospace; color: var(--gold);
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.rv-model b { font-size: 17px; font-weight: 600 }
+.rv-console .rv-tools button, .rv-console .rv-pad button {
+  display: flex; justify-content: center; align-items: center; border: 0; border-radius: 3px;
+  gap: 7px; min-height: 38px; padding: 4px 11px; color: #ecf1f4; cursor: pointer;
+  touch-action: none; pointer-events: auto; background: #b5ced410; font: inherit;
+}
+.rv-console .rv-tools button:disabled { color: #88929c; pointer-events: none; opacity:.68 }
+.rv-console .rv-tools button:is(:hover,:focus-visible), .rv-console .rv-pad button.rv-down {
+  background: #224557; color: white;
+}
+.rv-console kbd {
+  font: 600 11px/1 ui-monospace,monospace; color: var(--gold); padding: 4px;
+  border: 1px solid #c4ab7d61; border-radius: 3px;
+}
+.rv-keys {
+  position: absolute; bottom: max(13px,env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); display: flex; gap: 17px; padding: 7px 12px;
+  color: #cbd5df; font-size: 12px; white-space: nowrap;
+}
+.rv-keys span { display: flex; align-items: center; gap: 5px }
+.rv-lower { bottom: max(56px,calc(44px + env(safe-area-inset-bottom))); gap: 8px }
+.rv-panel {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 0;
+  display: flex; align-items: center; padding: 10px 17px 13px; gap: 15px; overflow: hidden;
+}
+.rv-dial { display: flex; align-items: baseline; gap: 6px }
+.rv-dial strong { font: 600 33px/1 ui-monospace, monospace; letter-spacing: -.06em; color: #fff }
+.rv-dial small { color: #a2b8c4 }
+.rv-read { border-left: 1px solid #c0ccd449; padding-left: 14px; min-width: 152px }
+.rv-read output { display:block; white-space: nowrap; font: 500 14px/1.4 system-ui,sans-serif; color:#f1f4f7 }
+.rv-panel i { position:absolute; inset:auto 0 0; height:3px; background:#617c88 }
+.rv-panel i::after { display:block; content:""; height:100%; background:var(--gold); transform:scaleX(var(--pace)); transform-origin:left }
+.rv-hold .rv-panel { --gold:#ff9260 }
+.rv-console .rv-pad button {
+  width: 50px; min-height: 50px; font: 500 29px/1 system-ui,sans-serif; color: var(--gold);
+}
+.rv-console .rv-pad [data-rv-hold=Space] { font-size: 17px; color:#b2ccd4 }
+@media (hover:hover) and (pointer:fine) and (min-width:760px) {
+  .rv-pad { opacity: .75 }
+  .rv-pad:hover { opacity: 1 }
+}
+@media (max-width:759px), (max-height:480px), (pointer:coarse) {
+  .rv-console > header, .rv-lower { left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)) }
+  .rv-lower { bottom:max(12px,env(safe-area-inset-bottom)) }
+  .rv-console > header { top:max(8px,env(safe-area-inset-top)) }
+  .rv-keys, .rv-console kbd { display:none !important }
+  .rv-console .rv-tools button { font-size:13px; min-height:40px; padding: 3px 8px }
+  .rv-model { padding: 6px 8px }
+  .rv-model b { font-size:14px }
+  .rv-model small { font-size:10px }
+}
+@media (max-width:620px) {
+  .rv-panel { bottom: 64px; padding: 7px 12px 9px; white-space:nowrap }
+  .rv-console .rv-pad button { width:46px; min-height:47px }
+  .rv-dial strong { font-size:28px }
+  .rv-model small { display:none }
+  .rv-console .rv-tools button { padding:3px 6px; font-size:12px }
+}
+@media (max-width:350px) { .rv-model { display:none } .rv-tools { margin: auto } }

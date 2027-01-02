@@ -11,6 +11,8 @@ import {PerspectiveCamera,Group} from 'three'
 import {initializeGates,advanceGates,refreshGates,isolate} from '../../viewer/control/gates.js'
 import {createHash} from 'node:crypto'
 import {createRequire} from 'node:module'
+import {playMotorpool} from './play-motorpool.mjs'
+import {excursion} from '../landscape.mjs'
 import {playSurvey} from './play-survey.mjs'
 import {start} from '../runtime.mjs'
 import {loadStage} from '../graphics.mjs'
@@ -45,19 +47,30 @@ Object.assign(globalThis,{window,self:globalThis,document:doc,history:window.his
 const controlsOnly=!!process.env.CONTROLS_ONLY
 async function testRig(canvas,{builders}){
   const v={pose:{},load:'apc',landed:true}
+  let field,zone
   initializeGates(v)
   return {
     camera:new PerspectiveCamera(),viewerState:v,
     landscape:{camera:new PerspectiveCamera(),load(s){
+      if(field&&zone===s.place)return field
+      zone=s.place
       const factory=s.voyage.wreck?builders.mailroom:s.voyage.docked?builders.concourse:s.place==='moon'?builders.outpost:s.place==='atmosphere'?builders.estuary:builders.fieldsite
       const layout=factory(THREE,new Group(),s.place,s.seed)
       const {sites,colliders}=layout
       layout.dispose()
-      return {sites:[...sites,{id:'lift',p:[0,1,-44],range:5}],colliders}
+      return field=excursion({sites,colliders},s.voyage.docked||s.voyage.wreck)
     }},
     reset(){},resize(){},dispose(){},project:()=>[],event(){},add(){},
     openDoors:secure=>isolate(v,secure),
-    render(s,dt){v.landed=s.landed;advanceGates(v,dt);refreshGates(v)}
+    render(s,dt){
+      v.landed=s.landed
+      const m=s.voyage.motor
+      v.driver=m?.driver
+      v.vehicles=m?.vehicles
+      v.rampProgress=m?.rampProgress??0
+      v.drivingGround=m?.driver?this.landscape.load(s).ground:null
+      advanceGates(v,dt);refreshGates(v)
+    }
   }
 }
 function makeDriver(){
@@ -346,6 +359,13 @@ async function test(){
   assert.ok(await app.ready,errors[0])
   assert.equal(app.read().page,'title')
   checkFrame('title')
+  if(process.env.MOTORPOOL){
+    playMotorpool({app,doc,key,tap,checkFrame,gl})
+    assert.equal(errors.length,0,errors.join(' / '))
+    app.dispose()
+    await window.happyDOM.close()
+    return
+  }
   if(process.env.CHECK_QUALITY){
     for(const value of ['high','fast','balanced']){
       doc.querySelector('#menus [data-action="quality"]').click()

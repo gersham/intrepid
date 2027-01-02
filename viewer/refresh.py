@@ -131,7 +131,7 @@ def build_mesh():
 def bundle_and_verify():
     viewer = STAGE / 'viewer'
     run('node', 'build.mjs', '--single', directory=viewer)
-    run('node', '--test', '--test-reporter=spec', 'interface/test.mjs', 'refresh.test.mjs', 'control/surface.test.mjs', 'control/gates.test.mjs', 'control/handling.test.mjs', 'sound/test.mjs',
+    run('node', '--test', '--test-reporter=spec', 'interface/test.mjs', 'refresh.test.mjs', 'control/surface.test.mjs', 'control/gates.test.mjs', 'control/handling.test.mjs', 'control/vehicles.test.mjs', 'sound/test.mjs',
         directory=viewer)
     # The culling rules and joined parts must match the export just made.
     for name in ('cabin', 'walk', 'join'):

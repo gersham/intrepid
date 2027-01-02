@@ -94,7 +94,9 @@ export function makeJoins(ship, groups = {}, joinedMaterial) {
   ship.updateMatrixWorld(true);
   const found = new Map();
   ship.traverse(node => {
-    const key = sets.exec(groups[node.name] ?? '')?.[1].replace(/ .([PS])$/, ' $1');
+    const name = groups[node.name] ?? '';
+    const key = sets.exec(name)?.[1].replace(/ .([PS])$/, ' $1') ??
+      /^Load \/ [PS]1 \/ (\w+) \/ (?!pilot|lead)/.exec(name)?.[1];
     if (!key) return;
     if (!found.has(key)) found.set(key, []);
     found.get(key).push(node);
@@ -138,7 +140,9 @@ export function makeJoins(ship, groups = {}, joinedMaterial) {
       for (const { nodes, batches, placed } of list) {
         const visible = shown(nodes[0]);
         // One part on show without the others, such as a fitted pack.
-        const together = enabled && nodes.every(node => shown(node) === visible);
+        // Parked vehicles batch by finish. Once a vehicle leaves its rack
+        // its rigid joints are cheaper than CPU re-writes of the whole body.
+        const together = enabled && !nodes[0].userData.released && nodes.every(node => shown(node) === visible);
         const drawn = visible && together;
         const moved = new Set();
         if (drawn) nodes.forEach((node, i) => {

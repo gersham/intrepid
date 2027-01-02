@@ -1,4 +1,5 @@
 // Offline integration test, using an offscreen WebGL 2 context. No desktop or server.
+import {testDrive} from './driving.test.mjs'
 import {createRequire} from 'node:module'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -437,6 +438,13 @@ async function test(){
   return
  }
  if(process.env.HIGH)action('quality','high')
+ if(process.env.DRIVE){
+   testDrive(result,canvas,snap,queued)
+   assert.equal(errors.length,0)
+   app.dispose()
+   window.close()
+   return
+ }
  if(process.env.WALKTHROUGH){
   const tick=(n,label)=>{
     for(let j=0;j<n;j++) {

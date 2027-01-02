@@ -1598,3 +1598,33 @@ test('running on Sable leaves headroom for other cues and the wreck uses no extr
   tick(5)
   assert.ok(ctx.sources.every(src => src.loop || (src.ended && !src.outputs.length)))
 })
+
+test('a mounted bike uses a speed-linked motor, mechs strike on foot transfer, and pause releases the loop', t => {
+  const { audio, s, contexts } = setup(t)
+  audio.unlock()
+  const [ctx] = contexts
+  const d = { id:'trail1', speed:0, phase:'field', z:90 }
+  s.voyage = { outside:true, records:{}, motor:{driver:d.id,vehicles:{trail1:d}} }
+  s.shore = { p:[0,1.68,48],yaw:0 }
+  s.view = 'walk'
+  s.place = 'moon'
+  const update = () => { ctx.advance(.11); audio.update(s,.11) }
+  update()
+  const rotor = ctx.sources.filter(source=>source.loop).at(-1)
+  const idle = rotor.playbackRate.value
+  d.speed = 8
+  update()
+  assert.ok(rotor.playbackRate.value > idle)
+  const frame = {id:'mule',speed:1.4,z:92,feet:{side:1}}
+  s.voyage.motor = { driver:'mule',vehicles:{mule:frame} }
+  update()
+  assert.ok(rotor.endAt>0)
+  const before = ctx.sources.length
+  frame.feet.side = -1
+  update()
+  assert.equal(ctx.sources.length,before+1)
+  const pump = ctx.sources.filter(source=>source.loop).at(-1)
+  s.paused = true
+  update()
+  assert.ok(pump.endAt>0)
+})

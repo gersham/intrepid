@@ -41,7 +41,10 @@
     for(const video of all('video'))if(video!==except&&!video.paused)video.pause()
   }
   frameLink.addEventListener('click',()=>{pauseFilms();setFreightFrame()})
-  drill.addEventListener('toggle',()=>{if(!drill.open&&!recording.paused)recording.pause()})
+  for(const bay of all('details.drill')){
+    const video=bay.querySelector('video')
+    bay.addEventListener('toggle',()=>{if(!bay.open&&!video.paused)video.pause()})
+  }
   for(const video of all('video'))video.addEventListener('play',()=>pauseFilms(video))
   setFreightFrame()
 
@@ -282,6 +285,7 @@
   }
   function route(){
     if(location.hash==='#freight')drill.open=true
+    if(location.hash==='#sortie')one('#sortie').open=true
     const item=entries.get(location.hash.slice(1))
     if(!item)dismiss()
     else if(item!==active)present(item)

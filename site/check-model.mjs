@@ -1,6 +1,6 @@
 // A cache key alone can agree with a stale export. Compare the file in the
 // public release to the renderer’s groups, including instanced hardware and
-// the two optional scenes. No decoder or GPU is required for these counts.
+// the optional cargo, mission and operator scenes. No decoder or GPU is required for these counts.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
@@ -72,6 +72,15 @@ export function checkModel(model, manifest) {
   const saddles = manifest.loadRig.filter(part => part.role === 'vehicles')
   assert.deepEqual(saddles.map(r => r.slot).sort(), ['P1','S1'])
   for (const rig of saddles) assert.equal(groups.get(rig.name), primary, rig.slot)
+  for (const unit of ['mule','aegis','trail1','trail2']) {
+    const parts = manifest.fieldRig.filter(part => part.unit === unit)
+    const joints = new Set(parts.map(part => part.joint))
+    for (const k of ['body','lead',...(unit.startsWith('trail')?['fork','front','rear','stand','shoes']:['footL','footR','yoke','dogs'])])
+      assert(joints.has(k), 'Missing '+unit+' '+k)
+    assert.equal(joints.has('pilot'), unit !== 'aegis')
+    for (const part of parts)
+      assert.equal(groups.get(part.name), part.joint === 'pilot' ? 'Field operators' : primary, part.name)
+  }
   for (const tier of ['lower', 'upper']) {
     const boxes = manifest.loadRig.filter(part => part.role === tier)
     assert.deepEqual(boxes.filter(b=>b.locked).map(b=>b.slot).sort(), ['P2','S2'])

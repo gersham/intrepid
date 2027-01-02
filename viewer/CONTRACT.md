@@ -26,6 +26,16 @@ Each combined storeroom has one passage door and two ladder shafts. At a ladder,
 
 The roof lift is a separate route. At `#rescue`, `L` starts a fourteen-second transit from the junction. The platform stops inside the lock while the inner gate seals. Only then may the two outer leaves unseat. Return the rider to the ring before descent. The roof and ground lifts have separate controls and interlocks.
 
+## Field vehicles
+
+In survey trim, use **Mission → Drive out**, click a vehicle on foot, or press X beside a saddle. The fragments `#mule?drive=mule`, `#aegis?drive=aegis` and `#cycles?drive=trail1` or `trail2` begin a run on the level apron. The fragment selects the vehicle. It does not record a live position.
+
+`control/vehicles.js` owns the deck guide, the surface drive, collision checks, dismount clearance and the reversible track. W/S drive and reverse. A/D trim the guided descent and steer freely beyond the landing plate. Space brakes, Shift gives full power, V changes camera, X dismounts or boards and R recalls the machine. While a driver is present the shared console takes these keys and offers touch controls. Select another location or change the load to reset the demonstration.
+
+`vehicles.js` binds the exported field joints, applies the skid, foot and tyre geometry to the same ramp profile as the crew, and updates the active camera. The fourth glTF scene carries the suited operators. The two bike suits have four relative poses fitted to the steering stem. The stationary APC, anchor chains and receiving lanes stay in place.
+
+Run `DRIVE=1 node viewer/build.mjs --test` to exercise the live controls against the packed model. The run covers both bays, the three lenses, a stop on the apron, boarding, recovery and restoring an empty field when the freight fit is selected.
+
 ## Freight and ship sound
 
 Survey trim carries the APC, the Mule-IV in P1, the Aegis-Wall in S1, two trail bikes and four 20-foot containers at P2 and S2. The trade fit replaces the vehicle saddles with two additional stacks, bringing the APC load to eight TEU. Three columns each side leave a forward vehicle opening and a 6.791 m aft opening. All three lanes share the same pressure boundary. `#stowage` selects 24 containers, with six per side and twelve in the centre bay. `#hoists`, `#gantry` and `#crossrail` share a loading position, including the four deck locks and four tier locks per stack. Append `?at=0.05` to inspect the first inboard lift. The aisle view reserves all stack positions for the duration of the drill, including reverse seeks. The ramp remains latched during transfer. Each door receives six side containers and six centre containers. The two wing bridges dock at station 71.14 with the centre bridge. Both winches cross under load on the joined rails and return empty along the same path. The centre positions occupy the carrier bay, so never display the carrier in freight trim. `HANDLING=1` in the offscreen rig checks the roof ride, gate sequence, loading apron, all three transfer views, walking clearance and return to the carrier.

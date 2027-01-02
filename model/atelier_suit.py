@@ -79,11 +79,7 @@ def pose(role, live):
             tilt = rot((8 if locker else 4)*s, 'Y')
         rig[side+'Hand'] = tr(fore @ wrist) @ tilt @ tr(-wrist)
 
-    transforms = np.array([rig.get(n, identity) for n in m['names']])
-    weights = m['weights'].astype(float)
-    weights /= weights.sum(axis=1, keepdims=True)
-    skin = np.einsum('ij,ijkl->ikl', weights, transforms[m['joints']])
-    v = np.einsum('ijk,ik->ij', skin[:, :3, :3], m['position']) + skin[:, :3, 3]
+    v = deform(m, rig)
     # Flatten the last few millimetres of sole travel so both boots bear.
     for side in (-1, 1):
         boot = v[:, 0] * side > 0
@@ -91,6 +87,96 @@ def pose(role, live):
     if locker:
         v *= (.911, .942, .942)
     return v, m['faces'], m['uv']
+
+
+def deform(m, rig):
+    transforms = np.array([rig.get(n, Matrix.Identity(4)) for n in m['names']])
+    weights = m['weights'].astype(float)
+    weights /= weights.sum(axis=1, keepdims=True)
+    skin = np.einsum('ij,ijkl->ikl', weights, transforms[m['joints']])
+    return np.einsum('ijk,ik->ij', skin[:, :3, :3], m['position']) + skin[:, :3, 3]
+
+
+@lru_cache(None)
+def operator_pose(bike, steer=0):
+    """Solve the arms with both hands attached to their grips."""
+    m = mesh(True)
+    joints = {name: V(p) for name, p in zip(m['names'], m['pivots'])}
+    # The operator in the loader uses the short suit and a seat-fed life
+    # support pack. The trail suit carries its own air behind the shoulders.
+    scale = .945 if bike else .801
+    centre = V((0, .09, .94))
+    seat = V((0, -.205, .875) if bike else (0, .091, 1.808))
+    torso = tr(seat) @ rot(-18 if bike else -5, 'X') @ Matrix.Scale(scale, 4) @ tr(-centre)
+    rig = dict.fromkeys(m['names'], torso)
+    neck = V((0, .056, 1.551))
+    for name in ('neck', 'Head', 'head_end', 'headfront'):
+        rig[name] = torso @ tr(neck) @ rot(12 if bike else 2, 'X') @ tr(-neck)
+    if bike:
+        # The stem is raked through the fork crown. Use that same axis for
+        # the hands, then solve each elbow outwards with fixed bone lengths.
+        pivot = V((0, .392, 1.069))
+        bars = tr(pivot) @ Matrix.Rotation(steer, 4, V((0, -.339, .738))) @ tr(-pivot)
+
+    for side, s in (('Left', 1), ('Right', -1)):
+        def fit(name, child, start, end):
+            a, b = joints[side+name], joints[side+child]
+            d = b-a
+            turn = d.rotation_difference(end-start).to_matrix().to_4x4()
+            length = Matrix.Scale((end-start).length / (scale*d.length), 4, d.normalized())
+            rig[side+name] = tr(start) @ turn @ length @ Matrix.Scale(scale, 4) @ tr(-a)
+
+        hip = torso @ joints[side+'UpLeg']
+        shoulder = torso @ joints[side+'Arm']
+        if bike:
+            knee, boot = V((.193*s,.163,.741)), V((.196*s,-.107,.488))
+            wrist = bars @ V((.292*s,.223,1.101))
+            axis = wrist - shoulder
+            reach = axis.length
+            axis.normalize()
+            pole = V((.96*s, -.5, -.7))
+            pole = (pole - axis * pole.dot(axis)).normalized()
+            upper, lower = .289, .256
+            assert abs(upper-lower) < reach < upper+lower
+            along = (reach**2 + upper**2 - lower**2) / (2*reach)
+            elbow = shoulder + axis*along + pole*(upper**2 - along**2)**.5
+        else:
+            knee, boot = V((.124*s,.363,1.792)), V((.128*s,.332,1.605))
+            elbow, wrist = V((.202*s,.053,2.078)), V((.222*s,.135,2.066))
+        fit('UpLeg', 'Leg', hip, knee)
+        fit('Leg', 'Foot', knee, boot)
+        fit('Arm', 'ForeArm', shoulder, elbow)
+        fit('ForeArm', 'Hand', elbow, wrist)
+        for name, target, angle, joint in [('Foot',boot,0,'Foot'), ('ToeBase',boot,0,'Foot'),
+                                           ('Hand',wrist,76,'Hand')]:
+            rig[side+name] = tr(target) @ rot(angle, 'X') @ Matrix.Scale(scale,4) @ tr(-joints[side+joint])
+        if bike:
+            rig[side+'Hand'] = bars @ tr((.292*s,.223,1.101)) @ rot(93,'X') @ Matrix.Scale(scale,4) @ tr(-joints[side+'Hand'])
+    v = deform(m, rig)
+    if not bike:
+        v[:,1] = np.maximum(v[:,1], -.106)
+    return v, torso
+
+
+STEERING = (-.58, -.29, .29, .58)
+
+
+@lru_cache(None)
+def steering_offsets():
+    """Relative glTF shapes, in the suit's original vertex order."""
+    straight = operator_pose(True)[0]
+    return np.hstack([(operator_pose(True, angle)[0]-straight)[:, (0,2,1)]
+                      for angle in STEERING]).astype('<f4')
+
+
+def seated(bike):
+    """Fit the pressure suit to the pegs and bars or the loader's twin sticks."""
+    m = mesh(True)
+    v, torso = operator_pose(bike)
+    geom(v.tolist(), m['faces'].tolist(), FABRIC, uv=m['uv'].tolist(), smooth=True)
+    if bike:
+        with frame(m=torso):
+            badges('trail', 1, 'safety')
 
 
 def draw(role):

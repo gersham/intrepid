@@ -1,5 +1,6 @@
 // Enter always invokes the same command as the gold button. Keep the
 // current order reachable even when the pilot inspects a side contact.
+import {launchHold,motorCommand} from './motorpool.mjs'
 import {serviceFour,hintFour} from './four.mjs'
 import {canCross,wreckKnown,dropAt} from './dead-letter.mjs'
 import {tenderQuote} from './fuel.mjs'
@@ -33,14 +34,16 @@ const antiCollision=['brake','X','Brake']
 export function controls(s){
   const {flight:f,mission:m,damage:d,voyage:v,approach:a,scoop:q}=s
   const foot=s.view==='walk'
+  const vehicle=motorCommand(s)
   const free=s.mode==='sandbox'
   if(v?.outside){
     const near=s.shore?.near
     const label=near==='lift'?'Board Intrepid':near==='exchange'?'Exchange':near?'Inspect':'Use'
-    return [['interact','I',label],['torch','F',s.shore?.torch?'Light off':'Light on'],['fieldmap','N','Site map'],log]
+    return [...(vehicle?[vehicle]:[]),['interact','I',label],['torch','F',s.shore?.torch?'Light off':'Light on'],['fieldmap','N','Site map'],log]
   }
   if(foot){
     const actions=[['interact','I','Interact'],seat]
+    if(vehicle)actions.push(vehicle)
     if(d.breach&&!d.bot&&!d.manual)actions.push(repair)
     if(d.breach&&!d.isolated)actions.push(seals)
     return [...actions,station,crew,['logbook','L','Stations']]
@@ -65,7 +68,9 @@ export function controls(s){
     if(s.place==='berth')return [['takeoff','Enter','Takeoff'],...common]
     const launch=['launch','','Lift off']
     const done=m.phase==='vesperLaunch'||m.phase==='nacreLaunch'||(s.place==='atmosphere'&&fieldDone(v?.records))
-    return [...(done?[launch,outside]:[outside,launch]),...common]
+    const actions=v?.motor?[outside]:done?[launch,outside]:[outside,launch]
+    if(vehicle)actions.splice(1,0,vehicle)
+    return [...actions,...common]
   }
   const e=targetOf(s)
   const hostiles=s.entities.some(e=>e.hostile&&!e.dead)
@@ -125,6 +130,7 @@ export function controls(s){
 export function helmHint(s){
   const {mission:m,voyage:v,approach:a,scoop:q}=s
   if(v?.outside)return s.shore?.hint||'WASD to walk · Drag to look · I to inspect'
+  if(v?.motor)return launchHold(s)
   if(s.view==='walk')return 'WASD to move · Drag to look · I to interact'
   if(s.nav.jumping)return 'Transit under way. Hold present course.'
   if(a?.active||q?.active)return (a?.active?a:q).hint

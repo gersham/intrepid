@@ -47,7 +47,7 @@ if(test){
   const text=p=>readFileSync(p,'utf8')
   const title='Dead Reckoning · Intrepid SC-07'
   const font=(file,family,weight)=>'@font-face{font-family:'+family+';font-style:normal;font-weight:'+weight+';font-display:swap;src:url(data:font/ttf;base64,'+readFileSync('../model/assets/'+file).toString('base64')+') format("truetype")}'
-  const css=font('barlow-Barlow-Bold.ttf','Flight',700)+font('barlowcondensed-BarlowCondensed-SemiBold.ttf','Deck',600)+text('flight.css')+text('basin.css')+text('whispers.css')+text('hearing.css')
+  const css=font('barlow-Barlow-Bold.ttf','Flight',700)+font('barlowcondensed-BarlowCondensed-SemiBold.ttf','Deck',600)+text('flight.css')+text('basin.css')+text('whispers.css')+text('hearing.css')+text('../viewer/interface/driving.css')+text('motorpool.css')
   const license=[text('../viewer/LICENSES.txt'),text('../model/assets/barlow-OFL.txt')].join('\n')
   const html=text('page.html').replaceAll('@TITLE@',title).replaceAll('@REV@',rev).replace('@CSS@',()=>css)
     .replace('@CODE@',()=>'/*!\n'+license+'\n*/\n'+js.replace(/<\/script/gi,'<\\/script'))

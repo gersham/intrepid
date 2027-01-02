@@ -116,6 +116,10 @@ const pack = /^(Machinery \/ Magazine|Airframe \/ Survey) [A-Z]$/;
 // Stowed behind closed covers for as long as the ship flies.
 const stowed = /^Airframe \/ (Landing gear|Ramp actuator)/;
 const berthed = /^(Airframe \/ Atmospheric drone|Machinery \/ Escape pod)/;
+// Low, directly aft of the sill, the deckhead hides the dorsal fittings.
+// The hold liner and the two stair bulkheads screen the service runs.
+// Keep the workshop window, the stair doors and the hold detail.
+const screened = /^(Crew deck \/ (Jeffries tubes|(Port|Starboard) stores)|Machinery \/ Tanks \/)/;
 
 export function makeWalkView(ship, meta, apron) {
   const sliders = new Map((meta.gates ?? []).map(part => [part.name, part]));
@@ -123,7 +127,7 @@ export function makeWalkView(ship, meta, apron) {
   const bits = new Map(), cover = new Set();
   let hold = -1, well = null;
   const fore = [], upper = [], lower = [], outer = [], near = [], closed = [], inner = [], lift = [], gear = [], pods = [];
-  const doors = [], fixed = [], hidden = [], swapped = [], ports = [];
+  const doors = [], fixed = [], hidden = [], swapped = [], ports = [], behindLiner = [];
   const stern = { axis: 'z', plane: rampStation, side: 1, min: openings.min, max: openings.max };
   // The two stairheads are the only way from the bay to the crew deck doors.
   const heads = [-1, 1].map(side => ({ axis: 'z', plane: bayStairs.fore, side: 1,
@@ -157,6 +161,7 @@ export function makeWalkView(ship, meta, apron) {
     const area = meta.groups?.[node.name];
     if (!area) return;
     const slider = sliders.get(node.name), bounds = box(node.name);
+    if (screened.test(area)) behindLiner.push(node);
     bits.set(node, sectionBit(node.name));
     if (pack.test(area) && bounds?.min.z < bayStairs.fore && bounds.max.z > bayStairs.fore) cover.add(node);
     if (slider && bounds) {
@@ -222,7 +227,7 @@ export function makeWalkView(ship, meta, apron) {
     if (state.mode === 'orbit') {
       if (!state.landed) for (const node of gear) hide(node);
       for (const { node, gate } of pods) if (!state.gateIndex?.[gate]?.progress) hide(node);
-      if (!load) for (const { node, moves } of inner) if (moves) hide(node);
+      if (!load) for (const { node, moves } of inner) if (moves && !node.userData.released) hide(node);
       return;
     }
     for (const { node, bounds } of closed) if (!inside(bounds)) hide(node);
@@ -231,6 +236,7 @@ export function makeWalkView(ship, meta, apron) {
     if (!state.lockProgress && !well?.containsPoint(eye)) for (const node of lift) hide(node);
     // The load rig moves its own cargo.
     for (const { node, bounds, stern: aftward, store, sealed, port, moves, under } of inner) {
+      if (node.userData.released) continue;
       if (moves ? load : under?.containsPoint(eye) || (port && docked(bounds)) || ((sealed || store) && inside(bounds)) ||
           (aftward && astern(bounds) && (!store || upstairs(bounds)))) continue;
       hide(node);
@@ -253,8 +259,14 @@ export function makeWalkView(ship, meta, apron) {
       const bay = deck && eye.z >= bulkhead + .5 &&
         x <= (eye.z < bayStairs.fore ? bayStairs.entry + clearance : design.cargoEdge);
       const lane = !deck && x < design.ramp[0] / 2 && eye.z >= rampStation - 1 && eye.z < rampToe + 5;
+      const lowAft = state.driver && !deck && x < design.ramp[0] / 2 && eye.y < -.4 &&
+        eye.z >= rampStation - .8 && eye.z <= rampToe + 7;
+      if (lowAft) {
+        for (const node of behindLiner) hide(node);
+        for (const {node, bounds, crew} of doors) if (crew && bounds.max.z < bulkhead - 1) hide(node);
+      }
       const forward = deck && eye.z < crossroads.rescue;
-      const above = bay || (lane && !state.gates?.some(g => g.kind === 'mission' && g.progress > 0));
+      const above = bay || ((lane || lowAft) && !state.gates?.some(g => g.kind === 'mission' && g.progress > 0));
       // The baked table overrules the names: a later export may open a seam.
       const drop = node => { if (!cell || !inCell(cell, bits.get(node))) hide(node); };
       if (cell || above) {

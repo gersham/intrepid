@@ -1,3 +1,6 @@
+import { vehicleFocus,vehiclePreset,hasUnit,stepVehicle,embark,dismount } from './control/vehicles.js'
+import { drivePanel } from './interface/driving.js'
+import { driveCamera } from './vehicles.js'
 import { validLoad } from './control/freight.js'
 import { roofNear } from './control/roof.js'
 import { inside } from './control/deck.js'
@@ -44,12 +47,15 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     doors:false,turret:true,landed:false,lift:false,ramp:false,cargo:false,fitting:'',bunks:false,bridgeSeats:false,shopSeats:false,pose:{},section:1.75,spin:false,locked:false,ghost:false,fps:0,position:first.eye,yaw:0,fullscreen:false}
   initializeGates(state)
   const suitMaps=new Map()
-  let stage,ui,controls,model,feeds,bridge,raf=0,disposed=false,hidden=false
+  let stage,ui,controls,motor,model,feeds,bridge,raf=0,disposed=false,hidden=false
   let prev,doorTime,stamp,frames=0,refresh=0,lastRatio=0
   const handlers=[]
-  const on=(el,k,f)=>{ el.addEventListener(k,f);handlers.push(()=>el.removeEventListener(k,f)) }
+  const on=(el,k,f,capture=false)=>{
+    el.addEventListener(k,f,capture)
+    handlers.push(()=>el.removeEventListener(k,f,capture))
+  }
   const sound=createSound(state,soundBank,root.ownerDocument,on)
-  const paint=()=>ui?.update(state)
+  const paint=()=>{ui?.update(state);motor?.paint()}
   function resize() {
     const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
     if(!w || !h || !stage)return
@@ -70,6 +76,12 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     const route=typeof fragment==='string'&&viewRoute(fragment)
     if(!route)return
     const {preset,pose,environment,changes}=route
+    if(state.driver){
+      motor.stop()
+      if(state.vehicles[state.driver].phase!=='field')delete state.vehicles[state.driver]
+      else state.vehicles[state.driver].speed=0
+      state.driver=''
+    }
     const {id}=preset
     const flight=preset.group==='Flight'
     const previousEnvironment=state.environment
@@ -108,6 +120,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     if (state.mode==='cutaway')state.section=preset.section??(id==='plant'?1.55:1.75)
     if(shared||preset.turret)state.turret=true
     Object.assign(state,pose)
+    if(!grounded||state.handling||state.load!=='apc'||state.rough)state.vehicles={}
     state.gateIndex.ramp.open=state.ramp
     if(shared||changes.size)restoreGates(state,changes)
     else if(state.lift)cycleGates(state)
@@ -120,6 +133,13 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     missionView(state,preset,changes,shared)
     if(route.seat)controls?.sit(route.seat.id,true)
     controls?.chase(route.chase)
+    if(route.drive){
+      controls?.unlock()
+      controls?.stop()
+      state.driveLook=state.drivePitch=0
+      state.driveCam='follow'
+      embark(state,route.drive)
+    }
     camera.near=state.mode==='walk'?.024:.067
     camera.updateProjectionMatrix()
     Object.assign(state,controls?.read()||{})
@@ -128,12 +148,30 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     share()
     paint()
   }
+  function leaveVehicle(){
+    const point=dismount(state)
+    if(!point)return
+    controls.onApron(point)
+    Object.assign(state,controls.read())
+    state.id='walkout'
+    refreshGates(state)
+    share()
+    paint()
+  }
   function action(key,value) {
+    if(key==='drive'){
+      if(state.driver||state.loading||!hasUnit(value))return
+      ui.closePanel()
+      canvas.focus({preventScroll:true})
+      return go(vehiclePreset(value)+'?drive='+value,true)
+    }
+    if(state.driver&&!['sound','volume','fullscreen','quality'].includes(key))return
     if(key==='sound'||key==='volume'){sound.change(key,value);paint();return}
     if(key==='load'){
       if(!validLoad(value))return
       if(state.handling)return go('loadingplan?ramp=0&load='+value,true)
       state.load=value
+      if(value!=='apc')state.vehicles={}
       if(state.mode==='walk'&&!state.ghost&&state.zone==='deck'&&state.position[2]>=shipDesign.cargoFore&&
          !inside(state.position[0],state.position[2],value))return go('stairs?load='+value,true)
       share()
@@ -209,6 +247,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     if(key==='environment'){
       if(!environments.some(e=>e.id===value)||state.environment===value)return
       const berth=value==='berth', current=byId.get(state.id)
+      if(!berth)state.vehicles={}
       controls?.resetFlight()
       state.environment=value
       if(berth)controls.chase(false)
@@ -354,7 +393,9 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     const k=e.key.toLowerCase()
     if(k==='h'){ui.hide(hidden=!hidden);return}
     if(state.loading||state.error)return
-    if(keys[Number(k)-1])action('id',keys[Number(k)-1])
+    if(state.driver&&k!=='n'&&k!=='f')return
+    if(k==='x'&&vehicleFocus(state))action('drive',vehicleFocus(state))
+    else if(keys[Number(k)-1])action('id',keys[Number(k)-1])
     else if(k==='n')action('sound',!state.sound)
     else if(k==='f')action('fullscreen',!state.fullscreen)
     else if(k==='c'&&state.landed)action('cargo',!state.cargo)
@@ -382,9 +423,18 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       const elapsed=doorTime===undefined?0:Math.max(0,(now-doorTime)*.001)
       prev=doorTime=now
       const running=state.handling&&state.loadingRun
+      if(state.driver){
+        const id=state.driver
+        if(stepVehicle(state,dt,motor.sample())==='stowed')go(vehiclePreset(id)+'?env=berth',true)
+      }
       model.update(dt,state,elapsed)
-      controls.update(dt,state)
-      Object.assign(state,controls.read())
+      if(state.driver){
+        driveCamera(camera,state)
+        motor.paint()
+      }else{
+        controls.update(dt,state)
+        Object.assign(state,controls.read())
+      }
       state.fitting=fittingAt(state)
       refreshGates(state)
       if(state.gatesChanged||(running&&!state.loadingRun)){state.gatesChanged=false;share()}
@@ -404,6 +454,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
   const ready=(async()=>{
     try{
       ui=createUI({root,canvas,presets,state,plan,action})
+      motor=drivePanel({root:ui.ui,canvas,state,leave:leaveVehicle})
       progress(.025)
       await next()
       stage=createStage({canvas,camera,state})
@@ -413,6 +464,14 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
         activate:e=>{
           if(state.chase)return false
           const hit=model?.rayHit(e,camera,canvas)
+          if(hit&&state.mode==='walk'&&!state.ghost&&hit.distance<6){
+            for(let part=hit.object;part;part=part.parent){
+              if(part.userData.fieldUnit){
+                action('drive',part.userData.fieldUnit)
+                return true
+              }
+            }
+          }
           const inspect=tankInspection(state)
           if(inspect){
             const selected=vesselAt(inspect,hit?.point)
@@ -494,6 +553,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     sound.dispose()
     bridge?.dispose()
     feeds?.dispose()
+    motor?.dispose()
     controls?.dispose()
     ui?.dispose()
     stage?.dispose()

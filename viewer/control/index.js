@@ -79,7 +79,7 @@ export function createControls({ canvas, camera, state, action, pick, activate }
   // Hand navigation and focus moves can still enter an open section.
   const flightClearance = (from, to) => travel(from, to, Infinity, undefined, landed());
   const locked = () => doc.pointerLockElement === canvas;
-  const blocked = () => disposed || !mode || state.loading || state.error || doc.hidden;
+  const blocked = () => disposed || !mode || !!state.driver || state.loading || state.error || doc.hidden;
   const held = key => Number(keys.has(key));
   const shift = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
   const oldTouchAction = canvas.style.touchAction;
@@ -345,6 +345,21 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     // Walking shots are cuts. A camera flight to another room could cross
     // sealed bulkheads or dwell inside the ship's structure.
     arrive(end, instant || !previous || previous === 'walk' || mode === 'walk');
+  }
+
+  function onApron({x,z,yaw:direction}) {
+    stop();
+    clearTube();
+    transition = undefined;
+    mode = state.mode = 'walk';
+    ghost = state.ghost = false;
+    state.zone = 'apron';
+    eyeHeight = EYE;
+    yaw = Math.PI - direction;
+    pitch = -.12;
+    camera.position.set(x, design.groundElevation + EYE, z);
+    setFov(69);
+    sync();
   }
 
   function teleport(position) {
@@ -832,6 +847,6 @@ export function createControls({ canvas, camera, state, action, pick, activate }
     canvas.style.touchAction = oldTouchAction;
   }
 
-  return { go, update, read, climb, teleport, joystick, lock, dispose, sit, stand, resetFlight, chase,
+  return { go, update, read, climb, onApron, unlock, stop, teleport, joystick, lock, dispose, sit, stand, resetFlight, chase,
     hold: flight.hold, seatAt: hit => hit && findSeat(state, camera.position, yaw, hit) };
 }

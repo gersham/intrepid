@@ -1,4 +1,5 @@
 import {orbits, portProbes, starboardProbes, services, defaultPacks} from '../control/mission.js'
+import {vehicles} from '../control/vehicles.js'
 import ship from '../../ship.json' with {type:'json'}
 
 // Static action names and view IDs. Reuse the live interlocks and switches
@@ -22,6 +23,10 @@ const rows=`
     <button type="button" data-load="trade">APC + 8 TEU</button>
     <button type="button" data-load="empty">Empty</button>
     <button type="button" data-load="freight">24 TEU</button>
+  </div>
+  <h3>Drive out <span>Caldera 09</span></h3>
+  <div class="iv-shot-list iv-load-options" aria-label="Drive a vehicle">
+    ${vehicles.map(u=>`<button type="button" data-drive="${u.id}">${u.title}</button>`).join('')}
   </div>
   ${cameras(['mule','P1 · Mule'],['aegis','S1 · Aegis'],['cycles','Bikes'])}
   ${cameras(['bayplan','Deck plan'],['crossstairs','Lockers'],['freightentry','Side aisle'])}
@@ -66,7 +71,8 @@ export function missionPanel({panel,on,select,action}){
     const button=e.target.closest('button')
     if(!button||button.disabled)return
     const {shot,pack,run}=button.dataset
-    if(button.dataset.load)action('load',button.dataset.load)
+    if(button.dataset.drive)action('drive',button.dataset.drive)
+    else if(button.dataset.load)action('load',button.dataset.load)
     else if(shot)select(shot)
     else if(pack)action('pack',pack.split(' '))
     else if(run)action('equipment',run.split(' '))

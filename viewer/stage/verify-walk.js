@@ -167,6 +167,16 @@ assert(over.length === 1 && packs.length > 1);
 for (const [zone, z] of [['deck', 64.4], ['deck', 73.8], ['ramp', 74.4]])
   assert.deepEqual([...seen([1, -.96, z], [1, 4, 61], { zone, ...down })].filter(name => /Magazine [A-Z]$/.test(name)), over);
 assert(!over.some(name => seen([0, 1.5, 30], [0, 1.5, 60], { zone: 'deck' }).has(name)));
+// The front camera looks back up the ramp. Both corridor ends behind the
+// stairs remain visible around the carrier. Service runs stay behind plate.
+for(const x of [-.4,.4]){
+  const watch={zone:'apron',driver:'trail1',...down};
+  const close=seen([x,-3.45,83],[0,0,65],watch);
+  for(const room of ['Port','Starboard'])assert(close.has('Crew deck / Transit / '+room));
+  assert(close.has('Vehicle deck / Survey APC'));
+  assert(!close.has('Crew deck / Jeffries tubes'));
+  assert(seen([x,-3.45,93],[0,0,65],watch).has('Crew deck / Jeffries tubes'));
+}
 // Joints beside the stairs show the ventral trays from a few exact spots,
 // too few for the table to find them all.
 for (const x of [-4.96, 0, 4.75]) assert(seen([x, -.96, 66.72], [x, -.96, 50], { zone: 'deck' }).has('Airframe / Ventral'));

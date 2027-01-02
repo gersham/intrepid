@@ -37,7 +37,7 @@ function shipFixture(){
  for(const name of Object.keys(meta.groups)) {
    const o=new Group()
    o.name=name
-   const config=[...meta.loadRig,...meta.roof,...meta.lock,...meta.mechanisms,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
+   const config=[...meta.fieldRig,...meta.loadRig,...meta.roof,...meta.lock,...meta.mechanisms,...meta.landing,...meta.doors,...(meta.deployment?.cargo||[]),...(meta.deployment?.cabin||[])].find(d=>d.name===name)
    o.position.fromArray(config?.pivot||[0,0,0])
    if(['seat','upper','spreader'].includes(config?.role)){
      const heads=new InstancedMesh(undefined,undefined,4)
@@ -556,4 +556,84 @@ test('all 46 tread blocks follow the terrain and reset without accumulating tilt
  state.landed=false
  model.update(0,state)
  for(const {node} of pads)assert.deepEqual(node.scale.toArray(),[1,1,1])
+})
+
+import {axles,boomLength,driveCamera,footPose} from './vehicles.js'
+import {driving,embark,groundAt,stepVehicle,vehiclePreset,vehicles} from './control/vehicles.js'
+
+test('drive links only release the chosen survey vehicle at the matching rack',()=>{
+ for(const u of vehicles){
+   const id=vehiclePreset(u.id), p=byId.get(id)
+   const hash=viewHash(p,{driver:u.id,landed:true,load:'apc',environment:'berth'})
+   const r=viewRoute(hash)
+   assert.equal(r.drive,u.id)
+   assert.equal(r.environment,'berth')
+   assert.equal(r.pose.load,'apc')
+   assert(!viewRoute('bridge?drive='+u.id).drive)
+   assert(!viewRoute(id+'?drive=toString').drive)
+ }
+})
+
+test('a chase camera shortens its boom at walls in either direction',()=>{
+ assert.equal(boomLength(0,0,0,5,[[4,1,6,2]]),1)
+ assert.equal(boomLength(0,0,4,0,[[2,-1,3,1]]),.455)
+ assert.equal(boomLength(0,0,-4,0,[[-3,-1,-2,1]]),.455)
+})
+
+test('the packed joints keep both wheel centres, knee pins and ankle soles supported at every grade',()=>{
+ const s={load:'apc',landed:true,ramp:true,pose:{},mode:'walk',zone:'deck',position:[3.5,-.8,63]}
+ const model=bindShip(shipFixture(),s)
+ const camera=new PerspectiveCamera(60,16/9,.032,6000)
+ model.update(0,s)
+ const almost=(a,b,t=.00015)=>assert(Math.abs(a-b)<t,a+' vs '+b)
+ for(const unit of vehicles){
+   s.driver=''
+   s.vehicles={}
+   assert(embark(s,unit.id))
+   const d=driving(s),rig=model.field.rigs[unit.id]
+   let frames=0,steps=0,last
+   while(d.z<87){
+     assert(++frames<1550,'held at '+d.z)
+     stepVehicle(s,1/60,{throttle:1})
+     model.field.update(s)
+     assert(rig.body.node.visible)
+     if(unit.bike){
+       const {front,rear}=axles(d)
+       const f=rig.front.node.position,r=rig.rear.node.position
+       almost(r.y,rear)
+       almost(f.y,front)
+       almost(f.distanceTo(r),1.462)
+     }else{
+       if(last!==d.feet.side)steps++
+       last=d.feet.side
+       almost(d.feet[1][3]*d.feet[-1][3],0)
+       for(const l of rig.legs){
+         const side=l.side
+         const hip=rig['thigh'+side].node.position,knee=rig['shin'+side].node.position
+         const ankle=rig['foot'+side].node.position
+         almost(knee.distanceTo(hip),l.top)
+         almost(ankle.distanceTo(knee),l.bottom)
+         const f=footPose(d,side==='L'?1:-1)
+         almost(f.ankle.distanceTo(ankle),0)
+         for(const t of [-.334,0,.334]){
+           const y=f.y-t*Math.tan(f.pitch)
+           assert(y>=groundAt(d,f.x+t*Math.sin(f.yaw),f.z+t*Math.cos(f.yaw))-.00001)
+         }
+       }
+     }
+     for(const mode of ['follow','front','visor']){
+       s.driveCam=mode
+       driveCamera(camera,s)
+       assert(camera.position.toArray().every(Number.isFinite))
+       assert(camera.matrixWorld.elements.every(Number.isFinite))
+       assert(camera.position.y>spec.groundElevation+.5)
+     }
+   }
+   if(!unit.bike)assert(steps>25)
+   model.field.update(s)
+   if(rig.pilot)assert(!rig.pilot.node.visible)
+   s.driveCam='front'
+   model.field.update(s)
+   if(rig.pilot)assert(rig.pilot.node.visible)
+ }
 })

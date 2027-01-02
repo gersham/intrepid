@@ -3,7 +3,7 @@ Model-space is metres. Only bevel tessellation, materials and the grouping diffe
 """
 from kit import *
 import render, mechanisms, outfitting, finish, alloys, drop, ramp_motion, atelier_suit, share
-import freight as loading,rooflift
+import freight as loading,rooflift,fieldrig
 import cargo_hatches,folding,gates,scoops,foredeck,fuel_hatches
 import numpy as np
 import atelier_desk
@@ -39,7 +39,7 @@ def deployment():
 ARMS=deployment()
 def group(part):
  if share.MARK in part or part in mechanisms.MOTION or part.startswith('Airframe / Survey '):return part
- if part in loading.RIG or part in rooflift.RIG:return part
+ if part in loading.RIG or part in fieldrig.RIG or part in rooflift.RIG:return part
  if part.startswith(loading.APC):return loading.APC
  if part in atelier_desk.DESKS:return part
  if part in gates.MOTION or part in scoops.MOTION or part in fuel_hatches.MOTION:return part
@@ -113,7 +113,7 @@ def attr(seq,key,dim,dtype):
  out=np.empty(len(seq)*dim,dtype=dtype)
  seq.foreach_get(key,out)
  return out if dim==1 else out.reshape((-1,dim))
-def collect(objs,mat,origin,depsgraph):
+def collect(objs,mat,origin,depsgraph,steering=False):
  # Per-corner data preserves face weighted edge breaks and UV boundaries.
  pieces=[];refs=[];count=0
  textured=mat.startswith('lcd.') or mat==atelier_suit.FABRIC
@@ -155,6 +155,12 @@ def collect(objs,mat,origin,depsgraph):
      tangent[bad]=np.cross(n,axis)
     tangent/=np.linalg.norm(tangent,axis=1,keepdims=True)
     channels.extend([tangent,-sign[:,None]])
+    if steering:
+     # Carry the poses through the same UV splits and vertex weld as the
+     # neutral suit. Only the two animated riders need these attributes.
+     offsets=atelier_suit.steering_offsets()
+     assert len(points)==len(offsets)
+     channels.append(offsets[inds])
   pieces.append(np.concatenate(channels,axis=1))
   refs.append(tris+count)
   count+=len(verts)
@@ -289,7 +295,7 @@ def export(style,berth=False):
  for (kind,m),items in objects.items():groups.setdefault(kind,[]).append((m,items))
  fittings=folding.rig()
  freight=cargo_hatches.rig()
- meta=dict(loadRig=[],roof=[],apc=None,mechanisms=[],modules={},deployment=dict(cargo=[],cabin=[]),groups={},lights=lamps,gates=[],consoles=[],scoops=[],fuel=[],doors=[],bounds={},meshStats={},landing=[],lock=[],tracks=drop.TRACKS)
+ meta=dict(loadRig=[],fieldRig=[],roof=[],apc=None,mechanisms=[],modules={},deployment=dict(cargo=[],cabin=[]),groups={},lights=lamps,gates=[],consoles=[],scoops=[],fuel=[],doors=[],bounds={},meshStats={},landing=[],lock=[],tracks=drop.TRACKS)
  if not berth:
   import rockbed,landing_pads
   meta['terrain']=dict(**rockbed.terrain(),centres=SHIP['landingGear'],travel=landing_pads.BEAM-landing_pads.JOINT)
@@ -302,6 +308,17 @@ def export(style,berth=False):
   if area==loading.APC:
    meta['apc']=slug
    node['extras']['payload']='apc'
+  steering=False
+  if area in fieldrig.RIG:
+   rule=fieldrig.RIG[area]
+   steering=rule['joint']=='pilot' and rule['unit'].startswith('trail')
+   if steering:
+    rule=dict(**rule,steering=atelier_suit.STEERING)
+   origin[:]=rule['pivot']
+   node['translation']=origin.tolist()
+   meta['fieldRig'].append(dict(name=slug,**rule))
+   node['extras'].update(payload='operator' if rule['joint']=='pilot' else 'apc',
+                         vehicleBay=rule['slot'],fieldUnit=rule['unit'],joint=rule['joint'])
   if area in loading.RIG:
    rule=loading.RIG[area]
    origin[:]=rule['pivot']
@@ -359,16 +376,23 @@ def export(style,berth=False):
    meta['lock'].append(dict(name=slug,**motion))
   data['nodes'].append(node);data['scenes'][0]['nodes'].append(idx);meta['groups'][slug]=area
   mesh=dict(name=slug+'_body',primitives=[]);data['meshes'].append(mesh)
+  if steering:mesh['weights']=[0.]*len(atelier_suit.STEERING)
   mn=np.full(3,np.inf);mx=-mn
   tris=0
   for m,objs in items:
-   result=collect(objs,m,origin,dg)
+   result=collect(objs,m,origin,dg,steering)
    if result is None:continue
    vertices,inds=result
    vertcount+=len(vertices)
    mn=np.minimum(mn,vertices[:,:3].min(0)+origin);mx=np.maximum(mx,vertices[:,:3].max(0)+origin)
-   attrs=attributes(vertices,accessor)
-   mesh['primitives'].append(dict(attributes=attrs,indices=accessor(inds,index=True),material=material(m)))
+   attrs=attributes(vertices[:,:12],accessor)
+   primitive=dict(attributes=attrs,indices=accessor(inds,index=True),material=material(m))
+   if steering:
+    # glTF requires equal target counts on the rider and fixed suit patches.
+    zero=accessor(np.zeros_like(vertices[:,:3]),True) if m!=atelier_suit.FABRIC else None
+    primitive['targets']=[dict(POSITION=zero if zero is not None else accessor(vertices[:,i:i+3],True))
+                          for i in range(12,12+3*len(atelier_suit.STEERING),3)]
+   mesh['primitives'].append(primitive)
    tris+=len(inds)//3
   meta['bounds'][slug]=[mn.tolist(),mx.tolist()]
   meta['meshStats'][slug]=dict(triangles=tris,draws=len(mesh['primitives']))

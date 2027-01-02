@@ -5,7 +5,7 @@ container seats. The field kit leaves in one piece for a trade charter.
 """
 from interior import *
 from atelier import lathe
-from share import shared
+from fieldrig import vehicle, link, operator
 from robots import _ram as ram, _optic as optic
 import trailbike
 
@@ -32,11 +32,12 @@ def pivot(p,r,w,mat='steel'):
    cyl((w*.5+.002,r*.776*cos(t),r*.776*sin(t)),r*.059,.007,'nickel',X,6)
 
 
-def leg(armour):
+def leg(armour,side):
  # Bent ankle and tapering shin. Sole, ankle, knee and hip are on the same load path.
  paint='shell' if armour else 'safety'
  trim='teal' if armour else 'iron'
  with frame((.38,0,0)):
+  link("foot",(0,-.092,.306),side)
   for y,d in [(-.21,.248),(.148,.354)]:
    box((0,y,.043),(.388,d,.086),'rubber',.012,.055)
    box((0,y,.099),(.408,d+.013,.056),'steel',.012,.047)
@@ -47,6 +48,7 @@ def leg(armour):
   box((0,.297,.166),(.138,.058,.073),'metal',.008,.021)
   ankle=(0,-.092,.306)
   pivot(ankle,.126,.357)
+  link("shin",(-.026,.114,.803),side)
   pivot((-.026,.114,.803),.144,.356,'metal')
   bar(ankle,(-.026,.114,.803),.178,.174,'black',.019)
   for x in (-.121,.121):
@@ -60,6 +62,7 @@ def leg(armour):
   casting([(.664,-.024,.212,.236,.165,.041),(.784,-.024,.248,.327,.203,.056),
            (.954,-.035,.215,.343,.185,.064),(.982,-.037,.199,.259,.138,.04)],trim)
   for x in (-.097,.052):fastener((x,.323,.916),Y,.013)
+  link("thigh",(-.103,-.079,1.36),side)
   bar((-.026,.097,.812),(-.102,-.071,1.342),.184,.216,'black',.019)
   ram((.095,.039,.843),(.045,-.174,1.327),.057,'titanium')
   casting([(.918,-.055,.059,.247,.234,.059),(1.026,-.063,.029,.345,.354,.057),
@@ -71,8 +74,10 @@ def leg(armour):
 
 
 def chassis(armour):
+ link("body")
  for i in (-1,1):
-  with frame(mirror=i):leg(armour)
+  with frame(mirror=i):leg(armour,i)
+ link("body")
  casting([(1.128,0,-.067,.303,.327,.07),(1.31,0,-.057,.579,.52,.135),
           (1.468,0,-.06,.581,.544,.121)],'iron')
  fbox((0,.195,1.347),.291,.19,.066,'shell' if armour else 'safety',.012,.043)
@@ -130,6 +135,7 @@ def industrial():
    cyl((.428,-.431,2.026),.132,.724,'brass',Z,16,.021)
    for z in (1.771,2.255):cyl((.428,-.431,z),.143,.057,'iron',Z,16)
    hose([(.424,-.431,2.319),(.424,-.381,2.499),(.623,-.315,2.503),(.672,-.081,2.329)],.038,'rubber',10)
+   link("arm",(.571,-.129,2.19),i)
    pivot((.571,-.129,2.19),.241,.379,'safety')
    casting([(1.531,.659,.075,.183,.203,.053),(1.664,.658,.027,.292,.347,.057),
             (2.079,.633,-.107,.311,.349,.064),(2.18,.62,-.121,.274,.275,.053)],'safety')
@@ -142,6 +148,7 @@ def industrial():
    hose([(.754,-.149,2.052),(.822,-.177,1.694),(.833,-.054,1.386),
          (.73,.166,1.222),(.707,.39,1.176)],.026,'rubber',9)
    with frame((.676,.485,1.121),pitch=-15):fork()
+   link("body")
    sbox((.251,.209,2.593),.159,.108,.139,'iron',.032)
    fbox((.251,.283,2.593),.123,.067,.013,'silkL',.003,.015)
  for y,z in ((.407,2.221),(.157,2.567),(-.241,2.56)):
@@ -220,6 +227,7 @@ def boarding():
     for k in range(6):
      with frame((0,.189,0),turn=0,roll=60*k):
       bar((0,0,.028),(0,0,.108),.011,.014,'metal',up=X)
+   link("arm",(.549,-.081,2.209),i)
    pivot((.549,-.081,2.209),.216,.328)
    casting([(2.053,.652,-.014,.326,.418,.06),(2.238,.657,-.036,.43,.52,.106),
             (2.447,.622,-.078,.389,.422,.131),(2.50,.568,-.078,.233,.335,.078)],'shell')
@@ -234,6 +242,8 @@ def boarding():
    hose([(.321,.327,1.966),(.453,.36,1.84),(.56,.236,1.849),
          (.513,.076,2.033),(.493,-.013,2.188)],.041,'black',10)
    gauntlet()
+   link("body")
+ link("arm",side=1)
  shield()
 
 
@@ -246,48 +256,62 @@ def build(bay,x,y):
  dy=cfg['mech']['station']-y
  with frame((x,y,SPEC['bayElevation'])):
   for i in (-1,1):
-   box((u*i,0,.083),(.132,2*v,.045),'metal',.01,.021)
-   box((u*i,0,.108),(.078,2*v-.28,.009),'rubber')
+   # The inboard sill is let into the pallet. A raised lip here would
+   # catch both wheel skates and the heel of a dismounting walker.
+   if i==side:
+    box((u*i,0,.083),(.132,2*v,.045),'metal',.01,.021)
+    box((u*i,0,.108),(.078,2*v-.28,.009),'rubber')
+   else:
+    box((u*i,0,.0015),(.132,2*v,.003),'metal')
    for j in (-1,1):
     fbox((u*i,j*v,.105),.163,.09,.175,'iron',.009,.019)
     box((u*i,j*v,.153),(.122,.116,.009),'safety',.003,.022)
     fastener((u*i,j*v,.159),Z,.018)
    box((0,i*v,.081),(u*2,.216,.043),'iron',.006,.013)
-   for z in (dy+i*.38,cfg['bike']['station']-y+i*.731):
-    box((0,z,.074),(u*2,.213,.049),'steel',.009,.017)
+   # Stop the box spar at the high end of the wedge. The bike rollers
+   # run on the deck either side of the shallower guide rail.
+   box((.34*side,dy+i*.38,.074),(u*2-.68,.213,.049),'steel',.009,.017)
+   box((0,cfg['bike']['station']-y+i*.731,.055),(u*2,.164,.044),'steel',.009,.017)
   # Yellow low approach wedges leave the path perpendicular to the old wall.
-  with frame((side*cfg['mech']['x']-x,dy,0),turn=side*90):
+  with frame((side*cfg['mech']['x']-x,dy,0),turn=side*90),vehicle(bay,"mech"):
    for i in (-1,1):
+    link()
     box((.38*i,0,.097),(.582,1.094,.077),'metal',.012,.067)
     box((.38*i,0,.137),(.499,.896,.017),'grip',.004,.04)
+    link("dogs")
     for k in (-1,1):
      with frame((i*.38+k*.24,-.117,.14)):
       box((0,0,.012),(.092,.336,.054),'steel',.009,.014)
       bar((k*.019,-.066,.02),(-k*.043,.038,.096),.082,.071,'safety',.012)
+   link()
    with frame(m=basis(Y,Z,X)):
-    prism([(.48,.014),(.84,.014),(.84,.026),(.526,.129),(.48,.129)],-.709,.709,'steel',.006)
+    prism([(.48,.005),(1.243,.005),(1.243,.012),(.501,.144),(.48,.144)],-.709,.709,'steel',.003)
    box((0,-.844,.068),(.933,.196,.103),'steel',.008,.019)
    box((0,-.844,1.456),(.218,.191,2.799),'iron',.016,.027)
    fbox((0,-.857,2.489),1.254,.207,.177,'metal',.019,.038)
    for i in (-1,1):
     bar((0,-.842,1.678),(.48*i,-.842,.169),.064,.091,'metal',.009)
+    link("yoke")
     box((i*.416,-.682,2.475),(.128,.381,.148),'grip',.014)
     box((i*.424,-.582,2.479),(.126,.044,.092),'safety',.01,.015)
+    link()
+   link("lead",(0,-.851,0))
    hose([(.082,-.851,.783),(.484,-.757,.51),(.648,-.573,.813),
          (.647,-.58,1.537),(.337,-.383,1.73)],.026,'black',10)
    with frame((0,0,.146)),in_service('truck'):
     (industrial if side<0 else boarding)()
-  with frame((side*cfg['bike']['x']-x,cfg['bike']['station']-y,0)):
+    if side<0:operator(False)
+  with frame((side*cfg['bike']['x']-x,cfg['bike']['station']-y,0)),vehicle(bay,'bike'):
    with in_service('truck'):
-    shared('Field trail bike',trailbike.bike)
+    trailbike.bike()
    # Two low roller guides carry the wheel shoes inboard for a side draw.
    for j in (-1,1):
     with frame((-side*.686,.731*j,0)):
      for k in (-1,1):
-      box((0,k*.079,.103),(.948,.022,.018),'titanium',.003)
+      box((0,k*.079,.079),(.948,.022,.018),'titanium',.003)
      for n in range(9):
-      cyl(((n-4)*.104,0,.104),.011,.128,'steel',Y,8)
-     box((-side*.472,0,.112),(.034,.192,.026),'safety',.003)
+      cyl(((n-4)*.104,0,.078),.011,.128,'steel',Y,8)
+     box((-side*.472,0,.076),(.034,.192,.026),'safety',.003)
    # Power posts, load lamps and quick-release charging lead.
    with frame((side*.862,0,0),turn=side*90):
     box((0,0,.073),(1.542,.178,.084),'steel',.006,.024)
@@ -301,5 +325,6 @@ def build(bay,x,y):
     label('DC',(0,.121,1.35),.049,'paint',X,Z,1,.1)
     for k in range(5):fbox((-.081+.041*k,.119,1.241),.026,.041,.012,'tealL' if k<4 else 'metal',.002,.005)
     cyl((0,.136,1.053),.074,.078,'black',Y,14)
+    link("lead",(0,.179,0))
     hose([(0,.179,1.054),(.18,.191,.742),(.071,.263,.484),
           (-.08,.4,.415),(.011,.631,.704)],.021,'rubber',10)

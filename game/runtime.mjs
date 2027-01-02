@@ -15,6 +15,8 @@ import {createMenus} from './menus.mjs'
 import {createMarket} from './market.mjs'
 import {createReader} from './field-console.mjs'
 import {plotSite} from './field-map.mjs'
+import {drivePanel} from '../viewer/interface/driving.js'
+import {fieldReady,showGarage,drawBearing} from './motorpool.mjs'
 import {createShore} from './shore.mjs'
 import {createTerrain} from './terrain.mjs'
 import {createEstuary} from './estuary.mjs'
@@ -33,7 +35,7 @@ import {makeInput} from './input.mjs'
 import {recorder,freeSlot} from './recorder.mjs'
 
 const DT=1/60
-const PANELS=['basin','court','nav','engineering','logbook','reader','market','fieldmap','photo']
+const PANELS=['basin','court','nav','engineering','logbook','reader','market','fieldmap','garage','photo']
 const builders={mailroom:createMailroom,terrain:createTerrain,estuary:createEstuary,fieldsite:createFieldsite,outpost:createOutpost,concourse:createConcourse}
 const PAGES=['title','help','pause','won','lost','replace']
 const modals=new Set([...PANELS,...PAGES])
@@ -55,7 +57,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   sounds.mute(options.muted)
   let replace='',s=createGame('campaign'),page='loading',helpFrom='title',inMenu=true
-  let graphics,input,photo,menus,basin,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
+  let graphics,input,motor,photo,menus,basin,chart,engineering,walk,shore,reader,market,hud,disposed=false,raf=0,prev=null
   let accum=0,queued=[],markers=[],pendingStation='',controller=null
   let lastSave=0,pausedDraw=true,warning=false,dirty=true,blink,bootTimer
   const read=()=>({s,page,markers,graphics})
@@ -129,7 +131,8 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(old==='reader'&&old!==next)reader.hide()
     page=next
     s.paused=!!next
-    if(input&&next!==old)input.reset()
+    if(input&&next!==old){input.reset();motor?.stop()}
+    motor?.paint()
     accum=0
     pausedDraw=dirty=true
     const menu=PAGES.includes(next)
@@ -146,6 +149,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next==='court')drawHearing(el('court'),s)
     if(next==='market')market.update(s)
     if(next==='photo')photo.open(s,fromLens)
+    if(next==='garage')showGarage(el('garage'),s)
     if(next==='fieldmap')plotSite(el('fieldmap'),s,graphics.landscape.load(s),dispatch)
     if(!next)canvas.focus({preventScroll:true})
     if(next&&next!=='title'&&!inMenu)save()
@@ -154,7 +158,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     if(next==='market'&&old!==next)audioEvent({type:'market'})
   }
   function switchWalk(){
-    const next=s.view==='walk'?(s.voyage.outside?shore:walk):null
+    const next=s.view==='walk'&&!s.voyage.motor?.driver?(s.voyage.outside?shore:walk):null
     if(controller!==next||pendingStation){
       if(controller!==next)controller?.leave()
       controller=next
@@ -212,7 +216,11 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
   }
   function tick(commands,actions){
     const wasIsolated=s.damage.isolated
-    const events=step(s,DT,{...commands,actions})
+    const driving=s.voyage.motor?.driver
+    const events=step(s,DT,{...commands,actions,drive:driving?motor.sample():undefined,
+      ground:driving?graphics.landscape.load(s).ground:undefined})
+    if(driving!==s.voyage.motor?.driver){motor.stop();input.reset();hud.clear()}
+    if(events.some(e=>e.type==='stow'))pendingStation='bay'
     switchWalk()
     if(s.damage.isolated!==wasIsolated)graphics.openDoors(s.damage.isolated)
     let checkpoint=false
@@ -220,7 +228,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       if(e.type==='checkpoint')checkpoint=true
       else {
         notify(e)
-        if(['disembark','board','inspect','dock','arrival'].includes(e.type)&&!s.damage.breach)checkpoint=true
+        if(['disembark','board','inspect','dock','arrival','mount','stow','dismount'].includes(e.type)&&!s.damage.breach)checkpoint=true
       }
     }
     if(checkpoint||s.time-lastSave>=12)save(checkpoint)
@@ -340,8 +348,15 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       return
     }
     if(PAGES.includes(page))return
+    if(type.startsWith('ride-')){
+      if((page&&page!=='garage')||!fieldReady(s)||s.voyage.motor?.driver)return
+      if(page)pageTo()
+      return command({type:'ride',id:type.slice(5)})
+    }
+    if(s.voyage.motor?.driver&&!['dismount','nav','fieldmap','mark'].includes(type))return
     if(PANELS.includes(type)||type==='panel'){
       let id=type==='panel'?action.id:type
+      if(id==='garage'&&(!fieldReady(s)||s.voyage.outside))return
       if(id==='nav'&&s.voyage.outside)id='fieldmap'
       if(id==='market'&&(!s.voyage.docked||(s.voyage.outside&&s.shore?.near!=='exchange')))return
       if(id==='court'||id==='basin'||id==='photo'||id==='reader'||(id==='fieldmap'&&!s.voyage.outside)||(id==='engineering'&&s.voyage.outside))return
@@ -456,7 +471,11 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       markers=title||lens||s.voyage.docked||s.approach.active?[]:graphics.project(s)
       pausedDraw=false
     }
-    if(!page)hud.draw(s,markers,controller,input.scanning())
+    motor.paint()
+    if(!page){
+      if(s.voyage.motor?.driver)drawBearing(el('road-target'),s,graphics.landscape.load(s))
+      else hud.draw(s,markers,controller,input.scanning())
+    }
     if(dirty){
       if(page==='nav')chart.update(s)
       if(page==='engineering')engineering.update(s)
@@ -484,7 +503,7 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
     win.clearTimeout(bootTimer)
     win.clearTimeout(blink)
     for(const off of listeners)off()
-    for(const x of [walk,shore,reader,market,photo,input,menus,basin,chart,engineering,sounds,graphics])x?.dispose()
+    for(const x of [walk,shore,motor,reader,market,photo,input,menus,basin,chart,engineering,sounds,graphics])x?.dispose()
   }
   // A direct visit to Order 41 needs neither a WebGL context nor the large
   // flight payload. Leave the renderer cold until the captain opens the ship.
@@ -556,6 +575,8 @@ export function start(doc,{load=loadStage,readBinary,animate=true}={}){
       graphics.add(createDrones)
       graphics.add(createProbes)
       graphics.add(createEffects)
+      motor=drivePanel({root:el('flight'),canvas,state:graphics.viewerState,
+        active:()=>!page&&!!s.voyage.motor?.driver,leave:()=>dispatch({type:'dismount'})})
       walk=createWalk({...graphics,canvas,dispatch})
       shore=createShore({camera:graphics.landscape.camera,canvas,dispatch})
       reader=createReader(el('reader'),dispatch,exposure)

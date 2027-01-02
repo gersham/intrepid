@@ -1,3 +1,4 @@
+import {fieldPoints} from './motorpool.mjs'
 import {readingsAt} from './low-water.mjs'
 const destinations={rings:'DSS Sable · postal deck',orbit:'Caldera Exchange',jovian:'Pelagos Anchorage',rocky:'Vesper field station',moon:'Nacre outpost',atmosphere:'Estuary · tide station',earth:'Meridian Station',deep:'Lantern Depot'}
 const ns='http://www.w3.org/2000/svg'
@@ -12,7 +13,7 @@ export function plotSite(root,s,layout,dispatch){
   const doc=root.ownerDocument
   const shore=s.shore
   const [x,,z]=shore.p
-  const points=layout.sites
+  const points=fieldPoints(s,layout)
   const xs=points.map(p=>p.p[0]).concat(x)
   const zs=points.map(p=>p.p[2]).concat(z)
   const x0=Math.min(...xs)-13,x1=Math.max(...xs)+13,z0=Math.min(...zs)-14,z1=Math.max(...zs)+14
@@ -45,7 +46,7 @@ export function plotSite(root,s,layout,dispatch){
   const auto=shore.mark||shore.next
   const list=get('.sites')
   for(const [index,site] of points.entries()){
-    const active=site.id===auto,known=site.id==='lift'||readingsAt(s,site.id)
+    const active=site.id===auto,known=site.vehicle||site.id==='lift'||readingsAt(s,site.id)
     const [px,,pz]=site.p
     const distance=Math.round(Math.hypot(x-px,z-pz))
     const number=String(index+1).padStart(2,'0')
